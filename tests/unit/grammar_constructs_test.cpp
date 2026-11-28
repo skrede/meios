@@ -1,6 +1,7 @@
 #include "oracle_records.h"
 #include "grammar_construct_pairs.h"
 #include "grammar_construct_sites.h"
+#include "grammar_construct_lexical.h"
 #include "grammar_construct_records.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -21,6 +22,7 @@ using grammar::standing;
 std::vector<pairing> all_pairings()
 {
     std::vector<pairing> all(std::begin(grammar::element_pairings), std::end(grammar::element_pairings));
+    all.insert(all.end(), std::begin(grammar::lexical_pairings), std::end(grammar::lexical_pairings));
     all.insert(all.end(), std::begin(grammar::site_pairings), std::end(grammar::site_pairings));
     for(const grammar::unreached_site &one : grammar::unreached_sites)
         all.push_back(pairing{one.construct, carrier::unreachable, one.evidence, standing::open});

@@ -3,6 +3,7 @@
 
 #include "agreement_probes.h"
 #include "differential_xml.h"
+#include "number_agreement_probes.h"
 #include "grammar_agreement_probes.h"
 
 #include "../corpus_record.h"
@@ -16,11 +17,13 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
 #include <string>
 #include <vector>
 #include <sstream>
 #include <optional>
 #include <filesystem>
+#include <functional>
 
 #ifndef MEIOS_XACRO_PROBE_DIR
     #define MEIOS_XACRO_PROBE_DIR ""
@@ -131,6 +134,11 @@ inline void compare_agreement_table(const std::vector<agreement_probe> &table, c
 {
     for(const agreement_probe &one : table)
         compare_agreement_probe(one, renders_dir, seen);
+}
+
+inline std::array<std::reference_wrapper<const std::vector<agreement_probe>>, 3> agreement_tables()
+{
+    return {std::cref(agreement_probes), std::cref(grammar_agreement_probes), std::cref(number_agreement_probes)};
 }
 
 }
