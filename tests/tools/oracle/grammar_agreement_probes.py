@@ -141,4 +141,7 @@ GRAMMAR_AGREEMENT_PROBES = (("property_eager_in_unmodelled_element", "property_e
                             ("optenv_command_fallback_words", "optenv_command_fallback_words", None),
                             ("env_command_two_words", "env_command_two_words", None),
                             ("empty_command", "empty_command", None),
-                            ("cwd_command", "cwd_command", GRAMMAR_PROBE_ARGUMENTS["cwd_command"]))
+                            ("cwd_command", "cwd_command", GRAMMAR_PROBE_ARGUMENTS["cwd_command"]),
+                            ("eval_command_padded", "eval_command_padded", None),
+                            ("eval_command_empty", "eval_command_empty", None),
+                            ("eval_command_blank", "eval_command_blank", None))

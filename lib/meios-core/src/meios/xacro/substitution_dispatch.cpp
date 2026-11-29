@@ -125,13 +125,13 @@ std::optional<std::string> cmd_optenv(subst_ctx &ctx, std::string_view rest)
     return joined_words(parts.second);
 }
 
-std::optional<std::string> as_written(subst_ctx &)
+std::optional<std::string> as_written(subst_ctx &, std::string_view)
 {
     return std::string("$()");
 }
 
 // The working directory is process state, so its read is logged as an environment read is.
-std::optional<std::string> cmd_cwd(subst_ctx &ctx)
+std::optional<std::string> cmd_cwd(subst_ctx &ctx, std::string_view)
 {
     ctx.log.log(level::info, "read of the working directory");
     std::error_code ec;
@@ -141,16 +141,23 @@ std::optional<std::string> cmd_cwd(subst_ctx &ctx)
     return here.generic_string();
 }
 
-using exact_command = std::optional<std::string> (*)(subst_ctx &);
+std::optional<std::string> cmd_eval(subst_ctx &ctx, std::string_view inner)
+{
+    return eval_command(ctx, inner.substr(5));
+}
 
-// These forms are matched on the text as written, before the word split strips its spaces, so a
-// padded or extended spelling of either reaches the split and refuses as an unknown command.
+using exact_command = std::optional<std::string> (*)(subst_ctx &, std::string_view);
+
+// These forms are matched on the text as written, before the word split strips its spaces, so any
+// other spelling of these commands reaches the split and refuses as an unknown command.
 exact_command exact_form(std::string_view inner)
 {
     if(inner.empty())
         return as_written;
     if(inner == "cwd")
         return cmd_cwd;
+    if(names_evaluation(inner))
+        return cmd_eval;
     return nullptr;
 }
 
@@ -159,15 +166,13 @@ exact_command exact_form(std::string_view inner)
 std::optional<std::string> dispatch(subst_ctx &ctx, std::string_view inner)
 {
     if(const exact_command exact = exact_form(inner))
-        return exact(ctx);
+        return exact(ctx, inner);
     std::pair<std::string_view, std::string_view> parts = split_first(strip_spaces(inner));
     std::string_view cmd = parts.first;
     if(cmd == "find")
         return cmd_find(ctx, parts.second);
     if(cmd == "arg")
         return cmd_arg(ctx, parts.second);
-    if(cmd == "eval")
-        return eval_command(ctx, parts.second);
     if(cmd == "dirname")
         return ctx.document.parent_path().generic_string();
     if(cmd == "env")

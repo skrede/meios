@@ -417,3 +417,6 @@ optenv_command_fallback_words	agreement
 env_command_two_words	agreement
 empty_command	agreement
 cwd_command	agreement
+eval_command_padded	agreement
+eval_command_empty	agreement
+eval_command_blank	agreement

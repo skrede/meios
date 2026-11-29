@@ -17,15 +17,6 @@ namespace meios::detail
 namespace
 {
 
-std::string_view leading_command(std::string_view inner)
-{
-    const std::size_t start = inner.find_first_not_of(' ');
-    if(start == std::string_view::npos)
-        return {};
-    const std::size_t end = inner.find(' ', start);
-    return inner.substr(start, end - start);
-}
-
 bool refuse_held(subst_ctx &ctx, std::string_view held)
 {
     refuse_terminal(ctx, diagnostic_code::unterminated_substitution,
@@ -46,7 +37,7 @@ bool refuse_command_text(subst_ctx &ctx, std::string_view text, std::string_view
 // inner span as unterminated.
 bool refuse_nested_command(subst_ctx &ctx, std::string_view inner, std::size_t span_offset)
 {
-    if(leading_command(inner) == "eval" || inner.find("$(") == std::string_view::npos)
+    if(names_evaluation(inner) || inner.find("$(") == std::string_view::npos)
         return false;
     refine_span_column(ctx, span_offset);
     return refuse_held(ctx, "$(");
@@ -99,7 +90,7 @@ std::optional<std::string> resolve_span(subst_ctx &ctx, char opener, std::string
     ctx.last_kind = eval_failure_kind::none;
     if(opener == '{')
         return eval_stripped(ctx, resolved);
-    if(leading_command(resolved) != "eval" && refuse_command_text(ctx, resolved, "$("))
+    if(!names_evaluation(resolved) && refuse_command_text(ctx, resolved, "$("))
         return std::nullopt;
     if(ctx.include)
         ctx.include->span_offset = span_offset;

@@ -25,13 +25,18 @@ void set_probe_environment()
 #endif
 }
 
-substitution_result substituted(std::string_view raw, log_records &records)
+substitution_result substituted(std::string_view raw, meios::eval_policy policy, log_records &records)
 {
     set_probe_environment();
     meios::source_stack sources;
     meios::eval_scope scope;
     meios::log_sink_f log{captured_log{records}};
-    return meios::substitute(raw, scope, sources, std::filesystem::path{"robot.xacro"}, log);
+    return meios::substitute(raw, scope, sources, std::filesystem::path{"robot.xacro"}, policy, nullptr, log);
+}
+
+substitution_result substituted(std::string_view raw, log_records &records)
+{
+    return substituted(raw, meios::eval_policy::fail, records);
 }
 
 std::string rendered(std::string_view raw)
@@ -114,4 +119,49 @@ TEST_CASE("a cwd padded with a space or given a word is refused as an unknown co
 {
     for(const std::string_view raw : {"$( cwd)", "$(cwd )", "$(cwd x)"})
         require_unknown_command(raw);
+}
+
+TEST_CASE("an evaluation padded with a leading space is refused as an unknown command under every policy", "[xacro][substitution][command]")
+{
+    for(const meios::eval_policy policy : {meios::eval_policy::fail, meios::eval_policy::warn, meios::eval_policy::skip})
+    {
+        log_records records;
+        const substitution_result out = substituted("l$( eval 1)", policy, records);
+        REQUIRE_FALSE(out.has_value());
+        CHECK(out.error().code == meios::diagnostic_code::unknown_substitution);
+        CHECK(locates_a_file(out));
+    }
+}
+
+TEST_CASE("an evaluation word with nothing after it is refused as an unknown command", "[xacro][substitution][command]")
+{
+    require_unknown_command("$(eval)");
+}
+
+TEST_CASE("an evaluation whose expression opens with a further space renders the expression", "[xacro][substitution][command]")
+{
+    CHECK(rendered("$(eval  1)") == "1");
+}
+
+TEST_CASE("a padded evaluation holding a nested command is refused as a command holding an opener", "[xacro][substitution][command]")
+{
+    log_records records;
+    const substitution_result out = substituted("$( eval $(x))", records);
+    REQUIRE_FALSE(out.has_value());
+    CHECK(out.error().code == meios::diagnostic_code::unterminated_substitution);
+    CHECK(locates_a_file(out));
+    CHECK(any_contains(records, "a command cannot hold"));
+}
+
+TEST_CASE("an evaluation with no expression after its space is refused as an expression error", "[xacro][substitution][command]")
+{
+    for(const std::string_view raw : {"$(eval )", "$(eval  )", "$(eval \t)"})
+    {
+        INFO("command " << raw);
+        log_records records;
+        const substitution_result out = substituted(raw, meios::eval_policy::warn, records);
+        REQUIRE_FALSE(out.has_value());
+        CHECK(out.error().code == meios::diagnostic_code::expression_error);
+        CHECK(locates_a_file(out));
+    }
 }

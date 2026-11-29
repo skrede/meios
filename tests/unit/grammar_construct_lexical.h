@@ -64,8 +64,7 @@ inline constexpr pairing lexical_pairings[] = {
         {"form.target_namespace", carrier::agreement, "root_target_namespace", standing::agrees},
         {"form.eval_prefix", carrier::agreement, "eval_unicode_digits eval_double_underscore", standing::agrees},
         {"form.eval_prefix", carrier::agreement, "eval_argument_separator_character", standing::agrees},
-        {"form.eval_prefix", carrier::manifest, "eval_command_padded", standing::open},
-        {"form.eval_prefix", carrier::manifest, "eval_command_empty eval_command_blank", standing::refuses_listed},
+        {"form.eval_prefix", carrier::agreement, "eval_command_padded eval_command_empty eval_command_blank", standing::agrees},
 };
 
 }

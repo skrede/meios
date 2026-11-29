@@ -150,6 +150,9 @@ inline const std::vector<agreement_probe> grammar_agreement_probes{
         agreement_probe{"env_command_two_words", "env_command_two_words", {}, meios::diagnostic_code::unresolved_env},
         agreement_probe{"empty_command", "empty_command", {}},
         agreement_probe{"cwd_command", "cwd_command", {{"here", "@STAGE@"}}, std::nullopt, {}, {}, false, true},
+        agreement_probe{"eval_command_padded", "eval_command_padded", {}, meios::diagnostic_code::unknown_substitution},
+        agreement_probe{"eval_command_empty", "eval_command_empty", {}, meios::diagnostic_code::unknown_substitution},
+        agreement_probe{"eval_command_blank", "eval_command_blank", {}, meios::diagnostic_code::expression_error},
 };
 
 }

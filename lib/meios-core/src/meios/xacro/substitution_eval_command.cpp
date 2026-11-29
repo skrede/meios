@@ -63,10 +63,12 @@ std::optional<std::string> bind_read(const eval_scope &scope, eval_scope &over, 
 
 }
 
-// A double underscore anywhere in the body refuses before anything is evaluated, and the rest is
-// evaluated over the argument table, with no property visible.
+// A blank body, or a double underscore anywhere in the body, refuses before anything is evaluated,
+// and the rest is evaluated over the argument table, with no property visible.
 std::optional<std::string> eval_command(subst_ctx &ctx, std::string_view body)
 {
+    if(body.find_first_not_of(" \t\n\v\f\r") == std::string_view::npos)
+        return refuse(ctx, "the evaluation command has no expression");
     if(body.find("__") != std::string_view::npos)
         return refuse(ctx, "the evaluation command's body holds a double underscore '__', which the body may not");
     eval_scope over;
