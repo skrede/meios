@@ -21,7 +21,7 @@ from recorder.expressions import expression_cases, write_seed_documents  # noqa:
 from differential_probes import (DIVERGENCE_PROBES, RECURSIVE_YAML, DOCUMENT_PROBES,  # noqa: E402
                                  AGREEMENT_PROBES, probe_mappings)
 from grammar_probe_staging import probe_environment, without_package_index  # noqa: E402
-from probe_roots import staged_mappings  # noqa: E402
+from probe_roots import TREE_DOCUMENT_PROBES, staged_mappings  # noqa: E402
 from probe_staging import stage_probe, probe_package_root  # noqa: E402
 
 
@@ -79,7 +79,7 @@ def render_document_probe(tmp, out, case_id):
 def render_agreement_probe(tmp, out, case_id, fixture, mappings):
     import xacro
 
-    staged = stage_probe(tmp, fixture)
+    staged = stage_probe(tmp, fixture, TREE_DOCUMENT_PROBES.get(case_id))
     try:
         with probe_package_root(tmp, case_id):
             rendered = xacro.process_file(str(staged), mappings=staged_mappings(mappings, tmp))

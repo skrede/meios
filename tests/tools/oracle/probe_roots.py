@@ -24,6 +24,13 @@ PACKAGE_ROOT_PROBES = {one: one + ".d" for one in ("include_find_padded_package"
                                                    "include_find_climbs_out_of_package",
                                                    "include_glob_filename")}
 
+# These probes open a document inside their fixture's own tree, named here relative to that tree.
+TREE_DOCUMENT_PROBES = {"install_link_find_include": "install/share/pp/urdf/top.xacro",
+                        "install_link_find_auxiliary": "install/share/pp/urdf/aux.xacro",
+                        "install_link_find_climb": "install/share/pp/urdf/climb.xacro"}
+# Each of these probes is handed one root inside its fixture's tree, joined under its stage.
+TREE_ROOT_PROBES = {one: "install_link_find_include.d/install/share" for one in TREE_DOCUMENT_PROBES}
+
 
 def probe_root(case_id, directory):
     if case_id in GRAMMAR_PROBE_ROOTS:
@@ -32,6 +39,8 @@ def probe_root(case_id, directory):
         return os.path.join(str(directory), DOTTED_ROOT_PROBES[case_id])
     if case_id in PACKAGE_ROOT_PROBES:
         return os.path.join(str(directory), PACKAGE_ROOT_PROBES[case_id])
+    if case_id in TREE_ROOT_PROBES:
+        return os.path.join(str(directory), TREE_ROOT_PROBES[case_id])
     return RELATIVE_ROOT_PROBES.get(case_id)
 
 

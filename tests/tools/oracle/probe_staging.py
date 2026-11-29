@@ -12,9 +12,12 @@ from grammar_probe_staging import GRAMMAR_PROBES_IN_STAGE
 # Every file sharing the probe's stem travels with it, and so does a <stem>.d/ directory, links as
 # links, so a document opened through a link resolves its includes where upstream would resolve
 # them. Probes sharing a fixture stage the same entries, so one already staged is kept. A probe
-# with no fixture raises rather than rendering, so it can never be recorded as a refusal.
-def stage_probe(tmp, case_id):
+# with no fixture raises rather than rendering, so it can never be recorded as a refusal; a probe
+# opening a document inside its tree needs that document instead of a <stem>.xacro.
+def stage_probe(tmp, case_id, tree_document=None):
     document = PROBE_DIR / (case_id + ".xacro")
+    if tree_document is not None:
+        document = PROBE_DIR / (case_id + ".d") / tree_document
     if not document.is_file():
         raise FileNotFoundError("no probe fixture " + str(document))
     for one in sorted(PROBE_DIR.glob(case_id + ".*")):
@@ -24,7 +27,7 @@ def stage_probe(tmp, case_id):
             shutil.copytree(one, tmp / one.name, symlinks=True)
         else:
             shutil.copy(one, tmp / one.name, follow_symlinks=False)
-    return tmp / document.name
+    return tmp / document.relative_to(PROBE_DIR)
 
 
 # The package index reads its roots at call time, so a probe's own root and working directory hold

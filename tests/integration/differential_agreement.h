@@ -50,7 +50,10 @@ inline void require_same_document(const std::string &upstream_text, const std::s
 
 inline std::filesystem::path agreement_fixture(const agreement_probe &one)
 {
-    return std::filesystem::path{MEIOS_XACRO_PROBE_DIR} / (std::string(one.fixture) + ".xacro");
+    const std::filesystem::path probes{MEIOS_XACRO_PROBE_DIR};
+    if(!one.tree_document.empty())
+        return probes / (std::string(one.fixture) + ".d") / one.tree_document;
+    return probes / (std::string(one.fixture) + ".xacro");
 }
 
 inline std::filesystem::path agreement_root(const agreement_probe &one)
@@ -121,7 +124,7 @@ inline bool require_same_load(const agreement_probe &one, const std::string &ups
 
 inline void require_same_expansion(const agreement_probe &one, const std::string &upstream_text)
 {
-    const meios::expected<meios::expansion, meios::expansion_error> rendered = corpus::expansion_of(agreement_document(one), one.includes);
+    const meios::expected<meios::expansion, meios::expansion_error> rendered = corpus::expansion_of(agreement_document(one), one.includes, !one.tree_document.empty());
     REQUIRE(rendered.has_value() == !refused(upstream_text));
     if(!rendered)
         return require_same_refusal(one, upstream_text, rendered.error().code);

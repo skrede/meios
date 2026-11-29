@@ -433,3 +433,6 @@ include_find_climbs_out_of_package	agreement
 include_find_answering_root_only	agreement
 include_find_trailing_separator	agreement
 include_find_missing_element_before_parent	agreement
+install_link_find_include	agreement
+install_link_find_auxiliary	agreement
+install_link_find_climb	agreement

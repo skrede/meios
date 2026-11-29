@@ -23,7 +23,8 @@ namespace differential
 // probe as finding a package of its own, and each further root, relative to the same directory, is
 // handed after it in order. The include options are this side's alone, because upstream always
 // reads what they admit. An in-stage probe loads with the probe directory as its
-// working directory, and @STAGE@ in an argument value names that directory resolved.
+// working directory, and @STAGE@ in an argument value names that directory resolved. A tree
+// document, relative to the fixture's own <fixture>.d tree, is opened in place of <fixture>.xacro.
 struct agreement_probe
 {
     std::string_view id;
@@ -36,6 +37,7 @@ struct agreement_probe
     bool expansion_only;
     bool in_stage;
     std::vector<std::string_view> further_roots;
+    std::string_view tree_document;
 };
 
 inline meios::include_options follows_outside_links()

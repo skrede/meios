@@ -166,6 +166,12 @@ inline const std::vector<agreement_probe> grammar_agreement_probes{
         agreement_probe{"include_find_trailing_separator", "include_find_trailing_separator", {}, meios::diagnostic_code::unresolved_include, "include_find_trailing_separator.d"},
         agreement_probe{"include_find_missing_element_before_parent", "include_find_missing_element_before_parent", {}, meios::diagnostic_code::unresolved_include,
                         "include_find_missing_element_before_parent.d"},
+        agreement_probe{"install_link_find_include", "install_link_find_include", {}, std::nullopt, "install_link_find_include.d/install/share", {}, false, false, {},
+                        "install/share/pp/urdf/top.xacro"},
+        agreement_probe{"install_link_find_auxiliary", "install_link_find_include", {}, std::nullopt, "install_link_find_include.d/install/share", {}, false, false, {},
+                        "install/share/pp/urdf/aux.xacro"},
+        agreement_probe{"install_link_find_climb", "install_link_find_include", {}, std::nullopt, "install_link_find_include.d/install/share", {}, false, false, {},
+                        "install/share/pp/urdf/climb.xacro"},
 };
 
 }
