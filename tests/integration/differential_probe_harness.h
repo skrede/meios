@@ -26,6 +26,41 @@
 namespace differential
 {
 
+// @STAGE@ names the directory the probe is read from, resolved, as differential.py names the
+// directory it stages the probe in.
+inline std::string staged_value(std::string value)
+{
+    constexpr std::string_view marker{ "@STAGE@" };
+    const std::string stage = std::filesystem::canonical(MEIOS_XACRO_PROBE_DIR).generic_string();
+    for(std::size_t at = value.find(marker); at != std::string::npos; at = value.find(marker, at + stage.size()))
+        value.replace(at, marker.size(), stage);
+    return value;
+}
+
+// A root is handed from the probe directory as differential.py hands upstream the same spelling: the
+// relative root as written, and the dotted root or a probe's own package tree joined under that directory.
+class probe_working_directory
+{
+public:
+    probe_working_directory()
+            : m_saved(std::filesystem::current_path())
+    {
+        std::filesystem::current_path(MEIOS_XACRO_PROBE_DIR);
+    }
+
+    ~probe_working_directory()
+    {
+        std::error_code ignored;
+        std::filesystem::current_path(m_saved, ignored);
+    }
+
+    probe_working_directory(const probe_working_directory &)            = delete;
+    probe_working_directory &operator=(const probe_working_directory &) = delete;
+
+private:
+    std::filesystem::path m_saved;
+};
+
 #ifdef MEIOS_TEST_HAS_YAML
 
 // A construct needing a macro, a conditional and a call site cannot be written as an expression
@@ -64,17 +99,6 @@ public:
     }
 };
 
-// @STAGE@ names the directory the probe is read from, resolved, as differential.py names the
-// directory it stages the probe in.
-inline std::string staged_value(std::string value)
-{
-    constexpr std::string_view marker{ "@STAGE@" };
-    const std::string stage = std::filesystem::canonical(MEIOS_XACRO_PROBE_DIR).generic_string();
-    for(std::size_t at = value.find(marker); at != std::string::npos; at = value.find(marker, at + stage.size()))
-        value.replace(at, marker.size(), stage);
-    return value;
-}
-
 // A committed fixture cannot spell a machine's absolute path, so a directory-bound probe is handed
 // the directory this side reads it from, as differential.py hands upstream the one it stages it in.
 inline meios::eval_scope document_scope(const document_probe &one)
@@ -90,30 +114,6 @@ inline meios::eval_scope document_scope(const document_probe &one)
     scope.install_yaml_parser(meios::make_yaml_parser());
     return scope;
 }
-
-// A root is handed from the probe directory as differential.py hands upstream the same spelling: the
-// relative root as written, and the dotted root or a probe's own package tree joined under that directory.
-class probe_working_directory
-{
-public:
-    probe_working_directory()
-            : m_saved(std::filesystem::current_path())
-    {
-        std::filesystem::current_path(MEIOS_XACRO_PROBE_DIR);
-    }
-
-    ~probe_working_directory()
-    {
-        std::error_code ignored;
-        std::filesystem::current_path(m_saved, ignored);
-    }
-
-    probe_working_directory(const probe_working_directory &)            = delete;
-    probe_working_directory &operator=(const probe_working_directory &) = delete;
-
-private:
-    std::filesystem::path m_saved;
-};
 
 // The listed roots are pushed in their order, so the first that holds a package answers for it on
 // both sides.

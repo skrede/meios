@@ -148,6 +148,8 @@ inline const std::vector<agreement_probe> grammar_agreement_probes{
         agreement_probe{"property_flag_empty", "property_flag_empty", {}},
         agreement_probe{"optenv_command_fallback_words", "optenv_command_fallback_words", {}},
         agreement_probe{"env_command_two_words", "env_command_two_words", {}, meios::diagnostic_code::unresolved_env},
+        agreement_probe{"empty_command", "empty_command", {}},
+        agreement_probe{"cwd_command", "cwd_command", {{"here", "@STAGE@"}}, std::nullopt, {}, {}, false, true},
 };
 
 }

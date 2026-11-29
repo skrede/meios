@@ -5,6 +5,7 @@
 #include "differential_xml.h"
 #include "number_agreement_probes.h"
 #include "grammar_agreement_probes.h"
+#include "differential_probe_harness.h"
 
 #include "../corpus_record.h"
 #include "../refusal_causes.h"
@@ -17,6 +18,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <map>
 #include <array>
 #include <string>
 #include <vector>
@@ -65,9 +67,17 @@ inline std::string loaded_document(const meios::load_result &loaded)
     return out.str();
 }
 
+inline std::map<std::string, std::string> staged_args(const agreement_probe &one)
+{
+    std::map<std::string, std::string> staged;
+    for(const auto &[name, value] : one.args)
+        staged.emplace(name, staged_value(value));
+    return staged;
+}
+
 inline corpus::document agreement_document(const agreement_probe &one)
 {
-    return corpus::document{agreement_fixture(one), one.args, agreement_root(one), corpus::evaluator::native, {}};
+    return corpus::document{agreement_fixture(one), staged_args(one), agreement_root(one), corpus::evaluator::native, {}};
 }
 
 // A refusal agrees on its classification: the code this side gives against the code the cause
@@ -91,7 +101,7 @@ inline void require_same_refusal(const agreement_probe &one, const std::string &
 inline bool require_same_load(const agreement_probe &one, const std::string &upstream_text)
 {
     meios::load_options opts;
-    opts.args     = one.args;
+    opts.args     = staged_args(one);
     opts.includes = one.includes;
     if(!one.root.empty())
         opts.package_roots.push_back(agreement_root(one));
@@ -126,6 +136,9 @@ inline void compare_agreement_probe(const agreement_probe &one, const std::strin
     REQUIRE(std::filesystem::exists(scratch));
     REQUIRE(std::filesystem::exists(agreement_fixture(one)));
     const std::string upstream_text = slurp(scratch);
+    std::optional<probe_working_directory> here;
+    if(one.in_stage)
+        here.emplace();
     if(one.expansion_only || require_same_load(one, upstream_text))
         require_same_expansion(one, upstream_text);
 }

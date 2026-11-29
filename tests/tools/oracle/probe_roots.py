@@ -40,10 +40,16 @@ def probe_root(case_id, directory):
     return RELATIVE_ROOT_PROBES.get(case_id)
 
 
+# @STAGE@ in a value is the directory the probe is staged in, resolved. The copy is the caller's,
+# since upstream writes every declared default into the mapping it is handed.
+def staged_mappings(mappings, directory):
+    if not mappings:
+        return None
+    stage = str(Path(directory).resolve())
+    return {name: value.replace("@STAGE@", stage) for name, value in mappings.items()}
+
+
 def probe_mappings(case_id, directory):
     if case_id in DIRECTORY_BOUND_PROBES:
         return {PROBE_DIRECTORY_ARGUMENT: str(directory)}
-    if case_id not in GRAMMAR_PROBE_ARGUMENTS:
-        return None
-    stage = str(Path(directory).resolve())
-    return {name: value.replace("@STAGE@", stage) for name, value in GRAMMAR_PROBE_ARGUMENTS[case_id].items()}
+    return staged_mappings(GRAMMAR_PROBE_ARGUMENTS.get(case_id), directory)

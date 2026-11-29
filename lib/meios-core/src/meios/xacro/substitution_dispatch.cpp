@@ -18,6 +18,7 @@
 #include <optional>
 #include <filesystem>
 #include <string_view>
+#include <system_error>
 
 namespace meios
 {
@@ -124,10 +125,41 @@ std::optional<std::string> cmd_optenv(subst_ctx &ctx, std::string_view rest)
     return joined_words(parts.second);
 }
 
+std::optional<std::string> as_written(subst_ctx &)
+{
+    return std::string("$()");
+}
+
+// The working directory is process state, so its read is logged as an environment read is.
+std::optional<std::string> cmd_cwd(subst_ctx &ctx)
+{
+    ctx.log.log(level::info, "read of the working directory");
+    std::error_code ec;
+    const std::filesystem::path here = std::filesystem::current_path(ec);
+    if(ec)
+        return fail(ctx, diagnostic_code::unresolved_env, "$(cwd) cannot read the working directory: " + ec.message());
+    return here.generic_string();
+}
+
+using exact_command = std::optional<std::string> (*)(subst_ctx &);
+
+// These forms are matched on the text as written, before the word split strips its spaces, so a
+// padded or extended spelling of either reaches the split and refuses as an unknown command.
+exact_command exact_form(std::string_view inner)
+{
+    if(inner.empty())
+        return as_written;
+    if(inner == "cwd")
+        return cmd_cwd;
+    return nullptr;
+}
+
 }
 
 std::optional<std::string> dispatch(subst_ctx &ctx, std::string_view inner)
 {
+    if(const exact_command exact = exact_form(inner))
+        return exact(ctx);
     std::pair<std::string_view, std::string_view> parts = split_first(strip_spaces(inner));
     std::string_view cmd = parts.first;
     if(cmd == "find")

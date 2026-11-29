@@ -21,7 +21,8 @@ namespace differential
 // map to that same code. The root, relative to the probe directory, is a configured source this
 // side is handed; upstream is handed the same root only where differential_probes.py lists the
 // probe as finding a package of its own. The include options are this side's alone, because
-// upstream always reads what they admit.
+// upstream always reads what they admit. An in-stage probe loads with the probe directory as its
+// working directory, and @STAGE@ in an argument value names that directory resolved.
 struct agreement_probe
 {
     std::string_view id;
@@ -32,6 +33,7 @@ struct agreement_probe
     meios::include_options includes;
     // A construct the robot model does not carry is compared on the canonical expansion alone.
     bool expansion_only;
+    bool in_stage;
 };
 
 inline meios::include_options follows_outside_links()

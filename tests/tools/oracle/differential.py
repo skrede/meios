@@ -21,6 +21,7 @@ from recorder.expressions import expression_cases, write_seed_documents  # noqa:
 from differential_probes import (DIVERGENCE_PROBES, RECURSIVE_YAML, DOCUMENT_PROBES,  # noqa: E402
                                  AGREEMENT_PROBES, probe_mappings)
 from grammar_probe_staging import probe_environment, without_package_index  # noqa: E402
+from probe_roots import staged_mappings  # noqa: E402
 from probe_staging import stage_probe, probe_package_root  # noqa: E402
 
 
@@ -75,15 +76,13 @@ def render_document_probe(tmp, out, case_id):
         write_refusal(out, case_id, ".txt", failure)
 
 
-# Upstream writes every declared default into the mapping it is handed, so each render is handed
-# its own copy rather than the table's.
 def render_agreement_probe(tmp, out, case_id, fixture, mappings):
     import xacro
 
     staged = stage_probe(tmp, fixture)
     try:
         with probe_package_root(tmp, case_id):
-            rendered = xacro.process_file(str(staged), mappings=dict(mappings) if mappings else None)
+            rendered = xacro.process_file(str(staged), mappings=staged_mappings(mappings, tmp))
         write_text(out, case_id, ".xml", rendered.toxml())
     except Exception as failure:
         write_refusal(out, case_id, ".xml", failure)

@@ -1,5 +1,8 @@
 # The grammar record's agreement probes, shaped as AGREEMENT_PROBES and rendered with it: constructs
 # both sides already render or refuse alike, each held to a fresh render so losing the agreement fails.
+
+from grammar_probes import GRAMMAR_PROBE_ARGUMENTS
+
 GRAMMAR_AGREEMENT_PROBES = (("property_eager_in_unmodelled_element", "property_eager_in_unmodelled_element", None),
                             ("property_parent_scope_in_macro", "property_parent_scope_in_macro", None),
                             ("conditional_padded_one", "conditional_padded_one", None),
@@ -136,4 +139,6 @@ GRAMMAR_AGREEMENT_PROBES = (("property_eager_in_unmodelled_element", "property_e
                             ("attribute_through_passed_block", "attribute_through_passed_block", None),
                             ("property_flag_empty", "property_flag_empty", None),
                             ("optenv_command_fallback_words", "optenv_command_fallback_words", None),
-                            ("env_command_two_words", "env_command_two_words", None))
+                            ("env_command_two_words", "env_command_two_words", None),
+                            ("empty_command", "empty_command", None),
+                            ("cwd_command", "cwd_command", GRAMMAR_PROBE_ARGUMENTS["cwd_command"]))
