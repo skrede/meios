@@ -126,7 +126,7 @@ inline bool require_same_load(const agreement_probe &one, const std::string &ups
 
 inline void require_same_expansion(const agreement_probe &one, const std::string &upstream_text)
 {
-    const meios::expected<meios::expansion, meios::expansion_error> rendered = corpus::expansion_of(agreement_document(one), one.includes, !one.tree_document.empty());
+    const meios::expected<meios::expansion, meios::expansion_error> rendered = corpus::expansion_of(agreement_document(one), one.includes);
     REQUIRE(rendered.has_value() == !refused(upstream_text));
     if(!rendered)
         return require_same_refusal(one, upstream_text, rendered.error().code);

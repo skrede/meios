@@ -16,6 +16,8 @@
 
 #include <string>
 #include <vector>
+#include <variant>
+#include <optional>
 #include <algorithm>
 #include <filesystem>
 #include <string_view>
@@ -47,6 +49,19 @@ load_outcome load_through_prefix(const include_tree::tree &held, const std::file
     return meios::load(held.write("doc/robot.xacro", include_tree::robot(body)), meios::load_options{}, sources, log);
 }
 
+std::string mesh_link(std::string_view filename)
+{
+    return "<link name=\"base\"><visual><geometry><mesh filename=\"" + std::string(filename) + "\"/></geometry></visual></link>";
+}
+
+std::optional<std::filesystem::path> resolved_mesh(const load_outcome &loaded)
+{
+    if(!loaded || loaded->robot.links.size() != 1 || loaded->robot.links.front().visuals.size() != 1)
+        return std::nullopt;
+    const auto *mesh = std::get_if<meios::mesh<>>(&loaded->robot.links.front().visuals.front().geom.shape);
+    return mesh != nullptr ? mesh->resolved_path : std::nullopt;
+}
+
 std::string only_link(const load_outcome &loaded)
 {
     if(!loaded)
@@ -74,6 +89,45 @@ TEST_CASE("a find include of an isolated symlink install loads through the ament
     REQUIRE(only_link(load_through_index(held, install, include_tree::include("$(find pp)/urdf/c.xacro") + "<link name=\"${leaf}\"/>", log)) == "p_urdf_c");
 }
 
+TEST_CASE("a find include linked into sources whose manifest names a directory of the package refuses through the ament index as uncontained", "[ros][load][include][link]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path install = colcon_install::isolated(held, pp_and_qq());
+    held.write("src/urdf/package.xml", colcon_install::manifest("urdf"));
+    const std::filesystem::path target = held.write("src/urdf/x.xacro", include_tree::binds("linked_x"));
+    if(install.empty() || !include_tree::linked(target, install / "pp/share/pp/urdf/x.xacro"))
+    {
+        SUCCEED("this host cannot create a symlink");
+        return;
+    }
+
+    meios::log_sink silent;
+    meios::capturing_log_sink log{silent};
+    const load_outcome loaded = load_through_index(held, install, include_tree::include("$(find pp)/urdf/x.xacro") + "<link name=\"${leaf}\"/>", log);
+    CHECK(only_link(loaded).empty());
+    REQUIRE_FALSE(loaded.has_value());
+    CHECK(loaded.error().code == meios::diagnostic_code::uncontained_asset);
+}
+
+TEST_CASE("a package mesh of an isolated symlink install resolves through the ament index into its package's sources", "[ros][load][mesh][link]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path install = colcon_install::isolated(held, {{"pp", {{"meshes/a.stl", "solid a\nendsolid a\n"}}}});
+    if(install.empty())
+    {
+        SUCCEED("this host cannot create a symlink");
+        return;
+    }
+
+    meios::log_sink silent;
+    meios::capturing_log_sink log{silent};
+    meios::source_stack sources{meios::ros_package_source({}, {install / "pp"}, log)};
+    const load_outcome loaded = meios::load(held.write("doc/robot.xacro", include_tree::robot(mesh_link("package://pp/meshes/a.stl"))), meios::load_options{}, sources, log);
+    const std::optional<std::filesystem::path> mesh = resolved_mesh(loaded);
+    REQUIRE(mesh.has_value());
+    CHECK(std::filesystem::equivalent(*mesh, colcon_install::sources(held, "pp") / "meshes/a.stl"));
+}
+
 TEST_CASE("the find command through a relative or dotted ament prefix renders the prefix as it was configured", "[ros][load][find]")
 {
     const include_tree::tree held;
@@ -90,7 +144,7 @@ TEST_CASE("an include the find command leads through a relative ament prefix rea
 }
 
 #ifdef MEIOS_HAS_YAML
-TEST_CASE("an auxiliary document a find of the ament index names is outside every admitting directory with no package root", "[ros][load][yaml][link]")
+TEST_CASE("an auxiliary document a find of the ament index names loads through its package's link with no package root", "[ros][load][yaml][link]")
 {
     const include_tree::tree held;
     const std::filesystem::path install = colcon_install::isolated(held, pp_and_qq());
@@ -102,10 +156,8 @@ TEST_CASE("an auxiliary document a find of the ament index names is outside ever
 
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
-    const load_outcome loaded                             = load_through_index(held, install, "<link name=\"${xacro.load_yaml('$(find pp)/config/v.yaml')['name']}\"/>", log);
-    const std::vector<meios::captured_diagnostic> records = log.records();
-    CHECK(only_link(loaded).empty());
-    REQUIRE_FALSE(loaded.has_value());
-    REQUIRE(std::ranges::count(records, meios::diagnostic_code::uncontained_asset, &meios::captured_diagnostic::code) == 1);
+    const load_outcome loaded = load_through_index(held, install, "<link name=\"${xacro.load_yaml('$(find pp)/config/v.yaml')['name']}\"/>", log);
+    REQUIRE(only_link(loaded) == "y_v");
+    CHECK(std::ranges::count(log.records(), meios::diagnostic_code::uncontained_asset, &meios::captured_diagnostic::code) == 0);
 }
 #endif

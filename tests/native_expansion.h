@@ -34,10 +34,9 @@ inline std::string bytes_of(const std::filesystem::path &path)
 // upstream's own render needs the first while a ledger row needs the second. Everything the load
 // path installs is installed here too -- the argument seeding, the document-relative text loader
 // over the package roots, and the auxiliary-document reader -- so what is observed is the load a
-// consumer gets rather than a reduced one. The roots become package roots, as the load hands
-// them, only when the caller asks: a corpus document has always been expanded without them.
-inline meios::expected<meios::expansion, meios::expansion_error> expansion_of(const document &doc, const meios::include_options &includes = meios::include_options(),
-                                                                              bool roots_admit = false)
+// consumer gets rather than a reduced one. The expansion itself is given the roots as sources
+// only, so a landing outside the document's directories is admitted by what a source layer holds.
+inline meios::expected<meios::expansion, meios::expansion_error> expansion_of(const document &doc, const meios::include_options &includes = meios::include_options())
 {
     meios::log_sink silent;
     std::vector<std::filesystem::path> roots;
@@ -53,8 +52,7 @@ inline meios::expected<meios::expansion, meios::expansion_error> expansion_of(co
 #ifdef MEIOS_TEST_HAS_YAML
     scope.install_yaml_parser(meios::make_yaml_parser());
 #endif
-    const std::vector<std::filesystem::path> admitting = roots_admit ? roots : std::vector<std::filesystem::path>{};
-    return meios::expand(bytes_of(doc.path), scope, sources, doc.path, meios::expansion_limits{}, meios::eval_policy::fail, nullptr, silent, includes, admitting);
+    return meios::expand(bytes_of(doc.path), scope, sources, doc.path, meios::expansion_limits{}, meios::eval_policy::fail, nullptr, silent, includes);
 }
 
 inline std::optional<meios::expansion> expanded(const document &doc, const meios::include_options &includes = meios::include_options())

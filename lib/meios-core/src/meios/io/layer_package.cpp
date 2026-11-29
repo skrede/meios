@@ -1,0 +1,71 @@
+#include "package_link.h"
+#include "layer_package.h"
+
+#include "meios/io/source_stack.h"
+#include "meios/io/source_handle.h"
+
+#include <string>
+#include <optional>
+#include <filesystem>
+#include <system_error>
+
+namespace meios::detail
+{
+
+namespace
+{
+
+// A layer is asked for a path only once it answers, so a lookup it would reject is never made and nothing is logged.
+bool holds_at(source_stack &sources, const std::filesystem::path &directory)
+{
+    const std::string name = directory.filename().string();
+    for(source_handle &layer : sources.layers())
+    {
+        if(!layer.names_paths() || !layer.answers(name, ""))
+            continue;
+        const std::optional<std::filesystem::path> held = layer.path_of(name, "");
+        std::error_code error;
+        if(held && std::filesystem::equivalent(*held, directory, error) && !error)
+            return true;
+    }
+    return false;
+}
+
+std::optional<std::filesystem::path> held_ancestor(source_stack &sources, const std::filesystem::path &path)
+{
+    for(std::filesystem::path directory = path.parent_path(); directory.has_relative_path(); directory = directory.parent_path())
+        if(holds_at(sources, directory))
+            return directory;
+    return std::nullopt;
+}
+
+// Asked again through the containment decision, so a spelling the operating system would refuse
+// refuses here too, even where its target lies inside the directory.
+contained_read_result walked_in(const std::filesystem::path &directory, const std::filesystem::path &landing)
+{
+    contained_read_result decided = contain_in_directory(directory, landing);
+    if(decided && *decided)
+        (*decided)->in_named_directory = false;
+    return decided;
+}
+
+}
+
+contained_read_result admit_layer_package(source_stack &sources, const std::filesystem::path &landing)
+{
+    if(!landing.is_absolute())
+        return std::optional<contained_read>{};
+    std::error_code error;
+    const std::filesystem::path real = std::filesystem::weakly_canonical(landing, error);
+    if(error)
+        return unexpected<operation_failure>({operation_kind::canonicalize, error});
+    if(const std::optional<std::filesystem::path> held = held_ancestor(sources, real))
+        return walked_in(*held, landing);
+    const std::optional<std::filesystem::path> reached = held_ancestor(sources, landing.lexically_normal());
+    if(!reached)
+        return std::optional<contained_read>{};
+    const contained_read_result linked = admit_package_link(*reached, reached->filename().string(), landing);
+    return linked && *linked ? walked_in((*linked)->root, landing) : linked;
+}
+
+}

@@ -1,3 +1,4 @@
+#include "package_link.h"
 #include "path_grammar.h"
 #include "beside_containment.h"
 
@@ -52,6 +53,25 @@ bool is_absent(const std::error_code &error)
     return error == std::errc::no_such_file_or_directory || error == std::errc::not_a_directory;
 }
 
+// A layer joins the package under its root or holds it at its own base, so either way the package's
+// directory is the candidate with its relative half removed.
+std::filesystem::path package_directory(std::filesystem::path candidate, std::string_view relative)
+{
+    const std::filesystem::path elements(relative);
+    for(auto element = elements.begin(); element != elements.end(); ++element)
+        candidate = candidate.parent_path();
+    return candidate;
+}
+
+// A link out of the root is admitted only into the sources of the package looked up, as its own manifest names it.
+detail::contained_read_result contain_or_link(const std::filesystem::path &root, const std::filesystem::path &candidate, std::string_view package, std::string_view relative)
+{
+    detail::contained_read_result decided = detail::contain_under(root, candidate);
+    if(decided && !*decided)
+        decided = detail::admit_package_link(package_directory(candidate, relative), package, candidate);
+    return decided;
+}
+
 }
 
 std::optional<std::filesystem::path> detail::contained_under(const std::filesystem::path &root, const std::filesystem::path &candidate)
@@ -87,7 +107,7 @@ std::optional<std::filesystem::path> detail::package_candidate(const std::filesy
 source_lookup_result detail::try_locate_contained(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::string_view package,
                                                   std::string_view relative, log_sink &log)
 {
-    const contained_read_result decided = candidate ? contain_under(root, *candidate) : contained_read_result{std::nullopt};
+    const contained_read_result decided = candidate ? contain_or_link(root, *candidate, package, relative) : contained_read_result{std::nullopt};
     if(!decided)
         return unexpected<operation_failure>(decided.error());
     if(!*decided)

@@ -106,14 +106,12 @@ TEST_CASE("a find through a directory layer with no package root reads a file in
     CHECK(include_tree::renders_link(expand_find(including(held, "$(find p)/urdf/c.xacro"), { root }, {}), "p_urdf_c"));
 }
 
-TEST_CASE("a climb out of a find's directory with no package root admitting the landing refuses as uncontained", "[xacro][include][find][landing]")
+TEST_CASE("a climb out of a find's directory with no package root reads the file it lands on in a package the layer holds", "[xacro][include][find][landing]")
 {
     const include_tree::tree held;
     const std::filesystem::path root = packages(held);
 
-    const expansion_result out = expand_find(including(held, "$(find p)/../q/a.xacro"), { root }, {});
-    CHECK_FALSE(include_tree::renders_link(out, "q_a"));
-    require_refused(out, meios::diagnostic_code::uncontained_asset);
+    CHECK(include_tree::renders_link(expand_find(including(held, "$(find p)/../q/a.xacro"), { root }, {}), "q_a"));
 }
 
 TEST_CASE("a document a find led to keeps its serving layer, which answers a sibling only that layer holds", "[xacro][include][find][landing]")
@@ -127,7 +125,7 @@ TEST_CASE("a document a find led to keeps its serving layer, which answers a sib
     CHECK(include_tree::renders_link(expand_through(including(held, "$(find p)/urdf/top.xacro"), sources, {}, log), "overlay_c"));
 }
 
-TEST_CASE("a find-led link out of the directory the find located refuses as uncontained with no package root admitting its target", "[xacro][include][find][landing]")
+TEST_CASE("a find-led link out of the directory the find located into a package the layer holds reads with or without a package root", "[xacro][include][find][landing]")
 {
     const include_tree::tree held;
     const std::filesystem::path root = packages(held);
@@ -136,7 +134,7 @@ TEST_CASE("a find-led link out of the directory the find located refuses as unco
         SUCCEED("this host cannot create a symlink");
         return;
     }
-    require_refused(expand_find(including(held, "$(find p)/urdf/a.xacro"), { root }, {}), meios::diagnostic_code::uncontained_asset);
+    CHECK(include_tree::renders_link(expand_find(including(held, "$(find p)/urdf/a.xacro"), { root }, {}), "q_a"));
     CHECK(include_tree::renders_link(expand_find(including(held, "$(find p)/urdf/a.xacro"), { root }, { root }), "q_a"));
 }
 

@@ -36,13 +36,15 @@ struct expansion
 // xacro:include, xacro:property, xacro:macro with params and defaults, *block/**block
 // insertion, and xacro:if/xacro:unless, bounded by limits and an include cycle guard. A
 // relative xacro:include resolves beside the document that writes it (inside a macro body,
-// the document that calls the macro), then through sources; a package-qualified one resolves
-// through sources alone, and an absolute one is read where it lands, which must lie inside the
-// document's directories or a package root, or, for one a find leads, the directory that find's
-// layer located; no other layer is asked. document is the path they resolve beside, as given: a
-// relative path anchors at the working directory, and an empty one reads beside the directory
-// includes.unnamed_document_directory names, and beside nothing when that is empty; it also
-// seeds $(dirname) and diagnostics. includes lifts the boundaries its members
+// the document that calls the macro), or from the layer that served that document as bytes; a
+// package-qualified one resolves through sources. An absolute one is read where it lands, which
+// must lie inside the document's directories, a package root, the directory the find leading it
+// located, or a package's directory a layer that names paths holds; a link out of either of the
+// last two is admitted only into the sources of that package. No other layer is asked. document
+// is the path they resolve beside, as given: a relative path anchors at the working directory,
+// and an empty one reads beside the directory includes.unnamed_document_directory names, which
+// then admits an absolute include as the document's directories do, and beside nothing when that
+// is empty; it also seeds $(dirname) and diagnostics. includes lifts the boundaries its members
 // name, a climb above the document's directory and a link beside it that leads out of it;
 // left at its default, both refuse. package_roots are the directories, beside the document's
 // own two, where a file beside the document or an absolute include may lie, as

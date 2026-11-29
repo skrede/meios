@@ -1,6 +1,6 @@
 foreach(stem IN ITEMS load_error silent_default overload_resolution load_failure_propagation
         load_policy_refusal load_report load_arg_domain xacro_include_served load_include_options
-        load_linked_install load_package_link load_linked_mesh load_linked_root load_beside_root load_parent_element load_package_anchor
+        load_linked_install load_package_link load_layer_package load_linked_mesh load_linked_root load_beside_root load_parent_element load_package_anchor
         load_find_spelling load_served_layer)
     set(load_test_src ${CMAKE_CURRENT_SOURCE_DIR}/unit/${stem}_test.cpp)
     if(EXISTS ${load_test_src})
@@ -30,6 +30,9 @@ endif()
 if(TARGET load_beside_root_test)
     target_sources(load_beside_root_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_beside_root_include_test.cpp)
     target_sources(load_beside_root_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_beside_root_linked_test.cpp)
+endif()
+if(TARGET load_package_link_test)
+    target_sources(load_package_link_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_package_link_uri_test.cpp)
 endif()
 if(TARGET load_served_layer_test)
     target_sources(load_served_layer_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_served_layer_miss_test.cpp)

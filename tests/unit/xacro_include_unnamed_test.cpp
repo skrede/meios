@@ -149,6 +149,20 @@ TEST_CASE("an absolute include under a configured package root is read by a docu
     REQUIRE(renders_link(expand_unnamed(reads_leaf(leaf.string()), read, sources, log), "rooted"));
 }
 
+TEST_CASE("an absolute include inside the directory given for a document expanded under no name is read, and refuses with no directory given", "[xacro][structural][include][unnamed]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path leaf = held.write("given/leaf.xacro", binds("given_leaf"));
+    std::vector<xacro_probe::captured> records;
+    meios::log_sink_f log{xacro_probe::recorder{records}};
+    meios::source_stack sources;
+
+    REQUIRE(renders_link(expand_unnamed(reads_leaf(leaf.string()), {held.root() / "given", false, {}}, sources, log), "given_leaf"));
+    const include_tree::expansion_result out = expand_unnamed(reads_leaf(leaf.string()), {{}, false, {}}, sources, log);
+    REQUIRE_FALSE(out.has_value());
+    REQUIRE(out.error().code == meios::diagnostic_code::uncontained_asset);
+}
+
 TEST_CASE("a named document reads beside itself whatever directory is given for an unnamed one", "[xacro][structural][include][unnamed]")
 {
     const include_tree::tree held;

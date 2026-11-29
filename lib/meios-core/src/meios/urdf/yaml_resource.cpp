@@ -4,6 +4,7 @@
 
 #include "meios/io/text_reader.h"
 #include "meios/io/source_stack.h"
+#include "meios/io/layer_package.h"
 #include "meios/io/directory_source.h"
 #include "meios/io/beside_containment.h"
 #include "meios/io/text_reader_operations.h"
@@ -88,6 +89,8 @@ private:
         std::optional<text_resource_result> settled = from_anchor(spec, document, seen);
         for(std::size_t index = 0; !settled && index < m_roots.size(); ++index)
             settled = yaml_sweep::from_root(spec, m_roots[index], seen);
+        if(!settled && std::filesystem::path(spec).is_absolute())
+            settled = yaml_sweep::read_contained(admit_layer_package(m_sources, std::filesystem::path(spec)), seen);
         return settled ? std::move(*settled) : yaml_sweep::conclude_sweep(spec, seen, m_log);
     }
 };
