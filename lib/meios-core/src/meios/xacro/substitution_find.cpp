@@ -35,7 +35,7 @@ std::optional<std::string> unresolved(subst_ctx &ctx, std::string_view package)
 
 std::string named_text(const resolved_asset &hit)
 {
-    return hit.named().value_or(hit.path()).generic_string();
+    return hit.spelled().value_or(hit.named().value_or(hit.path())).generic_string();
 }
 
 // Each layer is asked quietly and only the one that answers locates, so the find adds no record

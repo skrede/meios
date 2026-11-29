@@ -25,6 +25,8 @@ namespace differential
 // reads what they admit. An in-stage probe loads with the probe directory as its
 // working directory, and @STAGE@ in an argument value names that directory resolved. A tree
 // document, relative to the fixture's own <fixture>.d tree, is opened in place of <fixture>.xacro.
+// A root marked as written is handed as it is spelled, not joined under the probe directory, and
+// the probe loads with that directory as its working directory.
 struct agreement_probe
 {
     std::string_view id;
@@ -38,6 +40,7 @@ struct agreement_probe
     bool in_stage;
     std::vector<std::string_view> further_roots;
     std::string_view tree_document;
+    bool root_as_written;
 };
 
 inline meios::include_options follows_outside_links()
@@ -159,6 +162,8 @@ inline const std::vector<agreement_probe> agreement_probes{
         agreement_probe{"include_sole_block", "include_sole_block", {}, meios::diagnostic_code::xacro_structural_error},
         agreement_probe{"include_absolute_path", "include_absolute_path", {{"probe_directory", "@STAGE@"}}},
         agreement_probe{"include_find_climbs_out_of_package", "include_find_climbs_out_of_package", {}, std::nullopt, "include_find_climbs_out_of_package.d"},
+        agreement_probe{"find_relative_root", "find_relative_root", {}, std::nullopt, "find_relative_root.d", {}, false, false, {}, {}, true},
+        agreement_probe{"find_dotted_root", "find_dotted_root", {}, std::nullopt, "./find_dotted_root.d"},
 };
 
 }

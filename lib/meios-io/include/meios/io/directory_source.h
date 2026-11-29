@@ -64,13 +64,16 @@ std::optional<resolved_asset> locate_contained(const std::filesystem::path &root
 // Answers whether the candidate exists inside the root, an empty one never, and logs and writes nothing.
 bool answers_contained(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate);
 
+resolved_asset spelled_hit(const resolved_asset &hit, const std::filesystem::path &written_root, std::string_view package, std::string_view relative);
+
 }
 
 // Resolves package://<pkg>/<rel> against a single configured root directory,
 // returning a real filesystem path (so it satisfies provides_path). A traversal
 // candidate that escapes the root is rejected, never returned. A hit carries the canonical root
 // and the canonical target relative to it, which is what a reader that follows no link below the
-// root opens.
+// root opens. Lookup and containment use the root made absolute with its `.` elements dropped; a hit
+// also carries its path under the root as the caller wrote it, which is what a find renders.
 class directory_source
 {
 public:
@@ -88,6 +91,7 @@ public:
 
 private:
     std::filesystem::path m_root;
+    std::filesystem::path m_spelled_root;
     std::reference_wrapper<log_sink> m_log;
 };
 

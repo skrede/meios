@@ -58,7 +58,9 @@ inline std::filesystem::path agreement_fixture(const agreement_probe &one)
 
 inline std::filesystem::path agreement_root(const agreement_probe &one)
 {
-    return one.root.empty() ? std::filesystem::path{} : std::filesystem::path{MEIOS_XACRO_PROBE_DIR} / one.root;
+    if(one.root.empty() || one.root_as_written)
+        return std::filesystem::path{one.root};
+    return std::filesystem::path{MEIOS_XACRO_PROBE_DIR} / one.root;
 }
 
 // The model the load built, written back out by the serializer the command-line flatten uses.
@@ -142,7 +144,7 @@ inline void compare_agreement_probe(const agreement_probe &one, const std::strin
     REQUIRE(std::filesystem::exists(agreement_fixture(one)));
     const std::string upstream_text = slurp(scratch);
     std::optional<probe_working_directory> here;
-    if(one.in_stage)
+    if(one.in_stage || one.root_as_written)
         here.emplace();
     if(one.expansion_only || require_same_load(one, upstream_text))
         require_same_expansion(one, upstream_text);

@@ -54,25 +54,6 @@ bool is_absent(const std::error_code &error)
 
 }
 
-std::filesystem::path detail::absolute_base(const std::filesystem::path &root)
-{
-    if(root.empty())
-        return root;
-    std::error_code ec;
-    const std::filesystem::path full = std::filesystem::absolute(root, ec);
-    return ec ? root : full;
-}
-
-std::filesystem::path detail::configured_root(const std::filesystem::path &root)
-{
-    const std::filesystem::path full = absolute_base(root);
-    std::filesystem::path kept       = full.root_path();
-    for(const std::filesystem::path &element : full.relative_path())
-        if(element != ".")
-            kept /= element;
-    return kept;
-}
-
 std::optional<std::filesystem::path> detail::contained_under(const std::filesystem::path &root, const std::filesystem::path &candidate)
 {
     contained_path_result result = try_contained_under(root, candidate);
@@ -146,6 +127,7 @@ bool detail::answers_contained(const std::filesystem::path &root, const std::opt
 
 directory_source::directory_source(std::filesystem::path root, log_sink &log)
         : m_root(detail::configured_root(root))
+        , m_spelled_root(std::move(root))
         , m_log(log)
 {
 }
@@ -157,12 +139,18 @@ capability_descriptor directory_source::capabilities()
 
 std::optional<resolved_asset> directory_source::locate(std::string_view package, std::string_view relative)
 {
-    return detail::locate_contained(m_root, detail::package_candidate(m_root, package, relative), package, relative, m_log.get());
+    const std::optional<resolved_asset> hit = detail::locate_contained(m_root, detail::package_candidate(m_root, package, relative), package, relative, m_log.get());
+    if(!hit)
+        return std::nullopt;
+    return detail::spelled_hit(*hit, m_spelled_root, package, relative);
 }
 
 source_lookup_result directory_source::try_locate(std::string_view package, std::string_view relative)
 {
-    return detail::try_locate_contained(m_root, detail::package_candidate(m_root, package, relative), package, relative, m_log.get());
+    const source_lookup_result hit = detail::try_locate_contained(m_root, detail::package_candidate(m_root, package, relative), package, relative, m_log.get());
+    if(!hit || !*hit)
+        return hit;
+    return std::optional{detail::spelled_hit(**hit, m_spelled_root, package, relative)};
 }
 
 std::optional<std::filesystem::path> directory_source::path_of(std::string_view package, std::string_view relative) const

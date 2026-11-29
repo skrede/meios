@@ -153,9 +153,8 @@ TEST_CASE("cli_package_path: the find command through a linked root renders the 
     const outcome dotted = flatten(document, {(held.root() / "." / "Rl").string()});
     const outcome direct = flatten(document, {(held.root() / "." / "R").string()});
     CHECK(contains(linked.out, (held.root() / "Rl" / "p").generic_string()));
-    CHECK(contains(dotted.out, (held.root() / "Rl" / "p").generic_string()));
-    CHECK(contains(direct.out, (held.root() / "R" / "p").generic_string()));
-    CHECK_FALSE(contains(dotted.out + direct.out, "/./"));
+    CHECK(contains(dotted.out, (held.root() / "." / "Rl" / "p").generic_string()));
+    CHECK(contains(direct.out, (held.root() / "." / "R" / "p").generic_string()));
 }
 
 TEST_CASE("cli_package_path: the find command through a linked ROS package path renders the crawled spelling")
@@ -179,20 +178,17 @@ TEST_CASE("cli_package_path: the find command through a linked ROS package path 
     CHECK(contains(ran.out, (held.root() / "Rl" / "p").generic_string()));
 }
 
-TEST_CASE("cli_package_path: a relative package path renders the find command's directory absolute")
+TEST_CASE("cli_package_path: a relative package path renders the find command's directory as it was configured")
 {
     const include_tree::tree held;
     const std::filesystem::path document = find_document(held);
     outcome ran{};
-    std::filesystem::path expected;
     {
         const include_tree::working_directory here(held.root());
-        expected = std::filesystem::current_path() / "R" / "p";
-        ran      = flatten(document, {"R"});
+        ran = flatten(document, {"R"});
     }
 
     INFO(ran.err);
     CHECK(ran.code == 0);
-    CHECK(expected.is_absolute());
-    CHECK(contains(ran.out, "name=\"" + expected.generic_string() + '"'));
+    CHECK(contains(ran.out, "name=\"R/p\""));
 }
