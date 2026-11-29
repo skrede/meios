@@ -44,9 +44,8 @@ inline constexpr pairing lexical_pairings[] = {
         {"command.find", carrier::corpus, "ur_type=ur5e", standing::agrees},
         {"command.find", carrier::agreement, "include_find_composed include_find_padded_package find_package_name_with_separator", standing::agrees},
         {"command.find", carrier::agreement, "include_held_find_in_property include_held_find_directory include_find_composed_reads_neighbor", standing::agrees},
-        {"command.find", carrier::manifest, "include_find_answering_root_only include_find_missing_element_before_parent include_find_trailing_separator", standing::open},
-        {"command.find", carrier::generated, "include_024", standing::open},
-        {"command.find", carrier::generated, "include_030 include_050 include_071 include_145 include_146", standing::refuses_listed},
+        {"command.find", carrier::agreement, "include_find_answering_root_only include_find_missing_element_before_parent include_find_trailing_separator", standing::agrees},
+        {"command.find", carrier::generated, "include_024 include_030 include_050 include_071 include_145 include_146", standing::agrees},
         {"command.optenv", carrier::agreement, "optenv_command_without_name optenv_command_fallback_words", standing::agrees},
 
         {"form.xmlns_prefix", carrier::agreement, "macro_namespace_lifted", standing::agrees},

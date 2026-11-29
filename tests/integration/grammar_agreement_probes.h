@@ -161,6 +161,11 @@ inline const std::vector<agreement_probe> grammar_agreement_probes{
         agreement_probe{"include_held_find_in_argument", "include_held_find_in_argument", {}, std::nullopt, "include_held_find_in_argument.d"},
         agreement_probe{"include_held_find_directory", "include_held_find_directory", {}, std::nullopt, "include_held_find_directory.d"},
         agreement_probe{"include_find_composed_reads_neighbor", "include_find_composed_reads_neighbor", {}, std::nullopt, "include_find_composed_reads_neighbor.d"},
+        agreement_probe{"include_find_answering_root_only", "include_find_answering_root_only", {}, meios::diagnostic_code::unresolved_include, "include_find_answering_root_only.d/r1", {}, false, false,
+                        {"include_find_answering_root_only.d/r2"}},
+        agreement_probe{"include_find_trailing_separator", "include_find_trailing_separator", {}, meios::diagnostic_code::unresolved_include, "include_find_trailing_separator.d"},
+        agreement_probe{"include_find_missing_element_before_parent", "include_find_missing_element_before_parent", {}, meios::diagnostic_code::unresolved_include,
+                        "include_find_missing_element_before_parent.d"},
 };
 
 }

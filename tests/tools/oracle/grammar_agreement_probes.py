@@ -152,4 +152,7 @@ GRAMMAR_AGREEMENT_PROBES = (("property_eager_in_unmodelled_element", "property_e
                             ("include_held_find_in_property", "include_held_find_in_property", None),
                             ("include_held_find_in_argument", "include_held_find_in_argument", None),
                             ("include_held_find_directory", "include_held_find_directory", None),
-                            ("include_find_composed_reads_neighbor", "include_find_composed_reads_neighbor", None))
+                            ("include_find_composed_reads_neighbor", "include_find_composed_reads_neighbor", None),
+                            ("include_find_answering_root_only", "include_find_answering_root_only", None),
+                            ("include_find_trailing_separator", "include_find_trailing_separator", None),
+                            ("include_find_missing_element_before_parent", "include_find_missing_element_before_parent", None))

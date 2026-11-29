@@ -38,7 +38,8 @@ struct expansion
 // relative xacro:include resolves beside the document that writes it (inside a macro body,
 // the document that calls the macro), then through sources; a package-qualified one resolves
 // through sources alone, and an absolute one is read where it lands, which must lie inside the
-// document's directories or a package root. document is the path they resolve beside, as given: a
+// document's directories or a package root, or, for one a find leads, the directory that find's
+// layer located; no other layer is asked. document is the path they resolve beside, as given: a
 // relative path anchors at the working directory and an empty one looks for nothing beside
 // it; it also seeds $(dirname) and diagnostics. includes lifts the boundaries its members
 // name, a climb above the document's directory and a link beside it that leads out of it;

@@ -34,7 +34,15 @@ bool spelled_inside(std::filesystem::path directory, const std::filesystem::path
     return !directory.empty() && !relative.empty() && *relative.begin() != std::filesystem::path("..");
 }
 
-std::vector<std::filesystem::path> admitting_directories(const expand_ctx &ctx, const std::filesystem::path &document)
+std::vector<std::filesystem::path> landing_roots(const expand_ctx &ctx, const include_target &target)
+{
+    std::vector<std::filesystem::path> roots(ctx.package_roots.begin(), ctx.package_roots.end());
+    if(target.found)
+        roots.push_back(target.found->located);
+    return roots;
+}
+
+std::vector<std::filesystem::path> admitting_directories(const std::vector<std::filesystem::path> &roots, const std::filesystem::path &document)
 {
     std::vector<std::filesystem::path> directories;
     if(!document.empty())
@@ -43,31 +51,45 @@ std::vector<std::filesystem::path> admitting_directories(const expand_ctx &ctx, 
         directories.push_back(document.parent_path());
         directories.push_back(std::filesystem::weakly_canonical(document, error).parent_path());
     }
-    for(const std::filesystem::path &root : ctx.package_roots)
+    for(const std::filesystem::path &root : roots)
         directories.push_back(absolute_base(root));
     return directories;
 }
 
 // Only a link can carry out a landing whose spelling stays inside a directory that admits it.
-bool linked_out(const expand_ctx &ctx, const std::filesystem::path &document, const std::filesystem::path &landing)
+bool linked_out(const std::vector<std::filesystem::path> &roots, const std::filesystem::path &document, const std::filesystem::path &landing)
 {
     const std::filesystem::path normal = landing.lexically_normal();
-    return std::ranges::any_of(admitting_directories(ctx, document), [&normal](const std::filesystem::path &directory) { return spelled_inside(directory, normal); });
+    return std::ranges::any_of(admitting_directories(roots, document), [&normal](const std::filesystem::path &directory) { return spelled_inside(directory, normal); });
 }
 
-bool landing_outside(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::path &document, const std::filesystem::path &landing, const resolved_asset &opened, pugi::xml_node out)
+bool landing_outside(expand_ctx &ctx, pugi::xml_node in, const include_target &target, const resolved_asset &opened, pugi::xml_node out)
 {
-    if(ctx.includes.follow_outside_links && linked_out(ctx, document, landing))
+    const std::filesystem::path &landing = target.landing;
+    if(ctx.includes.follow_outside_links && linked_out(landing_roots(ctx, target), absolute_base(ctx.scope.active_document()), landing))
         return enter_include(ctx, in, located_include{opened, landing, std::nullopt}, out);
     return fail(ctx, in, diagnostic_code::uncontained_asset,
                 "xacro:include target \"" + landing.string() +
-                        "\" lands outside every directory that admits it: the one the document that writes it was named in, the one it lives in, and each configured package root");
+                        "\" lands outside every directory that admits it: the one the document that writes it was named in, the one it lives in, "
+                        + (target.found ? "each configured package root, and the one its find located" : "and each configured package root"));
+}
+
+// Through a `..` the operating system may resolve a link first, so a served record of the folded path
+// could name a file other than the one opened.
+std::optional<served_document> served_by_find(const include_target &target)
+{
+    const std::filesystem::path rest(target.relative);
+    if(!target.found || std::ranges::any_of(rest, [](const std::filesystem::path &element) { return element == ".."; }))
+        return std::nullopt;
+    bool escaped = false;
+    return served_document{ target.found->layer, target.found->package, normalize_relative(target.relative, escaped) };
 }
 
 }
 
 // The filename is opened as written and admitted by where its canonical target lies, the rule a mesh
-// or a yaml file read beside its document already follows.
+// or a yaml file read beside its document already follows; a find-led one also inside the directory
+// its find located.
 bool include_landing(expand_ctx &ctx, pugi::xml_node in, const include_target &target, pugi::xml_node out)
 {
     const std::filesystem::path &landing = target.landing;
@@ -75,8 +97,8 @@ bool include_landing(expand_ctx &ctx, pugi::xml_node in, const include_target &t
     if(!landing.is_absolute())
         return fail(ctx, in, diagnostic_code::unresolved_include,
                     "xacro:include could not resolve \"" + written + "\": the filename is rooted but not absolute, so it names no single file");
-    const std::filesystem::path document = absolute_base(ctx.scope.active_document());
-    const beside_probe probe             = probe_beside(document, written, ctx.package_roots);
+    const std::vector<std::filesystem::path> roots = landing_roots(ctx, target);
+    const beside_probe probe                       = probe_beside(absolute_base(ctx.scope.active_document()), written, roots);
     if(probe.cause)
         return refuse_probe(ctx, in, written, landing, *probe.cause);
     const beside_probe as_written = probe_unbounded(landing);
@@ -85,8 +107,8 @@ bool include_landing(expand_ctx &ctx, pugi::xml_node in, const include_target &t
     if(!as_written.hit)
         return missing_include(ctx, in, "xacro:include could not resolve \"" + written + "\": found nothing where it lands");
     if(probe.hit)
-        return enter_include(ctx, in, located_include{*probe.hit, landing, std::nullopt}, out);
-    return landing_outside(ctx, in, document, landing, *as_written.hit, out);
+        return enter_include(ctx, in, located_include{*probe.hit, landing, served_by_find(target)}, out);
+    return landing_outside(ctx, in, target, *as_written.hit, out);
 }
 
 }

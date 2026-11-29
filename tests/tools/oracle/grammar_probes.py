@@ -1,10 +1,7 @@
 # The grammar record's document probes: constructs of xacro's own grammar measured against the
 # pinned reference, each recorded as a divergence until the two sides agree.
 
-GRAMMAR_DOCUMENT_PROBES = ("include_find_answering_root_only",
-                           "include_find_missing_element_before_parent",
-                           "include_find_trailing_separator",
-                           "property_infinity_spelling",
+GRAMMAR_DOCUMENT_PROBES = ("property_infinity_spelling",
                            "property_overflowing_real",
                            "conditional_real_one",
                            "comment_kept_in_output",

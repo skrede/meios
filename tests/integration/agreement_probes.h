@@ -20,8 +20,9 @@ namespace differential
 // probe both sides refuse names the code this side must give, and upstream's recorded cause must
 // map to that same code. The root, relative to the probe directory, is a configured source this
 // side is handed; upstream is handed the same root only where differential_probes.py lists the
-// probe as finding a package of its own. The include options are this side's alone, because
-// upstream always reads what they admit. An in-stage probe loads with the probe directory as its
+// probe as finding a package of its own, and each further root, relative to the same directory, is
+// handed after it in order. The include options are this side's alone, because upstream always
+// reads what they admit. An in-stage probe loads with the probe directory as its
 // working directory, and @STAGE@ in an argument value names that directory resolved.
 struct agreement_probe
 {
@@ -34,6 +35,7 @@ struct agreement_probe
     // A construct the robot model does not carry is compared on the canonical expansion alone.
     bool expansion_only;
     bool in_stage;
+    std::vector<std::string_view> further_roots;
 };
 
 inline meios::include_options follows_outside_links()
@@ -154,6 +156,7 @@ inline const std::vector<agreement_probe> agreement_probes{
         agreement_probe{"property_forward_reference", "property_forward_reference", {}},
         agreement_probe{"include_sole_block", "include_sole_block", {}, meios::diagnostic_code::xacro_structural_error},
         agreement_probe{"include_absolute_path", "include_absolute_path", {{"probe_directory", "@STAGE@"}}},
+        agreement_probe{"include_find_climbs_out_of_package", "include_find_climbs_out_of_package", {}, std::nullopt, "include_find_climbs_out_of_package.d"},
 };
 
 }

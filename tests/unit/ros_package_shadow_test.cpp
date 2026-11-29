@@ -66,7 +66,9 @@ TEST_CASE("a lookup a directory layer answered is not refused by a ROS crawl of 
             level_recorder log;
             meios::source_stack sources{meios::directory_source{root, log}, meios::ros_package_source({root}, {}, log)};
             const std::string text = include_tree::robot(include_tree::include("package://p/plain.xacro") + include_tree::include(filename) + "<link name=\"${leaf}\"/>");
-            const include_tree::expansion_result out = include_tree::expand_text(text, held.root() / "doc" / "robot.xacro", sources, log);
+            meios::eval_scope scope;
+            const include_tree::expansion_result out = meios::expand(text, scope, sources, held.root() / "doc" / "robot.xacro", meios::expansion_limits{}, meios::eval_policy::fail, {}, log,
+                                                                     meios::include_options{}, {root});
             for(const auto &[lvl, message] : log.heard)
                 UNSCOPED_INFO(meios::to_string(lvl) << ": " << message);
             CHECK(include_tree::renders_link(out, "in_root"));

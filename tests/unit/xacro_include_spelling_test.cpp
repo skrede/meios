@@ -91,11 +91,11 @@ TEST_CASE("a tab beside a find's package is part of a word, so the find does not
     require_refused(expand_body("<link name=\"$(find&#9;p)\"/>"), meios::diagnostic_code::unknown_substitution, "unknown substitution command");
 }
 
-TEST_CASE("a path that climbs out of a find's package refuses", "[xacro][include][spelling]")
+TEST_CASE("a path that climbs out of a find's package refuses as uncontained with no package root admitting it", "[xacro][include][spelling]")
 {
     const expansion_result out = expand_including("$(find p)/../q/a.xacro");
     CHECK_FALSE(include_tree::renders_link(out, "q_a"));
-    require_refused(out, meios::diagnostic_code::xacro_structural_error, "escapes the source root");
+    require_refused(out, meios::diagnostic_code::uncontained_asset, "lands outside every directory that admits it");
 }
 
 TEST_CASE("an include filename refuses at its first refusing token, at an offset into the whole filename", "[xacro][include][spelling]")

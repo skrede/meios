@@ -1,6 +1,8 @@
 #ifndef HPP_GUARD_MEIOS_XACRO_INCLUDE_TARGET_H
 #define HPP_GUARD_MEIOS_XACRO_INCLUDE_TARGET_H
 
+#include "substitution_find.h"
+
 #include "meios/io/path_grammar.h"
 
 #include <string>
@@ -12,11 +14,13 @@
 namespace meios::detail
 {
 
+// A landing a find led carries that find, its rest as written in `relative`.
 struct include_target
 {
     std::string package;
     std::string relative;
     std::filesystem::path landing;
+    std::optional<found_package> found;
 };
 
 include_target split_target(std::string_view raw);

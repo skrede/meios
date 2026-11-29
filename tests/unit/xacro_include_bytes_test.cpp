@@ -89,9 +89,9 @@ TEST_CASE("a memory layer's find of a package it does not hold refuses as an unr
     CHECK(out.error().code == meios::diagnostic_code::unresolved_include);
 }
 
-TEST_CASE("a memory layer above a directory layer outranks it for a find's package file", "[xacro][include][bytes]")
+TEST_CASE("a directory layer that answers a find serves the find's package file over a memory layer above it", "[xacro][include][bytes]")
 {
     const expansion_result out = expand_from_memory_over_directory("$(find p)/urdf/a.xacro");
-    CHECK(include_tree::renders_link(out, "memory_a"));
-    CHECK_FALSE(include_tree::renders_link(out, "directory_a"));
+    CHECK(include_tree::renders_link(out, "directory_a"));
+    CHECK_FALSE(include_tree::renders_link(out, "memory_a"));
 }

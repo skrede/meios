@@ -105,6 +105,8 @@ inline bool require_same_load(const agreement_probe &one, const std::string &ups
     opts.includes = one.includes;
     if(!one.root.empty())
         opts.package_roots.push_back(agreement_root(one));
+    for(const std::string_view further : one.further_roots)
+        opts.package_roots.push_back(std::filesystem::path{MEIOS_XACRO_PROBE_DIR} / further);
     const meios::expected<meios::load_result, meios::load_error> loaded = meios::load(agreement_fixture(one), opts);
     REQUIRE(loaded.has_value() == !refused(upstream_text));
     if(!loaded)

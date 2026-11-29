@@ -6,10 +6,12 @@
 #include "meios/io/source_stack.h"
 #include "meios/io/source_handle.h"
 #include "meios/io/resolved_asset.h"
+#include "meios/io/directory_source.h"
 
 #include "meios/diagnostic/diagnostic_code.h"
 
 #include <string>
+#include <cstddef>
 #include <optional>
 #include <algorithm>
 #include <string_view>
@@ -38,14 +40,15 @@ std::string named_text(const resolved_asset &hit)
 
 // Each layer is asked quietly and only the one that answers locates, so the find adds no record
 // beyond those the include's own lookup makes.
-std::optional<std::string> path_named(source_stack &sources, std::string_view package)
+std::optional<found_package> path_named(source_stack &sources, std::string_view package)
 {
-    for(source_handle &layer : sources.layers())
+    for(std::size_t rank = 0; rank < sources.size(); ++rank)
     {
+        source_handle &layer = sources.layers()[rank];
         if(!layer.names_paths() || !layer.answers(package, ""))
             continue;
         if(const std::optional<resolved_asset> hit = layer.locate(package, ""))
-            return named_text(*hit);
+            return found_package{ std::string(package), named_text(*hit), false, rank, absolute_base(hit->named().value_or(hit->path())) };
     }
     return std::nullopt;
 }
@@ -57,16 +60,16 @@ bool configures_byte_layer(const source_stack &sources)
 
 std::optional<std::string> find_for_include(subst_ctx &ctx, include_record &record, std::string_view package)
 {
-    if(std::optional<std::string> directory = path_named(ctx.sources, package))
+    if(std::optional<found_package> found = path_named(ctx.sources, package))
     {
-        record.found.push_back(found_package{ std::string(package), *directory, false });
-        return directory;
+        record.found.push_back(*found);
+        return found->directory;
     }
     if(!configures_byte_layer(ctx.sources))
         return unresolved(ctx, package);
     if(record.span_offset != 0)
         return refuse(ctx, diagnostic_code::unresolved_include, names_no_directory(package));
-    record.found.push_back(found_package{ std::string(package), {}, true });
+    record.found.push_back(found_package{ std::string(package), {}, true, 0, {} });
     return std::string{};
 }
 
