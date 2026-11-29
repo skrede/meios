@@ -45,7 +45,7 @@ inline constexpr pairing site_pairings[] = {
         {"raise.xacro_attribute_empty_name", carrier::agreement, "attribute_empty_name", standing::agrees},
         {"raise.xacroexception_parse", carrier::agreement, "include_find_composed include_escaped_find", standing::agrees},
         {"raise.environment_variable", carrier::agreement, "env_variable_unset", standing::agrees},
-        {"raise.env_var_command_only_accepts_one_argument", carrier::manifest, "env_command_two_words", standing::open},
+        {"raise.env_var_command_only_accepts_one_argument", carrier::agreement, "env_command_two_words", standing::agrees},
         {"raise.optenv_var_must_specify_an_environment_variable", carrier::agreement, "optenv_command_without_name", standing::agrees},
         {"raise.cannot_substitute_dirname_no_file_directory_information_available", carrier::manifest, "dirname_command", standing::open},
         {"raise.find_pkg_accepts_exactly_one_argument", carrier::agreement, "find_command_second_word include_find_two_words", standing::agrees},

@@ -134,4 +134,6 @@ GRAMMAR_AGREEMENT_PROBES = (("property_eager_in_unmodelled_element", "property_e
                             ("eval_argument_separator_character", "eval_argument_separator_character", None),
                             ("caller_argument_as_given", "caller_argument_as_given", {"a": " x ", "b": "\x1c1"}),
                             ("attribute_through_passed_block", "attribute_through_passed_block", None),
-                            ("property_flag_empty", "property_flag_empty", None))
+                            ("property_flag_empty", "property_flag_empty", None),
+                            ("optenv_command_fallback_words", "optenv_command_fallback_words", None),
+                            ("env_command_two_words", "env_command_two_words", None))

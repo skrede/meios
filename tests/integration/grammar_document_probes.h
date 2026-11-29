@@ -11,7 +11,7 @@ namespace differential
 #ifdef MEIOS_TEST_HAS_YAML
 
 // Spelled exactly as grammar_probes.py spells them, at the same positions.
-inline const std::array<document_probe, 43> grammar_document_probes{
+inline const std::array<document_probe, 41> grammar_document_probes{
         document_probe{
                 false, "include_find_answering_root_only", false, false, {}, false, {}, {"include_find_answering_root_only.d/r1", "include_find_answering_root_only.d/r2"}, false},
         document_probe{false, "include_missing_element_before_parent"},
@@ -26,8 +26,6 @@ inline const std::array<document_probe, 43> grammar_document_probes{
         document_probe{false, "eval_command_padded"},
         document_probe{false, "eval_command_empty"},
         document_probe{false, "eval_command_blank"},
-        document_probe{false, "env_command_two_words"},
-        document_probe{false, "optenv_command_fallback_words"},
         document_probe{false, "empty_command"},
         document_probe{true, "yaml_empty_scalar_key"},
         document_probe{false, "property_infinity_spelling"},

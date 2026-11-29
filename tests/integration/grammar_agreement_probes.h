@@ -146,6 +146,8 @@ inline const std::vector<agreement_probe> grammar_agreement_probes{
         agreement_probe{"caller_argument_as_given", "caller_argument_as_given", {{"a", " x "}, {"b", "\x1c" "1"}}},
         agreement_probe{"attribute_through_passed_block", "attribute_through_passed_block", {}},
         agreement_probe{"property_flag_empty", "property_flag_empty", {}},
+        agreement_probe{"optenv_command_fallback_words", "optenv_command_fallback_words", {}},
+        agreement_probe{"env_command_two_words", "env_command_two_words", {}, meios::diagnostic_code::unresolved_env},
 };
 
 }
