@@ -124,6 +124,9 @@ bool include_from_sources(expand_ctx &ctx, pugi::xml_node in, const std::string 
         return missing_include(ctx, in, unresolved_message(package, normalized, written, asked));
     if(!found)
         return fail(ctx, in, diagnostic_code::unresolved_include, unresolved_message(package, normalized, written, asked));
+    const std::optional<refused_spelling> refused = spelled_without_parent(written) ? std::nullopt : refuse_in_package(ctx.sources, *found, package, written);
+    if(refused)
+        return refuse_probe(ctx, in, written, refused->looked, refused->cause);
     const std::filesystem::path named = served_name(found->asset);
     return enter_include(ctx, in, located_include{ std::move(found->asset), named, served_document{ found->layer, package, normalized } }, out);
 }

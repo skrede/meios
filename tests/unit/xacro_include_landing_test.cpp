@@ -100,14 +100,17 @@ TEST_CASE("an absolute include filename that names nothing refuses naming the pa
     CHECK(out.error().message.find("missing.xacro") != std::string::npos);
 }
 
-TEST_CASE("an absolute include filename through a missing element a parent step follows refuses", "[xacro][include][landing]")
+TEST_CASE("an absolute include filename through a missing element a parent step follows refuses on POSIX and is read beside the document on Windows", "[xacro][include][landing]")
 {
     const include_tree::tree held;
     held.write("doc/inc.xacro", include_tree::binds("beside"));
     const std::string through = (held.root() / "doc").generic_string() + "/nonexist/../inc.xacro";
 
     const expansion_result out = expand_landing(including(held, through), landing_options{ {}, false });
-    require_refused(out, meios::diagnostic_code::unresolved_include);
+    if constexpr(include_tree::reduces_parent_lexically)
+        CHECK(include_tree::renders_link(out, "beside"));
+    else
+        require_refused(out, meios::diagnostic_code::unresolved_include);
 }
 
 TEST_CASE("a find held in a property, an argument or a directory property is read where its filename lands", "[xacro][include][landing][find]")

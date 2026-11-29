@@ -55,8 +55,16 @@ bool parent_step_follows(std::filesystem::path::iterator element, std::filesyste
     return std::find(std::next(element), end, std::filesystem::path("..")) != end;
 }
 
-// The spelling is opened as written, so neither a missing element nor one that is not a directory is folded away by a `..` after it, as weakly_canonical would do
-// [fs.op.weakly.canonical]. The walk asks each element rather than reading ENOTDIR, which only POSIX reports; a file a `..` follows is left to the path API.
+std::optional<operation_failure> missing_before_parent(const std::filesystem::path &missing)
+{
+    std::error_code error;
+    if(std::filesystem::exists(std::filesystem::status(missing / "..", error)))
+        return std::nullopt;
+    return operation_failure{operation_kind::status, std::make_error_code(std::errc::no_such_file_or_directory)};
+}
+
+// Each element is asked, since weakly_canonical folds a `..` over a missing element or a file [fs.op.weakly.canonical] and only POSIX reports ENOTDIR.
+// A missing element a `..` follows is judged by the status of the element joined with `..`, which POSIX refuses and Windows reduces; a file is left to the path API.
 std::optional<operation_failure> refuse_by_spelling(const std::filesystem::path &joined)
 {
     const std::filesystem::path relative = joined.relative_path();
@@ -69,7 +77,7 @@ std::optional<operation_failure> refuse_by_spelling(const std::filesystem::path 
         if(error == std::errc::not_a_directory)
             return operation_failure{operation_kind::status, error};
         if(status.type() == std::filesystem::file_type::not_found && parent_step_follows(element, relative.end()))
-            return operation_failure{operation_kind::status, std::make_error_code(std::errc::no_such_file_or_directory)};
+            return missing_before_parent(prefix);
         if(error || status.type() == std::filesystem::file_type::not_found)
             return std::nullopt;
         if(!std::filesystem::is_directory(status) && *std::next(element) != "..")

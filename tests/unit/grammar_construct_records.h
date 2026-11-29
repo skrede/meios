@@ -103,14 +103,17 @@ inline bool key_held(carrier by, std::string_view key)
 }
 
 // A generated set that agrees everywhere leaves its reviewed divergences with no row at all, so that
-// record alone is read without the refusal an empty record gets.
+// record alone is read without the refusal an empty record gets. A row held only where the path API
+// reduces `..` is that host's reading of a measurement taken elsewhere, not the construct's standing.
 inline std::vector<oracle::row> reviewed_divergences()
 {
     const std::filesystem::path path = std::filesystem::path{MEIOS_GOLDEN_DIR} / "oracle" / "generated_divergences.cases";
     std::ifstream in(path);
     if(!in)
         throw std::runtime_error("the record " + path.string() + " did not open");
-    return oracle::rows_of(in);
+    std::vector<oracle::row> rows = oracle::rows_of(in);
+    std::erase_if(rows, [](const oracle::row &row) { return row.fields.size() > 4; });
+    return rows;
 }
 
 // What a recorded difference gives on this side, read from the row's third column; a key no

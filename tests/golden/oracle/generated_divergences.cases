@@ -5,3 +5,6 @@
 # alone. Both verdict columns hold the canonical text the comparator prints for that case. A
 # refusal reads REFUSED followed by the diagnostic code it gives, upstream's mapped from its
 # cause column through tests/refusal_causes.h.
+# A fifth column reading reduces_parent holds the row only on a host whose path API reduces a
+# parent step before the filesystem is asked, and elsewhere the row is neither honored nor checked.
+include_102	REFUSED unresolved_include	<robot name="g"><link name="doc_urdf_c"></link></robot>	where the path API reduces a parent step before the filesystem is asked, urdf/sub/../c.xacro beside the document names urdf/c.xacro and it is read, while the recorded upstream refusal was measured on a host that asks for the missing sub directory and fails the open	reduces_parent

@@ -44,6 +44,12 @@ struct served_hit
     std::size_t layer;
 };
 
+struct refused_spelling
+{
+    std::filesystem::path looked;
+    operation_failure cause;
+};
+
 struct located_include
 {
     resolved_asset asset;
@@ -62,6 +68,9 @@ beside_probe probe_unbounded(const std::filesystem::path &candidate);
 // The stack asks its layers in rank order and keeps the first answer, so the first to answer served
 // it; each is asked once, since a layer reports through its own sink and a repeat repeats its records.
 std::optional<served_hit> locate_served(source_stack &sources, std::string_view package, std::string_view relative, log_sink &log);
+
+// The spelling is walked under the package directory of the layer that served it, as the operating system opens it; a layer that serves bytes has no directory.
+std::optional<refused_spelling> refuse_in_package(source_stack &sources, const served_hit &found, std::string_view package, const std::string &written);
 
 served_document sibling_of(const served_document &served, const std::string &normalized);
 

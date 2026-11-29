@@ -147,7 +147,7 @@ std::optional<std::string> cmd_dirname(subst_ctx &ctx)
 {
     if(ctx.document.empty())
         return fail(ctx, diagnostic_code::unknown_substitution, "$(dirname) has no directory to name: the document was expanded without a file name");
-    return absolute_base(ctx.document).parent_path().generic_string();
+    return absolute_base(ctx.document).lexically_normal().parent_path().generic_string();
 }
 
 std::optional<std::string> cmd_eval(subst_ctx &ctx, std::string_view inner)

@@ -171,12 +171,14 @@ TEST_CASE("a trailing separator after a file under a find's directory refuses", 
     require_refused(out, meios::diagnostic_code::unresolved_include);
 }
 
-TEST_CASE("a missing directory before a parent step under a find's directory refuses", "[xacro][include][find][landing]")
+TEST_CASE("a missing directory before a parent step under a find's directory refuses on POSIX and is read in the package on Windows", "[xacro][include][find][landing]")
 {
     const include_tree::tree held;
     const std::filesystem::path root = packages(held);
 
     const expansion_result out = expand_find(including(held, "$(find p)/nonexist/../c.xacro"), { root }, { root });
-    CHECK_FALSE(include_tree::renders_link(out, "p_c"));
-    require_refused(out, meios::diagnostic_code::unresolved_include);
+    if constexpr(include_tree::reduces_parent_lexically)
+        CHECK(include_tree::renders_link(out, "p_c"));
+    else
+        require_refused(out, meios::diagnostic_code::unresolved_include);
 }

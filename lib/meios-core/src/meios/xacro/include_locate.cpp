@@ -101,6 +101,18 @@ std::optional<served_hit> locate_served(source_stack &sources, std::string_view 
     return served_hit{ std::move(*hit), *served };
 }
 
+std::optional<refused_spelling> refuse_in_package(source_stack &sources, const served_hit &found, std::string_view package, const std::string &written)
+{
+    source_handle &layer = sources.layers()[found.layer];
+    const std::optional<resolved_asset> directory = layer.names_paths() ? layer.locate(package, "") : std::nullopt;
+    if(!directory)
+        return std::nullopt;
+    const beside_probe probe = probe_in_directory(directory->path(), written, {});
+    if(!probe.cause || !refused_by_spelling(*probe.cause))
+        return std::nullopt;
+    return refused_spelling{ directory->path() / written, *probe.cause };
+}
+
 served_document sibling_of(const served_document &served, const std::string &normalized)
 {
     return served_document{ served.layer, served.package, (std::filesystem::path(served.relative).parent_path() / normalized).generic_string() };

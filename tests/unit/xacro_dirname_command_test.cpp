@@ -50,6 +50,50 @@ TEST_CASE("the directory command names the parent of a document named by an abso
     REQUIRE(xacro_probe::errors(records) == 0);
 }
 
+TEST_CASE("the directory command names the normalized directory of a document named by a relative path with dot or parent elements", "[xacro][subst][cmd][dirname]")
+{
+    const include_tree::tree held;
+    held.write("doc/top.xacro", names_directory());
+    std::vector<xacro_probe::captured> records;
+    meios::log_sink_f log{xacro_probe::recorder{records}};
+    meios::source_stack sources;
+
+    const include_tree::working_directory here(held.root() / "doc");
+    const std::string directory = std::filesystem::current_path().generic_string();
+    for(const std::filesystem::path spelled : {"./top.xacro", "../doc/top.xacro", "./.././doc/./top.xacro"})
+    {
+        INFO(spelled.generic_string());
+        CHECK(include_tree::renders_link(include_tree::expand_file(spelled, sources, log), directory));
+    }
+    REQUIRE(xacro_probe::errors(records) == 0);
+}
+
+TEST_CASE("the directory command names the normalized directory of a document named by an absolute path with parent elements", "[xacro][subst][cmd][dirname]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path top = held.write("doc/top.xacro", names_directory());
+    std::vector<xacro_probe::captured> records;
+    meios::log_sink_f log{xacro_probe::recorder{records}};
+    meios::source_stack sources;
+
+    const std::filesystem::path spelled = held.root() / "doc" / ".." / "doc" / "top.xacro";
+    REQUIRE(include_tree::renders_link(include_tree::expand_file(spelled, sources, log), top.parent_path().generic_string()));
+    REQUIRE(xacro_probe::errors(records) == 0);
+}
+
+TEST_CASE("the directory command in a macro body defined in an included file names the calling document's directory", "[xacro][subst][cmd][dirname]")
+{
+    const include_tree::tree held;
+    held.write("doc/inc/defs.xacro", include_tree::robot("<xacro:macro name=\"m\" params=\"\"><link name=\"$(dirname)\"/></xacro:macro>"));
+    const std::filesystem::path top = held.write("doc/top.xacro", include_tree::robot(include_tree::include("inc/defs.xacro") + "<xacro:m/>"));
+    std::vector<xacro_probe::captured> records;
+    meios::log_sink_f log{xacro_probe::recorder{records}};
+    meios::source_stack sources;
+
+    REQUIRE(include_tree::renders_link(include_tree::expand_file(top, sources, log), top.parent_path().generic_string()));
+    REQUIRE(xacro_probe::errors(records) == 0);
+}
+
 TEST_CASE("the directory command refuses in a document expanded without a file name", "[xacro][subst][cmd][dirname]")
 {
     std::vector<xacro_probe::captured> records;
