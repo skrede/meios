@@ -76,8 +76,9 @@ value substituted(expand_ctx &ctx, pugi::xml_node in, std::string_view raw,
         const std::string text = substituted_text(ctx, in, raw, document, policy, ok, attr_index);
         return ok ? bind_text(text) : value{};
     }
+    const std::size_t base = static_cast<std::size_t>(inner->data() - raw.data());
     const expected<std::optional<value>, expansion_error> bound =
-        substitute_exact(*inner, ctx.scope, ctx.sources, document, policy, ctx.backend,
+        substitute_exact(*inner, base, ctx.scope, ctx.sources, document, policy, ctx.backend,
                          ctx.session, ctx.log, locate(ctx, in));
     ok = bound.has_value();
     if(!ok)

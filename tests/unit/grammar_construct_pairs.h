@@ -70,6 +70,7 @@ inline constexpr pairing element_pairings[] = {
         {"attrs.xacro_include", carrier::manifest, "include_glob_matching_nothing", standing::refuses_listed},
         {"attrs.xacro_include", carrier::agreement, "include_without_filename include_optional_missing_file include_optional_directory", standing::agrees},
         {"attrs.xacro_include", carrier::manifest, "include_optional_from_expression include_optional_nested_missing", standing::deliberate},
+        {"attrs.xacro_include", carrier::manifest, "include_package_filename", standing::deliberate},
         {"attrs.xacro_macro", carrier::corpus, "ur_type=ur5e", standing::agrees},
         {"attrs.xacro_macro", carrier::agreement, "macro_default_empty macro_param_spaced_separator macro_parameter_twice_over_outer", standing::agrees},
         {"attrs.xacro_macro", carrier::agreement, "macro_default_forwards_deferred_global", standing::agrees},

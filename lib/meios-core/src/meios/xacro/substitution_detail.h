@@ -151,13 +151,14 @@ std::optional<std::string> dispatch(subst_ctx &ctx, std::string_view inner);
 std::optional<std::string_view> exact_expression(std::string_view raw);
 
 // Answers with the value an exact span evaluates to, or nothing when the span failed or a
-// lenient policy retained it verbatim; ctx.last_kind distinguishes the two.
-std::optional<value> eval_exact(subst_ctx &ctx, std::string_view expr);
+// lenient policy retained it verbatim; ctx.last_kind distinguishes the two. `base` is the
+// expression's offset into the whole value, so a nested refusal names its real column.
+std::optional<value> eval_exact(subst_ctx &ctx, std::string_view expr, std::size_t base);
 
 // The error arm is a terminal failure; an empty value arm is a span a lenient policy
 // retained verbatim, which the caller binds as the text the author wrote.
 expected<std::optional<value>, expansion_error> substitute_exact(
-    std::string_view expr, const eval_scope &scope, source_stack &sources,
+    std::string_view expr, std::size_t base, const eval_scope &scope, source_stack &sources,
     const std::filesystem::path &document, eval_policy policy,
     const std::shared_ptr<evaluator_handle> &backend, eval_session &session, log_sink &log,
     const source_location &at);

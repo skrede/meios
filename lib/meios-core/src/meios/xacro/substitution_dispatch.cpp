@@ -6,6 +6,8 @@
 #include "meios/xacro/eval_scope.h"
 #include "meios/xacro/value_render.h"
 
+#include "meios/io/directory_source.h"
+
 #include "meios/detail/article.h"
 
 #include "meios/diagnostic/level.h"
@@ -141,6 +143,13 @@ std::optional<std::string> cmd_cwd(subst_ctx &ctx, std::string_view)
     return here.generic_string();
 }
 
+std::optional<std::string> cmd_dirname(subst_ctx &ctx)
+{
+    if(ctx.document.empty())
+        return fail(ctx, diagnostic_code::unknown_substitution, "$(dirname) has no directory to name: the document was expanded without a file name");
+    return absolute_base(ctx.document).parent_path().generic_string();
+}
+
 std::optional<std::string> cmd_eval(subst_ctx &ctx, std::string_view inner)
 {
     return eval_command(ctx, inner.substr(5));
@@ -174,7 +183,7 @@ std::optional<std::string> dispatch(subst_ctx &ctx, std::string_view inner)
     if(cmd == "arg")
         return cmd_arg(ctx, parts.second);
     if(cmd == "dirname")
-        return ctx.document.parent_path().generic_string();
+        return cmd_dirname(ctx);
     if(cmd == "env")
         return cmd_env(ctx, parts.second);
     if(cmd == "optenv")

@@ -47,7 +47,7 @@ inline constexpr pairing site_pairings[] = {
         {"raise.environment_variable", carrier::agreement, "env_variable_unset", standing::agrees},
         {"raise.env_var_command_only_accepts_one_argument", carrier::agreement, "env_command_two_words", standing::agrees},
         {"raise.optenv_var_must_specify_an_environment_variable", carrier::agreement, "optenv_command_without_name", standing::agrees},
-        {"raise.cannot_substitute_dirname_no_file_directory_information_available", carrier::manifest, "dirname_command", standing::open},
+        {"raise.cannot_substitute_dirname_no_file_directory_information_available", carrier::manifest, "dirname_command", standing::deliberate},
         {"raise.find_pkg_accepts_exactly_one_argument", carrier::agreement, "find_command_second_word include_find_two_words", standing::agrees},
         {"raise.find_pkg_accepts_exactly_one_argument", carrier::generated, "include_006", standing::agrees},
         {"raise.argexception_eval_arg", carrier::agreement, "argument_command_reads_no_property", standing::agrees},

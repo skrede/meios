@@ -91,8 +91,9 @@ std::optional<value> substitute_level(expand_ctx &ctx, const deferred_origin &fr
                                at, from.host, from.origin.text, from.attr_index);
         return mixed ? std::optional<value>(read_literal(mixed->text)) : std::nullopt;
     }
+    const std::size_t base = static_cast<std::size_t>(inner->data() - text.data());
     const expected<std::optional<value>, expansion_error> exact = substitute_exact(
-        *inner, ctx.scope, ctx.sources, from.document, ctx.mode, ctx.backend, ctx.session, log, at);
+        *inner, base, ctx.scope, ctx.sources, from.document, ctx.mode, ctx.backend, ctx.session, log, at);
     if(!exact)
         return std::nullopt;
     return *exact ? read_literal(**exact) : read_literal(text);
