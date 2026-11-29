@@ -64,6 +64,8 @@ std::optional<resolved_asset> locate_contained(const std::filesystem::path &root
 // Answers whether the candidate exists inside the root, an empty one never, and logs and writes nothing.
 bool answers_contained(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate);
 
+resolved_asset spelled_hit(const resolved_asset &hit, const std::optional<std::filesystem::path> &spelling);
+
 resolved_asset spelled_hit(const resolved_asset &hit, const std::filesystem::path &written_root, std::string_view package, std::string_view relative);
 
 }

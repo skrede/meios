@@ -8,7 +8,8 @@ from grammar_probes import GRAMMAR_PROBE_ARGUMENTS, GRAMMAR_PROBE_ROOTS
 # These probes are handed their package root as a caller hands one, from the directory they are
 # staged in: the relative root as written, and the dotted root joined under that directory, which a
 # committed fixture cannot spell. A relative root resolves against that working directory.
-RELATIVE_ROOT_PROBES = {"find_relative_root": "find_relative_root.d"}
+RELATIVE_ROOT_PROBES = {"find_relative_root": "find_relative_root.d",
+                        "include_find_relative_root_elsewhere": "include_find_relative_root_elsewhere.d"}
 DOTTED_ROOT_PROBES = {"find_dotted_root": "./find_dotted_root.d"}
 
 # These probes find a package of their own: each is handed its own tree, joined under the directory
@@ -28,7 +29,8 @@ PACKAGE_ROOT_PROBES = {one: one + ".d" for one in ("include_find_padded_package"
 TREE_DOCUMENT_PROBES = {"install_link_find_include": "install/share/pp/urdf/top.xacro",
                         "install_link_find_auxiliary": "install/share/pp/urdf/aux.xacro",
                         "install_link_find_climb": "install/share/pp/urdf/climb.xacro",
-                        "install_link_generated_file": "install/share/g/urdf/top.xacro"}
+                        "install_link_generated_file": "install/share/g/urdf/top.xacro",
+                        "include_find_relative_root_elsewhere": "doc/top.xacro"}
 # Each of these probes is handed one root inside its fixture's tree, joined under its stage.
 TREE_ROOT_PROBES = {**{one: "install_link_find_include.d/install/share" for one in ("install_link_find_include",
                                                                                      "install_link_find_auxiliary",

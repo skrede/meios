@@ -178,17 +178,16 @@ TEST_CASE("cli_package_path: the find command through a linked ROS package path 
     CHECK(contains(ran.out, (held.root() / "Rl" / "p").generic_string()));
 }
 
-TEST_CASE("cli_package_path: a relative package path renders the find command's directory as it was configured")
+TEST_CASE("cli_package_path: a relative package path or ROS package path renders the find command's directory as it was configured")
 {
     const include_tree::tree held;
     const std::filesystem::path document = find_document(held);
-    outcome ran{};
-    {
-        const include_tree::working_directory here(held.root());
-        ran = flatten(document, {"R"});
-    }
+    const include_tree::working_directory here(held.root());
+    const outcome rooted  = flatten(document, {"R"});
+    const outcome crawled = flatten(document, {}, "R");
 
-    INFO(ran.err);
-    CHECK(ran.code == 0);
-    CHECK(contains(ran.out, "name=\"R/p\""));
+    INFO(rooted.err << crawled.err);
+    CHECK((rooted.code == 0 && contains(rooted.out, "name=\"R/p\"")));
+    if(meios::cli::ros_linked())
+        CHECK((crawled.code == 0 && contains(crawled.out, "name=\"R/p\"")));
 }

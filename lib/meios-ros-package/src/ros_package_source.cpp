@@ -39,7 +39,7 @@ std::optional<std::filesystem::path> ros_package_source::path_of(std::string_vie
     auto entry = m_bases.find(std::string(package));
     if(entry == m_bases.end())
         return std::nullopt;
-    std::optional<std::filesystem::path> candidate = detail::contained_candidate(entry->second, "", relative, m_log.get());
+    std::optional<std::filesystem::path> candidate = detail::contained_candidate(entry->second.located, "", relative, m_log.get());
     std::error_code ec;
     if(!candidate || !std::filesystem::exists(*candidate, ec))
         return std::nullopt;
@@ -51,7 +51,11 @@ std::optional<resolved_asset> ros_package_source::locate(std::string_view packag
     const auto entry = m_bases.find(std::string(package));
     if(entry == m_bases.end())
         return std::nullopt;
-    return detail::locate_contained(entry->second, package_file(entry->second, relative), package, relative, m_log.get());
+    const detail::package_base &base        = entry->second;
+    const std::optional<resolved_asset> hit = detail::locate_contained(base.located, package_file(base.located, relative), package, relative, m_log.get());
+    if(!hit)
+        return std::nullopt;
+    return detail::spelled_hit(*hit, package_file(base.spelled, relative));
 }
 
 bool ros_package_source::answers(std::string_view package, std::string_view relative) const
@@ -59,7 +63,7 @@ bool ros_package_source::answers(std::string_view package, std::string_view rela
     const auto entry = m_bases.find(std::string(package));
     if(entry == m_bases.end())
         return false;
-    return detail::answers_contained(entry->second, package_file(entry->second, relative));
+    return detail::answers_contained(entry->second.located, package_file(entry->second.located, relative));
 }
 
 std::vector<std::string> ros_package_source::packages() const

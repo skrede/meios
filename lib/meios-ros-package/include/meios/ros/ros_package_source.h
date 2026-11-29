@@ -20,11 +20,19 @@ namespace meios
 namespace detail
 {
 
+// A package's directory made absolute for lookup and containment, beside the same directory under
+// its prefix or root as configured, which is what a find renders.
+struct package_base
+{
+    std::filesystem::path located;
+    std::filesystem::path spelled;
+};
+
 // Crawls the ROS1 roots and reads the ROS2 ament indices into one
 // package-name -> package-base-directory map. Ament prefixes are consumed first
 // and a later duplicate never overwrites an earlier one, so within the map ROS2
 // wins over ROS1 and the first prefix/root wins on a collision.
-std::map<std::string, std::filesystem::path> discover_packages(
+std::map<std::string, package_base> discover_packages(
     const std::vector<std::filesystem::path> &ros1_roots,
     const std::vector<std::filesystem::path> &ament_prefixes, log_sink &log);
 
@@ -55,7 +63,7 @@ public:
     std::vector<std::string> packages() const;
 
 private:
-    std::map<std::string, std::filesystem::path> m_bases;
+    std::map<std::string, detail::package_base> m_bases;
     std::reference_wrapper<log_sink> m_log;
 };
 

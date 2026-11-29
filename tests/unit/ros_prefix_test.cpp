@@ -106,3 +106,26 @@ TEST_CASE("an empty entry between ament prefix separators registers nothing from
     REQUIRE_FALSE(known);
     REQUIRE_FALSE(located);
 }
+
+TEST_CASE("a relative ROS root's and ament prefix's hits are looked up absolute and carry the spelling as configured", "[ros]")
+{
+    const meios::scratch_dir tree = make_tree();
+    ament_package(tree.path() / "W", "arm");
+    ros_test::ros1_package(tree.path() / "R" / "leg", "leg");
+    const std::filesystem::path saved = std::filesystem::current_path();
+    std::vector<record> records;
+    meios::log_sink_f log{recorder{records}};
+
+    std::filesystem::current_path(tree.path());
+    meios::ros_package_source source({"R"}, {"W"}, log);
+    const std::optional<meios::resolved_asset> arm = source.locate("arm", mesh);
+    const std::optional<meios::resolved_asset> leg = source.locate("leg", "");
+    std::filesystem::current_path(saved);
+
+    REQUIRE(arm.has_value());
+    REQUIRE(leg.has_value());
+    CHECK(arm->path().is_absolute());
+    CHECK(leg->path().is_absolute());
+    CHECK(arm->spelled().value_or("").generic_string() == "W/share/arm/meshes/x.stl");
+    CHECK(leg->spelled().value_or("").generic_string() == "R/leg");
+}

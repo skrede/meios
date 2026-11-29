@@ -36,6 +36,17 @@ load_outcome load_through_index(const include_tree::tree &held, const std::files
     return meios::load(held.write("doc/robot.xacro", include_tree::robot(body)), meios::load_options{}, sources, log);
 }
 
+load_outcome load_through_prefix(const include_tree::tree &held, const std::filesystem::path &prefix, std::string_view body)
+{
+    held.write("W/share/ament_index/resource_index/packages/pp", "");
+    held.write("W/share/pp/urdf/c.xacro", include_tree::binds("p_urdf_c"));
+    const include_tree::working_directory here(held.root());
+    meios::log_sink silent;
+    meios::capturing_log_sink log{silent};
+    meios::source_stack sources{meios::ros_package_source({}, {prefix}, log)};
+    return meios::load(held.write("doc/robot.xacro", include_tree::robot(body)), meios::load_options{}, sources, log);
+}
+
 std::string only_link(const load_outcome &loaded)
 {
     if(!loaded)
@@ -61,6 +72,21 @@ TEST_CASE("a find include of an isolated symlink install loads through the ament
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     REQUIRE(only_link(load_through_index(held, install, include_tree::include("$(find pp)/urdf/c.xacro") + "<link name=\"${leaf}\"/>", log)) == "p_urdf_c");
+}
+
+TEST_CASE("the find command through a relative or dotted ament prefix renders the prefix as it was configured", "[ros][load][find]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path dotted = held.root() / "." / "W";
+
+    CHECK(only_link(load_through_prefix(held, "W", "<link name=\"$(find pp)\"/>")) == "W/share/pp");
+    CHECK(only_link(load_through_prefix(held, dotted, "<link name=\"$(find pp)\"/>")) == (dotted / "share" / "pp").generic_string());
+}
+
+TEST_CASE("an include the find command leads through a relative ament prefix reads its file from a document outside the working directory", "[ros][load][find][include]")
+{
+    const include_tree::tree held;
+    CHECK(only_link(load_through_prefix(held, "W", include_tree::include("$(find pp)/urdf/c.xacro") + "<link name=\"${leaf}\"/>")) == "p_urdf_c");
 }
 
 #ifdef MEIOS_HAS_YAML

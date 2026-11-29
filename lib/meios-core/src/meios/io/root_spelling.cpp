@@ -30,12 +30,16 @@ std::filesystem::path detail::configured_root(const std::filesystem::path &root)
     return kept;
 }
 
-resolved_asset detail::spelled_hit(const resolved_asset &hit, const std::filesystem::path &written_root, std::string_view package, std::string_view relative)
+resolved_asset detail::spelled_hit(const resolved_asset &hit, const std::optional<std::filesystem::path> &spelling)
 {
-    const std::optional<std::filesystem::path> spelling = join_under(written_root, package, relative);
     if(!spelling || !hit.named() || !hit.source_root() || !hit.source_relative())
         return hit;
     return resolved_asset{hit.path(), *hit.source_root(), *hit.source_relative(), *hit.named(), *spelling};
+}
+
+resolved_asset detail::spelled_hit(const resolved_asset &hit, const std::filesystem::path &written_root, std::string_view package, std::string_view relative)
+{
+    return spelled_hit(hit, join_under(written_root, package, relative));
 }
 
 }
