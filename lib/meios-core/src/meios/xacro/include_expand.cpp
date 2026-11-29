@@ -2,6 +2,7 @@
 #include "include_routes.h"
 #include "include_target.h"
 #include "namespace_lift.h"
+#include "include_landing.h"
 #include "include_optional.h"
 #include "include_spelling.h"
 #include "structural_detail.h"
@@ -117,6 +118,8 @@ std::optional<include_target> target_of(expand_ctx &ctx, pugi::xml_node in, cons
 
 bool route_include(expand_ctx &ctx, pugi::xml_node in, const include_target &target, pugi::xml_node out)
 {
+    if(!target.landing.empty())
+        return include_landing(ctx, in, target, out);
     const std::string &relative = target.relative;
     const std::filesystem::path anchor = beside_anchor(ctx, target.package, relative);
     bool escaped = false;

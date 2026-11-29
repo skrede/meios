@@ -115,7 +115,7 @@ contained_read_result contain_under(const std::filesystem::path &root, const std
 contained_read_result contain_beside(const std::filesystem::path &document, const std::filesystem::path &spec, std::span<const std::filesystem::path> roots)
 {
     const std::filesystem::path candidate          = document.parent_path() / spec;
-    const std::optional<operation_failure> refused = !document.empty() && candidate.is_absolute() ? refuse_by_spelling(candidate) : std::nullopt;
+    const std::optional<operation_failure> refused = candidate.is_absolute() ? refuse_by_spelling(candidate) : std::nullopt;
     if(refused && refused->native == std::errc::not_a_directory)
         return unexpected<operation_failure>(*refused);
     std::optional<operation_failure> retained;

@@ -3,10 +3,6 @@
 
 GRAMMAR_DOCUMENT_PROBES = ("include_find_answering_root_only",
                            "include_find_missing_element_before_parent",
-                           "include_held_find_in_property",
-                           "include_held_find_in_argument",
-                           "include_held_find_directory",
-                           "include_find_composed_reads_neighbor",
                            "include_find_trailing_separator",
                            "property_infinity_spelling",
                            "property_overflowing_real",

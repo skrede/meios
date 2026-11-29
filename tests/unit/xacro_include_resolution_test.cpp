@@ -95,7 +95,7 @@ TEST_CASE("a relative include found nowhere names the spelling written and both 
     REQUIRE(out.error().message == "xacro:include could not resolve \"./leaf.xacro\": looked for it beside the document that writes it or in the configured sources");
 }
 
-TEST_CASE("an absolute include spelling is not looked for beside its document", "[xacro][structural][include][resolution]")
+TEST_CASE("an absolute include spelling is read where it lands, with no configured source", "[xacro][structural][include][resolution]")
 {
     const include_tree::tree held;
     const std::filesystem::path leaf = held.write("leaf.xacro", binds("beside"));
@@ -105,10 +105,8 @@ TEST_CASE("an absolute include spelling is not looked for beside its document", 
     meios::source_stack sources;
 
     const include_tree::expansion_result out = expand_file(top, sources, log);
-    REQUIRE_FALSE(out.has_value());
-    REQUIRE(out.error().code == meios::diagnostic_code::unresolved_include);
-    REQUIRE(out.error().message.find("beside") == std::string::npos);
-    REQUIRE(xacro_probe::coded(records, meios::diagnostic_code::unresolved_include) == 1);
+    REQUIRE(renders_link(out, "beside"));
+    REQUIRE(xacro_probe::coded(records, meios::diagnostic_code::unresolved_include) == 0);
 }
 
 TEST_CASE("a link beside the document that escapes it refuses without falling through", "[xacro][structural][include][resolution][containment]")

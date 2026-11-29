@@ -157,6 +157,10 @@ inline const std::vector<agreement_probe> grammar_agreement_probes{
         agreement_probe{"find_package_name_with_separator", "find_package_name_with_separator", {}, meios::diagnostic_code::unresolved_find, "find_package_name_with_separator.d"},
         agreement_probe{"include_missing_element_before_parent", "include_missing_element_before_parent", {}, meios::diagnostic_code::unresolved_include},
         agreement_probe{"include_missing_element_before_parent_nested", "include_missing_element_before_parent_nested", {}, meios::diagnostic_code::unresolved_include},
+        agreement_probe{"include_held_find_in_property", "include_held_find_in_property", {}, std::nullopt, "include_held_find_in_property.d"},
+        agreement_probe{"include_held_find_in_argument", "include_held_find_in_argument", {}, std::nullopt, "include_held_find_in_argument.d"},
+        agreement_probe{"include_held_find_directory", "include_held_find_directory", {}, std::nullopt, "include_held_find_directory.d"},
+        agreement_probe{"include_find_composed_reads_neighbor", "include_find_composed_reads_neighbor", {}, std::nullopt, "include_find_composed_reads_neighbor.d"},
 };
 
 }

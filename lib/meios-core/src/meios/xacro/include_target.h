@@ -16,6 +16,7 @@ struct include_target
 {
     std::string package;
     std::string relative;
+    std::filesystem::path landing;
 };
 
 include_target split_target(std::string_view raw);

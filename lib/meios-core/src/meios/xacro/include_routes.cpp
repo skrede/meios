@@ -35,6 +35,12 @@ std::filesystem::path beside_anchor(const expand_ctx &ctx, const std::string &pa
     return anchor.is_absolute() ? anchor : std::filesystem::path{};
 }
 
+bool refuse_probe(expand_ctx &ctx, pugi::xml_node in, const std::string &spelling, const std::filesystem::path &looked, const operation_failure &cause)
+{
+    const std::string reason = std::string(to_string(cause.operation)) + " failed: " + cause.native.message();
+    return missing_include(ctx, in, "xacro:include could not look for \"" + spelling + "\" at \"" + looked.string() + "\": " + reason, cause, reason);
+}
+
 namespace
 {
 
@@ -49,12 +55,6 @@ std::filesystem::path served_name(const resolved_asset &hit)
 bool spelled_without_parent(const std::string &written)
 {
     return std::ranges::none_of(std::filesystem::path(written), [](const std::filesystem::path &element) { return element == ".."; });
-}
-
-bool refuse_probe(expand_ctx &ctx, pugi::xml_node in, const std::string &spelling, const std::filesystem::path &looked, const operation_failure &cause)
-{
-    const std::string reason = std::string(to_string(cause.operation)) + " failed: " + cause.native.message();
-    return missing_include(ctx, in, "xacro:include could not look for \"" + spelling + "\" at \"" + looked.string() + "\": " + reason, cause, reason);
 }
 
 // The layer that served the document would not serve where the link points, so it carries no served record, and a followed link's answer is final.

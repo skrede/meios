@@ -77,16 +77,19 @@ std::optional<include_target> byte_served_route(expand_ctx &ctx, pugi::xml_node 
     return std::nullopt;
 }
 
-// A filename is resolved as a path, and a path under a directory a find rendered is asked of the
-// sources as that package's file, as the package route asked it.
+// A filename is resolved as a path: one under a directory a find rendered is asked of the sources as
+// that package's file, as the package route asked it, and any other rooted one is read where it lands.
 std::optional<include_target> route(expand_ctx &ctx, pugi::xml_node in, std::string_view raw, spelled whole)
 {
     const std::vector<found_package>::const_iterator served = std::ranges::find_if(whole.found, &found_package::byte_served);
     if(served != whole.found.end())
         return byte_served_route(ctx, in, raw, whole, *served);
     if(const std::optional<package_hit> hit = under_found(whole.found, whole.text))
-        return include_target{ hit->package, after_separator(std::string_view(whole.text).substr(hit->end)) };
-    return include_target{ {}, std::move(whole.text) };
+        return include_target{ hit->package, after_separator(std::string_view(whole.text).substr(hit->end)), {} };
+    std::filesystem::path landing(whole.text);
+    if(landing.has_root_path())
+        return include_target{ {}, {}, std::move(landing) };
+    return include_target{ {}, std::move(whole.text), {} };
 }
 
 }

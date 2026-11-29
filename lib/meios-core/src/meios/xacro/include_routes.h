@@ -4,6 +4,8 @@
 #include "expand_context.h"
 #include "include_locate.h"
 
+#include "meios/diagnostic/operation_failure.h"
+
 #include <pugixml.hpp>
 
 #include <string>
@@ -15,6 +17,8 @@ namespace meios::detail
 bool enter_include(expand_ctx &ctx, pugi::xml_node in, located_include found, pugi::xml_node out);
 
 std::filesystem::path beside_anchor(const expand_ctx &ctx, const std::string &package, const std::string &relative);
+
+bool refuse_probe(expand_ctx &ctx, pugi::xml_node in, const std::string &spelling, const std::filesystem::path &looked, const operation_failure &cause);
 
 bool include_from_sources(expand_ctx &ctx, pugi::xml_node in, const std::string &package, const std::string &normalized, const std::string &written, pugi::xml_node out);
 

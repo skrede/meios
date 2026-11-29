@@ -5,11 +5,6 @@ from pathlib import Path
 
 from grammar_probes import GRAMMAR_PROBE_ARGUMENTS, GRAMMAR_PROBE_ROOTS
 
-# A committed fixture cannot spell a machine's absolute path, so these probes are handed the
-# directory they are staged in under this argument name.
-PROBE_DIRECTORY_ARGUMENT = "probe_directory"
-DIRECTORY_BOUND_PROBES = ("include_absolute_path",)
-
 # These probes are handed their package root as a caller hands one, from the directory they are
 # staged in: the relative root as written, and the dotted root joined under that directory, which a
 # committed fixture cannot spell. A relative root resolves against that working directory.
@@ -50,6 +45,4 @@ def staged_mappings(mappings, directory):
 
 
 def probe_mappings(case_id, directory):
-    if case_id in DIRECTORY_BOUND_PROBES:
-        return {PROBE_DIRECTORY_ARGUMENT: str(directory)}
     return staged_mappings(GRAMMAR_PROBE_ARGUMENTS.get(case_id), directory)

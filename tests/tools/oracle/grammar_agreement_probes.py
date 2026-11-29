@@ -148,4 +148,8 @@ GRAMMAR_AGREEMENT_PROBES = (("property_eager_in_unmodelled_element", "property_e
                             ("yaml_empty_scalar_key", "yaml_empty_scalar_key", None),
                             ("find_package_name_with_separator", "find_package_name_with_separator", None),
                             ("include_missing_element_before_parent", "include_missing_element_before_parent", None),
-                            ("include_missing_element_before_parent_nested", "include_missing_element_before_parent_nested", None))
+                            ("include_missing_element_before_parent_nested", "include_missing_element_before_parent_nested", None),
+                            ("include_held_find_in_property", "include_held_find_in_property", None),
+                            ("include_held_find_in_argument", "include_held_find_in_argument", None),
+                            ("include_held_find_directory", "include_held_find_directory", None),
+                            ("include_find_composed_reads_neighbor", "include_find_composed_reads_neighbor", None))

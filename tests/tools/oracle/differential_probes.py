@@ -5,8 +5,8 @@ from recorder.corpus import REPO
 from grammar_probes import GRAMMAR_DOCUMENT_PROBES
 from grammar_agreement_probes import GRAMMAR_AGREEMENT_PROBES
 from number_agreement_probes import NUMBER_AGREEMENT_PROBES
-from probe_roots import (PROBE_DIRECTORY_ARGUMENT, DIRECTORY_BOUND_PROBES, RELATIVE_ROOT_PROBES,  # noqa: F401
-                         DOTTED_ROOT_PROBES, PACKAGE_ROOT_PROBES, probe_root, probe_mappings)
+from probe_roots import (RELATIVE_ROOT_PROBES, DOTTED_ROOT_PROBES, PACKAGE_ROOT_PROBES,  # noqa: F401
+                         probe_root, probe_mappings)
 
 # The known divergences, measured and deliberately not changed: an alias inside the node it names,
 # the two mapping-constructor argument shapes upstream accepts that are refused here, the four
@@ -36,7 +36,6 @@ DOCUMENT_PROBES = ("non_text_mapping_key",
                    "argument_without_default",
                    "argument_helper_call",
                    "include_parent_directory",
-                   "include_absolute_path",
                    "dirname_command",
                    "include_outside_link",
                    "include_package_filename",
@@ -152,4 +151,5 @@ AGREEMENT_PROBES = (("property_default_over_argument", "property_default_over_ar
                     ("find_command_tab_before_package", "find_command_tab_before_package", None),
                     ("arg_command_tab_before_name", "arg_command_tab_before_name", None),
                     ("property_forward_reference", "property_forward_reference", None),
-                    ("include_sole_block", "include_sole_block", None)) + GRAMMAR_AGREEMENT_PROBES + NUMBER_AGREEMENT_PROBES
+                    ("include_sole_block", "include_sole_block", None),
+                    ("include_absolute_path", "include_absolute_path", {"probe_directory": "@STAGE@"})) + GRAMMAR_AGREEMENT_PROBES + NUMBER_AGREEMENT_PROBES
