@@ -1,3 +1,4 @@
+#include "include_target.h"
 #include "substitution_lex.h"
 #include "substitution_find.h"
 #include "substitution_detail.h"
@@ -88,6 +89,9 @@ std::optional<std::string> cmd_find(subst_ctx &ctx, std::string_view rest)
         return refuse(ctx, diagnostic_code::unresolved_find,
                       "$(find " + std::string(package) + ") takes exactly one package name, but was also given \""
                           + std::string(rest.substr(rest.find_first_not_of(' ', package.size()))) + '"');
+    if(std::ranges::any_of(package, is_separator))
+        return refuse(ctx, diagnostic_code::unresolved_find,
+                      "$(find " + std::string(package) + ") did not resolve: a package is named by its name alone, and this name holds a path separator");
     if(ctx.include)
         return find_for_include(ctx, *ctx.include, package);
     const std::optional<resolved_asset> hit = ctx.sources.locate(package, "", ctx.log);

@@ -44,7 +44,7 @@ inline constexpr pairing lexical_pairings[] = {
         {"command.dirname", carrier::manifest, "dirname_command", standing::deliberate},
         {"command.env", carrier::agreement, "env_variable_unset env_command_two_words", standing::agrees},
         {"command.find", carrier::corpus, "ur_type=ur5e", standing::agrees},
-        {"command.find", carrier::agreement, "include_find_composed include_find_padded_package", standing::agrees},
+        {"command.find", carrier::agreement, "include_find_composed include_find_padded_package find_package_name_with_separator", standing::agrees},
         {"command.find", carrier::manifest, "include_find_answering_root_only include_find_missing_element_before_parent include_find_trailing_separator", standing::open},
         {"command.find", carrier::manifest, "include_held_find_in_property include_held_find_directory include_find_composed_reads_neighbor", standing::refuses_listed},
         {"command.find", carrier::generated, "include_024", standing::open},
