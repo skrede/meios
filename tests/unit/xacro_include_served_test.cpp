@@ -147,18 +147,20 @@ TEST_CASE("the layer that served a document answers for its sibling over a highe
     REQUIRE(xacro_probe::errors(records) == 0);
 }
 
-TEST_CASE("a sibling the serving layer lacks falls back to the configured sources", "[xacro][structural][include][served]")
+TEST_CASE("a sibling the serving layer lacks refuses though a configured source holds that path", "[xacro][structural][include][served]")
 {
-    const include_tree::tree fallback;
-    fallback.write("z.xacro", binds("fallback"));
+    const include_tree::tree other;
+    other.write("b.xacro", binds("unrelated"));
     std::vector<xacro_probe::captured> records;
     meios::log_sink_f log{ xacro_probe::recorder{ records } };
     meios::memory_source held{ log };
-    held.add("pkg", "urdf/a.xacro", robot(include("z.xacro")));
-    meios::source_stack sources{ std::move(held), meios::directory_source{ fallback.root(), log } };
+    held.add("pkg", "urdf/a.xacro", robot(include("b.xacro")));
+    meios::source_stack sources{ std::move(held), meios::directory_source{ other.root(), log } };
 
-    REQUIRE(renders_link(expand_top(top_a, sources, log), "fallback"));
-    REQUIRE(xacro_probe::errors(records) == 0);
+    const expansion_result out = expand_top(top_a, sources, log);
+    REQUIRE_FALSE(out.has_value());
+    REQUIRE(out.error().code == meios::diagnostic_code::unresolved_include);
+    REQUIRE(out.error().message == "xacro:include could not resolve \"b.xacro\": looked for it in the package \"pkg\" that served the document that writes it");
 }
 
 TEST_CASE("a sibling asked of its serving layer leaves the shadow notes as the stack logs them", "[xacro][structural][include][served]")

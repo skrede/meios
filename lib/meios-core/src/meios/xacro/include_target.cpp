@@ -61,11 +61,11 @@ root_kind root_kind_of(std::string_view text, const path_grammar &grammar)
 std::string lookups_text(const include_lookups &asked)
 {
     if(!asked.served_package)
-        return asked.beside ? "beside the document that writes it or in the configured sources" : "in the configured sources";
+        return "beside the document that writes it";
     const std::string package = "in the package \"" + *asked.served_package + '"';
     if(!asked.beside)
-        return package + " that served the document that writes it, then in the configured sources";
-    return "beside the document that writes it, then " + package + " that served that document, then in the configured sources";
+        return package + " that served the document that writes it";
+    return "beside the document that writes it, then " + package + " that served that document";
 }
 
 }

@@ -50,20 +50,22 @@ TEST_CASE("a relative include beside its document resolves with no configured so
     REQUIRE(xacro_probe::errors(records) == 0);
 }
 
-TEST_CASE("a relative include with nothing beside its document falls back to a configured source", "[xacro][structural][include][resolution]")
+TEST_CASE("a relative include with nothing beside its document refuses though a configured source holds that path", "[xacro][structural][include][resolution]")
 {
     const include_tree::tree held;
-    held.write("root/leaf.xacro", binds("from_root"));
-    const std::filesystem::path top = held.write("doc/top.xacro", reads_leaf("leaf.xacro"));
+    held.write("root/q/a.xacro", binds("from_root"));
+    const std::filesystem::path top = held.write("doc/top.xacro", reads_leaf("q/a.xacro"));
     std::vector<xacro_probe::captured> records;
     meios::log_sink_f log{xacro_probe::recorder{records}};
     meios::source_stack sources{meios::directory_source{held.root() / "root", log}};
 
-    REQUIRE(renders_link(expand_file(top, sources, log), "from_root"));
-    REQUIRE(xacro_probe::errors(records) == 0);
+    const include_tree::expansion_result out = expand_file(top, sources, log);
+    REQUIRE_FALSE(out.has_value());
+    REQUIRE(out.error().code == meios::diagnostic_code::unresolved_include);
+    REQUIRE(out.error().message == "xacro:include could not resolve \"q/a.xacro\": looked for it beside the document that writes it");
 }
 
-TEST_CASE("a document expanded under no name looks for nothing beside it", "[xacro][structural][include][resolution]")
+TEST_CASE("a relative include in a document expanded under no name refuses, whatever the working directory or a configured source holds", "[xacro][structural][include][resolution]")
 {
     const include_tree::tree held;
     held.write("cwd/leaf.xacro", binds("from_cwd"));
@@ -77,11 +79,12 @@ TEST_CASE("a document expanded under no name looks for nothing beside it", "[xac
     const include_tree::expansion_result out = expand_text(reads_leaf("leaf.xacro"), {}, sources, log);
     std::filesystem::current_path(saved);
 
-    REQUIRE(renders_link(out, "from_root"));
-    REQUIRE(xacro_probe::errors(records) == 0);
+    REQUIRE_FALSE(out.has_value());
+    REQUIRE(out.error().code == meios::diagnostic_code::unresolved_include);
+    REQUIRE(out.error().message == "xacro:include could not resolve \"leaf.xacro\": the document that writes it has no name, so nothing is beside it");
 }
 
-TEST_CASE("a relative include found nowhere names the spelling written and both places looked", "[xacro][structural][include][resolution]")
+TEST_CASE("a relative include found nowhere names the spelling written and the place looked", "[xacro][structural][include][resolution]")
 {
     const include_tree::tree held;
     const std::filesystem::path top = held.write("doc/top.xacro", reads_leaf("./leaf.xacro"));
@@ -92,7 +95,7 @@ TEST_CASE("a relative include found nowhere names the spelling written and both 
     const include_tree::expansion_result out = expand_file(top, sources, log);
     REQUIRE_FALSE(out.has_value());
     REQUIRE(out.error().code == meios::diagnostic_code::unresolved_include);
-    REQUIRE(out.error().message == "xacro:include could not resolve \"./leaf.xacro\": looked for it beside the document that writes it or in the configured sources");
+    REQUIRE(out.error().message == "xacro:include could not resolve \"./leaf.xacro\": looked for it beside the document that writes it");
 }
 
 TEST_CASE("an absolute include spelling is read where it lands, with no configured source", "[xacro][structural][include][resolution]")

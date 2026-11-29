@@ -114,7 +114,7 @@ TEST_CASE("a dangling sibling link with outside links followed refuses even wher
     REQUIRE(refuses_followed(expand_with(doc / "deep.xacro", sources, log, following()), "gone/leaf.xacro", doc / "gone/leaf.xacro"));
 }
 
-TEST_CASE("a dangling sibling link with outside links unset falls through to the configured sources", "[urdf][xacro][include][options]")
+TEST_CASE("a dangling sibling link with outside links unset refuses as a miss beside the document though a configured source holds that path", "[urdf][xacro][include][options]")
 {
     const include_tree::tree held;
     if(!dangling_tree(held))
@@ -126,8 +126,10 @@ TEST_CASE("a dangling sibling link with outside links unset falls through to the
     meios::log_sink_f log{ xacro_probe::recorder{ records } };
     meios::source_stack sources{ meios::directory_source{ held.root() / "root", log } };
 
-    REQUIRE(include_tree::renders_link(expand_with(held.root() / "doc" / "top.xacro", sources, log, meios::include_options{}), "fallback"));
-    REQUIRE(xacro_probe::errors(records) == 0);
+    const include_tree::expansion_result out = expand_with(held.root() / "doc" / "top.xacro", sources, log, meios::include_options{});
+    REQUIRE_FALSE(out.has_value());
+    REQUIRE(out.error().code == meios::diagnostic_code::unresolved_include);
+    REQUIRE(out.error().message == "xacro:include could not resolve \"leaf.xacro\": looked for it beside the document that writes it");
 }
 
 TEST_CASE("an admitted climb resolves through a linked directory as the operating system does", "[urdf][xacro][include][options]")

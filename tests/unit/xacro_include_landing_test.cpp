@@ -26,7 +26,7 @@ struct landing_options
     bool follow;
 };
 
-expansion_result expand_landing(const std::filesystem::path &document, const landing_options &options)
+expansion_result expand_landing(const std::filesystem::path &document, const landing_options &options, bool named = true)
 {
     meios::log_sink_f log{ [](auto &&...) {} };
     meios::source_stack sources;
@@ -35,8 +35,8 @@ expansion_result expand_landing(const std::filesystem::path &document, const lan
     meios::include_options includes;
     includes.follow_outside_links = options.follow;
     meios::eval_scope scope;
-    return meios::expand(include_tree::read_file(document), scope, sources, document, meios::expansion_limits{}, meios::eval_policy::fail, {}, log, includes,
-                         options.roots);
+    return meios::expand(include_tree::read_file(document), scope, sources, named ? document : std::filesystem::path{}, meios::expansion_limits{},
+                         meios::eval_policy::fail, {}, log, includes, options.roots);
 }
 
 std::filesystem::path including(const include_tree::tree &held, const std::string &filename)
@@ -68,6 +68,15 @@ TEST_CASE("an absolute include filename under a configured package root is read 
     const std::filesystem::path leaf = held.write("root/p/inc.xacro", include_tree::binds("rooted"));
 
     const expansion_result out = expand_landing(including(held, leaf.generic_string()), landing_options{ { held.root() / "root" }, false });
+    CHECK(include_tree::renders_link(out, "rooted"));
+}
+
+TEST_CASE("an absolute include filename under a configured package root is read in a document expanded under no name", "[xacro][include][landing]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path leaf = held.write("root/p/inc.xacro", include_tree::binds("rooted"));
+
+    const expansion_result out = expand_landing(including(held, leaf.generic_string()), landing_options{ { held.root() / "root" }, false }, false);
     CHECK(include_tree::renders_link(out, "rooted"));
 }
 

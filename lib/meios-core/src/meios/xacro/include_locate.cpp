@@ -71,8 +71,8 @@ beside_probe probe_contained(const contained_read_result &contained)
     return probe_status(found.real, resolved_asset{ found.real, found.root, found.real.lexically_relative(found.root) }, found.in_named_directory);
 }
 
-// Logs nothing: a miss falls through to the configured sources, and a logged rejection would
-// latch as the terminal cause even when one of them then resolves the include.
+// Logs nothing: a miss falls through to the layer that served the document, and a logged rejection
+// would latch as the terminal cause even when that layer then resolves the include.
 beside_probe probe_beside(const std::filesystem::path &document, const std::string &spelling, std::span<const std::filesystem::path> roots)
 {
     return probe_contained(contain_beside(document, spelling, roots));

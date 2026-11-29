@@ -146,7 +146,7 @@ TEST_CASE("an include's leading .. landing under a configured root meets the cli
     REQUIRE(refuses(meios::load(document, rooted(held, false)), meios::diagnostic_code::xacro_structural_error, "climbs above the directory of the document that writes it"));
 }
 
-TEST_CASE("a miss through a link that stays inside the document's directory is final with outside links followed", "[urdf][load][include][link]")
+TEST_CASE("a miss through a link that stays inside the document's directory refuses, naming the link only with outside links followed", "[urdf][load][include][link]")
 {
     const include_tree::tree held;
     held.write("root/sub/leaf.xacro", include_tree::binds("root_copy"));
@@ -157,7 +157,7 @@ TEST_CASE("a miss through a link that stays inside the document's directory is f
         return;
     }
 
-    REQUIRE(loads_link(meios::load(top, rooted(held, false)), "root_copy"));
+    REQUIRE(refuses(meios::load(top, rooted(held, false)), meios::diagnostic_code::unresolved_include, "\"sub/leaf.xacro\": looked for it beside the document that writes it"));
     REQUIRE(refuses(meios::load(top, rooted(held, true)), meios::diagnostic_code::unresolved_include, "followed a link"));
 }
 
