@@ -2,6 +2,7 @@
 #define HPP_GUARD_MEIOS_XACRO_INCLUDE_LOCATE_H
 
 #include "meios/io/resolved_asset.h"
+#include "meios/io/beside_containment.h"
 
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/operation_failure.h"
@@ -49,6 +50,8 @@ struct located_include
     std::filesystem::path named;
     std::optional<served_document> served;
 };
+
+beside_probe probe_contained(const contained_read_result &contained);
 
 beside_probe probe_beside(const std::filesystem::path &document, const std::string &spelling, std::span<const std::filesystem::path> roots);
 

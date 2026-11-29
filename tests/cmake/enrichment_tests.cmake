@@ -98,6 +98,17 @@ if(TARGET meios_ros-package)
         meios_warnings(ros_package_link_test)
         catch_discover_tests(ros_package_link_test TEST_PREFIX "ros_package_link.")
     endif()
+
+    set(ros_package_install_src ${CMAKE_CURRENT_SOURCE_DIR}/unit/ros_package_install_test.cpp)
+    if(EXISTS ${ros_package_install_src})
+        add_executable(ros_package_install_test ${ros_package_install_src})
+        target_link_libraries(ros_package_install_test
+            PRIVATE meios::core meios::model meios::io meios::xacro meios::urdf meios::ros-package
+                Catch2::Catch2WithMain)
+        meios_enable_coverage(ros_package_install_test)
+        meios_warnings(ros_package_install_test)
+        catch_discover_tests(ros_package_install_test TEST_PREFIX "ros_package_install.")
+    endif()
 endif()
 
 if(TARGET meios_archive-zip)

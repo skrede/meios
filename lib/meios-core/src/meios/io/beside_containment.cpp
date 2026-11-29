@@ -1,3 +1,4 @@
+#include "package_link.h"
 #include "beside_containment.h"
 
 #include "meios/io/directory_source.h"
@@ -76,6 +77,32 @@ std::optional<operation_failure> refuse_by_spelling(const std::filesystem::path 
     return std::nullopt;
 }
 
+// The package a link under a root was reached through is the first element of the spelling's lexical
+// path below that root, the directory a find of it locates there.
+std::optional<std::filesystem::path> package_below(std::filesystem::path root, const std::filesystem::path &candidate)
+{
+    root = root.lexically_normal();
+    if(!root.has_filename())
+        root = root.parent_path();
+    const std::filesystem::path below = candidate.lexically_normal().lexically_relative(root);
+    if(below.empty() || *below.begin() == std::filesystem::path("..") || *below.begin() == std::filesystem::path("."))
+        return std::nullopt;
+    return *below.begin();
+}
+
+std::optional<contained_read> admit_root(const std::filesystem::path &root, const std::filesystem::path &candidate, std::optional<operation_failure> &retained)
+{
+    contained_read_result decided                  = contain_under(root, candidate);
+    const std::optional<std::filesystem::path> own = decided && !*decided ? package_below(root, candidate) : std::nullopt;
+    if(own)
+        decided = admit_package_link(root / *own, own->string(), candidate);
+    if(decided)
+        return std::move(*decided);
+    if(!retained)
+        retained = decided.error();
+    return std::nullopt;
+}
+
 std::optional<contained_read> admit_beside(const std::filesystem::path &document, const std::filesystem::path &candidate, std::span<const std::filesystem::path> roots,
                                            std::optional<operation_failure> &retained)
 {
@@ -87,7 +114,7 @@ std::optional<contained_read> admit_beside(const std::filesystem::path &document
     if(!found && !document.empty())
         found = admit_real(document, candidate, retained);
     for(auto root = roots.begin(); !found && root != roots.end(); ++root)
-        found = admit(absolute_base(*root), candidate, retained);
+        found = admit_root(absolute_base(*root), candidate, retained);
     return found;
 }
 

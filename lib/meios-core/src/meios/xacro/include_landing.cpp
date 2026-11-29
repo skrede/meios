@@ -5,6 +5,7 @@
 #include "include_landing.h"
 #include "include_optional.h"
 
+#include "meios/io/package_link.h"
 #include "meios/io/resolved_asset.h"
 #include "meios/io/directory_source.h"
 
@@ -63,17 +64,6 @@ bool linked_out(const std::vector<std::filesystem::path> &roots, const std::file
     return std::ranges::any_of(admitting_directories(roots, document), [&normal](const std::filesystem::path &directory) { return spelled_inside(directory, normal); });
 }
 
-bool landing_outside(expand_ctx &ctx, pugi::xml_node in, const include_target &target, const resolved_asset &opened, pugi::xml_node out)
-{
-    const std::filesystem::path &landing = target.landing;
-    if(ctx.includes.follow_outside_links && linked_out(landing_roots(ctx, target), absolute_base(ctx.scope.active_document()), landing))
-        return enter_include(ctx, in, located_include{opened, landing, std::nullopt}, out);
-    return fail(ctx, in, diagnostic_code::uncontained_asset,
-                "xacro:include target \"" + landing.string() +
-                        "\" lands outside every directory that admits it: the one the document that writes it was named in, the one it lives in, "
-                        + (target.found ? "each configured package root, and the one its find located" : "and each configured package root"));
-}
-
 // Through a `..` the operating system may resolve a link first, so a served record of the folded path
 // could name a file other than the one opened.
 std::optional<served_document> served_by_find(const include_target &target)
@@ -83,6 +73,29 @@ std::optional<served_document> served_by_find(const include_target &target)
         return std::nullopt;
     bool escaped = false;
     return served_document{ target.found->layer, target.found->package, normalize_relative(target.relative, escaped) };
+}
+
+beside_probe probe_package_link(const include_target &target)
+{
+    if(!target.found)
+        return {std::nullopt, std::nullopt, true, false};
+    return probe_contained(admit_package_link(target.found->located, target.found->package, target.landing));
+}
+
+bool landing_outside(expand_ctx &ctx, pugi::xml_node in, const include_target &target, const resolved_asset &opened, pugi::xml_node out)
+{
+    const std::filesystem::path &landing = target.landing;
+    const beside_probe linked            = probe_package_link(target);
+    if(linked.cause)
+        return refuse_probe(ctx, in, landing.string(), landing, *linked.cause);
+    if(linked.hit)
+        return enter_include(ctx, in, located_include{*linked.hit, landing, served_by_find(target)}, out);
+    if(ctx.includes.follow_outside_links && linked_out(landing_roots(ctx, target), absolute_base(ctx.scope.active_document()), landing))
+        return enter_include(ctx, in, located_include{opened, landing, std::nullopt}, out);
+    return fail(ctx, in, diagnostic_code::uncontained_asset,
+                "xacro:include target \"" + landing.string() +
+                        "\" lands outside every directory that admits it: the one the document that writes it was named in, the one it lives in, "
+                        + (target.found ? "each configured package root, and the one its find located" : "and each configured package root"));
 }
 
 }

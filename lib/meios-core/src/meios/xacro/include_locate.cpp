@@ -61,17 +61,21 @@ beside_probe probe_status(const std::filesystem::path &candidate, resolved_asset
 
 }
 
-// Logs nothing: a miss falls through to the configured sources, and a logged rejection would
-// latch as the terminal cause even when one of them then resolves the include.
-beside_probe probe_beside(const std::filesystem::path &document, const std::string &spelling, std::span<const std::filesystem::path> roots)
+beside_probe probe_contained(const contained_read_result &contained)
 {
-    const contained_read_result contained = contain_beside(document, spelling, roots);
     if(!contained)
         return { std::nullopt, contained.error(), false, false };
     if(!*contained)
         return { std::nullopt, std::nullopt, true, false };
     const contained_read &found = **contained;
     return probe_status(found.real, resolved_asset{ found.real, found.root, found.real.lexically_relative(found.root) }, found.in_named_directory);
+}
+
+// Logs nothing: a miss falls through to the configured sources, and a logged rejection would
+// latch as the terminal cause even when one of them then resolves the include.
+beside_probe probe_beside(const std::filesystem::path &document, const std::string &spelling, std::span<const std::filesystem::path> roots)
+{
+    return probe_contained(contain_beside(document, spelling, roots));
 }
 
 // A hit carries no source root, so it is read as the operating system opens the path.
