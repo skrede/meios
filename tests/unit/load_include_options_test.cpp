@@ -107,6 +107,7 @@ TEST_CASE("a climb that stays inside the document's directory takes the ordinary
 {
     const include_tree::tree held;
     held.write("root/x.xacro", include_tree::binds("from_root"));
+    held.write("doc/sub/other.xacro", include_tree::binds("other"));
     const std::filesystem::path top = held.write("doc/top.xacro", include_tree::reads_leaf("sub/../x.xacro"));
     std::vector<xacro_probe::captured> records;
     meios::log_sink_f log{ xacro_probe::recorder{ records } };

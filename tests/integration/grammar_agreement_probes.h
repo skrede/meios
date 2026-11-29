@@ -155,6 +155,8 @@ inline const std::vector<agreement_probe> grammar_agreement_probes{
         agreement_probe{"eval_command_blank", "eval_command_blank", {}, meios::diagnostic_code::expression_error},
         agreement_probe{"yaml_empty_scalar_key", "yaml_empty_scalar_key", {}},
         agreement_probe{"find_package_name_with_separator", "find_package_name_with_separator", {}, meios::diagnostic_code::unresolved_find, "find_package_name_with_separator.d"},
+        agreement_probe{"include_missing_element_before_parent", "include_missing_element_before_parent", {}, meios::diagnostic_code::unresolved_include},
+        agreement_probe{"include_missing_element_before_parent_nested", "include_missing_element_before_parent_nested", {}, meios::diagnostic_code::unresolved_include},
 };
 
 }

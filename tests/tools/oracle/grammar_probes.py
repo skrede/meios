@@ -2,8 +2,6 @@
 # pinned reference, each recorded as a divergence until the two sides agree.
 
 GRAMMAR_DOCUMENT_PROBES = ("include_find_answering_root_only",
-                           "include_missing_element_before_parent",
-                           "include_missing_element_before_parent_nested",
                            "include_find_missing_element_before_parent",
                            "include_held_find_in_property",
                            "include_held_find_in_argument",

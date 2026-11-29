@@ -146,4 +146,6 @@ GRAMMAR_AGREEMENT_PROBES = (("property_eager_in_unmodelled_element", "property_e
                             ("eval_command_empty", "eval_command_empty", None),
                             ("eval_command_blank", "eval_command_blank", None),
                             ("yaml_empty_scalar_key", "yaml_empty_scalar_key", None),
-                            ("find_package_name_with_separator", "find_package_name_with_separator", None))
+                            ("find_package_name_with_separator", "find_package_name_with_separator", None),
+                            ("include_missing_element_before_parent", "include_missing_element_before_parent", None),
+                            ("include_missing_element_before_parent_nested", "include_missing_element_before_parent_nested", None))

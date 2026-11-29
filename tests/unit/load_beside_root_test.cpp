@@ -15,6 +15,16 @@ using beside_root_fixture::resolves_to;
 using beside_root_fixture::load_outcome;
 using beside_root_fixture::mesh_document;
 
+namespace
+{
+
+bool refused_with(const load_outcome &loaded, meios::diagnostic_code code)
+{
+    return !loaded.has_value() && loaded.error().code == code;
+}
+
+}
+
 TEST_CASE("a mesh linked beside its description into a configured root resolves", "[urdf][load][mesh][link]")
 {
     const include_tree::tree held;
@@ -65,18 +75,18 @@ TEST_CASE("an auxiliary document's leading .. landing under a configured root lo
 
 #endif
 
-TEST_CASE("a spelling through a directory that does not exist reads the file beside the document", "[urdf][load][link]")
+TEST_CASE("a spelling through a directory that does not exist refuses though the file beside the document exists", "[urdf][load][link]")
 {
     const include_tree::tree held;
     held.write("doc/x.xacro", include_tree::binds("beside"));
     const std::filesystem::path include = held.write("doc/top.xacro", include_tree::reads_leaf("sub/../x.xacro"));
-    const std::filesystem::path mesh    = held.write("doc/m.stl", "solid m\nendsolid m\n");
+    held.write("doc/m.stl", "solid m\nendsolid m\n");
 
-    REQUIRE(beside_root_fixture::loads_link(meios::load(include, meios::load_options{}), "beside"));
-    REQUIRE(resolves_to(meios::load(mesh_document(held, "sub/../m.stl"), meios::load_options{}), mesh));
+    REQUIRE(refused_with(meios::load(include, meios::load_options{}), meios::diagnostic_code::unresolved_include));
+    REQUIRE(refused_with(meios::load(mesh_document(held, "sub/../m.stl"), meios::load_options{}), meios::diagnostic_code::unresolved_asset));
 #ifdef MEIOS_HAS_YAML
     held.write("doc/cfg.yaml", "name: beside\n");
-    REQUIRE(beside_root_fixture::loads_link(meios::load(yaml_document(held, "doc/robot.xacro", "sub/../cfg.yaml"), meios::load_options{}), "beside"));
+    REQUIRE(refused_with(meios::load(yaml_document(held, "doc/robot.xacro", "sub/../cfg.yaml"), meios::load_options{}), meios::diagnostic_code::unresolved_asset));
 #endif
 }
 

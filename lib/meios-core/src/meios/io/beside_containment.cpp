@@ -6,6 +6,7 @@
 #include <utility>
 #include <iterator>
 #include <optional>
+#include <algorithm>
 #include <filesystem>
 #include <system_error>
 
@@ -47,9 +48,14 @@ std::optional<contained_read> admit_real(const std::filesystem::path &document, 
     return std::nullopt;
 }
 
-// The spelling is opened as written, so an element that is not a directory refuses it where weakly_canonical would stop and reduce the rest [fs.op.weakly.canonical].
-// The walk asks each element rather than reading ENOTDIR, which only POSIX reports; an element a `..` follows is left to the path API, which reduces the pair first on Windows.
-std::optional<operation_failure> refuse_non_directory(const std::filesystem::path &joined)
+bool parent_step_follows(std::filesystem::path::iterator element, std::filesystem::path::iterator end)
+{
+    return std::find(std::next(element), end, std::filesystem::path("..")) != end;
+}
+
+// The spelling is opened as written, so neither a missing element nor one that is not a directory is folded away by a `..` after it, as weakly_canonical would do
+// [fs.op.weakly.canonical]. The walk asks each element rather than reading ENOTDIR, which only POSIX reports; a file a `..` follows is left to the path API.
+std::optional<operation_failure> refuse_by_spelling(const std::filesystem::path &joined)
 {
     const std::filesystem::path relative = joined.relative_path();
     std::filesystem::path prefix         = joined.root_path();
@@ -60,12 +66,29 @@ std::optional<operation_failure> refuse_non_directory(const std::filesystem::pat
         const std::filesystem::file_status status = std::filesystem::status(prefix, error);
         if(error == std::errc::not_a_directory)
             return operation_failure{operation_kind::status, error};
+        if(status.type() == std::filesystem::file_type::not_found && parent_step_follows(element, relative.end()))
+            return operation_failure{operation_kind::status, std::make_error_code(std::errc::no_such_file_or_directory)};
         if(error || status.type() == std::filesystem::file_type::not_found)
             return std::nullopt;
         if(!std::filesystem::is_directory(status) && *std::next(element) != "..")
             return operation_failure{operation_kind::status, std::make_error_code(std::errc::not_a_directory)};
     }
     return std::nullopt;
+}
+
+std::optional<contained_read> admit_beside(const std::filesystem::path &document, const std::filesystem::path &candidate, std::span<const std::filesystem::path> roots,
+                                           std::optional<operation_failure> &retained)
+{
+    std::optional<contained_read> found;
+    if(!document.empty())
+        found = admit(document.parent_path(), candidate, retained);
+    if(found)
+        found->in_named_directory = true;
+    if(!found && !document.empty())
+        found = admit_real(document, candidate, retained);
+    for(auto root = roots.begin(); !found && root != roots.end(); ++root)
+        found = admit(absolute_base(*root), candidate, retained);
+    return found;
 }
 
 }
@@ -91,28 +114,22 @@ contained_read_result contain_under(const std::filesystem::path &root, const std
 
 contained_read_result contain_beside(const std::filesystem::path &document, const std::filesystem::path &spec, std::span<const std::filesystem::path> roots)
 {
-    const std::filesystem::path candidate = document.parent_path() / spec;
-    if(!document.empty() && candidate.is_absolute())
-        if(std::optional<operation_failure> refused = refuse_non_directory(candidate))
-            return unexpected<operation_failure>(*refused);
+    const std::filesystem::path candidate          = document.parent_path() / spec;
+    const std::optional<operation_failure> refused = !document.empty() && candidate.is_absolute() ? refuse_by_spelling(candidate) : std::nullopt;
+    if(refused && refused->native == std::errc::not_a_directory)
+        return unexpected<operation_failure>(*refused);
     std::optional<operation_failure> retained;
-    std::optional<contained_read> found;
-    if(!document.empty())
-        found = admit(document.parent_path(), candidate, retained);
-    if(found)
-        found->in_named_directory = true;
-    if(!found && !document.empty())
-        found = admit_real(document, candidate, retained);
-    for(auto root = roots.begin(); !found && root != roots.end(); ++root)
-        found = admit(absolute_base(*root), candidate, retained);
+    const std::optional<contained_read> found = admit_beside(document, candidate, roots, retained);
+    if(found && refused)
+        return unexpected<operation_failure>(*refused);
     if(found || !retained)
         return found;
     return unexpected<operation_failure>(*retained);
 }
 
-bool through_non_directory(const operation_failure &failure)
+bool refused_by_spelling(const operation_failure &failure)
 {
-    return failure.operation == operation_kind::status && failure.native == std::errc::not_a_directory;
+    return failure.operation == operation_kind::status && (failure.native == std::errc::not_a_directory || failure.native == std::errc::no_such_file_or_directory);
 }
 
 std::optional<std::filesystem::path> beside_link(const std::filesystem::path &document, const std::filesystem::path &spec)

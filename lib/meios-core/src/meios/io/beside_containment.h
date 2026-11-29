@@ -28,11 +28,15 @@ contained_read_result contain_under(const std::filesystem::path &root, const std
 // Admits the target where the document was named, then where it really lives, then under each root in
 // order; the first directory containing it answers, and a directory the filesystem could not
 // canonicalize yields to the next, its failure answered only when none contains the target. A
-// spelling through an element that is not a directory is answered as that status failure. A read
-// reports whether the directory the document was named in admitted it, rather than a later stage.
+// spelling through an element that is not a directory is answered as that status failure, and one
+// through a missing element a `..` follows as a missing directory once some directory admits the
+// target, so a spelling that escapes them all stays uncontained. A read reports whether the directory
+// the document was named in admitted it, rather than a later stage.
 contained_read_result contain_beside(const std::filesystem::path &document, const std::filesystem::path &spec, std::span<const std::filesystem::path> roots = {});
 
-bool through_non_directory(const operation_failure &failure);
+// True for a refusal contain_beside makes from the spelling alone, which no configured root's copy may
+// stand in for.
+bool refused_by_spelling(const operation_failure &failure);
 
 // Names the join only where the spelling stays inside the directory the document was named in, so an
 // escape the containment decision found for it can only have been made by a link.
