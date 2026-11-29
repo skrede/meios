@@ -133,7 +133,7 @@ bool route_include(expand_ctx &ctx, pugi::xml_node in, const include_target &tar
     if(!anchor.empty())
         return include_beside(ctx, in, anchor, normalized, relative, out);
     if(target.package.empty())
-        return missing_include(ctx, in, "xacro:include could not resolve \"" + relative + "\": the document that writes it has no name, so nothing is beside it");
+        return missing_include(ctx, in, "xacro:include could not resolve \"" + relative + "\": the document that writes it has no name and no directory was given for it, so nothing is beside it");
     return include_from_sources(ctx, in, target.package, normalized, relative, out);
 }
 

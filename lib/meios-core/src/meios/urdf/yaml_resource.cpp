@@ -57,27 +57,35 @@ private:
 
     // A link beside the document that leads out of every directory admitting it names the file the spelling means, so it refuses here unless the caller follows it; a followed link's
     // answer, a dangling one's included, is final, as is a refusal by the spelling alone, so a configured root's same-named copy never stands in for either.
-    std::optional<text_resource_result> from_document(std::string_view spec, const std::filesystem::path &document, yaml_sweep::sweep &seen)
+    std::optional<text_resource_result> from_beside(std::string_view spec, const std::filesystem::path &directory, const contained_read_result &contained, yaml_sweep::sweep &seen)
     {
-        const std::filesystem::path base                = absolute_base(document);
-        const contained_read_result contained           = contain_beside(base, std::filesystem::path(spec), m_roots);
-        const std::optional<std::filesystem::path> link = contained && !*contained ? beside_link(base, std::filesystem::path(spec)) : std::nullopt;
+        const std::optional<std::filesystem::path> link = contained && !*contained ? beside_link(directory, std::filesystem::path(spec)) : std::nullopt;
         if(link && !m_includes.follow_outside_links)
             return yaml_sweep::refuse_uncontained(spec, m_log);
         std::optional<text_resource_result> read = link ? std::nullopt : yaml_sweep::read_contained(contained, seen);
         if(link && yaml_sweep::present(*link, seen))
             read = yaml_sweep::settle(read_text_file(*link, m_operations, m_maximum), seen);
         const bool refused = !contained && refused_by_spelling(contained.error());
-        const bool walked  = m_includes.follow_outside_links && !read && !link && yaml_sweep::passes_link(base, spec, seen);
+        const bool walked  = m_includes.follow_outside_links && !read && !link && yaml_sweep::passes_link(directory, spec, seen);
         if(!refused && (read || !m_includes.follow_outside_links || !(link || walked)))
             return read;
         return yaml_sweep::conclude_sweep(spec, seen, m_log);
     }
 
+    std::optional<text_resource_result> from_anchor(std::string_view spec, const std::filesystem::path &document, yaml_sweep::sweep &seen)
+    {
+        const std::filesystem::path base = absolute_base(document.empty() ? m_includes.unnamed_document_directory : document);
+        if(base.empty())
+            return std::nullopt;
+        if(document.empty())
+            return from_beside(spec, base, contain_in_directory(base, std::filesystem::path(spec), m_roots), seen);
+        return from_beside(spec, base.parent_path(), contain_beside(base, std::filesystem::path(spec), m_roots), seen);
+    }
+
     text_resource_result from_containment(std::string_view spec, const std::filesystem::path &document)
     {
         yaml_sweep::sweep seen{false, false, m_maximum, m_operations, std::nullopt};
-        std::optional<text_resource_result> settled = document.empty() ? std::nullopt : from_document(spec, document, seen);
+        std::optional<text_resource_result> settled = from_anchor(spec, document, seen);
         for(std::size_t index = 0; !settled && index < m_roots.size(); ++index)
             settled = yaml_sweep::from_root(spec, m_roots[index], seen);
         return settled ? std::move(*settled) : yaml_sweep::conclude_sweep(spec, seen, m_log);

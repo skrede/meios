@@ -25,13 +25,14 @@
 namespace meios::detail
 {
 
-// A relative filename is joined onto the directory of the file being processed; a spelling that is
-// package-qualified or absolute is not looked for there, nor one in an unnamed document.
+// A relative filename is joined onto the directory of the file being processed, or for an unnamed document
+// onto the one its caller gave; a spelling that is package-qualified or absolute is not looked for there.
 std::filesystem::path beside_anchor(const expand_ctx &ctx, const std::string &package, const std::string &relative)
 {
     if(!package.empty() || std::filesystem::path(relative).has_root_path())
         return {};
-    const std::filesystem::path anchor = absolute_base(ctx.scope.active_document()).parent_path();
+    const std::filesystem::path &document = ctx.scope.active_document();
+    const std::filesystem::path anchor    = document.empty() ? absolute_base(ctx.includes.unnamed_document_directory) : absolute_base(document).parent_path();
     return anchor.is_absolute() ? anchor : std::filesystem::path{};
 }
 
@@ -70,16 +71,24 @@ bool include_outside(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::
 
 using followed_link = expected<std::optional<std::filesystem::path>, operation_failure>;
 
-followed_link follow_beside(const expand_ctx &ctx, const std::filesystem::path &document, const beside_probe &probe, const std::string &written)
+followed_link follow_beside(const expand_ctx &ctx, const std::filesystem::path &anchor, const beside_probe &probe, const std::string &written)
 {
     if(!ctx.includes.follow_outside_links || probe.hit)
         return std::optional<std::filesystem::path>{};
     if(probe.uncontained)
-        return beside_link(document, written);
-    followed_link walked = first_beside_link(document, written);
+        return beside_link(anchor, written);
+    followed_link walked = first_beside_link(anchor, written);
     if(!walked || !*walked)
         return walked;
-    return beside_link(document, written);
+    return beside_link(anchor, written);
+}
+
+beside_probe probe_anchor(const expand_ctx &ctx, const std::filesystem::path &anchor, const std::string &written)
+{
+    const std::filesystem::path document = absolute_base(ctx.scope.active_document());
+    if(document.empty())
+        return probe_in_directory(anchor, written, ctx.package_roots);
+    return probe_beside(document, written, ctx.package_roots);
 }
 
 // The layer answers alone: a disk probe would find the file only if something earlier had made the layer write it.
@@ -128,11 +137,10 @@ bool include_beside(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::p
     // A byte-served document has no links, so its sibling is the file named, and the layer answers alone: its scratch mirror holds one only once something made the layer write it.
     if(ctx.served && serves_bytes(ctx.sources, *ctx.served))
         return include_sibling(ctx, in, sibling_of(*ctx.served, normalized), false, written, out);
-    const std::filesystem::path document = absolute_base(ctx.scope.active_document());
-    const beside_probe probe             = probe_beside(document, written, ctx.package_roots);
+    const beside_probe probe = probe_anchor(ctx, anchor, written);
     if(probe.cause)
         return refuse_probe(ctx, in, written, anchor / written, *probe.cause);
-    const followed_link link = follow_beside(ctx, document, probe, written);
+    const followed_link link = follow_beside(ctx, anchor, probe, written);
     if(!link)
         return refuse_probe(ctx, in, written, anchor / written, link.error());
     if(*link)

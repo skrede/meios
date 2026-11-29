@@ -55,6 +55,8 @@ beside_probe probe_contained(const contained_read_result &contained);
 
 beside_probe probe_beside(const std::filesystem::path &document, const std::string &spelling, std::span<const std::filesystem::path> roots);
 
+beside_probe probe_in_directory(const std::filesystem::path &directory, const std::string &spelling, std::span<const std::filesystem::path> roots);
+
 beside_probe probe_unbounded(const std::filesystem::path &candidate);
 
 // The stack asks its layers in rank order and keeps the first answer, so the first to answer served

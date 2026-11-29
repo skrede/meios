@@ -78,6 +78,11 @@ beside_probe probe_beside(const std::filesystem::path &document, const std::stri
     return probe_contained(contain_beside(document, spelling, roots));
 }
 
+beside_probe probe_in_directory(const std::filesystem::path &directory, const std::string &spelling, std::span<const std::filesystem::path> roots)
+{
+    return probe_contained(contain_in_directory(directory, spelling, roots));
+}
+
 // A hit carries no source root, so it is read as the operating system opens the path.
 beside_probe probe_unbounded(const std::filesystem::path &candidate)
 {

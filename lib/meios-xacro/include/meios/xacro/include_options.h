@@ -1,6 +1,8 @@
 #ifndef HPP_GUARD_MEIOS_XACRO_INCLUDE_OPTIONS_H
 #define HPP_GUARD_MEIOS_XACRO_INCLUDE_OPTIONS_H
 
+#include <filesystem>
+
 namespace meios
 {
 
@@ -8,16 +10,20 @@ namespace meios
 // an auxiliary document and an asset beside its document keep, and a followed link's answer is final.
 // Each reads where the operating system resolves, so a description can name any file the process can open,
 // except that a climb in a document a layer serves without a path stays in its package; only the caller sets them.
+// unnamed_document_directory is where a document expanded under no name reads beside, and it reads beside
+// nothing while it is empty.
 struct include_options
 {
     include_options()
         : climb_above_document(false)
         , follow_outside_links(false)
+        , unnamed_document_directory()
     {
     }
 
     bool climb_above_document;
     bool follow_outside_links;
+    std::filesystem::path unnamed_document_directory;
 };
 
 }

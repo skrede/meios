@@ -29,7 +29,7 @@ std::optional<std::filesystem::path> followed_link(const std::filesystem::path &
 {
     if(!ctx.includes.follow_outside_links || ctx.document.empty())
         return std::nullopt;
-    return beside_link(absolute_base(ctx.document), spelling);
+    return beside_link(absolute_base(ctx.document).parent_path(), spelling);
 }
 
 std::optional<std::string> resolve_followed(const std::filesystem::path &link, parse_context &ctx, const source_location &loc, const std::string &uri)

@@ -38,7 +38,7 @@ std::optional<text_resource_result> read_contained(const contained_read_result &
 
 std::optional<text_resource_result> from_root(std::string_view spec, const std::filesystem::path &root, sweep &seen);
 
-bool passes_link(const std::filesystem::path &document, std::string_view spec, sweep &seen);
+bool passes_link(const std::filesystem::path &directory, std::string_view spec, sweep &seen);
 
 text_resource_result refuse_uncontained(std::string_view spec, log_sink &log);
 

@@ -68,9 +68,9 @@ std::optional<text_resource_result> from_root(std::string_view spec, const std::
     return read_contained(contain_under(base, base / std::filesystem::path(spec)), seen);
 }
 
-bool passes_link(const std::filesystem::path &document, std::string_view spec, sweep &seen)
+bool passes_link(const std::filesystem::path &directory, std::string_view spec, sweep &seen)
 {
-    const expected<std::optional<std::filesystem::path>, operation_failure> walked = first_beside_link(document, std::filesystem::path(spec));
+    const expected<std::optional<std::filesystem::path>, operation_failure> walked = first_beside_link(directory, std::filesystem::path(spec));
     if(!walked)
         remember(seen, {text_read_failure_kind::status, walked.error()});
     return !walked || *walked;

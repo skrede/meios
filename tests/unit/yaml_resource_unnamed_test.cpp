@@ -1,0 +1,113 @@
+#include "yaml_resource_fixture.h"
+
+#include <meios/xacro/include_options.h>
+
+#include <meios/io/source_stack.h>
+
+#include <meios/diagnostic/log_sink.h>
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <string>
+#include <vector>
+#include <filesystem>
+#include <functional>
+#include <string_view>
+#include <system_error>
+
+using yaml_resource_test::says;
+using yaml_resource_test::seed_tree;
+using yaml_resource_test::tally;
+
+namespace
+{
+
+struct unnamed_fetch
+{
+    std::filesystem::path directory;
+    std::vector<std::filesystem::path> roots;
+    bool follow;
+};
+
+meios::text_resource_result fetch_unnamed(const unnamed_fetch &asked, std::string_view spec, const std::filesystem::path &working, tally &counts)
+{
+    meios::log_sink_f sink{std::ref(counts)};
+    meios::source_stack sources;
+    meios::include_options includes;
+    includes.unnamed_document_directory      = asked.directory;
+    includes.follow_outside_links            = asked.follow;
+    const meios::text_resource_loader loader = meios::detail::make_yaml_text_loader(sources, asked.roots, sink, meios::default_byte_ceiling, includes);
+    const std::filesystem::path saved        = std::filesystem::current_path();
+    std::filesystem::current_path(working);
+    meios::text_resource_result text = loader(spec, {});
+    std::filesystem::current_path(saved);
+    return text;
+}
+
+bool leaks_outside(const std::filesystem::path &root)
+{
+    std::error_code error;
+    std::filesystem::create_symlink(root / "outside" / "secret.yaml", root / "docs" / "leak.yaml", error);
+    return !error;
+}
+
+}
+
+TEST_CASE("a document expanded under no name reads an auxiliary document beside the directory its caller gives", "[yaml][resource][unnamed]")
+{
+    const std::filesystem::path root = seed_tree();
+    tally counts;
+
+    const meios::text_resource_result text = fetch_unnamed({root / "docs", {root / "other"}, false}, "cfg.yaml", root / "pkg", counts);
+    std::filesystem::remove_all(root);
+
+    REQUIRE(text.value() == std::string("from: docs"));
+    REQUIRE(counts.errors == 0);
+}
+
+TEST_CASE("a link in the given directory that leads out of every admitting directory refuses", "[yaml][resource][unnamed]")
+{
+    const std::filesystem::path root = seed_tree();
+    if(!leaks_outside(root))
+    {
+        std::filesystem::remove_all(root);
+        SKIP("symlinks unavailable");
+    }
+    tally counts;
+
+    const meios::text_resource_result text = fetch_unnamed({root / "docs", {}, false}, "leak.yaml", root, counts);
+    std::filesystem::remove_all(root);
+
+    REQUIRE_FALSE(text.has_value());
+    REQUIRE(text.error() == meios::text_resource_failure::uncontained);
+    REQUIRE(says(counts, "outside containment roots"));
+}
+
+TEST_CASE("a followed link in the given directory is read where it leads", "[yaml][resource][unnamed]")
+{
+    const std::filesystem::path root = seed_tree();
+    if(!leaks_outside(root))
+    {
+        std::filesystem::remove_all(root);
+        SKIP("symlinks unavailable");
+    }
+    tally counts;
+
+    const meios::text_resource_result text = fetch_unnamed({root / "docs", {}, true}, "leak.yaml", root, counts);
+    std::filesystem::remove_all(root);
+
+    REQUIRE(text.value() == std::string("from: outside"));
+}
+
+TEST_CASE("with no directory given an auxiliary document is read beside nothing, and the configured roots are still swept", "[yaml][resource][unnamed]")
+{
+    const std::filesystem::path root = seed_tree();
+    tally counts;
+
+    const meios::text_resource_result swept  = fetch_unnamed({{}, {root / "other"}, false}, "cfg.yaml", root / "docs", counts);
+    const meios::text_resource_result beside = fetch_unnamed({{}, {}, false}, "cfg.yaml", root / "docs", counts);
+    std::filesystem::remove_all(root);
+
+    REQUIRE(swept.value() == std::string("from: other"));
+    REQUIRE_FALSE(beside.has_value());
+}

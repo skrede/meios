@@ -34,17 +34,20 @@ contained_read_result contain_under(const std::filesystem::path &root, const std
 // the document was named in admitted it, rather than a later stage.
 contained_read_result contain_beside(const std::filesystem::path &document, const std::filesystem::path &spec, std::span<const std::filesystem::path> roots = {});
 
+// Decides as contain_beside does for a spelling read beside a directory rather than beside a document in it.
+contained_read_result contain_in_directory(const std::filesystem::path &directory, const std::filesystem::path &spec, std::span<const std::filesystem::path> roots = {});
+
 // True for a refusal contain_beside makes from the spelling alone, which no configured root's copy may
 // stand in for.
 bool refused_by_spelling(const operation_failure &failure);
 
-// Names the join only where the spelling stays inside the directory the document was named in, so an
-// escape the containment decision found for it can only have been made by a link.
-std::optional<std::filesystem::path> beside_link(const std::filesystem::path &document, const std::filesystem::path &spec);
+// Names the join only where the spelling stays inside the directory it was named in, so an escape the
+// containment decision found for it can only have been made by a link; an empty directory names none.
+std::optional<std::filesystem::path> beside_link(const std::filesystem::path &directory, const std::filesystem::path &spec);
 
 // Sees through symlink_status, so it names a link to nothing, which weakly_canonical reports as an
 // absent file ([fs.op.weakly.canonical]); a spelling beside_link names no join for passes no link.
-expected<std::optional<std::filesystem::path>, operation_failure> first_beside_link(const std::filesystem::path &document, const std::filesystem::path &spec);
+expected<std::optional<std::filesystem::path>, operation_failure> first_beside_link(const std::filesystem::path &directory, const std::filesystem::path &spec);
 
 }
 

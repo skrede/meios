@@ -17,15 +17,18 @@ namespace meios::detail
 namespace
 {
 
+// The directory a spelling was named in, the one it really lies in, and why the latter could not be found.
+struct beside_directories
+{
+    std::filesystem::path named;
+    std::filesystem::path real;
+    std::error_code unresolved;
+};
+
 bool escapes(const std::filesystem::path &root, const std::filesystem::path &real)
 {
     const std::filesystem::path relative = real.lexically_relative(root);
     return relative.empty() || *relative.begin() == std::filesystem::path("..");
-}
-
-bool absent(const std::filesystem::file_status &status, const std::error_code &error)
-{
-    return status.type() == std::filesystem::file_type::not_found || error == std::errc::no_such_file_or_directory || error == std::errc::not_a_directory;
 }
 
 std::optional<contained_read> admit(const std::filesystem::path &directory, const std::filesystem::path &candidate, std::optional<operation_failure> &retained)
@@ -38,14 +41,12 @@ std::optional<contained_read> admit(const std::filesystem::path &directory, cons
     return std::nullopt;
 }
 
-std::optional<contained_read> admit_real(const std::filesystem::path &document, const std::filesystem::path &candidate, std::optional<operation_failure> &retained)
+std::optional<contained_read> admit_real(const beside_directories &in, const std::filesystem::path &candidate, std::optional<operation_failure> &retained)
 {
-    std::error_code error;
-    const std::filesystem::path real = std::filesystem::weakly_canonical(document, error);
-    if(!error)
-        return admit(real.parent_path(), candidate, retained);
+    if(!in.unresolved)
+        return admit(in.real, candidate, retained);
     if(!retained)
-        retained = operation_failure{operation_kind::canonicalize, error};
+        retained = operation_failure{operation_kind::canonicalize, in.unresolved};
     return std::nullopt;
 }
 
@@ -103,19 +104,32 @@ std::optional<contained_read> admit_root(const std::filesystem::path &root, cons
     return std::nullopt;
 }
 
-std::optional<contained_read> admit_beside(const std::filesystem::path &document, const std::filesystem::path &candidate, std::span<const std::filesystem::path> roots,
+std::optional<contained_read> admit_beside(const beside_directories &in, const std::filesystem::path &candidate, std::span<const std::filesystem::path> roots,
                                            std::optional<operation_failure> &retained)
 {
-    std::optional<contained_read> found;
-    if(!document.empty())
-        found = admit(document.parent_path(), candidate, retained);
+    std::optional<contained_read> found = admit(in.named, candidate, retained);
     if(found)
         found->in_named_directory = true;
-    if(!found && !document.empty())
-        found = admit_real(document, candidate, retained);
+    if(!found)
+        found = admit_real(in, candidate, retained);
     for(auto root = roots.begin(); !found && root != roots.end(); ++root)
         found = admit_root(absolute_base(*root), candidate, retained);
     return found;
+}
+
+contained_read_result contain_within(const beside_directories &in, const std::filesystem::path &spec, std::span<const std::filesystem::path> roots)
+{
+    const std::filesystem::path candidate          = in.named / spec;
+    const std::optional<operation_failure> refused = candidate.is_absolute() ? refuse_by_spelling(candidate) : std::nullopt;
+    if(refused && refused->native == std::errc::not_a_directory)
+        return unexpected<operation_failure>(*refused);
+    std::optional<operation_failure> retained;
+    const std::optional<contained_read> found = admit_beside(in, candidate, roots, retained);
+    if(found && refused)
+        return unexpected<operation_failure>(*refused);
+    if(found || !retained)
+        return found;
+    return unexpected<operation_failure>(*retained);
 }
 
 }
@@ -139,52 +153,23 @@ contained_read_result contain_under(const std::filesystem::path &root, const std
     return std::optional{contained_read{real, base, false}};
 }
 
+contained_read_result contain_in_directory(const std::filesystem::path &directory, const std::filesystem::path &spec, std::span<const std::filesystem::path> roots)
+{
+    std::error_code error;
+    const std::filesystem::path real = directory.empty() ? directory : std::filesystem::weakly_canonical(directory, error);
+    return contain_within({directory, real, error}, spec, roots);
+}
+
 contained_read_result contain_beside(const std::filesystem::path &document, const std::filesystem::path &spec, std::span<const std::filesystem::path> roots)
 {
-    const std::filesystem::path candidate          = document.parent_path() / spec;
-    const std::optional<operation_failure> refused = candidate.is_absolute() ? refuse_by_spelling(candidate) : std::nullopt;
-    if(refused && refused->native == std::errc::not_a_directory)
-        return unexpected<operation_failure>(*refused);
-    std::optional<operation_failure> retained;
-    const std::optional<contained_read> found = admit_beside(document, candidate, roots, retained);
-    if(found && refused)
-        return unexpected<operation_failure>(*refused);
-    if(found || !retained)
-        return found;
-    return unexpected<operation_failure>(*retained);
+    std::error_code error;
+    const std::filesystem::path real = document.empty() ? document : std::filesystem::weakly_canonical(document, error);
+    return contain_within({document.parent_path(), real.parent_path(), error}, spec, roots);
 }
 
 bool refused_by_spelling(const operation_failure &failure)
 {
     return failure.operation == operation_kind::status && (failure.native == std::errc::not_a_directory || failure.native == std::errc::no_such_file_or_directory);
-}
-
-std::optional<std::filesystem::path> beside_link(const std::filesystem::path &document, const std::filesystem::path &spec)
-{
-    const std::filesystem::path normal = spec.lexically_normal();
-    if(spec.has_root_path() || normal.empty() || *normal.begin() == std::filesystem::path(".."))
-        return std::nullopt;
-    return document.parent_path() / spec;
-}
-
-expected<std::optional<std::filesystem::path>, operation_failure> first_beside_link(const std::filesystem::path &document, const std::filesystem::path &spec)
-{
-    if(!beside_link(document, spec))
-        return std::optional<std::filesystem::path>{};
-    std::filesystem::path prefix = document.parent_path();
-    for(const std::filesystem::path &element : spec)
-    {
-        prefix /= element;
-        std::error_code error;
-        const std::filesystem::file_status status = std::filesystem::symlink_status(prefix, error);
-        if(absent(status, error))
-            return std::optional<std::filesystem::path>{};
-        if(error)
-            return unexpected<operation_failure>({operation_kind::status, error});
-        if(std::filesystem::is_symlink(status))
-            return std::optional{prefix};
-    }
-    return std::optional<std::filesystem::path>{};
 }
 
 }
