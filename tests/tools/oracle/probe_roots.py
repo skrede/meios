@@ -27,9 +27,13 @@ PACKAGE_ROOT_PROBES = {one: one + ".d" for one in ("include_find_padded_package"
 # These probes open a document inside their fixture's own tree, named here relative to that tree.
 TREE_DOCUMENT_PROBES = {"install_link_find_include": "install/share/pp/urdf/top.xacro",
                         "install_link_find_auxiliary": "install/share/pp/urdf/aux.xacro",
-                        "install_link_find_climb": "install/share/pp/urdf/climb.xacro"}
+                        "install_link_find_climb": "install/share/pp/urdf/climb.xacro",
+                        "install_link_generated_file": "install/share/g/urdf/top.xacro"}
 # Each of these probes is handed one root inside its fixture's tree, joined under its stage.
-TREE_ROOT_PROBES = {one: "install_link_find_include.d/install/share" for one in TREE_DOCUMENT_PROBES}
+TREE_ROOT_PROBES = {**{one: "install_link_find_include.d/install/share" for one in ("install_link_find_include",
+                                                                                     "install_link_find_auxiliary",
+                                                                                     "install_link_find_climb")},
+                    "install_link_generated_file": "install_link_generated_file.d/install/share"}
 
 
 def probe_root(case_id, directory):

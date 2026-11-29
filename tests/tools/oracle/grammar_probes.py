@@ -26,7 +26,8 @@ GRAMMAR_DOCUMENT_PROBES = ("property_infinity_spelling",
                            "integer_intermediate_past_digit_ceiling",
                            "conditional_padded_expression",
                            "element_name_boolean",
-                           "number_literal_imaginary")
+                           "number_literal_imaginary",
+                           "install_link_generated_file")
 
 # Each root is joined under the directory the probe is staged in, in the listed order, and @STAGE@
 # in an argument value is that directory resolved.

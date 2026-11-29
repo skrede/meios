@@ -66,7 +66,7 @@ def render_divergence_probe(tmp, out, case_id, expression):
 def render_document_probe(tmp, out, case_id):
     import xacro
 
-    staged = stage_probe(tmp, case_id)
+    staged = stage_probe(tmp, case_id, TREE_DOCUMENT_PROBES.get(case_id))
     mappings = probe_mappings(case_id, tmp)
     try:
         with probe_package_root(tmp, case_id), without_package_index(case_id):

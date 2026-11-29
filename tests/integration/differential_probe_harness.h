@@ -70,7 +70,6 @@ struct document_probe
 {
     bool reads_documents;
     std::string_view id;
-    bool binds_directory;
     bool serves_directory;
     std::string_view relative_root;
     bool root_under_directory;
@@ -78,11 +77,19 @@ struct document_probe
     std::vector<std::string_view> roots;
     bool in_stage;
     bool keeps_comments;
+    std::string_view tree_document;
 };
 
 inline std::filesystem::path probe_file(std::string_view id, const char *suffix)
 {
     return std::filesystem::path{ MEIOS_XACRO_PROBE_DIR } / (std::string(id) + suffix);
+}
+
+inline std::filesystem::path probe_document(const document_probe &one)
+{
+    if(one.tree_document.empty())
+        return probe_file(one.id, ".xacro");
+    return probe_file(one.id, ".d") / one.tree_document;
 }
 
 // Upstream resolves an auxiliary document against the document that reads it, which for a probe
@@ -99,13 +106,9 @@ public:
     }
 };
 
-// A committed fixture cannot spell a machine's absolute path, so a directory-bound probe is handed
-// the directory this side reads it from, as differential.py hands upstream the one it stages it in.
 inline meios::eval_scope document_scope(const document_probe &one)
 {
     meios::eval_scope scope;
-    if(one.binds_directory && !std::string_view{MEIOS_XACRO_PROBE_DIR}.empty())
-        scope.arguments().set("probe_directory", meios::value{std::string(MEIOS_XACRO_PROBE_DIR)});
     for(const auto &[name, value] : one.args)
         scope.arguments().set(name, meios::value{staged_value(value)});
     if(!one.reads_documents)
