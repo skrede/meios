@@ -183,6 +183,26 @@ option is off unless the calling program sets it, and it reaches an include and 
 the same way. A mesh link whose target is absent, a dangling one included, is a missing asset under the
 missing-asset policy in both option states, never a configured root's same-named copy.
 
+**A link out of a configured root into the same package's sources is admitted.** A link under a
+configured package root, or under the directory a `$(find)` located, whose canonical target lies outside
+it is admitted where the target's nearest `package.xml` names the package the link was reached through,
+the package directory under the root where the path lies, and where the spelling as written and as the
+operating system reads it name one file. That is the layout a colcon `--symlink-install` workspace lays
+down under `install/`, one link per file into `src/<package>/` with `package.xml` linked too, so a
+`$(find)` include, a held find and a `$(find)` auxiliary document load through `install/` with the
+default options. A link into another package's sources, or to a file under no `package.xml`, a file the
+build generated into `build/` among them, still refuses under `uncontained_asset`; configuring the
+directory holding it as a package root admits it. A `package://` reference is contained by the source
+that answers it, as the paragraph on that form below states, and this rule does not reach it at present.
+
+**A document under no name has a directory only where the caller names one.**
+`include_options::unnamed_document_directory`, empty by default, is the directory a document expanded
+under no name, handed to `meios::expand` with an empty document path, reads its relative includes and
+auxiliary documents beside. It is held to the rule above as a named document's directory is: a target
+is admitted under that directory as named or as its real directory, or under a configured root, and a
+link in it leading under none of them refuses unless outside links are followed. Left empty, nothing is
+beside such a document, and no working directory is read in its place.
+
 **No policy setting softens a containment refusal.** `uncontained_asset` is logged at error level
 unconditionally and refuses the load at every value of the missing-asset policy. That policy governs
 assets that are *absent*; it does not govern assets meios declines to reach. Conflating the two would
