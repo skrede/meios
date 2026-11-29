@@ -153,6 +153,7 @@ inline const std::vector<agreement_probe> grammar_agreement_probes{
         agreement_probe{"eval_command_padded", "eval_command_padded", {}, meios::diagnostic_code::unknown_substitution},
         agreement_probe{"eval_command_empty", "eval_command_empty", {}, meios::diagnostic_code::unknown_substitution},
         agreement_probe{"eval_command_blank", "eval_command_blank", {}, meios::diagnostic_code::expression_error},
+        agreement_probe{"yaml_empty_scalar_key", "yaml_empty_scalar_key", {}},
 };
 
 }

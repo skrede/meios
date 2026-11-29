@@ -44,16 +44,26 @@ class value_builder final : public YAML::EventHandler
         std::size_t denoted;
     };
 
+    // An explicit empty key's value waits here for the null the parser reports after it.
+    struct held_key
+    {
+        value item;
+        YAML::Mark at;
+        std::size_t denoted;
+    };
+
     // The end events carry no arguments, so a collection can only learn which anchor it belongs
     // to by having remembered it from its own start event.
     struct frame
     {
+        bool as_key;
         bool listing;
         bool merging;
         YAML::Mark at;
         std::size_t denoted;
         YAML::anchor_t anchor;
         std::vector<value> items;
+        std::optional<held_key> held;
         std::optional<scalar_key> key;
         std::vector<value::entry> merged;
         std::vector<value::entry> entries;
@@ -94,6 +104,9 @@ private:
     void admit_depth(std::size_t depth);
     void place(frame &top, value produced);
     void admit_key(scalar_key key);
+    void hold(frame done);
+    void refuse_held();
+    bool release_held(const YAML::Mark &mark, YAML::anchor_t anchor);
     void share(const anchored &source, const YAML::Mark &mark);
     void merge_into(frame &top, const value &source, const YAML::Mark &mark);
     void gather(std::vector<value::entry> &into, const value &source, const YAML::Mark &mark);

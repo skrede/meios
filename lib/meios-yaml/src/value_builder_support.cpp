@@ -94,6 +94,7 @@ void value_builder::admit_depth(std::size_t depth)
 void value_builder::deliver(value produced, std::size_t denoted, YAML::anchor_t anchor,
                             const YAML::Mark &mark)
 {
+    refuse_held();
     value marked = produced.with_yaml_origin();
     remember(anchor, marked, denoted);
     if(m_frames.empty())

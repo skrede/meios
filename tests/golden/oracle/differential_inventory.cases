@@ -420,3 +420,4 @@ cwd_command	agreement
 eval_command_padded	agreement
 eval_command_empty	agreement
 eval_command_blank	agreement
+yaml_empty_scalar_key	agreement

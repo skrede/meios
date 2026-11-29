@@ -31,6 +31,8 @@ void value_builder::OnDocumentEnd() {}
 void value_builder::OnNull(const YAML::Mark &mark, YAML::anchor_t anchor)
 {
     charge_node();
+    if(release_held(mark, anchor))
+        return;
     if(!expecting_key())
         return deliver(value{}, 1, anchor, mark);
     remember(anchor, value{}.with_yaml_origin(), 1);
@@ -79,15 +81,16 @@ void value_builder::OnSequenceEnd()
 }
 
 void value_builder::OnMapStart(const YAML::Mark &mark, const std::string &tag,
-                               YAML::anchor_t anchor, YAML::EmitterStyle::value)
+                               YAML::anchor_t anchor, YAML::EmitterStyle::value style)
 {
     charge_node();
     admit_depth(m_frames.size() + 1);
-    if(expecting_key())
+    const bool as_key = expecting_key();
+    if(as_key && style != YAML::EmitterStyle::Default)
         throw stopped("a mapping as a mapping key", mark, yaml_failure::refused);
     if(tag != "?" && tag != "!")
         throw stopped("an unsupported tag '" + tag + '\'', mark, yaml_failure::refused);
-    m_frames.push_back(frame{ .listing = false, .at = mark, .anchor = anchor });
+    m_frames.push_back(frame{ .as_key = as_key, .listing = false, .at = mark, .anchor = anchor });
 }
 
 namespace
@@ -111,6 +114,8 @@ void value_builder::OnMapEnd()
 {
     frame done = std::move(m_frames.back());
     m_frames.pop_back();
+    if(done.as_key)
+        return hold(std::move(done));
     if(wrote_one_key_twice(done.entries))
         exercised(evaluator_construct::duplicate_key);
     done.merged.insert(done.merged.end(), done.entries.begin(), done.entries.end());
