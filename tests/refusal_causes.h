@@ -32,9 +32,10 @@ struct upstream_refusal
 // refuse that cause yet, the row names the code its closure will give: xacro_structural_error for a structural
 // rule of the element grammar (attribute, name, block, macro, circular definition), undefined_property for an
 // undefined name, expression_error for an evaluation failure inside a span, unresolved_include for a file that
-// cannot be read, unresolved_find for a package not found, unresolved_arg for an undefined substitution argument,
-// unknown_substitution for a substitution command that is unknown or cannot be carried out, unresolved_env for
-// an unset environment variable and xacro_parse_error for malformed XML.
+// cannot be read, unresolved_asset for an auxiliary document that cannot be read, unresolved_find for a package
+// not found, unresolved_arg for an undefined substitution argument, unknown_substitution for a substitution
+// command that is unknown or cannot be carried out, unresolved_env for an unset environment variable and
+// xacro_parse_error for malformed XML.
 inline constexpr refusal_cause refusal_causes[]{
         {"XacroException", "-", "circular variable definition", meios::diagnostic_code::xacro_structural_error},
         {"XacroException", "-", "invalid expression: ", meios::diagnostic_code::expression_error},
@@ -68,6 +69,7 @@ inline constexpr refusal_cause refusal_causes[]{
         {"XacroException", "ValueError", "", meios::diagnostic_code::expression_error},
         {"XacroException", "PackageNotFoundError", "", meios::diagnostic_code::unresolved_find},
         {"XacroException", "FileNotFoundError", "", meios::diagnostic_code::unresolved_include},
+        {"XacroException", "FileNotFoundError", "[Errno 2] No such file or directory", meios::diagnostic_code::unresolved_asset},
         {"XacroException", "NotADirectoryError", "", meios::diagnostic_code::unresolved_include},
         {"XacroException", "SubstitutionException", "Unknown substitution command", meios::diagnostic_code::unknown_substitution},
         {"XacroException", "SubstitutionException", "Cannot substitute $(dirname)", meios::diagnostic_code::unknown_substitution},

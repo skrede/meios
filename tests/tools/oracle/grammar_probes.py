@@ -41,4 +41,5 @@ GRAMMAR_PROBE_ROOTS = {"include_find_answering_root_only": ("include_find_answer
                                                          "include_held_find_directory",
                                                          "include_find_composed_reads_neighbor",
                                                          "include_find_trailing_separator",
-                                                         "find_package_name_with_separator")}}
+                                                         "find_package_name_with_separator",
+                                                         "auxiliary_document_not_beside")}}

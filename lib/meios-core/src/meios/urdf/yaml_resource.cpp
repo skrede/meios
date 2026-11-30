@@ -83,13 +83,15 @@ private:
         return from_beside(spec, base.parent_path(), contain_beside(base, std::filesystem::path(spec), m_roots), seen);
     }
 
+    // A relative auxiliary document is read beside the document that reads it and nowhere else.
     text_resource_result from_containment(std::string_view spec, const std::filesystem::path &document)
     {
         yaml_sweep::sweep seen{false, false, m_maximum, m_operations, std::nullopt};
         std::optional<text_resource_result> settled = from_anchor(spec, document, seen);
-        for(std::size_t index = 0; !settled && index < m_roots.size(); ++index)
+        const bool absolute                         = std::filesystem::path(spec).is_absolute();
+        for(std::size_t index = 0; absolute && !settled && index < m_roots.size(); ++index)
             settled = yaml_sweep::from_root(spec, m_roots[index], seen);
-        if(!settled && std::filesystem::path(spec).is_absolute())
+        if(!settled && absolute)
             settled = yaml_sweep::read_contained(admit_layer_package(m_sources, std::filesystem::path(spec)), seen);
         return settled ? std::move(*settled) : yaml_sweep::conclude_sweep(spec, seen, m_log);
     }

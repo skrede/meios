@@ -167,7 +167,7 @@ TEST_CASE("a dangling link with outside links followed ends the sweep where a co
     REQUIRE(ends_with_one(following, meios::diagnostic_code::unresolved_asset, "could not resolve resource"));
 }
 
-TEST_CASE("a dangling link with outside links unset falls through to a configured root", "[yaml][resource]")
+TEST_CASE("a dangling link with outside links unset refuses where a configured root holds the name", "[yaml][resource]")
 {
     const std::filesystem::path root = seed_tree();
     if(!seeded_with_root_copy(root, "cfg3.yaml", file_link(root / "outside" / "cfg3.yaml", root / "docs" / "cfg3.yaml")))
@@ -178,7 +178,5 @@ TEST_CASE("a dangling link with outside links unset falls through to a configure
     const fetched unset = fetch(root, "cfg3.yaml", false);
     std::filesystem::remove_all(root);
 
-    REQUIRE(unset.text.has_value());
-    CHECK(*unset.text == "from: root-copy");
-    REQUIRE(errors_of(unset).empty());
+    REQUIRE(ends_with_one(unset, meios::diagnostic_code::unresolved_asset, "could not resolve resource"));
 }

@@ -121,7 +121,7 @@ TEST_CASE("a directory named through containment is refused by classification", 
     const std::vector<std::filesystem::path> roots{ tree.path() };
     auto loader = meios::detail::make_yaml_text_loader(sources, roots, capture);
 
-    REQUIRE_FALSE(loader("docs", {}).has_value());
+    REQUIRE_FALSE(loader((tree.path() / "docs").string(), {}).has_value());
     require_classified(capture, reader_reason(tree.path(), "docs"));
 }
 
@@ -148,12 +148,12 @@ TEST_CASE("a traversal that stays inside a root reads, one that leaves it is ref
     const std::vector<std::filesystem::path> roots{ tree.path() };
     auto loader = meios::detail::make_yaml_text_loader(sources, roots, capture);
 
-    REQUIRE(loader("pkg/../docs/cfg.yaml", {}).value() == "value: 7");
+    REQUIRE(loader((tree.path() / "pkg" / ".." / "docs" / "cfg.yaml").string(), {}).value() == "value: 7");
     REQUIRE(capture.size() == 0);
 
     meios::capturing_log_sink escaped{ silent };
     auto escaping_loader = meios::detail::make_yaml_text_loader(sources, roots, escaped);
-    REQUIRE_FALSE(escaping_loader("../cfg.yaml", {}).has_value());
+    REQUIRE_FALSE(escaping_loader((tree.path() / ".." / "cfg.yaml").string(), {}).has_value());
     REQUIRE(escaped.errors() == 1);
     CHECK(escaped.first()->code == meios::diagnostic_code::uncontained_asset);
 }

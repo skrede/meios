@@ -158,4 +158,5 @@ GRAMMAR_AGREEMENT_PROBES = (("property_eager_in_unmodelled_element", "property_e
                             ("include_find_missing_element_before_parent", "include_find_missing_element_before_parent", None),
                             ("install_link_find_include", "install_link_find_include", None),
                             ("install_link_find_auxiliary", "install_link_find_include", None),
-                            ("install_link_find_climb", "install_link_find_include", None))
+                            ("install_link_find_climb", "install_link_find_include", None),
+                            ("auxiliary_document_not_beside", "auxiliary_document_not_beside", None))

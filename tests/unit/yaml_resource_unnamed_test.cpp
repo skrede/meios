@@ -99,7 +99,7 @@ TEST_CASE("a followed link in the given directory is read where it leads", "[yam
     REQUIRE(text.value() == std::string("from: outside"));
 }
 
-TEST_CASE("with no directory given an auxiliary document is read beside nothing, and the configured roots are still swept", "[yaml][resource][unnamed]")
+TEST_CASE("with no directory given a relative auxiliary document is read nowhere, even where a configured root holds it", "[yaml][resource][unnamed]")
 {
     const std::filesystem::path root = seed_tree();
     tally counts;
@@ -108,6 +108,7 @@ TEST_CASE("with no directory given an auxiliary document is read beside nothing,
     const meios::text_resource_result beside = fetch_unnamed({{}, {}, false}, "cfg.yaml", root / "docs", counts);
     std::filesystem::remove_all(root);
 
-    REQUIRE(swept.value() == std::string("from: other"));
+    REQUIRE_FALSE(swept.has_value());
     REQUIRE_FALSE(beside.has_value());
+    REQUIRE(says(counts, "could not resolve resource"));
 }

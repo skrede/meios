@@ -12,7 +12,7 @@ set(meios_module_test_stems
         xacro_unsupported_location xacro_command_body xacro_command_words
         xacro_corpus
         forward_scan
-        yaml_resource yaml_resource_containment yaml_resource_unnamed yaml_resource_followed yaml_grammar yaml_verdict io_concept
+        yaml_resource yaml_resource_containment yaml_resource_unnamed yaml_resource_followed yaml_resource_relative yaml_grammar yaml_verdict io_concept
         io_source_stack io_sources io_package_join)
 foreach(stem IN LISTS meios_module_test_stems)
     set(module_test_src ${CMAKE_CURRENT_SOURCE_DIR}/unit/${stem}_test.cpp)
@@ -41,7 +41,8 @@ foreach(stem IN LISTS meios_module_test_stems)
         if(stem STREQUAL "forward_scan" OR stem STREQUAL "xacro_include_target" OR stem STREQUAL "io_package_join"
                 OR stem STREQUAL "xacro_attribute_table" OR stem STREQUAL "xacro_span_comment"
                 OR stem STREQUAL "yaml_resource" OR stem STREQUAL "yaml_resource_containment" OR stem STREQUAL "yaml_resource_unnamed"
-                OR stem STREQUAL "yaml_resource_followed" OR stem STREQUAL "yaml_grammar" OR stem STREQUAL "yaml_verdict")
+                OR stem STREQUAL "yaml_resource_followed" OR stem STREQUAL "yaml_resource_relative"
+                OR stem STREQUAL "yaml_grammar" OR stem STREQUAL "yaml_verdict")
             target_include_directories(${stem}_test PRIVATE
                 ${meios_SOURCE_DIR}/lib/meios-core/src)
         endif()

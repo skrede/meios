@@ -163,7 +163,7 @@ TEST_CASE("a miss through a link that stays inside the document's directory refu
 
 #ifdef MEIOS_HAS_YAML
 
-TEST_CASE("an auxiliary document's miss through a link that stays inside the document's directory is final with outside links followed", "[urdf][load][yaml][link]")
+TEST_CASE("an auxiliary document's miss through a link that stays inside the document's directory is final however outside links are set", "[urdf][load][yaml][link]")
 {
     const include_tree::tree held;
     held.write("root/sub/cfg.yaml", "name: root_copy_yaml\n");
@@ -174,10 +174,12 @@ TEST_CASE("an auxiliary document's miss through a link that stays inside the doc
         return;
     }
 
-    REQUIRE(loads_link(meios::load(document, rooted(held, false)), "root_copy_yaml"));
-    const load_outcome refused = meios::load(document, rooted(held, true));
-    REQUIRE_FALSE(refused.has_value());
-    REQUIRE(refused.error().code == meios::diagnostic_code::unresolved_asset);
+    for(const bool follow : {false, true})
+    {
+        const load_outcome refused = meios::load(document, rooted(held, follow));
+        REQUIRE_FALSE(refused.has_value());
+        REQUIRE(refused.error().code == meios::diagnostic_code::unresolved_asset);
+    }
 }
 
 #endif
