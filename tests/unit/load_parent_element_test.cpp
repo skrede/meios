@@ -3,11 +3,18 @@
 
 #include <meios/urdf.h>
 
+#include <meios/io/source_stack.h>
+#include <meios/io/memory_source.h>
+
+#include <meios/diagnostic/log_sink.h>
 #include <meios/diagnostic/diagnostic_code.h>
+#include <meios/diagnostic/capturing_log_sink.h>
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
+#include <utility>
+#include <variant>
 #include <filesystem>
 
 using beside_root_fixture::rooted;
@@ -124,6 +131,46 @@ TEST_CASE("a package include naming an existing directory before a parent step r
     const std::filesystem::path document = held.write("doc/top.xacro", include_tree::reads_leaf("package://p/real/../a.xacro"));
 
     REQUIRE(loads_link(meios::load(document, rooted(held, false)), "p_a"));
+}
+
+TEST_CASE("a package mesh naming a missing directory before a parent step is unresolved on POSIX and resolves to the package's file on Windows", "[urdf][load][mesh][package]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path mesh     = held.write("root/p/meshes/a.stl", "solid a\nendsolid a\n");
+    const std::filesystem::path document = mesh_document(held, "package://p/sub/../meshes/a.stl");
+
+    const load_outcome loaded = meios::load(document, rooted(held, false));
+    if constexpr(include_tree::reduces_parent_lexically)
+        REQUIRE(resolves_to(loaded, mesh));
+    else
+        REQUIRE(refused_with(loaded, meios::diagnostic_code::unresolved_asset));
+}
+
+TEST_CASE("a package mesh naming an existing directory before a parent step resolves to the package's file", "[urdf][load][mesh][package]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path mesh = held.write("root/p/meshes/a.stl", "solid a\nendsolid a\n");
+    std::filesystem::create_directories(held.root() / "root" / "p" / "real");
+    const std::filesystem::path document = mesh_document(held, "package://p/real/../meshes/a.stl");
+
+    REQUIRE(resolves_to(meios::load(document, rooted(held, false)), mesh));
+}
+
+TEST_CASE("a package mesh a byte-serving layer holds reads a parent step after a missing directory lexically", "[urdf][load][mesh][package][source]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path document = mesh_document(held, "package://p/sub/../meshes/a.stl");
+    meios::log_sink silent;
+    meios::capturing_log_sink log{silent};
+    meios::memory_source served{log};
+    served.add("p", "meshes/a.stl", "solid a\nendsolid a\n");
+    meios::source_stack sources{std::move(served)};
+
+    const load_outcome loaded = meios::load(document, meios::load_options{}, sources, log);
+    REQUIRE(loaded.has_value());
+    const auto *mesh = std::get_if<meios::mesh<>>(&loaded->robot.links[0].visuals[0].geom.shape);
+    REQUIRE(mesh != nullptr);
+    CHECK(mesh->resolved_path.has_value());
 }
 
 #ifdef MEIOS_HAS_YAML

@@ -7,17 +7,21 @@
 #include "meios/io/source_lookup.h"
 #include "meios/io/resolved_asset.h"
 #include "meios/io/directory_source.h"
+#include "meios/io/beside_containment.h"
 
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/diagnostic_code.h"
+#include "meios/diagnostic/operation_failure.h"
 
 #include <string>
 #include <cstddef>
+#include <utility>
 #include <optional>
 #include <algorithm>
 #include <filesystem>
 #include <string_view>
+#include <system_error>
 
 namespace meios::detail
 {
@@ -51,6 +55,16 @@ std::optional<std::string> refuse_malformed(const std::string &uri, std::string_
     return std::nullopt;
 }
 
+// A layer folds a missing element a `..` follows as it joins, so a hit's written join is walked as the
+// operating system opens it; a layer serving bytes names no join and keeps its lexical reading.
+std::optional<operation_failure> refused_join(std::string_view relative, const source_lookup_result &hit)
+{
+    const std::filesystem::path written{std::string(relative)};
+    if(!hit || !*hit || !(*hit)->named() || std::ranges::none_of(written, [](const std::filesystem::path &element) { return element == ".."; }))
+        return std::nullopt;
+    return refuse_by_spelling(*(*hit)->named());
+}
+
 std::optional<std::string> resolve_package(const std::string &uri, parse_context &ctx, const source_location &loc)
 {
     const std::string_view rest = std::string_view(uri).substr(std::string_view("package://").size());
@@ -59,7 +73,11 @@ std::optional<std::string> resolve_package(const std::string &uri, parse_context
         return refuse_malformed(uri, "", ctx, loc);
     if(only_dots(rest.substr(0, slash)))
         return refuse_malformed(uri, ": a package is named by its name alone, and this name is only dots", ctx, loc);
-    return package_result(uri, ctx.sources.try_locate(rest.substr(0, slash), rest.substr(slash + 1), ctx.log), ctx, loc);
+    const std::string_view relative = rest.substr(slash + 1);
+    source_lookup_result hit        = ctx.sources.try_locate(rest.substr(0, slash), relative, ctx.log);
+    if(const std::optional<operation_failure> refused = refused_join(relative, hit))
+        return report_cause(ctx, loc, uri, *refused);
+    return package_result(uri, std::move(hit), ctx, loc);
 }
 
 char ascii_lower(char c)
@@ -109,12 +127,24 @@ std::optional<std::string> resolve_absolute(const std::string &uri, bool file_sc
     return resolve_contained(candidate, std::filesystem::path{}, ctx, loc, uri);
 }
 
+// A link to nothing and a status the filesystem could not answer both count as something there.
+bool nothing_at(const std::filesystem::path &candidate)
+{
+    std::error_code error;
+    return std::filesystem::symlink_status(candidate, error).type() == std::filesystem::file_type::not_found;
+}
+
 // The form a path was written in must not change what it is allowed to reach, so a relative
 // path is joined against the top-level input document's directory and then held to the same
-// containment rule an absolute path is.
+// containment rule an absolute path is. A find renders a relative root as configured, so its text
+// may reach a mesh from a document outside the working directory.
 std::optional<std::string> resolve_relative(const std::string &uri, parse_context &ctx, const source_location &loc)
 {
-    return resolve_contained(document_base(ctx) / uri, uri, ctx, loc, uri);
+    const std::filesystem::path base               = document_base(ctx);
+    const std::optional<std::filesystem::path> led = led_by_relative_root(uri, ctx.package_roots);
+    if(led && (base.empty() || nothing_at(base / uri)))
+        return resolve_contained(*led, std::filesystem::path{}, ctx, loc, uri);
+    return resolve_contained(base / uri, uri, ctx, loc, uri);
 }
 
 // The scheme is resolved once and carried into the arms that need it. Each arm recomputing it

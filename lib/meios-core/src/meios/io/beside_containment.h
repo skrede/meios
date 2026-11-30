@@ -37,6 +37,8 @@ contained_read_result contain_beside(const std::filesystem::path &document, cons
 // Decides as contain_beside does for a spelling read beside a directory rather than beside a document in it.
 contained_read_result contain_in_directory(const std::filesystem::path &directory, const std::filesystem::path &spec, std::span<const std::filesystem::path> roots = {});
 
+std::optional<operation_failure> refuse_by_spelling(const std::filesystem::path &joined);
+
 // True for a refusal contain_beside makes from the spelling alone, which no configured root's copy may
 // stand in for.
 bool refused_by_spelling(const operation_failure &failure);

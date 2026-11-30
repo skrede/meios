@@ -63,6 +63,8 @@ std::optional<operation_failure> missing_before_parent(const std::filesystem::pa
     return operation_failure{operation_kind::status, std::make_error_code(std::errc::no_such_file_or_directory)};
 }
 
+}
+
 // Each element is asked, since weakly_canonical folds a `..` over a missing element or a file [fs.op.weakly.canonical] and only POSIX reports ENOTDIR.
 // A missing element a `..` follows is judged by the status of the element joined with `..`, which POSIX refuses and Windows reduces; a file is left to the path API.
 std::optional<operation_failure> refuse_by_spelling(const std::filesystem::path &joined)
@@ -85,6 +87,9 @@ std::optional<operation_failure> refuse_by_spelling(const std::filesystem::path 
     }
     return std::nullopt;
 }
+
+namespace
+{
 
 // The package a link under a root was reached through is the first element of the spelling's lexical
 // path below that root, the directory a find of it locates there.

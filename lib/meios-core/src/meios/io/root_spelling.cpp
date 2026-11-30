@@ -3,7 +3,10 @@
 #include "meios/io/resolved_asset.h"
 #include "meios/io/directory_source.h"
 
+#include <vector>
+#include <cstddef>
 #include <optional>
+#include <algorithm>
 #include <filesystem>
 #include <string_view>
 #include <system_error>
@@ -28,6 +31,36 @@ std::filesystem::path detail::configured_root(const std::filesystem::path &root)
         if(element != ".")
             kept /= element;
     return kept;
+}
+
+namespace
+{
+
+std::vector<std::filesystem::path> spelled_elements(const std::filesystem::path &path)
+{
+    std::vector<std::filesystem::path> kept;
+    for(const std::filesystem::path &element : path)
+        if(!element.empty() && element != ".")
+            kept.push_back(element);
+    return kept;
+}
+
+}
+
+std::optional<std::filesystem::path> detail::led_by_relative_root(const std::filesystem::path &relative, const std::vector<std::filesystem::path> &roots)
+{
+    const std::vector<std::filesystem::path> written = spelled_elements(relative);
+    for(const std::filesystem::path &root : roots)
+    {
+        const std::vector<std::filesystem::path> leading = spelled_elements(root);
+        if(root.is_absolute() || leading.empty() || leading.size() >= written.size() || !std::equal(leading.begin(), leading.end(), written.begin()))
+            continue;
+        std::filesystem::path joined = absolute_base(root);
+        for(auto element = written.begin() + static_cast<std::ptrdiff_t>(leading.size()); element != written.end(); ++element)
+            joined /= *element;
+        return joined;
+    }
+    return std::nullopt;
 }
 
 resolved_asset detail::spelled_hit(const resolved_asset &hit, const std::optional<std::filesystem::path> &spelling)

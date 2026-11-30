@@ -10,6 +10,7 @@
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/operation_failure.h"
 
+#include <vector>
 #include <functional>
 #include <optional>
 #include <filesystem>
@@ -31,6 +32,9 @@ std::filesystem::path absolute_base(const std::filesystem::path &root);
 // Only `.` elements are removed: a `..` after a link names the link target's parent, so collapsing
 // it lexically could name a different directory.
 std::filesystem::path configured_root(const std::filesystem::path &root);
+
+// The first relative root whose elements lead the path answers; `.` and empty elements are dropped on both sides.
+std::optional<std::filesystem::path> led_by_relative_root(const std::filesystem::path &relative, const std::vector<std::filesystem::path> &roots);
 
 contained_path_result try_contained_under(const std::filesystem::path &root, const std::filesystem::path &candidate);
 
