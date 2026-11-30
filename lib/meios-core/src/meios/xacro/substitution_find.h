@@ -15,11 +15,13 @@ struct subst_ctx;
 
 // The directory is the text the find rendered and `located` the absolute directory the answering
 // layer named, at its rank in the expansion's stack; a byte-served package renders and locates none.
+// `in_span` marks a find that does not lead the filename, being nested in a span or written after text.
 struct found_package
 {
     std::string package;
     std::string directory;
     bool byte_served;
+    bool in_span;
     std::size_t layer;
     std::filesystem::path located;
 };

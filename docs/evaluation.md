@@ -898,15 +898,18 @@ is still read from the layer above where that layer serves only bytes and holds 
 `$(find p)/urdf/a.xacro`, `$(find p)/urdf/./a.xacro` and `package://p/urdf/a.xacro` all read the
 memory layer's `p/urdf/a.xacro`, the bytes a lookup through the stack gives. The text and the bytes then
 name different copies, and the shadow note below names the directory layer's copy the read passed over.
-A file the layer above does not hold is read from the find's directory, and so is a filename whose rest
-after the find holds a `..`. Only the include route asks the layer above: a find held in a property or
-an argument and written into the filename, `${d}/urdf/a.xacro`, and a find composed with text are read
-where they land, under the directory layer's text, and a mesh or an auxiliary document a find names is
-read from the find's directory. The `xacro_include_bytes` cases pin these but four: the composed find
-and the rest holding a `..`, which the rule leaves to the directory layer, and the mesh and the
-auxiliary document, which follow from those readers asking the find's directory; none of the four was
-measured. A find beside a second find was measured with a library program and no case pins it. xacro
-has no such layer, so nothing here is compared with it.
+A file the layer above does not hold is read from the find's directory. The layer above serves only the
+spelling it would answer on its own, a find leading the filename outside any span, and only through the
+include route; every other spelling is read where it lands, from what the layer that answered the find
+holds: a find held in a property or an argument and written into the filename, `${d}/urdf/a.xacro`; a
+find nested in a span, `${'$(find p)'}/urdf/a.xacro`; a find composed with text, `$(find p)urdf/a.xacro`,
+read as `purdf/a.xacro` in the directory the package directories lie in; a filename whose rest after the
+find holds a `..`, `$(find p)/sub/../urdf/a.xacro`; and a mesh or an auxiliary document a find names,
+read from the find's directory. The `xacro_include_bytes` cases pin the include readings, and the
+`load_served_layer` cases the mesh and the auxiliary document, through a stack whose directory layer's
+root is also a configured package root, without which the mesh refuses under `uncontained_asset`. A find
+beside a second find was measured with a library program and no case pins it. xacro has no such layer,
+so nothing here is compared with it.
 
 **A find-led include reports the lower layers it shadows.** Once a filename a find leads is admitted,
 and before the included document is read, each layer ranked below the one that answered the find is

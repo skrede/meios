@@ -85,9 +85,12 @@ std::optional<package_hit> under_found(const std::vector<found_package> &found, 
 }
 
 // The find's text names the directory layer's copy while the bytes come from a layer above it; the
-// shadow note the stack writes for that copy states the disagreement.
+// shadow note the stack writes for that copy states the disagreement. Only the spelling a byte layer
+// alone answers, a find leading the filename outside any span, takes the layer above.
 std::optional<include_target> overlaid(expand_ctx &ctx, const package_hit &hit, std::string_view text)
 {
+    if(hit.find.in_span)
+        return std::nullopt;
     std::string rest = after_separators(text.substr(hit.end));
     const std::filesystem::path elements(rest);
     if(std::ranges::any_of(elements, [](const std::filesystem::path &element) { return element == ".."; }))

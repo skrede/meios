@@ -287,13 +287,13 @@ higher-precedence source`, layers counted from 0 at the highest precedence. Noth
 shadowed layer. The record is written by `source_stack::note_shadows(pkg, rel, from, log)`, a public
 member that asks every layer from rank `from` down and logs one record for each that holds `pkg/rel`,
 so a program that answers a lookup on its own can report the layers it passed over the same way. An
-include a find leads calls it for the layers below the one that answered the find. That include also
-asks the layers above: where a layer that serves only bytes, a memory source, ranks above the find's
-layer and holds the file, its bytes are read, as a `package://` lookup of the stack would read them,
-while the find's text names the directory copy, and the record names that copy as shadowed. The
-[evaluation guide](evaluation.md) states which filenames take that route. A mesh and an auxiliary
-document a find names are read under the find's directory, since those readers ask no layer above it;
-that follows from the readers and was not measured.
+include a find leads calls it for the layers below the one that answered the find. Where the find
+leads the filename outside any span, that include also asks the layers above: where a layer that serves
+only bytes, a memory source, ranks above the find's layer and holds the file, its bytes are read, as a
+`package://` lookup of the stack would read them, while the find's text names the directory copy, and
+the record names that copy as shadowed. The [evaluation guide](evaluation.md) states which filenames
+take that route. A mesh and an auxiliary document a find names are read under the find's directory,
+since those readers ask no layer above it, and cases pin both readings.
 
 **Containment is enforced at resolution.** That is a statement about one step and not about the whole
 pipeline. Whether a component that later consumes a resolved path — the bundle writer copying assets

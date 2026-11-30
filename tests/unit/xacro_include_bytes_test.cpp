@@ -14,6 +14,7 @@
 #include <string>
 #include <sstream>
 #include <utility>
+#include <filesystem>
 
 namespace
 {
@@ -52,6 +53,8 @@ overlay_run expand_over_directory(const std::string &memory_file, const std::str
     meios::log_sink_s log{ heard };
     const include_tree::tree held;
     held.write("root/p/urdf/a.xacro", include_tree::robot("<link name=\"directory_a\"/>"));
+    held.write("root/purdf/a.xacro", include_tree::robot("<link name=\"directory_purdf\"/>"));
+    std::filesystem::create_directories(held.root() / "root" / "p" / "sub");
     meios::memory_source memory{ log };
     memory.add("p", memory_file, include_tree::robot("<link name=\"memory_a\"/>"));
     meios::source_stack sources{ std::move(memory), meios::directory_source{ held.root() / "root", log } };
@@ -118,6 +121,25 @@ TEST_CASE("a memory layer above the directory layer that answers a find leaves a
     const overlay_run run = expand_over_directory("urdf/other.xacro", include_tree::include("$(find p)/urdf/a.xacro"));
     INFO(run.heard);
     CHECK(include_tree::renders_link(run.out, "directory_a"));
+}
+
+TEST_CASE("a find nested in a span reads the directory layer's file under a memory layer above it that holds the file too", "[xacro][include][bytes]")
+{
+    const overlay_run run = expand_over_directory("urdf/a.xacro", include_tree::include("${'$(find p)'}/urdf/a.xacro"));
+    INFO(run.heard);
+    CHECK(include_tree::renders_link(run.out, "directory_a"));
+    CHECK_FALSE(include_tree::renders_link(run.out, "memory_a"));
+}
+
+TEST_CASE("a composed find and a find whose rest climbs leave the file to the find's layer under a memory layer above it", "[xacro][include][bytes]")
+{
+    const overlay_run composed = expand_over_directory("urdf/a.xacro", include_tree::include("$(find p)urdf/a.xacro"));
+    INFO(composed.heard);
+    CHECK(include_tree::renders_link(composed.out, "directory_purdf"));
+    const overlay_run climbing = expand_over_directory("urdf/a.xacro", include_tree::include("$(find p)/sub/../urdf/a.xacro"));
+    INFO(climbing.heard);
+    CHECK(include_tree::renders_link(climbing.out, "directory_a"));
+    CHECK_FALSE(include_tree::renders_link(climbing.out, "memory_a"));
 }
 
 TEST_CASE("a held find reads the directory layer's file under a memory layer above it that holds the file too", "[xacro][include][bytes]")

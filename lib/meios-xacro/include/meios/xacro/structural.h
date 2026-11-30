@@ -36,24 +36,26 @@ struct expansion
 // xacro:include, xacro:property, xacro:macro with params and defaults, *block/**block
 // insertion, and xacro:if/xacro:unless, bounded by limits and an include cycle guard. A
 // relative xacro:include resolves beside the document that writes it (inside a macro body,
-// the document that calls the macro), or from the layer that served that document as bytes; a
+// the document that calls the macro) or, when nothing is there, from the package of the layer
+// that served that document, for a layer serving bytes from that layer alone; a
 // package-qualified one resolves through sources. An absolute one is read where it lands, which
 // must lie inside the document's directories, a package root, the directory the find leading it
-// located, or a package's directory a layer that names paths holds; a link out of either of the
-// last two is admitted only into the sources of that package. No other layer is asked. document
-// is the path they resolve beside, as given: a relative path anchors at the working directory,
-// and an empty one reads beside the directory includes.unnamed_document_directory names, which
-// then admits an absolute include as the document's directories do, and beside nothing when that
-// is empty; it also seeds $(dirname) and diagnostics. includes lifts the boundaries its members
-// name, a climb above the document's directory and a link beside it that leads out of it;
-// left at its default, both refuse. package_roots are the directories, beside the document's
-// own two, where a file beside the document or an absolute include may lie, as
-// load_options::package_roots are for a load; none by default. eval_policy and an optional
-// injected backend govern how an unsupported ${}/$(eval) construct is resolved; the
-// delegating overload uses fail policy, the core evaluator, the default includes and no
-// package roots. A terminal failure is reported once through the supplied sink and returned on
-// the error arm; on the value arm the flattened text arrives beside the observation of what
-// this one load exercised.
+// located, a package's directory a layer that names paths holds, or the directory such a layer's
+// package directories lie in; a link out of the find's directory or a package's directory is
+// admitted only into the sources of that package. No other layer is asked, save a layer serving
+// bytes ranked above a find's layer, which serves a filename that find leads outside any span.
+// document is the path they resolve beside, as given: a relative path anchors at the working
+// directory, and an empty one reads beside the directory includes.unnamed_document_directory names,
+// which then admits an absolute include as the document's directories do, and beside nothing when
+// that is empty; it also seeds $(dirname) and diagnostics. includes lifts the boundaries its
+// members name, a climb above the document's directory and a link beside it that leads out of it;
+// left at its default, both refuse. package_roots are the directories, beside the document's own
+// two, where a file beside the document or an absolute include may lie, as
+// load_options::package_roots are for a load; none by default. eval_policy and an optional injected
+// backend govern how an unsupported ${}/$(eval) construct is resolved; the delegating overload uses
+// fail policy, the core evaluator, the default includes and no package roots. A terminal failure is
+// reported once through the supplied sink and returned on the error arm; on the value arm the
+// flattened text arrives beside the observation of what this one load exercised.
 expected<expansion, expansion_error> expand(std::string_view source, eval_scope &scope,
                                             source_stack &sources,
                                             const std::filesystem::path &document,

@@ -40,7 +40,7 @@ std::string named_text(const resolved_asset &hit)
 
 // Each layer is asked quietly and only the one that answers locates, so the find adds no record
 // beyond those the include's own lookup makes.
-std::optional<found_package> path_named(source_stack &sources, std::string_view package)
+std::optional<found_package> path_named(source_stack &sources, std::string_view package, bool in_span)
 {
     for(std::size_t rank = 0; rank < sources.size(); ++rank)
     {
@@ -48,7 +48,7 @@ std::optional<found_package> path_named(source_stack &sources, std::string_view 
         if(!layer.names_paths() || !layer.answers(package, ""))
             continue;
         if(const std::optional<resolved_asset> hit = layer.locate(package, ""))
-            return found_package{ std::string(package), named_text(*hit), false, rank, absolute_base(hit->named().value_or(hit->path())) };
+            return found_package{ std::string(package), named_text(*hit), false, in_span, rank, absolute_base(hit->named().value_or(hit->path())) };
     }
     return std::nullopt;
 }
@@ -60,16 +60,17 @@ bool configures_byte_layer(const source_stack &sources)
 
 std::optional<std::string> find_for_include(subst_ctx &ctx, include_record &record, std::string_view package)
 {
-    if(std::optional<found_package> found = path_named(ctx.sources, package))
+    const bool in_span = record.span_offset != 0;
+    if(std::optional<found_package> found = path_named(ctx.sources, package, in_span))
     {
         record.found.push_back(*found);
         return found->directory;
     }
     if(!configures_byte_layer(ctx.sources))
         return unresolved(ctx, package);
-    if(record.span_offset != 0)
+    if(in_span)
         return refuse(ctx, diagnostic_code::unresolved_include, names_no_directory(package));
-    record.found.push_back(found_package{ std::string(package), {}, true, 0, {} });
+    record.found.push_back(found_package{ std::string(package), {}, true, false, 0, {} });
     return std::string{};
 }
 
