@@ -990,99 +990,101 @@ beside `xacro_include_find.a find naming its package by dots alone names no pack
 configured root nor its parent`.
 
 **A relative include resolves beside the document that writes it, or from the layer that served that
-document, and nowhere else.** A relative `<xacro:include>` filename is joined onto the directory of the
-file being processed (the including document, and inside a macro body the document that calls the
-macro), at the path that file was named by, so a nested include reads the file beside the include that
-names it, a document opened through a link anchors at the link, and a configured root holding a
-same-named file does not stand in for the file beside the document. A document a package lookup served,
-through `package://` or `$(find)` and a directory, bundle or ROS layer, anchors the same way, at the
-path the lookup named it by, `root/package/relative`, even where that path is a link, so its includes
-and auxiliary documents read the files beside that path; the file the link leads to stays the document's
-identity, as the `load_package_anchor` and `ros_package_link` cases pin. A file beside the document is
-admitted where its canonical target lies under the directory the document was named in, under the one it
-really lives in, or under a configured package root, which under `meios::load` are
+document, and nowhere else.** A relative `<xacro:include>` filename is joined onto the directory of
+the file being processed (the including document, and inside a macro body the document that calls the
+macro), at the path that file was named by, so a nested include reads the file beside the include
+that names it, a document opened through a link anchors at the link, and a configured root holding
+a same-named file does not stand in for the file beside the document. A document a package lookup
+served, through `package://` or `$(find)` and a directory, bundle or ROS layer, anchors the same way,
+at the path the lookup named it by, `root/package/relative`, even where that path is a link, so its
+includes and auxiliary documents read the files beside that path; the file the link leads to stays the
+document's identity, as the `load_package_anchor` and `ros_package_link` cases pin. A file beside the
+document is admitted where its canonical target lies under the directory the document was named in,
+under the one it really lives in, or under a configured package root, which under `meios::load` are
 `load_options::package_roots` and for a caller of `meios::expand` the trailing `package_roots` it
 passes; with none, only the document's two directories admit. A document opened through a symlinked
-install tree therefore reads the siblings that link into the directory it really lives in, and a sibling
-linked into a configured root is read through that root. A document a directory, bundle or ROS layer
-served is read beside the path it was named by. Only where nothing is there is the sibling asked of the
-layer that served the document, and not even then where the spelling holds a `..` element: such a miss
-refuses, so on POSIX `sub/../c.xacro` in the document, through a linked `sub` with nothing at
-`a/c.xacro`, refuses. On Windows the path interfaces reduce `sub/..` before any link is consulted, so
-that spelling names the `c.xacro` beside the named path, and measured there the load succeeds instead of
-refusing. A relative include in a document a memory source served, a layer that serves bytes, is asked
-of that layer first, with or without a `..` element, and nothing beside the file the layer materialized
-decides it, so it resolves the same whatever an earlier include made the layer write, and what the layer
-lacks refuses. The `load_served_layer` cases pin both, the second by `load_served_layer.a byte-served
-document's sibling spelled through a parent element resolves in the layer that served it whatever an
-earlier include wrote, and no lower layer's file stands in`. A file read beside a document a path-naming
-layer served passes its own misses to that layer only where its spelling holds no `..` element and the
-directory the document was named in admitted it, so neither a file a configured root admitted through a
-link nor one spelled `sub/../b.xacro` through a linked `sub` is answered from the layer, and on POSIX
-the second refuses its miss. On Windows `sub/../b.xacro` names the `b.xacro` beside the named path
-instead, and measured there through `$(find)` the load succeeds instead of refusing. The
-`load_served_layer` and `cli_package_path` cases pin both readings, which file the Windows loads read
-included. Where neither holds the file, the include refuses under `unresolved_include`, naming the
-lookups it made, and no configured source's same-named copy stands in; `optional="true"` still turns
-that miss into a note. A document named by a relative path anchors at the working directory. A document
-expanded under no name, handed to `meios::expand` with an empty document path, reads beside the
-directory `include_options::unnamed_document_directory` names, and beside nothing while that is empty,
-so its relative includes refuse; no library code reads the working directory to anchor it. A `..` that
-climbs back inside the directory, `sub/../x.xacro`, is joined as written and judged where the operating
-system resolves it, so on POSIX, through a linked `sub`, it is read where the link leads if one of those
-admitting directories holds that, and refused as an outside link otherwise. On Windows the path
-interfaces reduce `sub/..` before any link is consulted, so the spelling names the file beside the
-document whatever `sub` links to, and no link is followed: measured there, an include of it with an
-`x.xacro` beside the document loads where POSIX refuses it, and one through a link into a configured
-root with none beside the document refuses for want of it. Through a path element that is not a
-directory, a regular file `f.txt`, `f.txt/x.xacro` refuses on every operating system, because each
-element before the last is checked and one that exists and is not a directory refuses;
-`f.txt/../x.xacro` refuses where the operating system reports `f.txt` as not a directory, as a POSIX
-system does, and on Windows the path interfaces reduce `f.txt/..` first and read the file beside the
-document. On Linux both spellings refuse, the cause reporting that the element is not a directory, as
-the `xacro_include_read` and `yaml_resource` cases pin, a case per spelling. The `..` ones,
-`xacro_include_read.an include spelled back out of a file that is not a directory refuses on POSIX and
-reads the file beside the document on Windows, and no configured source's copy stands in` and
-`yaml_resource.a spelling back out of a file that is not a directory refuses on POSIX and reads the file
-beside the document on Windows, and no configured root's copy stands in`, assert that reading on
-Windows, where it is measured: the include and the auxiliary document read the file beside the document
-with no configured root's copy standing in, and the auxiliary document's genuine miss still reads from
-the root. Through a directory that does not exist, `nonexist/../x.xacro` refuses, for an include, an
-auxiliary document and a mesh, on every platform at present, though an `x.xacro` stands beside the
-document, as the `load_parent_element` cases pin; a missing directory with no `..` after it is an
-ordinary miss. Where `sub` is a link and nothing is at `sub/../x.xacro` as the operating system reads
-it, the include refuses as not found beside its document; a layer that served the document as bytes is
-asked for the spelling's lexical reduction first, as above. [Known
-limitations](known-limitations.md#sources-and-resolution) gives the measured shapes, and the auxiliary
-document's reading of the same shapes, which asks the configured roots after a miss at present. Two lookups
-are refused here by default: a filename climbing above that directory with `..` refuses as climbing
-above the directory of the document that writes it, and a link beside the document whose target lies
-under none of the directories that admit it refuses under `uncontained_asset`. xacro reads both. Each is
-a reviewed divergence, so the comparison fails if it stops reproducing exactly as much as it fails if a
-new one appears.
+install tree therefore reads the siblings that link into the directory it really lives in, and a
+sibling linked into a configured root is read through that root. A document a directory, bundle or
+ROS layer served is read beside the path it was named by. Only where nothing is there is the sibling
+asked of the layer that served the document, and not even then where the spelling holds a `..`
+element: such a miss refuses, so on POSIX `sub/../c.xacro` in the document, through a linked `sub`
+with nothing at `a/c.xacro`, refuses. On Windows the path interfaces reduce `sub/..` before any link
+is consulted, so that spelling names the `c.xacro` beside the named path, and measured there the load
+succeeds instead of refusing. A relative include in a document a memory source served, a layer that
+serves bytes, is asked of that layer first, with or without a `..` element, and nothing beside the
+file the layer materialized decides it, so it resolves the same whatever an earlier include made the
+layer write, and what the layer lacks refuses. The `load_served_layer` cases pin both, the second by
+`load_served_layer.a byte-served document's sibling spelled through a parent element resolves in the
+layer that served it whatever an earlier include wrote, and no lower layer's file stands in`. A file
+read beside a document a path-naming layer served passes its own misses to that layer only where its
+spelling holds no `..` element and the directory the document was named in admitted it, so neither a
+file a configured root admitted through a link nor one spelled `sub/../b.xacro` through a linked `sub`
+is answered from the layer, and on POSIX the second refuses its miss. On Windows `sub/../b.xacro`
+names the `b.xacro` beside the named path instead, and measured there through `$(find)` the load
+succeeds instead of refusing. The `load_served_layer` and `cli_package_path` cases pin both readings,
+which file the Windows loads read included. Where neither holds the file, the include refuses under
+`unresolved_include`, naming the lookups it made, and no configured source's same-named copy stands in;
+`optional="true"` still turns that miss into a note. A document named by a relative path anchors at
+the working directory. A document expanded under no name, handed to `meios::expand` with an empty
+document path, reads beside the directory `include_options::unnamed_document_directory` names, and
+beside nothing while that is empty, so its relative includes refuse; no library code reads the working
+directory to anchor it. A `..` that climbs back inside the directory, `sub/../x.xacro`, is joined
+as written and judged where the operating system resolves it, so on POSIX, through a linked `sub`,
+it is read where the link leads if one of those admitting directories holds that, and refused as an
+outside link otherwise. On Windows the path interfaces reduce `sub/..` before any link is consulted,
+so the spelling names the file beside the document whatever `sub` links to, and no link is followed:
+measured there, an include of it with an `x.xacro` beside the document loads where POSIX refuses
+it, and one through a link into a configured root with none beside the document refuses for want of
+it. Through a path element that is not a directory, a regular file `f.txt`, `f.txt/x.xacro` refuses
+on every operating system, because each element before the last is checked and one that exists and is
+not a directory refuses; `f.txt/../x.xacro` refuses where the operating system reports `f.txt` as not a
+directory, as a POSIX system does, and on Windows the path interfaces reduce `f.txt/..` first and read
+the file beside the document. On Linux both spellings refuse, the cause reporting that the element is
+not a directory, as the `xacro_include_read` and `yaml_resource` cases pin, a case per spelling. The
+`..` ones, `xacro_include_read.an include spelled back out of a file that is not a directory refuses
+on POSIX and reads the file beside the document on Windows, and no configured source's copy stands in`
+and `yaml_resource.a spelling back out of a file that is not a directory refuses on POSIX and reads
+the file beside the document on Windows, and no configured root's copy stands in`, assert that
+reading on Windows, where it is measured: the include and the auxiliary document read the file
+beside the document with no configured root's copy standing in. A directory that does not exist
+before a `..` is judged by the same platform rule, for an include, an auxiliary document and a mesh
+beside the document, for an absolute or find-led include filename, and for a `package://` include
+and mesh: POSIX refuses `nonexist/../x.xacro` though an `x.xacro` stands beside the document, and
+Windows, whose path interfaces reduce `nonexist/..` first, reads the file the spelling names. The
+`load_parent_element` cases assert each reading on its platform; the Windows one is reasoned from
+the path interfaces and simulated on Linux, not measured on a Windows host. A missing directory
+with no `..` after it is an ordinary miss. Where `sub` is a link and nothing is at `sub/../x.xacro`
+as the operating system reads it, the include refuses as not found beside its document; a layer that
+served the document as bytes is asked for the spelling's lexical reduction first, as above. [Known
+limitations](known-limitations.md#sources-and-resolution) gives the measured shapes, and the two
+auxiliary-document spellings that fold a missing directory lexically. Two lookups are refused here by
+default: a filename climbing above that directory with `..` refuses as climbing above the directory
+of the document that writes it, and a link beside the document whose target lies under none of the
+directories that admit it refuses under `uncontained_asset`. xacro reads both. Each is a reviewed
+divergence, so the comparison fails if it stops reproducing exactly as much as it fails if a new one
+appears.
 
 **Two caller options lift those two refusals, and both are off by default.** `meios::include_options`
 carries `climb_above_document`, which admits a relative include whose spelling leaves its document's
-directory, joined as written and read where the operating system resolves it. For a document served by a
-layer whose type names no paths, a memory source, such a climb is answered by that layer inside the
-document's package and refused under `xacro_structural_error` out of it; a document a directory, bundle
-or ROS layer served reads the climb where the operating system resolves it, through a beside link into
-another configured root as well, as the `load_served_layer` cases pin for a directory and a bundle
-source and [known limitations](known-limitations.md) measures for the ROS layer. Which of the two
-applies is read from the layer's type, and the layer is asked nothing to decide it. It carries
-`follow_outside_links` too, which takes a link beside the document wherever it leads, for an include, an
-auxiliary document and a mesh alike. With it set, any link on the spelling's way makes the followed
+directory, joined as written and read where the operating system resolves it. For a document served
+by a layer whose type names no paths, a memory source, such a climb is answered by that layer inside
+the document's package and refused under `xacro_structural_error` out of it; a document a directory,
+bundle or ROS layer served reads the climb where the operating system resolves it, through a beside
+link into another configured root as well, as the `load_served_layer` cases pin for a directory and a
+bundle source and [known limitations](known-limitations.md) measures for the ROS layer. Which of the
+two applies is read from the layer's type, and the layer is asked nothing to decide it. It carries
+`follow_outside_links` too, which takes a link beside the document wherever it leads, for an include,
+an auxiliary document and a mesh alike. With it set, any link on the spelling's way makes the followed
 answer final, a link that stays inside the document's directory included: where nothing is at its
 target, a dangling link included, or an auxiliary document's target is a directory, the load refuses,
 and no configured root's same-named copy stands in, which the `load_beside_root` cases pin for a miss
-through a link that stays inside; with the option unset the include refuses there too, and the auxiliary
-document reads the root's copy at present. With the option unset, a dangling link is an absent file
-beside the document, so an include of it refuses as a miss and an auxiliary document of it is looked for
-under the configured roots, as [known limitations](known-limitations.md) states. A lexical climb-out and
-an absolute path landing outside stay refused with the option set. With one set, the document its
-refusal stopped renders, and the comparison holds each opted-in document to a fresh xacro render beside
-the default refusal of the same document. Both are `false` on `load_options::includes`, on every
-`meios::expand` call that does not pass them, and on `parse_context::includes` wherever a caller
+through a link that stays inside; with the option unset both refuse there too. With the option unset,
+a dangling link is an absent file beside the document, so an include of it refuses as a miss and
+an auxiliary document of it as unreachable, even where a configured root holds the name. A lexical
+climb-out and an absolute path landing outside stay refused with the option set. With one set, the
+document its refusal stopped renders, and the comparison holds each opted-in document to a fresh xacro
+render beside the default refusal of the same document. Both are `false` on `load_options::includes`, on
+every `meios::expand` call that does not pass them, and on `parse_context::includes` wherever a caller
 building that context for the parser leaves it out. Only the calling program sets them: a description
 cannot, and the `meios` command line exposes neither. Setting one lets a description read any file the
 process can open, except that a climb in a document a layer naming no paths served stays inside that
@@ -1095,66 +1097,74 @@ its auxiliary documents beside. It is held to the containment a named document's
 relative include climbing above it refuses, a link in it whose target lies under none of the admitting
 directories refuses under `uncontained_asset` unless outside links are followed, and a file an include
 reads there anchors its own relative includes beside itself. Left empty, such a document reads beside
-nothing, so a relative include in it refuses and an auxiliary document is looked for only under the
-configured roots. A named document ignores the member. An absolute include filename landing inside that
-directory is admitted by it, as one landing in a named document's directory is, so the absolute and the
-relative spelling of the same file both read; with the member empty the absolute one refuses under
-`uncontained_asset` unless a package root holds it. `$(dirname)` reads no anchor from it and refuses in
-such a document. The `xacro_include_unnamed`, `yaml_resource_unnamed` and `xacro_dirname_command` cases
-pin each of these, the absolute filename by `xacro_include_unnamed.an absolute include inside the
+nothing, so a relative include and a relative auxiliary document in it refuse, whatever a configured
+root holds. A named document ignores the member. An absolute include filename landing inside that
+directory is admitted by it, as one landing in a named document's directory is, so the absolute and
+the relative spelling of the same file both read; with the member empty the absolute one refuses under
+`uncontained_asset` unless a package root holds it. `$(dirname)` reads no anchor from it and refuses
+in such a document. The `xacro_include_unnamed`, `yaml_resource_unnamed` and `xacro_dirname_command`
+cases pin each of these, the absolute filename by `xacro_include_unnamed.an absolute include inside the
 directory given for a document expanded under no name is read, and refuses with no directory given`.
 
 **An include filename that is absolute once substituted, or that a find leads, is read where it lands.**
-An absolute spelling, `/opt/robot/arm.xacro`, a find held in a property or an argument and written into
-the filename, `${d}/urdf/c.xacro` or `$(arg d)/urdf/c.xacro`, and a find composed onto text, `$(find
-p)urdf/c.xacro`, which names the neighbor `<root>/purdf/c.xacro` of the package's directory, are each
-opened as written and admitted where the canonical target lies under the directory the document was
-named in, under the one it really lives in, or under a configured package root,
-`load_options::package_roots` under `meios::load` and the trailing `package_roots` of `meios::expand`. A
-filename a find in it leads, `$(find p)/urdf/c.xacro`, is opened at the directory the layer that
-answered the find located, joined with the rest as written, and that directory admits it as well; no
-other layer is asked, so a file only a later root's copy of `p` holds refuses. A parent step is read
-where it lands, so `$(find p)/../q/a.xacro` reads the sibling package's file where an admitting
-directory holds it, and refuses under `uncontained_asset` where none does, as through `meios::expand`
-handed the root as a source layer alone, with no package root; a directory that does not exist before a
-`..` refuses, and so does a trailing separator after a file, `$(find p)/c.xacro/`. Under a configured
-root, or under the directory a find located, a link whose target lies outside it is admitted where the
-target's nearest `package.xml` names the package the link was reached through, which is how a colcon
-`--symlink-install` tree loads through `install/`; [known
-limitations](known-limitations.md#sources-and-resolution) gives the measured layouts and what still
-refuses there. A link out of every admitting directory refuses under `uncontained_asset` unless outside
-links are followed, a spelling landing outside refuses even then, and a filename naming nothing refuses
-under `unresolved_include`, naming the path. A find whose package only a layer serving bytes holds keeps
-that layer's package route, as the first token of the filename followed by a separator. The
-`include_absolute_path`, `include_held_find_in_property`, `include_held_find_in_argument`,
-`include_held_find_directory`, `include_find_composed_reads_neighbor`,
+An absolute spelling, `/opt/robot/arm.xacro`, a find held in a property or an argument and written
+into the filename, `${d}/urdf/c.xacro` or `$(arg d)/urdf/c.xacro`, and a find composed onto text,
+`$(find p)urdf/c.xacro`, which names the neighbor `<root>/purdf/c.xacro` of the package's directory,
+are each opened as written and admitted where the canonical target lies under the directory
+the document was named in, under the one it really lives in, under a configured package root,
+`load_options::package_roots` under `meios::load` and the trailing `package_roots` of `meios::expand`,
+or inside a package directory a source layer naming paths holds, a directory layer's or the ROS
+layer's. A filename a find in it leads, `$(find p)/urdf/c.xacro`, is opened at the directory the
+layer that answered the find located, joined with the rest as written, and that directory admits
+it as well; no other layer is asked, so a file only a later root's copy of `p` holds refuses. A
+parent step is read where it lands, so `$(find p)/../q/a.xacro` reads the sibling package's file
+where an admitting directory holds it, and refuses under `uncontained_asset` where none does. Through
+`meios::expand` handed the root as a source layer alone, with no package root, the package directories
+that layer holds admit the sibling, while a file directly in the layer's root lies in none of them and
+refuses. A directory that does not exist before a `..` refuses on POSIX and is reduced on Windows,
+as above, and a trailing separator after a file, `$(find p)/c.xacro/`, refuses. Under a configured
+root, a package directory a layer holds, or the directory a find located, a link whose target lies
+outside it is admitted where the target's nearest `package.xml` names the package that directory
+stands for: the package directory under the root, the name the layer holds the directory under, or,
+for a find's directory, the package the find named. That is how a colcon `--symlink-install` tree
+loads through `install/`; [known limitations](known-limitations.md#sources-and-resolution) gives
+the measured layouts and what refuses there. A link out of every admitting directory refuses under
+`uncontained_asset` unless outside links are followed, a spelling landing outside refuses even then,
+and a filename naming nothing refuses under `unresolved_include`, naming the path. A find whose
+package only a layer serving bytes holds keeps that layer's package route, as the first token of
+the filename followed by a separator. The `include_absolute_path`, `include_held_find_in_property`,
+`include_held_find_in_argument`, `include_held_find_directory`, `include_find_composed_reads_neighbor`,
 `include_find_climbs_out_of_package`, `include_find_answering_root_only`,
 `include_find_trailing_separator` and `include_find_missing_element_before_parent` agreement probes hold
 these against a fresh xacro render, beside the `xacro_include_landing` and `xacro_include_find_landing`
 cases. A find-led include through a relative root keeps its package route from a document outside the
 working directory, which the `include_find_relative_root_elsewhere` row keeps as a reviewed divergence.
 
-**A `package://` include filename names a package's file.** The spelling is split into a package and a
-path within it and resolved through the configured sources as a package-qualified include, with the
+**A `package://` include filename names a package's file.** The spelling is split into a package and
+a path within it and resolved through the configured sources as a package-qualified include, with the
 containment every package-qualified include keeps, so a path leaving the package refuses as escaping
-the source root. It is the URL a mesh reference uses, so it has one meaning, and it names no relative
-path a description would write beside itself. A description that must also load under other xacro
-processors writes `$(find <pkg>)/...`, which this library reads too. This is a reviewed divergence, the
-`include_package_filename` row, so the comparison fails if it stops reproducing exactly as much as it
-fails if a new one appears.
+the source root. Where the package's file is a link, it is admitted by the same-package rule above, so
+through a symlink-install tree `package://p/urdf/c.xacro` and `$(find p)/urdf/c.xacro` read one file,
+and a directory that does not exist before a `..`, `package://p/sub/../c.xacro` with no `p/sub`, refuses
+on POSIX and is reduced on Windows. It is the URL a mesh reference uses, so it has one meaning, and it
+names no relative path a description would write beside itself. A description that must also load under
+other xacro processors writes `$(find <pkg>)/...`, which this library reads too. This is a reviewed
+divergence, the `include_package_filename` row, so the comparison fails if it stops reproducing exactly
+as much as it fails if a new one appears.
 
-**`$(dirname)` names the absolute directory of the file it is written in.** At the top, it is the
-directory of the document path the load was handed, made absolute against the working directory, its
-`.` and `..` elements folded lexically: from `doc/`, `./t.xacro`, `../doc/t.xacro` and
-`./.././doc/./t.xacro` each name `<working directory>`, and `<root>/doc/../doc/t.xacro` names
-`<root>/doc`. The fold reads no link, so `link/../t.xacro` names the working directory wherever `link`
-leads, which follows from the fold and no case pins. Inside an include it is the canonical directory of
-the file the include located, the same from any working directory. Inside a macro body it names the
-directory of the document that calls the macro. A document expanded under no name gives it no file to
-name, so it refuses there under `unknown_substitution`. This is a reviewed divergence, the
-`dirname_command` row, so
-the comparison fails if it stops reproducing exactly as much as it fails if a new one appears; the
-`xacro_dirname_command` and `xacro_include_identity` cases pin the values.
+**`$(dirname)` names the absolute directory of the document it is evaluated in, the calling document's
+inside a macro body.** At the top, it is the directory of the document path the load was handed, made
+absolute against the working directory, its `.` and `..` elements folded lexically: from `doc/`,
+`./t.xacro`, `../doc/t.xacro` and `./.././doc/./t.xacro` each name `<working directory>`, and
+`<root>/doc/../doc/t.xacro` names `<root>/doc`. The fold reads no link, so `link/../t.xacro` names
+the working directory wherever `link` leads, which follows from the fold and no case pins. Inside
+an include it is the canonical directory of the file the include located, the same from any working
+directory. Inside a macro body, defined in an included file and called from another document, it names
+the calling document's directory, the anchor that body's relative includes use too. A document expanded
+under no name gives it no file to name, so it refuses there under `unknown_substitution`. This is a
+reviewed divergence, the `dirname_command` row, so the comparison fails if it stops reproducing exactly
+as much as it fails if a new one appears; the `xacro_dirname_command` and `xacro_include_identity` cases
+pin the values.
 
 **The absolute value renders here; xacro refuses it.** `${abs(-3)}` is `3` here; xacro raises an
 undefined name, because its expression globals are the mathematics module and the two reducers with no
@@ -1189,20 +1199,24 @@ admitted here, and a second argument bounding how many separators are consumed i
 this one operation does not take. All four are reviewed divergences, and so are the two wider mapping
 constructor shapes above.
 
-**A span ends at the brace that balances its opener, and a brace inside a string literal steers no
-span.** The close finder here counts depth, so `${${'1 + 2'}}` is one span holding another: the inner
-scan resolves the nested span before the outer expression runs, and it renders `3`. It skips a quoted
-string literal, so `${'a}b'}` renders `a}b`, the brace being that literal's text. Both are kept by
-decision as the meaning the spellings evidently have, and both are reviewed divergences,
-`div_span_nested_expression` and `div_span_closing_brace_in_literal`, so the comparison fails if one
-stops reproducing exactly as much as it fails if a new one appears. The finder reads no `#` as a
-comment: `${1 #'}'}` is one span, closed by its last brace, which the built-in evaluator, having no
-comments, refuses as an expression with trailing tokens, and which the python evaluator, reading the
-rest after `#` as a comment, renders as `1`; no row compares that spelling. `${'%.3f' % 1.2345}`
-refuses here, because only arithmetic remainder was measured into this grammar and a string operand
-takes no formatting meaning; it is a reviewed divergence too. Two neighboring spellings are *not*
-divergences, though both sides refuse them for different reasons: `${ {'a': 1} }` and `${f'{v:.3f}'}`
-refuse here because neither a brace literal nor a format literal is in the grammar.
+**A span ends at the brace that balances its opener, and a brace inside a string literal steers
+no span.** The close finder here counts depth, so `${${'1 + 2'}}` is one span holding another: the
+inner scan resolves the nested span before the outer expression runs, and it renders `3`. It skips
+a quoted string literal, so `${'a}b'}` renders `a}b`, the brace being that literal's text. Both are
+kept by decision as the meaning the spellings evidently have, and both are reviewed divergences,
+`div_span_nested_expression` and `div_span_closing_brace_in_literal`, so the comparison fails if
+one stops reproducing exactly as much as it fails if a new one appears. The finder reads a `#`
+outside a string literal and outside any inner brace pair as a comment that runs to the end of
+its line, so the first `}` inside the comment closes the span and a newline ends the comment: `${1
+#'}'}` is the span `1 #'` followed by the text `'}`, which the Python evaluator renders as `1'}`,
+as the `xacro_span_comment` and `eval_python` cases pin. The built-in evaluator reads no comment
+at all, so a span still holding one, `${1 # }` or `${1 + 2 #}`, refuses under `expression_error`;
+[known limitations](known-limitations.md#expression-evaluation) states it, and no row compares these
+spellings. `${'%.3f' % 1.2345}` refuses here, because only arithmetic remainder was measured into
+this grammar and a string operand takes no formatting meaning; it is a reviewed divergence too. Two
+neighboring spellings are *not* divergences, though both sides refuse them for different reasons: `${
+{'a': 1} }` and `${f'{v:.3f}'}` refuse here because neither a brace literal nor a format literal is in
+the grammar.
 
 **Differences that predate this grammar.** `${math.pi}` is refused here as an unsupported call target
 when no include names its namespace `math`; under xacro the mathematics names are also reachable
@@ -1543,7 +1557,7 @@ Three spec forms are accepted:
 |------|------------|------------------|
 | `package://<pkg>/<rel>` | through the source stack, the same resolution a mesh or an include takes | no divider at all, an empty package half, an empty relative half, and a relative half opening on a further separator, under `malformed_asset_uri`, and a package half of dots alone under the same code |
 | `$(find <pkg>)/<rel>` | the same — both spellings split to a package/relative pair and take one lookup | the same four under the same code; this row is the spec form, never the bare `$(find <pkg>)` substitution command. A package of dots alone, `$(find .)/v.yaml`, refuses earlier, under `unresolved_find`, because the find command reads the name before the spec reaches the reader |
-| anything else | probed beside the calling document, admitted under the directory it was named in, the one it really lives in or a configured containment root, then probed against each configured containment root | — |
+| anything else | probed beside the calling document, admitted under the directory it was named in, the one it really lives in or a configured containment root; a relative spec is read there and nowhere else, and an absolute one is then probed against each configured containment root and inside the package directories a source layer naming paths holds | — |
 
 A spelling refused by shape is decided before the source stack is asked, so no lookup, no containment
 decision and no filesystem call runs for it — the same order the asset grammar keeps.
@@ -1554,37 +1568,43 @@ The two package spellings agree on which four shapes they refuse but not on what
 where `package://pkg\cfg.yaml` is malformed. Write the separator as `/` in both and the distinction
 never arises.
 
-Containment is judged on the **resolved candidate**, never on the authored spelling. An absolute path
-that canonicalizes inside a root is accepted; one that does not is refused under `uncontained_asset`,
-and so are a `../` escape and a symlink inside a root whose real target leaves it, except a link whose
-target's nearest `package.xml` names the package it was reached through, which a symlink-installed
-workspace lays down and [known limitations](known-limitations.md#sources-and-resolution) describes. The
-rule has to be "lands inside a root" rather than "does not look absolute", because the two substitution
-entry points hand the resolver different shapes for the same authored form. A resource one root excludes
-and another holds the place for is reported as missing rather than as escaping, since the second root
-answered the containment question the first one raised. The probe beside the calling document is
-admitted under the directory the document was named in, the one it really lives in, or a configured
-root, by the rule an include beside its document is held to. That rule holds for a spelling that stays
-inside the document's directory as written: an include's leading `..` meets the climb gate first, while
-an auxiliary document's is admitted wherever it lands under one of those directories, so it loads under
-a configured root holding the file and, with no configured root, refuses, as the `load_beside_root`
-cases pin; xacro reads that file. A spelling through a path element that is not a directory, `f.txt` a
-regular file, refuses as it refuses there, and no configured root's copy stands in: `f.txt/x.yaml` on
-every operating system, and `f.txt/../x.yaml` where the operating system reports `f.txt` as not a
-directory. Windows, whose path interfaces reduce `f.txt/..` first, reads the file beside the document,
-with no configured root's copy standing in, and still reads a genuine miss from the root, as measured
-there. The two `yaml_resource` cases, one per spelling, pin it, and the `..` one, `yaml_resource.a
-spelling back out of a file that is not a directory refuses on POSIX and reads the file beside the
-document on Windows, and no configured root's copy stands in`, asserts that reading on Windows. A link
-beside the document leading under none of those directories refuses under `uncontained_asset` with no
-configured root's same-named copy standing in, unless the caller sets
-`include_options::follow_outside_links`. A followed link's answer is final: a link to nothing, a
-dangling one included, ends the lookup as unreachable, and a link naming a directory refuses under
-`cannot_open`, with no configured root's copy read in either place. A `package://` spec naming a link
-inside a configured root is read through the root, and one naming a link that leads out of the root
-refuses, with an `uncontained_asset` record; a `$(find)` spelling reaches this reader already
-substituted to a path and is judged where it lands. [Known limitations](known-limitations.md) gives the
-measured shapes.
+Containment is judged on the **resolved candidate**, never on the authored spelling. An
+absolute path that canonicalizes inside a root is accepted; one that does not is refused under
+`uncontained_asset`, and so are a `../` escape and a symlink inside a root whose real target
+leaves it, except a link whose target's nearest `package.xml` names the package the directory
+it was reached through stands for, which a symlink-installed workspace lays down and [known
+limitations](known-limitations.md#sources-and-resolution) describes. The rule has to be "lands inside a
+root" rather than "does not look absolute", because the two substitution entry points hand the resolver
+different shapes for the same authored form. A resource one root excludes and another holds the place
+for is reported as missing rather than as escaping, since the second root answered the containment
+question the first one raised. The probe beside the calling document is admitted under the directory the
+document was named in, the one it really lives in, or a configured root, by the rule an include beside
+its document is held to. That rule holds for a spelling that stays inside the document's directory
+as written: an include's leading `..` meets the climb gate first, while an auxiliary document's is
+admitted wherever it lands under one of those directories, so it loads under a configured root holding
+the file and, with no configured root, refuses, as the `load_beside_root` cases pin; xacro reads that
+file. A spelling through a path element that is not a directory, `f.txt` a regular file, refuses as
+it refuses there, and no configured root's copy stands in: `f.txt/x.yaml` on every operating system,
+and `f.txt/../x.yaml` where the operating system reports `f.txt` as not a directory. Windows, whose
+path interfaces reduce `f.txt/..` first, reads the file beside the document, with no configured root's
+copy standing in, as measured there. A directory that does not exist before a `..` is judged by the
+same platform rule, refused on POSIX and reduced on Windows, as the include section above states; a
+`package://` spec folds it lexically on every platform, and so does an absolute spec under a configured
+root read in a document under no name with no directory given. The two `yaml_resource` cases, one
+per spelling, pin it, and the `..` one, `yaml_resource.a spelling back out of a file that is not a
+directory refuses on POSIX and reads the file beside the document on Windows, and no configured root's
+copy stands in`, asserts that reading on Windows. A link beside the document leading under none of those
+directories refuses under `uncontained_asset` with no configured root's same-named copy standing in,
+unless the caller sets `include_options::follow_outside_links`. A followed link's answer is final: a
+link to nothing, a dangling one included, ends the lookup as unreachable, and a link naming a directory
+refuses under `cannot_open`, with no configured root's copy read in either place. A `package://` spec
+naming a link inside a configured root is read through the root, and one naming a link that leads out
+of the root refuses, with an `uncontained_asset` record, unless the link's target lies in the same
+package's sources by the rule above, which that lookup applies too. A `$(find)` spelling reaches this
+reader already substituted to a path and is judged where it lands: through a relative root that path
+is relative, so it is read beside the reader and nowhere else, and from a document outside the working
+directory it refuses; an absolute root, or the document in the working directory, serves it. [Known
+limitations](known-limitations.md) gives the measured shapes.
 
 **Which document a relative spec resolves against.** The document it is written in — which is not
 always the top-level one:

@@ -63,6 +63,18 @@ A relative asset path is joined onto **the top-level input document's directory*
 anchors to the directory it really sits in rather than to an empty one. That directory is also a
 containment root, which is what lets a self-contained description work with no configuration at all.
 
+**A relative mesh path a relative package root leads is read under that root where nothing is beside
+the document.** The mesh is joined onto the top-level document's directory first. Where nothing is
+there, and a package root configured as a relative path leads the mesh's path element by element,
+`.` and empty elements aside, the rest of the path is read under that root made absolute against the
+working directory, held to the containment below; the first configured relative root that leads the
+path answers, and a document loaded with no path goes straight to that read. That is the text `$(find
+p)/meshes/a.stl` writes under `--package-path R`, `R/p/meshes/a.stl`, so the mesh it names resolves
+from a document outside the working directory, while a copy beside the document still wins. It is
+an extension, and it reads only where the caller's own root spelling points, for a mesh alone: an
+auxiliary document of that text stays a path relative to the document that reads it, as the [evaluation
+guide](evaluation.md) states.
+
 **Named limitation: a relative path does not anchor to the file the reference was written in.** After
 xacro and include expansion, one document is commonly assembled out of many files, and a mesh path
 written inside an included file is still measured against the top-level document's directory rather
@@ -155,14 +167,21 @@ root, and with no configured root it refuses under `uncontained_asset`. A mesh s
 element that is not a directory, `f.txt` a regular file, does not resolve, and its record names that
 element as not a directory: `f.txt/m.stl` on every operating system, because each element before the
 last is checked, and `f.txt/../m.stl` where the operating system reports `f.txt` as not a directory, as
-a POSIX system does. On Windows the path interfaces reduce `f.txt/..` first, and measured there the
-mesh resolves to the `m.stl` beside the document. `load_linked_mesh.a mesh spelled through a file that
-is not a directory with no parent element does not resolve, and its record names why` pins the first
-spelling on every platform, and `load_linked_mesh.a mesh spelled back out of a file that is not a
-directory does not resolve on POSIX, its record naming why, and resolves beside the document on
-Windows` the second, asserting that reading on Windows. Containment is judged on the *canonicalized*
-candidate, never on the authored spelling, so a climb-out spelled through a real subdirectory and a
-symlink whose target leaves the root are both caught where a textual prefix test would miss them.
+a POSIX system does. On Windows the path interfaces reduce `f.txt/..` first, and measured there the mesh
+resolves to the `m.stl` beside the document. `load_linked_mesh.a mesh spelled through a file that is not
+a directory with no parent element does not resolve, and its record names why` pins the first spelling
+on every platform, and `load_linked_mesh.a mesh spelled back out of a file that is not a directory does
+not resolve on POSIX, its record naming why, and resolves beside the document on Windows` the second,
+asserting that reading on Windows. A mesh spelled through a directory that does not exist before a `..`,
+`nonexist/../m.stl`, does not resolve on POSIX and resolves beside the document on Windows, whose path
+interfaces reduce the pair before the filesystem is asked; a `package://` mesh spelled so is walked
+the same way under the package's directory where a layer naming paths serves it, and reduced lexically
+where a layer serving only bytes holds it. The Windows readings are reasoned from the path interfaces
+and simulated on Linux, not measured on a Windows host. An absolute include filename and an absolute
+auxiliary document are admitted inside a package directory a source layer naming paths holds as well,
+a directory layer's or the ROS layer's. Containment is judged on the *canonicalized* candidate, never
+on the authored spelling, so a climb-out spelled through a real subdirectory and a symlink whose target
+leaves the root are both caught where a textual prefix test would miss them.
 
 **One rule covers a relative climb-out and an absolute path alike**, which is the point: the form a
 path was written in cannot change what it is allowed to reach. `meshes/../../../stray.stl` and
@@ -184,16 +203,19 @@ the same way. A mesh link whose target is absent, a dangling one included, is a 
 missing-asset policy in both option states, never a configured root's same-named copy.
 
 **A link out of a configured root into the same package's sources is admitted.** A link under a
-configured package root, or under the directory a `$(find)` located, whose canonical target lies outside
-it is admitted where the target's nearest `package.xml` names the package the link was reached through,
-the package directory under the root where the path lies, and where the spelling as written and as the
-operating system reads it name one file. That is the layout a colcon `--symlink-install` workspace lays
-down under `install/`, one link per file into `src/<package>/` with `package.xml` linked too, so a
-`$(find)` include, a held find and a `$(find)` auxiliary document load through `install/` with the
-default options. A link into another package's sources, or to a file under no `package.xml`, a file the
-build generated into `build/` among them, still refuses under `uncontained_asset`; configuring the
-directory holding it as a package root admits it. A `package://` reference is contained by the source
-that answers it, as the paragraph on that form below states, and this rule does not reach it at present.
+configured package root, under a package directory a source layer naming paths holds, or under the
+directory a `$(find)` located, whose canonical target lies outside it is admitted where the target's
+nearest `package.xml` names the package that directory stands for, and where the spelling as written
+and as the operating system reads it name one file: the package directory under the root where the path
+lies, the name the layer holds its directory under, or the package the find named. That is the layout a
+colcon `--symlink-install` workspace lays down under `install/`, one link per file into `src/<package>/`
+with `package.xml` linked too, so a `$(find)` include, a held find, a `$(find)` auxiliary document and
+a `package://` include or mesh load through `install/` with the default options. A link into another
+package's sources, or to a file under no `package.xml`, a file the build generated into `build/` among
+them, still refuses under `uncontained_asset`; configuring the directory holding it as a package root
+admits it. A `package://` reference is contained by the source that answers it, as the paragraph on
+that form below states, and that source applies this rule too, so `package://p/meshes/a.stl` and `$(find
+p)/meshes/a.stl` resolve to one file.
 
 **A document under no name has a directory only where the caller names one.**
 `include_options::unnamed_document_directory`, empty by default, is the directory a document expanded
@@ -218,22 +240,23 @@ as the answer to a `package://` lookup through the source stack, and the source 
 no other form. That third root therefore has no reachable case here, and this page does not claim an
 enforcement nothing can exercise.
 
-**The `package://` form is contained by the source that answers it, not by the rule above.** A package
-lookup goes to the source stack, and each source decides what its own root contains — a directory source
-refuses a package-plus-relative pair that canonicalizes outside its root, under the same
-`uncontained_asset` code. A root is judged where it really is, so a root that is itself a link resolves
-a `package://` mesh through the directory the link leads to. A file inside the root is judged where its
-own link leads: measured on a tree laid out as a colcon `--symlink-install` install, whose files under
-`install/share` link into the source tree, a `package://` mesh refuses under `uncontained_asset` with
-`install/share` as the root, because its link leads out of that root, and resolves once the source tree
-is the root instead. Configuring the source tree as the root is the remedy, and it grants reach to every
-file under that tree. On Windows a link is a reparse point that names another location, a symbolic link
-or a junction. Any other reparse point, a cloud placeholder such as OneDrive's, a deduplicated file or a
-compressed one, is read under its root as the file it is: it is opened a second time so the file system
-supplies its content, and read only when both opens name the same file. What comes back from a source is
-not re-checked against the configured roots. Containment is the source's own answer and is settled
-there; whether the thing a source named is an asset at all is a different question, and it is asked
-where that answer leaves the resolver.
+**The `package://` form is contained by the source that answers it, not by the rule above.** A
+package lookup goes to the source stack, and each source decides what its own root contains — a
+directory source refuses a package-plus-relative pair that canonicalizes outside its root, under
+the same `uncontained_asset` code. A root is judged where it really is, so a root that is itself a
+link resolves a `package://` mesh through the directory the link leads to. A file inside the root
+is judged where its own link leads: measured on a tree laid out as a colcon `--symlink-install`
+install, whose files under `install/share` link into the source tree, a `package://` mesh resolves
+with `install/share` as the root where its link's target lies in the same package's sources, by the
+rule above, and refuses under `uncontained_asset` where the target lies in another package's sources
+or under no `package.xml`. Configuring the directory the link leads into as a root is then the remedy,
+and it grants reach to every file under that directory. On Windows a link is a reparse point that names
+another location, a symbolic link or a junction. Any other reparse point, a cloud placeholder such as
+OneDrive's, a deduplicated file or a compressed one, is read under its root as the file it is: it is
+opened a second time so the file system supplies its content, and read only when both opens name the
+same file. What comes back from a source is not re-checked against the configured roots. Containment is
+the source's own answer and is settled there; whether the thing a source named is an asset at all is a
+different question, and it is asked where that answer leaves the resolver.
 
 **A lower layer that also holds the path is reported, and never read.** The source stack asks its
 layers in order and the first that holds the package path answers. Each layer ranked below it is then
