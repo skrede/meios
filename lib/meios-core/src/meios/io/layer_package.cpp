@@ -42,7 +42,7 @@ std::optional<link_rule> holds_at(source_stack &sources, const std::filesystem::
 }
 
 // A layer that joins packages under its root answers the empty package with that root; the ROS layer
-// states its entries and the directories under them it found package directories in.
+// states its entries, the directories under them it found package directories in, and those between.
 bool configured_with(source_handle &layer, const std::filesystem::path &directory)
 {
     if(layer.answers("", ""))
@@ -61,6 +61,14 @@ std::optional<held_directory> held_ancestor(source_stack &sources, const std::fi
     for(std::filesystem::path directory = path.parent_path(); directory.has_relative_path(); directory = directory.parent_path())
         if(const std::optional<link_rule> rule = holds_at(sources, directory))
             return held_directory{directory, *rule};
+    return std::nullopt;
+}
+
+std::optional<std::filesystem::path> configured_ancestor(source_stack &sources, const std::filesystem::path &path)
+{
+    for(std::filesystem::path directory = path.parent_path(); directory.has_relative_path(); directory = directory.parent_path())
+        if(configured_with_any(sources, directory))
+            return directory;
     return std::nullopt;
 }
 
@@ -91,8 +99,8 @@ contained_read_result admit_layer_package(source_stack &sources, const std::file
         return unexpected<operation_failure>({operation_kind::canonicalize, error});
     if(const std::optional<held_directory> held = held_ancestor(sources, real))
         return walked_in(held->directory, landing);
-    if(configured_with_any(sources, real.parent_path()))
-        return walked_in(real.parent_path(), landing);
+    if(const std::optional<std::filesystem::path> configured = configured_ancestor(sources, real))
+        return walked_in(*configured, landing);
     const std::optional<held_directory> reached = held_ancestor(sources, landing.lexically_normal());
     if(!reached || reached->rule == link_rule::none)
         return std::optional<contained_read>{};

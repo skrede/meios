@@ -5,6 +5,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include <iterator>
 #include <optional>
 #include <algorithm>
 #include <filesystem>
@@ -23,20 +24,44 @@ std::optional<std::filesystem::path> package_file(const std::filesystem::path &b
     return detail::package_candidate(base, "", relative);
 }
 
+std::vector<std::filesystem::path> located_entries(const std::vector<std::filesystem::path> &configured, const std::filesystem::path &below)
+{
+    std::vector<std::filesystem::path> located;
+    for(const std::filesystem::path &entry : configured)
+        if(const std::filesystem::path root = detail::configured_root(entry); !root.empty())
+            located.push_back(below.empty() ? root : root / below);
+    return located;
+}
+
+// A directory between an entry and the directory under it a package directory was found in is stated so
+// one that is a link admits what lies under its target; the crawl spells both under the entry as configured.
+void push_between(std::vector<std::filesystem::path> &directories, const std::filesystem::path &entry, const std::filesystem::path &found_in)
+{
+    auto element = found_in.begin();
+    for(const std::filesystem::path &part : entry)
+        if(!part.empty() && (element == found_in.end() || *element++ != part))
+            return;
+    for(std::filesystem::path between = entry; element != found_in.end() && std::next(element) != found_in.end(); ++element)
+        directories.push_back(between /= *element);
+}
+
 // A package directory is found under its entry as spelled there, so its parent is never the directory
 // a package directory that is a link leads into.
 std::vector<std::filesystem::path> admitting_directories(const std::map<std::string, detail::package_base> &bases, const std::vector<std::filesystem::path> &ros1_roots,
                                                          const std::vector<std::filesystem::path> &ament_prefixes)
 {
-    std::vector<std::filesystem::path> directories;
-    for(const std::filesystem::path &root : ros1_roots)
-        if(const std::filesystem::path located = detail::configured_root(root); !located.empty())
-            directories.push_back(located);
-    for(const std::filesystem::path &prefix : ament_prefixes)
-        if(const std::filesystem::path located = detail::configured_root(prefix); !located.empty())
-            directories.push_back(located / "share");
+    const std::vector<std::filesystem::path> entries = located_entries(ros1_roots, {});
+    const std::vector<std::filesystem::path> shares  = located_entries(ament_prefixes, "share");
+    std::vector<std::filesystem::path> directories   = entries;
+    directories.insert(directories.end(), shares.begin(), shares.end());
     for(const auto &[name, base] : bases)
-        directories.push_back(base.located.parent_path());
+    {
+        const std::filesystem::path found_in = base.located.parent_path();
+        directories.push_back(found_in);
+        if(std::ranges::find(shares, found_in) == shares.end())
+            for(const std::filesystem::path &entry : entries)
+                push_between(directories, entry, found_in);
+    }
     std::ranges::sort(directories);
     directories.erase(std::ranges::unique(directories).begin(), directories.end());
     return directories;

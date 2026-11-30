@@ -96,6 +96,17 @@ TEST_CASE("a file directly in a ROS_PACKAGE_PATH entry or in the directory a nes
     CHECK(refuses(expand_through(held, {ws}, {}, "$(find pkg)/../linked.xacro"), meios::diagnostic_code::uncontained_asset));
 }
 
+TEST_CASE("a file anywhere under a ROS_PACKAGE_PATH entry reads, in a directory no package directory lies directly in included", "[ros][include][layer]")
+{
+    const include_tree::tree held;
+    held.write("ws/src/group/pkg/package.xml", "<package><name>pkg</name></package>");
+    const std::filesystem::path loose = held.write("ws/src/loose.xacro", include_tree::binds("src_loose"));
+    const std::filesystem::path ws    = held.root() / "ws";
+
+    CHECK(renders(expand_through(held, {ws}, {}, loose.generic_string()), "src_loose"));
+    CHECK(renders(expand_through(held, {ws}, {}, "$(find pkg)/../../loose.xacro"), "src_loose"));
+}
+
 TEST_CASE("a file directly in an ament prefix's share directory reads by an absolute or a find-led include", "[ros][include][layer]")
 {
     const include_tree::tree held;
@@ -105,14 +116,22 @@ TEST_CASE("a file directly in an ament prefix's share directory reads by an abso
     CHECK(renders(expand_through(held, {}, {prefix}, "$(find p)/../loose.xacro"), "share_loose"));
 }
 
-TEST_CASE("a landing in an ament prefix outside its share directory, or deeper in a directory no package admits, refuses as uncontained", "[ros][include][layer]")
+TEST_CASE("a file anywhere under an ament prefix's share directory reads by an absolute or a find-led include", "[ros][include][layer]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path prefix = ament_prefix(held);
+
+    CHECK(renders(expand_through(held, {}, {prefix}, (prefix / "share" / "other" / "x.xacro").generic_string()), "other_x"));
+    CHECK(renders(expand_through(held, {}, {prefix}, "$(find p)/../other/x.xacro"), "other_x"));
+}
+
+TEST_CASE("a landing in an ament prefix outside its share directory refuses as uncontained", "[ros][include][layer]")
 {
     const include_tree::tree held;
     const std::filesystem::path prefix = ament_prefix(held);
 
     CHECK(refuses(expand_through(held, {}, {prefix}, (prefix / "loose.xacro").generic_string()), meios::diagnostic_code::uncontained_asset));
     CHECK(refuses(expand_through(held, {}, {prefix}, "$(find p)/../../loose.xacro"), meios::diagnostic_code::uncontained_asset));
-    CHECK(refuses(expand_through(held, {}, {prefix}, (prefix / "share" / "other" / "x.xacro").generic_string()), meios::diagnostic_code::uncontained_asset));
 }
 
 TEST_CASE("a link directly in an ament prefix's share directory out of it refuses, and a missing directory before a parent step there refuses on POSIX", "[ros][include][layer]")

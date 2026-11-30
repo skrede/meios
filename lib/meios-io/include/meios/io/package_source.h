@@ -71,8 +71,8 @@ namespace detail
 {
 
 // What a layer the library writes states beyond its capabilities: whether a link out of its root may lead
-// into the sources of the package looked up, and the configured directories admitting a file directly in
-// them. A source written elsewhere states neither, whatever kind it reports.
+// into the sources of the package looked up, and the configured directories admitting a file anywhere under
+// them, each compared by its target. A source written elsewhere states neither, whatever kind it reports.
 struct layer_statement
 {
     bool same_package_links;

@@ -41,9 +41,10 @@ struct expansion
 // that names paths served under a spelling holding `..` has no such fallback. A
 // package-qualified one resolves through sources. An absolute one is read where it lands, which
 // must lie inside the document's directories, a package root, the directory the find leading it
-// located, a package's directory a layer that names paths holds, or, directly in it, a directory
+// located, a package's directory a layer that names paths holds, or anywhere under a directory
 // such a layer was configured with or found a package directory in: its root, a ROS_PACKAGE_PATH
-// entry, the directory under one a package directory was found in, or an ament prefix's share.
+// entry, the directory under one a package directory was found in, a directory between the two, or
+// an ament prefix's share, each by its target where it is a link.
 // A link out of the find's directory or a package's directory is admitted only through a directory
 // or ROS layer, and only into the sources of that package. No other layer is asked, save a layer
 // serving bytes ranked above a find's layer, which serves a filename that find leads outside any span.

@@ -73,8 +73,9 @@ private:
 namespace detail
 {
 
-// A file directly in a configured ROS_PACKAGE_PATH entry, an ament prefix's share, or the directory a package
-// directory was found in under them is admitted; a package directory that is a link admits nothing beside its target.
+// A file anywhere under a configured ROS_PACKAGE_PATH entry, an ament prefix's share, a directory a package directory
+// was found in under them, or a directory between such an entry and such a directory is admitted, each by its target
+// where it is a link; a package directory that is a link admits nothing beside its target.
 template<>
 struct layer_traits<ros_package_source>
 {

@@ -183,15 +183,17 @@ before a `..`, `<t>/nonexist/../R`, refuses on POSIX every `package://` path hol
 spell the root as `<t>/R`. The Windows readings are reasoned from the path interfaces
 and simulated on Linux, not measured on a Windows host. An absolute include filename and an absolute
 auxiliary document are admitted inside a package directory a source layer naming paths holds as well,
-a directory layer's or the ROS layer's, and directly in a directory such a layer was configured
+a directory layer's or the ROS layer's, and anywhere under a directory such a layer was configured
 with: a directory or bundle layer's root, a `ROS_PACKAGE_PATH` entry as configured, or an ament
-prefix's `share`. The ROS layer admits as well the directory under an entry it found a package
-directory in, as spelled under that entry, never the directory a package directory that is a link
-leads into. Each such directory admits only a file directly in it, never one deeper in it or a link
-out of it: with the entry `<ws>` and a package at `<ws>/src/group/pkg`, `<ws>/top.xacro` and
-`<ws>/src/group/loose.xacro` read, `<ws>/src/loose.xacro` refuses, since no package directory lies
-directly in `<ws>/src`, and a package directory that is a link admits nothing beside the directory it
-leads to. Containment is judged on
+prefix's `share`. The ROS layer admits as well anywhere under the directory under an entry it found a
+package directory in, as spelled under that entry, and under each directory between that entry and
+that directory. Each such directory is judged by its target, so one that is a link admits what lies
+under the directory it leads to, by either spelling, and nothing beside or above it: with the entry
+`<ws>` and a package at `<ws>/src/group/pkg`, `<ws>/top.xacro`, `<ws>/src/loose.xacro` and
+`<ws>/src/group/loose.xacro` read, and with `<ws>/src` a link to `<t>/z/src`, `<ws>/src/loose.xacro`
+reads while `<t>/z/secret.xacro` refuses. A link under such a directory whose target lies under none
+of them, one leading to no package the layer found, refuses, and a package directory that is a link
+admits nothing beside the directory it leads to. Containment is judged on
 the *canonicalized* candidate, never on the authored spelling, so a climb-out spelled through a real
 subdirectory and a symlink whose target leaves the root are both caught where a textual prefix test
 would miss them.
