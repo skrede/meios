@@ -92,6 +92,9 @@ std::optional<std::string> cmd_find(subst_ctx &ctx, std::string_view rest)
         return refuse(ctx, diagnostic_code::unresolved_find,
                       "$(find " + std::string(package) + ") takes exactly one package name, but was also given \""
                           + std::string(rest.substr(rest.find_first_not_of(' ', package.size()))) + '"');
+    if(only_dots(package))
+        return refuse(ctx, diagnostic_code::unresolved_find,
+                      "$(find " + std::string(package) + ") did not resolve: a package is named by its name alone, and this name is only dots");
     if(std::ranges::any_of(package, is_separator))
         return refuse(ctx, diagnostic_code::unresolved_find,
                       "$(find " + std::string(package) + ") did not resolve: a package is named by its name alone, and this name holds a path separator");

@@ -71,7 +71,7 @@ class value_builder final : public YAML::EventHandler
 
 public:
     value_builder(const evaluator_limits &ceilings, evaluator_counters &tally, log_sink &sink,
-                  const source_location &origin);
+                  const source_location &origin, std::string_view bytes);
 
     void OnDocumentStart(const YAML::Mark &mark) override;
     void OnDocumentEnd() override;
@@ -91,6 +91,7 @@ public:
 private:
     log_sink &m_log;
     source_location m_at;
+    std::string_view m_bytes;
     std::optional<value> m_root;
     std::vector<frame> m_frames;
     evaluator_counters &m_counters;
@@ -106,6 +107,7 @@ private:
     void admit_key(scalar_key key);
     void hold(frame done);
     void refuse_held();
+    void refuse_keyless(const YAML::Mark &mark);
     bool release_held(const YAML::Mark &mark, YAML::anchor_t anchor);
     void share(const anchored &source, const YAML::Mark &mark);
     void merge_into(frame &top, const value &source, const YAML::Mark &mark);

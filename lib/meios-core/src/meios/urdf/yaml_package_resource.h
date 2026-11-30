@@ -4,6 +4,7 @@
 #include "yaml_resource.h"
 
 #include "meios/io/text_reader.h"
+#include "meios/io/path_grammar.h"
 #include "meios/io/source_stack.h"
 #include "meios/io/source_lookup.h"
 #include "meios/io/resolved_asset.h"
@@ -43,12 +44,13 @@ inline bool separator(char c)
 }
 
 // Both splitters refuse what the asset grammar refuses: no divider, an empty package half, an
-// empty relative half, and a relative half opening on a further separator.
+// empty relative half, and a relative half opening on a further separator. A package URL's
+// package half of dots alone refuses as well.
 inline std::optional<package_ref> package_split(std::string_view spec)
 {
     spec.remove_prefix(package_prefix.size());
     const std::size_t slash = spec.find('/');
-    if(slash == std::string_view::npos || slash == 0 || slash + 1 == spec.size() || spec[slash + 1] == '/')
+    if(slash == std::string_view::npos || slash == 0 || slash + 1 == spec.size() || spec[slash + 1] == '/' || only_dots(spec.substr(0, slash)))
         return std::nullopt;
     return package_ref{std::string(spec.substr(0, slash)), std::string(spec.substr(slash + 1))};
 }
@@ -63,6 +65,12 @@ inline std::optional<package_ref> find_split(std::string_view spec)
     if(rest.size() < 2 || !separator(rest.front()) || separator(rest[1]))
         return std::nullopt;
     return package_ref{std::string(spec.substr(0, close)), std::string(rest.substr(1))};
+}
+
+inline std::string_view malformed_reason(std::string_view spec)
+{
+    const std::string_view named = spec.starts_with(package_prefix) ? spec.substr(package_prefix.size()) : std::string_view{};
+    return only_dots(named.substr(0, named.find('/'))) ? ": a package is named by its name alone, and this name is only dots" : "";
 }
 
 inline void report_failure(std::string_view subject, const operation_failure &cause, log_sink &log)
@@ -114,7 +122,8 @@ inline text_resource_result fetch(std::string_view spec, source_stack &sources, 
     const std::optional<package_ref> ref = spec.starts_with(package_prefix) ? package_split(spec) : find_split(spec);
     if(!ref)
     {
-        log.log(level::error, diagnostic_code::malformed_asset_uri, source_location{}, "malformed package resource spec \"" + std::string(spec) + '"');
+        log.log(level::error, diagnostic_code::malformed_asset_uri, source_location{},
+                "malformed package resource spec \"" + std::string(spec) + '"' + std::string(malformed_reason(spec)));
         return unexpected<text_resource_failure>(text_resource_failure::unreachable);
     }
     const std::optional<resolved_asset> hit = locate(spec, *ref, sources, log);

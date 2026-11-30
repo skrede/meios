@@ -163,3 +163,23 @@ TEST_CASE("a find naming its package by a path holding a separator names no pack
     const expansion_result named = include_tree::expand_text(directory, held.root() / "doc" / "top.xacro", sources, log);
     CHECK(include_tree::renders_link(named, "l" + (held.root() / "root" / "p").generic_string()));
 }
+
+TEST_CASE("a find naming its package by dots alone names no package, neither a configured root nor its parent", "[xacro][include][find]")
+{
+    meios::log_sink_f log{ [](auto &&...) {} };
+    const include_tree::tree held;
+    held.write("root/urdf/a.xacro", include_tree::robot("<link name=\"root_itself\"/>"));
+    held.write("root/.p/urdf/a.xacro", include_tree::robot("<link name=\"dotted\"/>"));
+    held.write("root/p/urdf/a.xacro", include_tree::robot("<link name=\"from_package\"/>"));
+    meios::source_stack sources{ meios::directory_source{ held.root() / "root", log } };
+    for(const std::string dots : { ".", "..", "..." })
+    {
+        INFO("package [" << dots << ']');
+        const std::string refusal = "$(find " + dots + ") did not resolve: a package is named by its name alone, and this name is only dots";
+        require_refused(expand_over(sources, held, "$(find " + dots + ")/urdf/a.xacro", log), meios::diagnostic_code::unresolved_find, refusal);
+        const std::string attribute = head + "<link name=\"l$(find " + dots + ")\"/></robot>";
+        require_refused(include_tree::expand_text(attribute, held.root() / "doc" / "top.xacro", sources, log), meios::diagnostic_code::unresolved_find, refusal);
+    }
+    CHECK(include_tree::renders_link(expand_over(sources, held, "$(find p)/urdf/a.xacro", log), "from_package"));
+    CHECK(include_tree::renders_link(expand_over(sources, held, "$(find .p)/urdf/a.xacro", log), "dotted"));
+}

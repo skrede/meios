@@ -13,14 +13,15 @@
 #include <cstddef>
 #include <utility>
 #include <optional>
+#include <string_view>
 
 namespace meios::detail
 {
 
 value_builder::value_builder(const evaluator_limits &ceilings, evaluator_counters &tally,
-                             log_sink &sink, const source_location &origin)
-    : m_log(sink), m_at(origin), m_root(), m_frames(), m_counters(tally), m_limits(ceilings),
-      m_anchors()
+                             log_sink &sink, const source_location &origin, std::string_view bytes)
+    : m_log(sink), m_at(origin), m_bytes(bytes), m_root(), m_frames(), m_counters(tally),
+      m_limits(ceilings), m_anchors()
 {
 }
 
@@ -35,6 +36,7 @@ void value_builder::OnNull(const YAML::Mark &mark, YAML::anchor_t anchor)
         return;
     if(!expecting_key())
         return deliver(value{}, 1, anchor, mark);
+    refuse_keyless(mark);
     remember(anchor, value{}.with_yaml_origin(), 1);
     admit_key(scalar_key{});
 }

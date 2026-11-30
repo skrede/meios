@@ -79,10 +79,41 @@ TEST_CASE("an explicit empty key reads in flow, valueless, repeated and nested f
 TEST_CASE("a mapping written in key position still refuses as a mapping key", "[native][yaml]")
 {
     for(std::string_view document : { "? a: 1\n: x\n", "? {a: 1}\n: x\n", "{? {a: 1} : x}\n",
-                                      "? ~: 1\n", "? : x\n", "? \n: x\n: y\n" })
+                                      "? ~: 1\n", "? : x\n", "? \n: x\n: y\n", "b: 1\n? \n  : x\n" })
     {
         INFO("document [" << document << ']');
         CHECK(refuses_as_mapping_key(document));
+    }
+}
+
+TEST_CASE("a value with no key refuses at its position while an explicit empty key still reads",
+          "[native][yaml]")
+{
+    const std::pair<std::string_view, std::string_view> refused[] = {
+        { "? \nb: 1\n: x\n", "line 3, column 1" },
+        { "b: 1\n: x\n", "line 2, column 1" },
+        { "{b: 1, : x}\n", "line 1, column 8" },
+        { "b: 1\nc:\n  : x\n", "line 3, column 3" },
+        { "b: 1\nc:\n- : x\n", "line 3, column 3" },
+        { "b: 1\nc: [: x]\n", "line 2, column 5" },
+        { "\xEF\xBB\xBF" "b: 1\n: x\n", "line 2, column 1" },
+    };
+    for(const std::pair<std::string_view, std::string_view> &one : refused)
+    {
+        INFO("document [" << one.first << ']');
+        const document_probe::outcome out = document_probe::read(one.first);
+        CHECK_FALSE(out.parsed.has_value());
+        CHECK(out.failure == meios::yaml_failure::refused);
+        REQUIRE(out.messages.size() == 1);
+        CHECK(out.messages.front().find("a value with no key at " + std::string(one.second))
+              != std::string::npos);
+    }
+    for(std::string_view document : { "? \n: x\nb: 1\n", "?\nb: 1\n", "b: 1\n? \n: x\n",
+                                      "\xEF\xBB\xBF" "b: 1\n? \n: x\n", "{? : x}\n",
+                                      "- ? \n  : e\n", "~: x\n" })
+    {
+        INFO("document [" << document << ']');
+        CHECK(document_probe::read(document).parsed.has_value());
     }
 }
 

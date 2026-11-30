@@ -161,4 +161,6 @@ GRAMMAR_AGREEMENT_PROBES = (("property_eager_in_unmodelled_element", "property_e
                             ("install_link_find_climb", "install_link_find_include", None),
                             ("auxiliary_document_not_beside", "auxiliary_document_not_beside", None),
                             ("property_padded_span", "property_padded_span", None),
-                            ("macro_default_double_quoted", "macro_default_double_quoted", None))
+                            ("macro_default_double_quoted", "macro_default_double_quoted", None),
+                            ("yaml_value_without_key", "yaml_value_without_key", None),
+                            ("find_package_name_only_dots", "find_package_name_only_dots", None))

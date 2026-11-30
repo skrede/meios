@@ -441,3 +441,5 @@ find_relative_root	agreement
 find_dotted_root	agreement
 property_padded_span	agreement
 macro_default_double_quoted	agreement
+yaml_value_without_key	agreement
+find_package_name_only_dots	agreement

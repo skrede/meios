@@ -67,6 +67,7 @@ inline constexpr refusal_cause refusal_causes[]{
         {"XacroException", "NameError", "", meios::diagnostic_code::undefined_property},
         {"XacroException", "SyntaxError", "", meios::diagnostic_code::expression_error},
         {"XacroException", "ValueError", "", meios::diagnostic_code::expression_error},
+        {"XacroException", "ParserError", "", meios::diagnostic_code::expression_error},
         {"XacroException", "PackageNotFoundError", "", meios::diagnostic_code::unresolved_find},
         {"XacroException", "FileNotFoundError", "", meios::diagnostic_code::unresolved_include},
         {"XacroException", "FileNotFoundError", "[Errno 2] No such file or directory", meios::diagnostic_code::unresolved_asset},

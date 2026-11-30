@@ -103,6 +103,12 @@ bool splice(expand_ctx &ctx, pugi::xml_node in, located_include &found, const st
 std::optional<include_target> package_target(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::path &document, std::string_view raw)
 {
     include_target target = split_target(raw);
+    if(only_dots(target.package))
+    {
+        fail(ctx, in, diagnostic_code::unresolved_include,
+             "xacro:include could not resolve \"" + std::string(raw) + "\": a package is named by its name alone, and this name is only dots");
+        return std::nullopt;
+    }
     bool ok = true;
     target.relative = substitute_attr(ctx, in, target.relative, document, ok);
     if(!ok)

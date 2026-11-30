@@ -2,6 +2,7 @@
 #include "lfs_pointer.h"
 #include "asset_report.h"
 
+#include "meios/io/path_grammar.h"
 #include "meios/io/source_stack.h"
 #include "meios/io/source_lookup.h"
 #include "meios/io/resolved_asset.h"
@@ -44,15 +45,20 @@ std::optional<std::string> package_result(const std::string &uri, source_lookup_
     return asset_or_missing((*hit)->path(), ctx, loc, uri);
 }
 
+std::optional<std::string> refuse_malformed(const std::string &uri, std::string_view why, parse_context &ctx, const source_location &loc)
+{
+    ctx.log.log(level::error, diagnostic_code::malformed_asset_uri, loc, "malformed package:// asset URI '" + uri + "'" + std::string(why));
+    return std::nullopt;
+}
+
 std::optional<std::string> resolve_package(const std::string &uri, parse_context &ctx, const source_location &loc)
 {
     const std::string_view rest = std::string_view(uri).substr(std::string_view("package://").size());
     const std::size_t slash     = rest.find('/');
     if(slash == std::string_view::npos || slash == 0 || slash + 1 == rest.size() || rest[slash + 1] == '/')
-    {
-        ctx.log.log(level::error, diagnostic_code::malformed_asset_uri, loc, "malformed package:// asset URI '" + uri + "'");
-        return std::nullopt;
-    }
+        return refuse_malformed(uri, "", ctx, loc);
+    if(only_dots(rest.substr(0, slash)))
+        return refuse_malformed(uri, ": a package is named by its name alone, and this name is only dots", ctx, loc);
     return package_result(uri, ctx.sources.try_locate(rest.substr(0, slash), rest.substr(slash + 1), ctx.log), ctx, loc);
 }
 

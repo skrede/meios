@@ -7,6 +7,7 @@
 #include <yaml-cpp/mark.h>
 #include <yaml-cpp/anchor.h>
 
+#include <cstddef>
 #include <utility>
 
 namespace meios::detail
@@ -30,6 +31,15 @@ void value_builder::refuse_held()
     if(!m_frames.empty() && m_frames.back().held)
         throw stopped("a mapping as a mapping key", m_frames.back().held->at,
                       yaml_failure::refused);
+}
+
+// yaml-cpp marks a written null key on its own text but a key left out on the ':' that follows
+// it, so outside a mapping held in key position the byte under the mark tells the two apart.
+void value_builder::refuse_keyless(const YAML::Mark &mark)
+{
+    const std::size_t at = static_cast<std::size_t>(mark.pos);
+    if(!m_frames.back().as_key && mark.pos >= 0 && at < m_bytes.size() && m_bytes[at] == ':')
+        throw stopped("a value with no key", mark, yaml_failure::refused);
 }
 
 bool value_builder::release_held(const YAML::Mark &mark, YAML::anchor_t anchor)

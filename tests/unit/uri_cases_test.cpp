@@ -10,10 +10,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
 #include <cstddef>
+#include <utility>
 #include <optional>
 #include <filesystem>
 #include <string_view>
@@ -62,13 +64,14 @@ TEST_CASE("uri table integrity", "[urdf][uri]")
     const std::set<std::string> spellings = code_spellings();
     REQUIRE_FALSE(rows.empty());
     REQUIRE_FALSE(spellings.empty());
-    std::set<std::string> slugs;
+    std::map<std::string, std::pair<std::string, std::string>> decided;
     for(const uri::row &r : rows)
     {
         INFO(r.fixture);
         REQUIRE(uri::declared_verdict(r.verdict));
         REQUIRE(fixture_on_disk(r));
-        REQUIRE(slugs.insert(r.rule).second);
+        const auto [first, fresh] = decided.try_emplace(r.rule, r.verdict, r.code);
+        REQUIRE((fresh || first->second == std::pair{r.verdict, r.code}));
         if(r.verdict == "accept")
             REQUIRE(r.code == uri::no_code);
         else
