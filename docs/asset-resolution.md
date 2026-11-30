@@ -200,8 +200,10 @@ that answers it, as the paragraph on that form below states, and this rule does 
 under no name, handed to `meios::expand` with an empty document path, reads its relative includes and
 auxiliary documents beside. It is held to the rule above as a named document's directory is: a target
 is admitted under that directory as named or as its real directory, or under a configured root, and a
-link in it leading under none of them refuses unless outside links are followed. Left empty, nothing is
-beside such a document, and no working directory is read in its place.
+link in it leading under none of them refuses unless outside links are followed. An absolute include
+filename landing inside it is admitted, as one landing in a named document's directory is. Left empty,
+nothing is beside such a document, an absolute include filename lands only under a configured root,
+and no working directory is read in its place.
 
 **No policy setting softens a containment refusal.** `uncontained_asset` is logged at error level
 unconditionally and refuses the load at every value of the missing-asset policy. That policy governs
@@ -232,6 +234,22 @@ supplies its content, and read only when both opens name the same file. What com
 not re-checked against the configured roots. Containment is the source's own answer and is settled
 there; whether the thing a source named is an asset at all is a different question, and it is asked
 where that answer leaves the resolver.
+
+**A lower layer that also holds the path is reported, and never read.** The source stack asks its
+layers in order and the first that holds the package path answers. Each layer ranked below it is then
+asked, for existence only, whether it holds the same path, and each that does logs an info record,
+`package path "p/meshes/a.stl" also resolved by lower-precedence layer 1; shadowed by a
+higher-precedence source`, layers counted from 0 at the highest precedence. Nothing is read from a
+shadowed layer. The record is written by `source_stack::note_shadows(pkg, rel, from, log)`, a public
+member that asks every layer from rank `from` down and logs one record for each that holds `pkg/rel`,
+so a program that answers a lookup on its own can report the layers it passed over the same way. An
+include a find leads calls it for the layers below the one that answered the find. That include also
+asks the layers above: where a layer that serves only bytes, a memory source, ranks above the find's
+layer and holds the file, its bytes are read, as a `package://` lookup of the stack would read them,
+while the find's text names the directory copy, and the record names that copy as shadowed. The
+[evaluation guide](evaluation.md) states which filenames take that route. A mesh and an auxiliary
+document a find names are read under the find's directory, since those readers ask no layer above it;
+that follows from the readers and was not measured.
 
 **Containment is enforced at resolution.** That is a statement about one step and not about the whole
 pipeline. Whether a component that later consumes a resolved path — the bundle writer copying assets
@@ -400,9 +418,11 @@ naming a host, and a `file://` candidate that does not normalize to an absolute 
 described in its own section above. Two more are worth naming here, beside the policy they are not part
 of. **A `package://` URI must carry both halves at this layer** — a package name and a relative path
 beneath it — so the spelling that names a package and nothing after it, the spelling whose package name
-is empty, the spelling that ends at the separator immediately after the package name, and the spelling
-whose segment below that name is empty are all malformed under `malformed_asset_uri`. That guard measures
-the separator immediately after the package name and the character following it, and no deeper one; what
+is empty or made of dots alone, `package://./meshes/a.stl`, which would name a root itself or the
+directory above it, the spelling that ends at the separator immediately after the package name, and the
+spelling whose segment below that name is empty are all malformed under `malformed_asset_uri`. That
+guard measures the separator immediately after the package name and the character following it, and no
+deeper one; what
 a reference ending at a separator further down does depends on what precedes that separator. Where a
 directory below the package name is named, the reference carries a relative half, the lookup happens, and
 a directory it resolves to is graded absent by the policy above under `unresolved_asset` rather than
@@ -476,7 +496,7 @@ authored URI, not a resolved path leaking into a document.
 |---|---|---|---|---|
 | `<mesh>` | `package://<pkg>/<path>` naming a file a configured source holds | accept | — | `rule:package-uri-resolves` |
 | `<mesh>` | `package://<pkg>` with nothing after the package name | refuse | `malformed_asset_uri` | `rule:package-uri-names-a-path` |
-| `<mesh>` | `package:///<path>` whose package name is empty | refuse | `malformed_asset_uri` | `rule:package-uri-names-a-package` |
+| `<mesh>` | `package:///<path>` whose package name is empty, or `package://./<path>` whose package name is made of dots alone | refuse | `malformed_asset_uri` | `rule:package-uri-names-a-package` |
 | `<mesh>` | `package://<pkg>/` ending at the separator | refuse | `malformed_asset_uri` | `rule:package-uri-carries-a-relative-half` |
 | `<mesh>` | `package://<pkg>//` whose segment below the package name is empty | refuse | `malformed_asset_uri` | `rule:package-reference-empty-segment` |
 | `<mesh>` | `package://` naming a package no configured source holds | graded by the missing-asset policy | `unresolved_asset` | `rule:package-uri-backed-by-a-source` |

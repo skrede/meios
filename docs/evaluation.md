@@ -218,15 +218,18 @@ because the `or` yields the text `x`. `1_0` and `١` take the branch, and so doe
 refuses it, a difference [known limitations](known-limitations.md#expression-evaluation) lists. An
 empty `value` on `xacro:if` or `xacro:unless` refuses, as an empty `optional` does, and a missing
 `value` refuses as a missing required attribute, below; an empty `remove` or `lazy_eval` reads as that
-attribute's default, which the `property_flag_empty` agreement probe holds. A value that pads one span
-with spaces is read by what the span yields: `value=" ${True} "` takes the branch and `value=" ${0} "`
-does not. This is meios behavior; xacro reads the padded value as text and refuses the first, and
-the `conditional_padded_expression` row of the divergence manifest holds that difference in both
-directions. The `conditional_upper_true`, `conditional_empty`, `conditional_quoted_text`,
+attribute's default, which the `property_flag_empty` agreement probe holds. A condition that pads one
+span with spaces is read by what the span yields: `value=" ${True} "` takes the branch and
+`value=" ${0} "` does not, while `value=" true "`, which holds no span, refuses as text that is not a
+boolean. That reading belongs to conditions alone and is meios's own, which the
+`conditional_padded_expression` row of the divergence manifest records in both directions; a property,
+an argument or a macro argument binds a padded span as text, as
+[what crosses a property boundary](#reading-a-loaded-configuration) states. The
+`conditional_upper_true`, `conditional_empty`, `conditional_quoted_text`,
 `conditional_without_value`, `unless_without_value`, `conditional_underscore_digits`,
 `conditional_unicode_digit`, `conditional_not_a_number` and `conditional_padded_one` agreement probes
-hold the rule against a fresh xacro render, beside the
-`xacro_condition` and `native_boolean_value` cases.
+hold the rule against a fresh xacro render, beside the `xacro_condition`, `native_boolean_value` and
+`xacro_padded_span` cases.
 
 **An argument binds the text, and the site that reads it is where that reading happens.** An argument —
 a declared default, or an override a program hands `load()` through `load_options::args` — binds the
@@ -298,10 +301,11 @@ words refuses.
 so a tab after a command's name or inside its text is part of a word. `$(arg n)`, `$(find p)`,
 `$(env NAME)`, `$(optenv NAME fallback)`, `$(eval expr)`, `$(dirname)` and `$(cwd)` are the commands,
 and anything else refuses under `unknown_substitution`. `$(find p)` takes one package name, and a name
-holding a path separator names no package and refuses under `unresolved_find`. `$(env NAME)` takes one
-variable name: a second word refuses under `unresolved_env`, naming it, before the variable is read, as
-does a variable that is not set. `$(optenv NAME a b)` renders the variable where it is set, untouched,
-and otherwise its fallback words joined by one space, so `$(optenv UNSET a  b)` renders `a b` and an
+holding a path separator, or made of dots alone, names no package and refuses under `unresolved_find`.
+`$(env NAME)` takes one variable name: a second word refuses under `unresolved_env`, naming it, before
+the variable is read, as does a variable that is not set. `$(optenv NAME a b)` renders the variable
+where it is set, untouched, and otherwise its fallback words joined by one space, so `$(optenv UNSET a 
+b)` renders `a b` and an
 optenv with no fallback words renders the empty text. The evaluation command is recognized only where
 the text inside the parentheses begins with `eval` and one space, exactly: `$(eval 1)` and
 `$(eval  1)` render `1`, while `$( eval 1)` and `$(eval)` refuse as unknown commands under every
@@ -602,10 +606,21 @@ on either side of the separator: `a := 1`, `a= 1` and `a :=1` each bind `1`. An 
 is no default, so a call omitting `a` refuses as missing it. A parameter whose quote never closes,
 `tag:='world`, is read whole as a name with no default, so a call omitting it refuses as missing
 `tag:='world`. `a:=^d` takes `a` from the enclosing scope or else `d`, and `a:=^|` alone takes it from
-the enclosing scope or refuses. And text after a newline that follows a parameter is not read. The
-`macro_default_empty`, `macro_default_spans_whitespace`, `macro_default_argument_command` and
-`macro_param_spaced_separator` agreement probes hold the span, separator and empty shapes against a
-fresh xacro render; the `xacro_macro_params` cases pin those, the unclosed quote and the newline; and
+the enclosing scope or refuses. And text after a newline that follows a parameter is not read. A
+default is read as it is written. Double quotes are part of its text, so `a:="a b"` (spelled
+`a:=&quot;a b&quot;` inside a double-quoted `params`) binds `"a b"`, quotes included, and such a
+default written into a numeric attribute, `xyz:="0 0 0"` into an `<origin>`, refuses at the load as
+not a number. A default wholly in single quotes is evaluated first and then loses its quotes by the
+literal reading above, which keeps it text: `a:='1'` binds the text `1`, not the number, and
+`a:='${x}'` with `x` at `1` binds the text `1` too. Arithmetic on that text refuses under the built-in
+evaluator, so `${a*2}` refuses under `unsupported_expression` as a string repeated by an integer, and
+under `meios::eval-python` it is Python's string arithmetic, so `[${a}|${a*2}]` renders `[1|11]`.
+Write a numeric default unquoted, `a:=1`, and a multi-word one in single quotes, `xyz:='0 0 0'`. The
+`macro_default_empty`, `macro_default_spans_whitespace`, `macro_default_argument_command`,
+`macro_param_spaced_separator` and `macro_default_double_quoted` agreement probes hold the span,
+separator, empty and double-quoted shapes against a fresh xacro render; the `xacro_macro_params` cases
+pin those, the single-quoted ones, the unclosed quote and the newline, and the `eval_python` cases the
+string arithmetic; and
 the two forward markers are carried by a measurement against the pinned xacro alone. A `params`
 attribute holding only whitespace refuses under `xacro_structural_error` at the definition once the
 expansion reaches it, called or not, while one in a definition the expansion never reaches is never
@@ -838,11 +853,13 @@ rooted path names no package: `$(find /opt/ws/p)` refuses under `unresolved_find
 an include filename and in an attribute alike, even where that directory is a package inside a
 configured root, and on Windows so does a name opening with a drive. So does a name holding a path
 separator anywhere, `$(find a/b)`, before any layer is asked, even where a configured root holds a
-package directory at `a/b`. xacro looks a package name up in the ROS package index, which holds no such
-name, so against the real index it would refuse it too; that is reasoned from the index's interface, not
-run. The comparison's stand-in for that index joins the name onto its root as a path and renders it, and
-no compared case writes such a name. `xacro_include_find.a find naming its package by a rooted path
-names no package, even a package directory inside a configured root` asserts meios's refusal. A
+package directory at `a/b`, and so does a name made of dots alone, `$(find .)`, `$(find ..)` or
+`$(find ...)`, which would otherwise name a configured root itself or the directory above it. The
+comparison's stand-in for the package index refuses all three spellings as well. The separator and
+dot-only names are compared, by the `find_package_name_with_separator` and `find_package_name_only_dots`
+agreement probes; no compared case writes a rooted name, and `xacro_include_find.a find naming its
+package by a rooted path names no package, even a package directory inside a configured root` asserts
+meios's refusal of it. A
 command's words are separated by spaces alone, so a tab is part of a word wherever the command is
 written. Written as `&#9;`, since XML reads a literal tab in an attribute as a space,
 `$(find&#9;p)/urdf/c.xacro`, an attribute's `$(find&#9;p)` and an attribute's `$(arg&#9;y)` name no
@@ -871,14 +888,36 @@ generated include family below varies the find's spelling, its separator and the
 **A find whose package only a layer that serves bytes holds routes to that layer as the filename's first
 token alone.** A memory source names no paths, so such a find has no directory to write. As the
 filename's first token, followed by a separator or by nothing, it routes the rest of the filename to the
-source stack as that package's file: `$(find p)/urdf/a.xacro` and `$(find p)/urdf/a.xacro` read the
-memory layer's file. Where a directory layer below it holds the same package, that layer answers the
-find, since a find is answered by the first layer that names paths, and its file is read at present, not
-the memory layer's. Anywhere else, after text, inside a span, beside a second find or followed by text
-that is not a separator, the include refuses under `unresolved_include`, naming the package and saying
-that no layer naming paths holds it. The `xacro_include_bytes` cases pin these; a find beside a second
-find was measured with a library program and no case pins it. xacro has no such layer, so nothing here
-is compared with it.
+source stack as that package's file: `$(find p)/urdf/a.xacro`, with one space or two before the
+package's name, reads the memory layer's file. Anywhere else, after text, inside a span, beside a second
+find or followed by text that is not a separator, the include refuses under `unresolved_include`,
+naming the package and saying that no layer naming paths holds it. Where a layer that names paths ranks
+below and holds the same package, that layer answers the find, since a find is answered by the first
+layer that names paths, and the find's text names that layer's directory. The file the find leads to
+is still read from the layer above where that layer serves only bytes and holds it:
+`$(find p)/urdf/a.xacro`, `$(find p)/urdf/./a.xacro` and `package://p/urdf/a.xacro` all read the
+memory layer's `p/urdf/a.xacro`, the bytes a lookup through the stack gives. The text and the bytes then
+name different copies, and the shadow note below names the directory layer's copy the read passed over.
+A file the layer above does not hold is read from the find's directory, and so is a filename whose rest
+after the find holds a `..`. Only the include route asks the layer above: a find held in a property or
+an argument and written into the filename, `${d}/urdf/a.xacro`, and a find composed with text are read
+where they land, under the directory layer's text, and a mesh or an auxiliary document a find names is
+read from the find's directory. The `xacro_include_bytes` cases pin these but four: the composed find
+and the rest holding a `..`, which the rule leaves to the directory layer, and the mesh and the
+auxiliary document, which follow from those readers asking the find's directory; none of the four was
+measured. A find beside a second find was measured with a library program and no case pins it. xacro
+has no such layer, so nothing here is compared with it.
+
+**A find-led include reports the lower layers it shadows.** Once a filename a find leads is admitted,
+and before the included document is read, each layer ranked below the one that answered the find is
+asked whether it holds the same package path, for existence only, and each that does logs an info
+record, `package path "p/urdf/a.xacro" also resolved by lower-precedence layer 1; shadowed by a
+higher-precedence source`, layers counted from 0 at the highest precedence. It is the note a
+`package://` lookup writes for the layers below the one that answered it. A rest that climbs,
+`$(find p)/urdf/../urdf/a.xacro`, is noted for no layer. The records come from
+`source_stack::note_shadows`, a public member that asks the layers and reads nothing, which
+[asset resolution](asset-resolution.md#containment) describes; the `ros_package_link` cases pin the
+note once per lower layer and none for a climbing rest.
 
 **An include filename's refusals fall in the order the lexer meets them.** Where every configured layer
 names paths, a token after a span that does not lex refuses before the span is evaluated, a span's
@@ -941,11 +980,14 @@ the ROS layer a relative crawl root `R` renders `R/p` and a relative ament prefi
 `W/share/p`. The lookup, containment, the read and an include's cycle check go by the absolute
 directory, with no `.` element, that the root names and a link leads to. A package name is a name: one
 holding a path separator, `$(find a/b)`, refuses under `unresolved_find` before any layer is asked, even
-where a configured root holds a package directory at `a/b`. The `find_relative_root` and
+where a configured root holds a package directory at `a/b`, and so does one made of dots alone,
+`$(find .)`, rather than render the root. The `find_relative_root` and
 `find_dotted_root` agreement probes hand meios and xacro the same root spelling from the same directory,
 and the `load_package_anchor`, `load_find_spelling`, `ros_package_install` and `cli_package_path` cases
-pin the linked, dotted and relative spellings; the `find_package_name_with_separator` agreement probe
-holds the refusal against a fresh xacro render.
+pin the linked, dotted and relative spellings; the `find_package_name_with_separator` and
+`find_package_name_only_dots` agreement probes hold the two refusals against a fresh xacro render,
+beside `xacro_include_find.a find naming its package by dots alone names no package, neither a
+configured root nor its parent`.
 
 **A relative include resolves beside the document that writes it, or from the layer that served that
 document, and nowhere else.** A relative `<xacro:include>` filename is joined onto the directory of the
@@ -1055,11 +1097,12 @@ directories refuses under `uncontained_asset` unless outside links are followed,
 reads there anchors its own relative includes beside itself. Left empty, such a document reads beside
 nothing, so a relative include in it refuses and an auxiliary document is looked for only under the
 configured roots. A named document ignores the member. An absolute include filename landing inside that
-directory is not admitted by it at present: it refuses under `uncontained_asset` unless a package root
-holds it, while the relative spelling of the same file is read. `$(dirname)` reads no anchor from it and
-refuses in such a document. The `xacro_include_unnamed`, `yaml_resource_unnamed` and
-`xacro_dirname_command` cases pin each of these but the absolute filename, which was measured through
-`meios::expand`.
+directory is admitted by it, as one landing in a named document's directory is, so the absolute and the
+relative spelling of the same file both read; with the member empty the absolute one refuses under
+`uncontained_asset` unless a package root holds it. `$(dirname)` reads no anchor from it and refuses in
+such a document. The `xacro_include_unnamed`, `yaml_resource_unnamed` and `xacro_dirname_command` cases
+pin each of these, the absolute filename by `xacro_include_unnamed.an absolute include inside the
+directory given for a document expanded under no name is read, and refuses with no directory given`.
 
 **An include filename that is absolute once substituted, or that a find leads, is read where it lands.**
 An absolute spelling, `/opt/robot/arm.xacro`, a find held in a property or an argument and written into
@@ -1102,10 +1145,14 @@ fails if a new one appears.
 
 **`$(dirname)` names the absolute directory of the file it is written in.** At the top, it is the
 directory of the document path the load was handed, made absolute against the working directory, its
-`.` and `..` elements kept as written; inside an include, the canonical directory of the file the
-include located, the same from any working directory. Inside a macro body it names the directory of
-the document that calls the macro. A document expanded under no name gives it no file to name, so it
-refuses there under `unknown_substitution`. This is a reviewed divergence, the `dirname_command` row, so
+`.` and `..` elements folded lexically: from `doc/`, `./t.xacro`, `../doc/t.xacro` and
+`./.././doc/./t.xacro` each name `<working directory>`, and `<root>/doc/../doc/t.xacro` names
+`<root>/doc`. The fold reads no link, so `link/../t.xacro` names the working directory wherever `link`
+leads, which follows from the fold and no case pins. Inside an include it is the canonical directory of
+the file the include located, the same from any working directory. Inside a macro body it names the
+directory of the document that calls the macro. A document expanded under no name gives it no file to
+name, so it refuses there under `unknown_substitution`. This is a reviewed divergence, the
+`dirname_command` row, so
 the comparison fails if it stops reproducing exactly as much as it fails if a new one appears; the
 `xacro_dirname_command` and `xacro_include_identity` cases pin the values.
 
@@ -1350,9 +1397,9 @@ absent, whoever finds it. The space has four parts, each counted on the tree thi
   `tests/golden/oracle/differential_inventory.cases` and the rows of `compatibility_ledger.cases`.
 - **The expression cases**: one hundred and thirty-three, the twenty-three minimized and one hundred
   and ten authored cases above, which are the `expression` rows of the inventory.
-- **The committed probes**: two hundred and eighty-seven agreement probes, the `agreement` rows of the
+- **The committed probes**: two hundred and ninety-two agreement probes, the `agreement` rows of the
   inventory, one hundred and six of them the documents the enumeration above names and one hundred and
-  eighty-one the grammar record's, each held to a fresh xacro render. An expansion-only agreement probe
+  eighty-six the grammar record's, each held to a fresh xacro render. An expansion-only agreement probe
   compares a construct the robot model does not carry on the whole canonical expansion. Beside them are
   the probes whose difference the reviewed manifest `differential_divergences.cases` records,
   forty-eight rows of it: nine document probes and eleven expression probes listed in
@@ -1494,8 +1541,8 @@ Three spec forms are accepted:
 
 | Form | Resolution | Refused by shape |
 |------|------------|------------------|
-| `package://<pkg>/<rel>` | through the source stack, the same resolution a mesh or an include takes | no divider at all, an empty package half, an empty relative half, and a relative half opening on a further separator, under `malformed_asset_uri` |
-| `$(find <pkg>)/<rel>` | the same — both spellings split to a package/relative pair and take one lookup | the same four under the same code; this row is the spec form, never the bare `$(find <pkg>)` substitution command |
+| `package://<pkg>/<rel>` | through the source stack, the same resolution a mesh or an include takes | no divider at all, an empty package half, an empty relative half, and a relative half opening on a further separator, under `malformed_asset_uri`, and a package half of dots alone under the same code |
+| `$(find <pkg>)/<rel>` | the same — both spellings split to a package/relative pair and take one lookup | the same four under the same code; this row is the spec form, never the bare `$(find <pkg>)` substitution command. A package of dots alone, `$(find .)/v.yaml`, refuses earlier, under `unresolved_find`, because the find command reads the name before the spec reaches the reader |
 | anything else | probed beside the calling document, admitted under the directory it was named in, the one it really lives in or a configured containment root, then probed against each configured containment root | — |
 
 A spelling refused by shape is decided before the source stack is asked, so no lookup, no containment
@@ -1597,7 +1644,13 @@ a key twice. And a key need not be text — a document may write a number, a boo
 it loads. Two such keys are the same key by one rule: the numeric kinds compare by value across their
 whole range (`1` and `true` are one key), while text and a null compare only within their own kind
 (`'1'` and `1` are two). What a non-text key does *not* have is a way to be read: every subscript key
-is text, so such an entry loads, counts and can collide, and no expression reaches it.
+is text, so such an entry loads, counts and can collide, and no expression reaches it. A value written
+with no key at all is not an empty key: a `:` that opens an entry with nothing before it, the line
+`: x` after `b: 1`, `{b: 1, : x}` in flow form, or the same nested under a key, refuses under
+`expression_error`, naming the line and column of that `:`, while the explicit empty key, `? ` then
+`: v`, still reads. The `yaml_value_without_key` agreement probe holds the refusal against a fresh
+xacro render, beside `native_yaml_empty_key.a value with no key refuses at its position while an
+explicit empty key still reads`.
 
 **What crosses a property boundary.** An attribute that is exactly one `${…}` binds the value that
 span evaluated to, with its kind and its origin intact, so a mapping or a sequence crosses a
@@ -1605,7 +1658,12 @@ span evaluated to, with its kind and its origin intact, so a mapping or a sequen
 property out reads exactly as the first does — dotted reads included — and there is no hop limit to
 exceed. An attribute mixing a span with literal text is the other path, and it renders: a collection
 has no scalar spelling, so a collection reaching mixed text is a typed failure naming the kind rather
-than an invented serialization.
+than an invented serialization. White space beside a span is literal text, so a property, an argument's
+default or a macro argument written `"  ${'a'}"` binds the text `  a`, its spaces kept, and
+`" ${1==1}"` binds ` True`. A padded span yielding a number still binds a number, because the rendered
+text is then read as a literal: `"  ${1}"` and `"${1}  "` bind `1`. A condition is the one reader that
+looks through the padding to the span. The `property_padded_span` agreement probe holds the text
+reading against a fresh xacro render, beside the `xacro_padded_span` cases.
 
 ```xml
 <xacro:arg name="limits" default="$(find my_description)/config/joint_limits.yaml"/>
