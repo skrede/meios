@@ -26,10 +26,11 @@ namespace meios::detail
 link_rule layer_link_rule(const source_handle &layer);
 
 // A landing is admitted where its canonical target lies in a directory a layer that names paths holds
-// as a package's, or directly in one such a layer was configured with: its root, a ROS_PACKAGE_PATH entry
-// or an ament prefix's share. A landing spelled inside a package directory whose target escapes it is
-// admitted only where that layer follows the same-package link rule, and only into the sources of the
-// package the layer holds it as. Every layer is asked quietly.
+// as a package's, or directly in one such a layer states: its root, a ROS_PACKAGE_PATH entry, an ament
+// prefix's share, or the directory under an entry a package directory was found in. A landing spelled
+// inside a package directory whose target escapes it is admitted only where that layer follows the
+// same-package link rule, and only into the sources of the package the layer holds it as. Every layer
+// is asked quietly.
 contained_read_result admit_layer_package(source_stack &sources, const std::filesystem::path &landing);
 
 // A layer folds a missing element a `..` follows as it joins, so a hit's written join is walked element

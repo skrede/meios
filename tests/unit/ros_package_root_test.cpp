@@ -74,7 +74,7 @@ TEST_CASE("a file directly in a ROS_PACKAGE_PATH entry holding its packages read
     CHECK(refuses(expand_through(held, {ws}, {}, "$(find p)/../../outside.xacro"), meios::diagnostic_code::uncontained_asset));
 }
 
-TEST_CASE("a file directly in a ROS_PACKAGE_PATH entry reads when its packages lie deeper, and one beside a nested package refuses as uncontained", "[ros][include][layer]")
+TEST_CASE("a file directly in a ROS_PACKAGE_PATH entry or in the directory a nested package lies in under it reads, and a link out of either refuses", "[ros][include][layer]")
 {
     const include_tree::tree held;
     held.write("ws/src/group/pkg/package.xml", "<package><name>pkg</name></package>");
@@ -84,8 +84,16 @@ TEST_CASE("a file directly in a ROS_PACKAGE_PATH entry reads when its packages l
 
     CHECK(renders(expand_through(held, {ws}, {}, top.generic_string()), "top"));
     CHECK(renders(expand_through(held, {ws}, {}, "$(find pkg)/../../../top.xacro"), "top"));
-    CHECK(refuses(expand_through(held, {ws}, {}, beside.generic_string()), meios::diagnostic_code::uncontained_asset));
-    CHECK(refuses(expand_through(held, {ws}, {}, "$(find pkg)/../loose.xacro"), meios::diagnostic_code::uncontained_asset));
+    CHECK(renders(expand_through(held, {ws}, {}, beside.generic_string()), "group_loose"));
+    CHECK(renders(expand_through(held, {ws}, {}, "$(find pkg)/../loose.xacro"), "group_loose"));
+    const std::filesystem::path linked = beside.parent_path() / "linked.xacro";
+    if(!include_tree::linked(held.write("elsewhere/z.xacro", include_tree::binds("elsewhere")), linked))
+    {
+        SUCCEED("this host cannot create a symlink");
+        return;
+    }
+    CHECK(refuses(expand_through(held, {ws}, {}, linked.generic_string()), meios::diagnostic_code::uncontained_asset));
+    CHECK(refuses(expand_through(held, {ws}, {}, "$(find pkg)/../linked.xacro"), meios::diagnostic_code::uncontained_asset));
 }
 
 TEST_CASE("a file directly in an ament prefix's share directory reads by an absolute or a find-led include", "[ros][include][layer]")

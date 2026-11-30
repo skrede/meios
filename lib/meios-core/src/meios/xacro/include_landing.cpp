@@ -127,7 +127,7 @@ bool landing_outside(expand_ctx &ctx, pugi::xml_node in, const include_target &t
                 "xacro:include target \"" + landing.string() +
                         "\" lands outside every directory that admits it: the one the document that writes it was named in, the one it lives in, " +
                         (target.found ? "each configured package root, the one its find located" : "each configured package root") +
-                        ", each package directory a source layer holds, and each directory a source layer was configured with");
+                        ", each package directory a source layer holds, and each directory a source layer was configured with or found one in");
 }
 
 }
@@ -135,7 +135,7 @@ bool landing_outside(expand_ctx &ctx, pugi::xml_node in, const include_target &t
 // The filename is opened as written and admitted by where its canonical target lies, the rule a mesh
 // or a yaml file read beside its document already follows; a find-led one also inside the directory
 // its find located, and any one inside a package directory a source layer holds or directly in a
-// directory a source layer was configured with.
+// directory a source layer was configured with or found a package directory in.
 bool include_landing(expand_ctx &ctx, pugi::xml_node in, const include_target &target, pugi::xml_node out)
 {
     const std::filesystem::path &landing = target.landing;

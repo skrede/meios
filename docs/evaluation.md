@@ -1121,7 +1121,8 @@ the document was named in, under the one it really lives in, under a configured 
 `load_options::package_roots` under `meios::load` and the trailing `package_roots` of `meios::expand`,
 or inside a package directory a source layer naming paths holds, a directory layer's or the ROS
 layer's, or directly in a directory such a layer was configured with: a directory or bundle layer's
-root, a `ROS_PACKAGE_PATH` entry as configured, or an ament prefix's `share`. A
+root, a `ROS_PACKAGE_PATH` entry as configured, or an ament prefix's `share`, or directly in the
+directory under such an entry the ROS layer found a package directory in, as spelled there. A
 filename a find in it leads, `$(find p)/urdf/c.xacro`, is opened at the directory the layer that
 answered the find located, joined with the rest as written, and that directory admits
 it as well; no other layer is asked, so a file only a later root's copy of `p` holds refuses. A
@@ -1136,9 +1137,9 @@ refuses on POSIX and is reduced on Windows, as above, and a trailing separator a
 directory a find located, a link whose target lies outside it is admitted where the target's nearest
 `package.xml` names the package that directory stands for: the package directory under the root, the
 name the layer holds the directory under, or, for a find's directory, the package the find named. A
-directory a layer was configured with admits only a file directly in it, never a link out of it; the
-directory holding a package directory, or holding the target a linked one leads to, admits only where
-it is such a directory. That is how a colcon `--symlink-install` tree loads through `install/`;
+directory a layer was configured with, or the ROS layer found a package directory in, admits only a
+file directly in it, never a link out of it; the directory holding the target a linked package
+directory leads to admits only where it is such a directory. That is how a colcon `--symlink-install` tree loads through `install/`;
 [known limitations](known-limitations.md#sources-and-resolution) gives the measured layouts and what
 refuses there. The rule is a directory or ROS layer's alone, whatever kind a source a program writes
 reports. A bundle reads a `package://` filename, and a filename a find it answers leads, only inside

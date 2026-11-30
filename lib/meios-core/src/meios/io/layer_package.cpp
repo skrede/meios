@@ -42,7 +42,7 @@ std::optional<link_rule> holds_at(source_stack &sources, const std::filesystem::
 }
 
 // A layer that joins packages under its root answers the empty package with that root; the ROS layer
-// states the directories it was configured with.
+// states its entries and the directories under them it found package directories in.
 bool configured_with(source_handle &layer, const std::filesystem::path &directory)
 {
     if(layer.answers("", ""))

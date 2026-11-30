@@ -2,9 +2,11 @@
 
 #include "meios/io/directory_source.h"
 
+#include <map>
 #include <string>
 #include <vector>
 #include <optional>
+#include <algorithm>
 #include <filesystem>
 #include <string_view>
 
@@ -21,23 +23,30 @@ std::optional<std::filesystem::path> package_file(const std::filesystem::path &b
     return detail::package_candidate(base, "", relative);
 }
 
-std::vector<std::filesystem::path> configured_entries(const std::vector<std::filesystem::path> &ros1_roots, const std::vector<std::filesystem::path> &ament_prefixes)
+// A package directory is found under its entry as spelled there, so its parent is never the directory
+// a package directory that is a link leads into.
+std::vector<std::filesystem::path> admitting_directories(const std::map<std::string, detail::package_base> &bases, const std::vector<std::filesystem::path> &ros1_roots,
+                                                         const std::vector<std::filesystem::path> &ament_prefixes)
 {
-    std::vector<std::filesystem::path> entries;
+    std::vector<std::filesystem::path> directories;
     for(const std::filesystem::path &root : ros1_roots)
         if(const std::filesystem::path located = detail::configured_root(root); !located.empty())
-            entries.push_back(located);
+            directories.push_back(located);
     for(const std::filesystem::path &prefix : ament_prefixes)
         if(const std::filesystem::path located = detail::configured_root(prefix); !located.empty())
-            entries.push_back(located / "share");
-    return entries;
+            directories.push_back(located / "share");
+    for(const auto &[name, base] : bases)
+        directories.push_back(base.located.parent_path());
+    std::ranges::sort(directories);
+    directories.erase(std::ranges::unique(directories).begin(), directories.end());
+    return directories;
 }
 
 }
 
 ros_package_source::ros_package_source(std::vector<std::filesystem::path> ros1_roots, std::vector<std::filesystem::path> ament_prefixes, log_sink &log)
         : m_bases(detail::discover_packages(ros1_roots, ament_prefixes, log))
-        , m_entries(configured_entries(ros1_roots, ament_prefixes))
+        , m_directories(admitting_directories(m_bases, ros1_roots, ament_prefixes))
         , m_log(log)
 {
 }
@@ -80,7 +89,7 @@ bool ros_package_source::answers(std::string_view package, std::string_view rela
 
 detail::layer_statement detail::layer_traits<ros_package_source>::statement(const ros_package_source &source)
 {
-    return {true, source.m_entries};
+    return {true, source.m_directories};
 }
 
 std::vector<std::string> ros_package_source::packages() const
