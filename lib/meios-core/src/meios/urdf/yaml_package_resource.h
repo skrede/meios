@@ -19,6 +19,7 @@
 #include <cstddef>
 #include <utility>
 #include <optional>
+#include <algorithm>
 #include <string_view>
 
 namespace meios::detail::yaml_package
@@ -44,8 +45,8 @@ inline bool separator(char c)
 }
 
 // Both splitters refuse what the asset grammar refuses: no divider, an empty package half, an
-// empty relative half, and a relative half opening on a further separator. A package URL's
-// package half of dots alone refuses as well.
+// empty relative half, and a relative half opening on a further separator. A package half of dots
+// alone refuses as well, and so does a find's package half holding a separator.
 inline std::optional<package_ref> package_split(std::string_view spec)
 {
     spec.remove_prefix(package_prefix.size());
@@ -58,19 +59,31 @@ inline std::optional<package_ref> package_split(std::string_view spec)
 inline std::optional<package_ref> find_split(std::string_view spec)
 {
     spec.remove_prefix(find_prefix.size());
-    const std::size_t close = spec.find(')');
-    if(close == std::string_view::npos || close == 0)
+    const std::size_t close        = spec.find(')');
+    const std::string_view package = spec.substr(0, close);
+    if(close == std::string_view::npos || package.empty() || only_dots(package) || std::ranges::any_of(package, separator))
         return std::nullopt;
     const std::string_view rest = spec.substr(close + 1);
     if(rest.size() < 2 || !separator(rest.front()) || separator(rest[1]))
         return std::nullopt;
-    return package_ref{std::string(spec.substr(0, close)), std::string(rest.substr(1))};
+    return package_ref{std::string(package), std::string(rest.substr(1))};
+}
+
+inline std::string_view package_half(std::string_view spec)
+{
+    const bool url = spec.starts_with(package_prefix);
+    spec.remove_prefix(url ? package_prefix.size() : find_prefix.size());
+    return spec.substr(0, spec.find(url ? '/' : ')'));
 }
 
 inline std::string_view malformed_reason(std::string_view spec)
 {
-    const std::string_view named = spec.starts_with(package_prefix) ? spec.substr(package_prefix.size()) : std::string_view{};
-    return only_dots(named.substr(0, named.find('/'))) ? ": a package is named by its name alone, and this name is only dots" : "";
+    const std::string_view package = package_half(spec);
+    if(only_dots(package))
+        return ": a package is named by its name alone, and this name is only dots";
+    if(spec.starts_with(find_prefix) && std::ranges::any_of(package, separator))
+        return ": a package is named by its name alone, and this name holds a path separator";
+    return "";
 }
 
 inline void report_failure(std::string_view subject, const operation_failure &cause, log_sink &log)

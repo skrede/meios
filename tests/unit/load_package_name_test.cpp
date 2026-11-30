@@ -32,15 +32,21 @@ void hold_packages(const include_tree::tree &held)
     held.write("a.xacro", include_tree::binds("parent_of_root"));
     held.write("R/a.xacro", include_tree::binds("root_itself"));
     held.write("R/v.yaml", "k: root_itself\n");
+    held.write("R/p/v.yaml", "k: from_package\n");
+    held.write("R/a/b/v.yaml", "k: nested\n");
+    held.write("R/a\\b/v.yaml", "k: backslashed\n");
     held.write("R/meshes/a.stl", "solid a\nendsolid a\n");
     held.write("R/p/urdf/a.xacro", include_tree::binds("from_package"));
     held.write("R/p/meshes/a.stl", "solid a\nendsolid a\n");
     held.write("R/.p/urdf/a.xacro", include_tree::binds("dotted_package"));
 }
 
-bool names_dots(meios::diagnostic_code code, const std::string &message, meios::diagnostic_code wanted)
+constexpr std::string_view dots_cause      = "this name is only dots";
+constexpr std::string_view separator_cause = "this name holds a path separator";
+
+bool names_cause(meios::diagnostic_code code, const std::string &message, meios::diagnostic_code wanted, std::string_view cause = dots_cause)
 {
-    return code == wanted && message.find("this name is only dots") != std::string::npos;
+    return code == wanted && message.find(cause) != std::string::npos;
 }
 
 bool refuses(const load_outcome &loaded, meios::diagnostic_code code)
@@ -48,14 +54,14 @@ bool refuses(const load_outcome &loaded, meios::diagnostic_code code)
     if(loaded)
         return false;
     UNSCOPED_INFO(static_cast<int>(loaded.error().code) << ": " << loaded.error().message);
-    return names_dots(loaded.error().code, loaded.error().message, code);
+    return names_cause(loaded.error().code, loaded.error().message, code);
 }
 
-bool refuses_having_logged(const load_outcome &loaded, meios::diagnostic_code code)
+bool refuses_having_logged(const load_outcome &loaded, meios::diagnostic_code code, std::string_view cause = dots_cause)
 {
     if(loaded)
         return false;
-    return std::ranges::any_of(loaded.error().diagnostics, [code](const meios::captured_diagnostic &one) { return names_dots(one.code, one.message, code); });
+    return std::ranges::any_of(loaded.error().diagnostics, [&](const meios::captured_diagnostic &one) { return names_cause(one.code, one.message, code, cause); });
 }
 
 std::string only_link(const load_outcome &loaded)
@@ -66,6 +72,11 @@ std::string only_link(const load_outcome &loaded)
         return {};
     }
     return loaded->robot.links.size() == 1 ? loaded->robot.links.front().name : std::string{};
+}
+
+std::string yaml_link(std::string_view spec)
+{
+    return "<link name=\"${xacro.load_yaml(" + std::string(spec) + ")['k']}\"/>";
 }
 
 std::string mesh_link(std::string_view filename)
@@ -124,8 +135,36 @@ TEST_CASE("an auxiliary document whose package URL names its package by dots alo
     for(std::string_view spec : {"package://./v.yaml", "package://../R/v.yaml"})
     {
         INFO(spec);
-        CHECK(refuses_having_logged(load_in(held, "<link name=\"${xacro.load_yaml('" + std::string(spec) + "')['k']}\"/>"), meios::diagnostic_code::malformed_asset_uri));
+        CHECK(refuses_having_logged(load_in(held, yaml_link("'" + std::string(spec) + "'")), meios::diagnostic_code::malformed_asset_uri));
     }
+}
+
+TEST_CASE("an auxiliary find spec computed at run time naming its package by dots alone is malformed", "[urdf][load][yaml]")
+{
+    const include_tree::tree held;
+    hold_packages(held);
+
+    for(std::string_view spec : {"'$' + '(find .)/v.yaml'", "'$' + '(find ..)/R/v.yaml'", "'$' + '(find ...)/v.yaml'"})
+    {
+        INFO(spec);
+        CHECK(refuses_having_logged(load_in(held, yaml_link(spec)), meios::diagnostic_code::malformed_asset_uri));
+    }
+    CHECK(only_link(load_in(held, yaml_link("'$' + '(find p)/v.yaml'"))) == "from_package");
+    CHECK(refuses_having_logged(load_in(held, yaml_link("'$(find .)/v.yaml'")), meios::diagnostic_code::unresolved_find));
+}
+
+TEST_CASE("an auxiliary find spec computed at run time whose package holds a path separator is malformed", "[urdf][load][yaml]")
+{
+    const include_tree::tree held;
+    hold_packages(held);
+
+    for(std::string_view spec : {"'$' + '(find a/b)/v.yaml'", "'$' + '(find p/..)/v.yaml'", "'$' + '(find ' + name + ')/v.yaml'"})
+    {
+        INFO(spec);
+        const std::string body = "<xacro:property name=\"name\" value=\"a\\b\"/>" + yaml_link(spec);
+        CHECK(refuses_having_logged(load_in(held, body), meios::diagnostic_code::malformed_asset_uri, separator_cause));
+    }
+    CHECK(only_link(load_in(held, yaml_link("'package://p/v.yaml'"))) == "from_package");
 }
 
 #endif

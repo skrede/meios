@@ -1,8 +1,8 @@
 #ifndef HPP_GUARD_MEIOS_XACRO_QUOTE_SCAN_H
 #define HPP_GUARD_MEIOS_XACRO_QUOTE_SCAN_H
 
-#include <cstdint>
 #include <cstddef>
+#include <cstdint>
 #include <string_view>
 
 namespace meios::detail
