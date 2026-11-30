@@ -168,4 +168,5 @@ GRAMMAR_AGREEMENT_PROBES = (("property_eager_in_unmodelled_element", "property_e
                             ("include_absolute_at_layer_root", "include_find_climbs_to_layer_root", {"probe_directory": "@STAGE@"}),
                             ("include_find_climbs_into_layer_subdirectory", "include_find_climbs_into_layer_subdirectory", None),
                             ("include_absolute_in_layer_subdirectory", "include_find_climbs_into_layer_subdirectory",
-                             {"probe_directory": "@STAGE@"}))
+                             {"probe_directory": "@STAGE@"}),
+                            ("include_package_parent_after_link", "include_package_parent_after_link", None))

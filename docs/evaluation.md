@@ -1183,7 +1183,12 @@ and a directory that does not exist before a `..`, `package://p/sub/../c.xacro` 
 on POSIX and is reduced on Windows. The path is looked up as written, so a `..` is resolved where the
 operating system resolves it: where `p/sub` is a link, `package://p/sub/../c.xacro` reads on POSIX the
 file the operating system opens through that link, the one `$(find p)/sub/../c.xacro` and a mesh of the
-same spelling name, and Windows reduces the pair first for all three. A package directory that is itself
+same spelling name, and Windows reduces the pair first for all three. Where no `c.xacro` lies in the
+directory above the link's target, the same spelling refuses on POSIX under `unresolved_include`, though
+`p/c.xacro` exists, and under `uncontained_asset` where the file the operating system opens there lies
+outside the root; Windows reduces the pair and reads `p/c.xacro`. The agreement probe
+`include_package_parent_after_link` holds the POSIX refusal. A description that means the package's own
+file writes `package://p/c.xacro`. A package directory that is itself
 a link is read through that link, a `..` after an existing directory included. A file that is a link into
 another package's sources, or out of its root to a file under no `package.xml`, refuses under
 `uncontained_asset`, as a mesh of it does, `optional="true"` included. It is the URL a mesh reference
