@@ -181,8 +181,9 @@ document a document under no name reads under a configured root is walked too, a
 is. The walk takes the configured root as it is spelled, so a root spelled through a missing directory
 before a `..`, `<t>/nonexist/../R`, refuses on POSIX every `package://` path holding a parent step;
 spell the root as `<t>/R`. The Windows readings are reasoned from the path interfaces
-and simulated on Linux, not measured on a Windows host. An absolute include filename and an absolute
-auxiliary document are admitted inside a package directory a source layer naming paths holds as well,
+and simulated on Linux, not measured on a Windows host. An absolute include filename, an absolute
+auxiliary document and an absolute mesh path, written, given as a `file://` URI or rendered by a
+`$(find)`, are admitted inside a package directory a source layer naming paths holds as well,
 a directory layer's or the ROS layer's, and anywhere under a directory such a layer was configured
 with: a directory or bundle layer's root, a `ROS_PACKAGE_PATH` entry as configured, or an ament
 prefix's `share`. The ROS layer admits as well anywhere under the directory under an entry it found a
@@ -193,7 +194,11 @@ under the directory it leads to, by either spelling, and nothing beside or above
 `<ws>/src/group/loose.xacro` read, and with `<ws>/src` a link to `<t>/z/src`, `<ws>/src/loose.xacro`
 reads while `<t>/z/secret.xacro` refuses. A link under such a directory whose target lies under none
 of them, one leading to no package the layer found, refuses, and a package directory that is a link
-admits nothing beside the directory it leads to. Containment is judged on
+admits nothing beside the directory it leads to. So a source stack your program builds resolves
+`$(find p)/meshes/a.stl` through the layer that found `p` with no package root configured, as it reads
+the include and the auxiliary document of the same spelling. A relative mesh keeps its own rule: it
+resolves beside its document or under a configured root, so `../ws/p/meshes/a.stl` written in a
+document outside `<ws>` refuses under `uncontained_asset` when no root holds it. Containment is judged on
 the *canonicalized* candidate, never on the authored spelling, so a climb-out spelled through a real
 subdirectory and a symlink whose target leaves the root are both caught where a textual prefix test
 would miss them.
@@ -224,8 +229,8 @@ nearest `package.xml` names the package that directory stands for, and where the
 and as the operating system reads it name one file: the package directory under the root where the path
 lies, the name the layer holds its directory under, or the package the find named. That is the layout a
 colcon `--symlink-install` workspace lays down under `install/`, one link per file into `src/<package>/`
-with `package.xml` linked too, so a `$(find)` include, a held find, a `$(find)` auxiliary document and
-a `package://` include or mesh load through `install/` with the default options. A link into another
+with `package.xml` linked too, so a `$(find)` include, a held find, a `$(find)` auxiliary document or
+mesh and a `package://` include or mesh load through `install/` with the default options. A link into another
 package's sources, or to a file under no `package.xml`, a file the build generated into `build/` among
 them, still refuses under `uncontained_asset`; configuring the directory holding it as a package root
 admits it. A `package://` reference is contained by the source that answers it, as the paragraph on

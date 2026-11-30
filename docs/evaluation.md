@@ -906,8 +906,9 @@ find nested in a span, `${'$(find p)'}/urdf/a.xacro`; a find composed with text,
 read as `purdf/a.xacro` in the directory the package directories lie in; a filename whose rest after the
 find holds a `..`, `$(find p)/sub/../urdf/a.xacro`; and a mesh or an auxiliary document a find names,
 read from the find's directory. The `xacro_include_bytes` cases pin the include readings, and the
-`load_served_layer` cases the mesh and the auxiliary document, through a stack whose directory layer's
-root is also a configured package root, without which the mesh refuses under `uncontained_asset`. A find
+`load_served_layer` cases the mesh and the auxiliary document, through a stack given no package root:
+the mesh's rendered path is admitted under the directory the find's layer was configured with, as the
+include and the auxiliary document of the same spelling are. A find
 beside a second find was measured with a library program and no case pins it. xacro has no such layer,
 so nothing here is compared with it.
 

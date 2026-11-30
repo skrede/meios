@@ -22,8 +22,6 @@ using beside_root_fixture::mesh_document;
 namespace
 {
 
-// The directory layer's root is also a package root, as a load given no stack configures it: an
-// absolute asset path is contained only under the configured roots.
 load_outcome load_overlaid(const include_tree::tree &held, const std::filesystem::path &document)
 {
     meios::log_sink silent;
@@ -32,9 +30,7 @@ load_outcome load_overlaid(const include_tree::tree &held, const std::filesystem
     memory.add("p", "meshes/a.stl", "solid memory\nendsolid memory\n");
     memory.add("p", "v.yaml", "name: memory_v\n");
     meios::source_stack sources{std::move(memory), meios::directory_source{held.root() / "root", log}};
-    meios::load_options opts;
-    opts.package_roots = {held.root() / "root"};
-    return meios::load(document, opts, sources, log);
+    return meios::load(document, meios::load_options{}, sources, log);
 }
 
 }

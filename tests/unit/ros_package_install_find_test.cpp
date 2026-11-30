@@ -18,6 +18,8 @@
 #include <vector>
 #include <cstdint>
 #include <utility>
+#include <variant>
+#include <optional>
 #include <algorithm>
 #include <filesystem>
 #include <string_view>
@@ -89,6 +91,19 @@ std::string only_link(const load_outcome &loaded)
     return loaded->robot.links.size() == 1 ? loaded->robot.links.front().name : std::string{};
 }
 
+std::optional<std::filesystem::path> resolved_mesh(const load_outcome &loaded)
+{
+    if(!loaded || loaded->robot.links.size() != 1 || loaded->robot.links.front().visuals.size() != 1)
+        return std::nullopt;
+    const auto *mesh = std::get_if<meios::mesh<>>(&loaded->robot.links.front().visuals.front().geom.shape);
+    return mesh != nullptr ? mesh->resolved_path : std::nullopt;
+}
+
+std::string mesh_link(std::string_view filename)
+{
+    return "<link name=\"base\"><visual><geometry><mesh filename=\"" + std::string(filename) + "\"/></geometry></visual></link>";
+}
+
 }
 
 TEST_CASE("a file beside the target of a ROS package directory that is a link refuses as uncontained, an include and an auxiliary document alike", "[ros][load][include][yaml][link]")
@@ -128,4 +143,22 @@ TEST_CASE("a find the ROS layer answers reads its symlink-installed file with no
         INFO(read.first);
         CHECK(only_link(load_through_index(held, install / "pp", read.first)) == read.second);
     }
+}
+
+TEST_CASE("a find-led mesh the ROS layer answers resolves its symlink-installed file with no package root, as its package reference does", "[ros][load][mesh][link]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path install = colcon_install::isolated(held, {{"pp", {{"meshes/a.stl", "solid a\nendsolid a\n"}}}});
+    if(install.empty())
+    {
+        SUCCEED("this host cannot create a symlink");
+        return;
+    }
+
+    const std::optional<std::filesystem::path> by_package = resolved_mesh(load_through_index(held, install / "pp", mesh_link("package://pp/meshes/a.stl")));
+    const std::optional<std::filesystem::path> by_find    = resolved_mesh(load_through_index(held, install / "pp", mesh_link("$(find pp)/meshes/a.stl")));
+    REQUIRE(by_package.has_value());
+    REQUIRE(by_find.has_value());
+    CHECK(std::filesystem::equivalent(*by_package, *by_find));
+    CHECK(std::filesystem::equivalent(*by_find, colcon_install::sources(held, "pp") / "meshes/a.stl"));
 }

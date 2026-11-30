@@ -115,7 +115,7 @@ std::optional<std::string> resolve_absolute(const std::string &uri, bool file_sc
         ctx.log.log(level::error, diagnostic_code::malformed_asset_uri, loc, "asset '" + uri + "' does not normalize to an absolute path");
         return std::nullopt;
     }
-    return resolve_contained(candidate, std::filesystem::path{}, ctx, loc, uri);
+    return resolve_contained(candidate, std::filesystem::path{}, asset_uri_form::absolute, ctx, loc, uri);
 }
 
 // A link to nothing and a status the filesystem could not answer both count as something there.
@@ -134,8 +134,8 @@ std::optional<std::string> resolve_relative(const std::string &uri, parse_contex
     const std::filesystem::path base               = document_base(ctx);
     const std::optional<std::filesystem::path> led = led_by_relative_root(uri, ctx.package_roots);
     if(led && (base.empty() || nothing_at(base / uri)))
-        return resolve_contained(*led, std::filesystem::path{}, ctx, loc, uri);
-    return resolve_contained(base / uri, uri, ctx, loc, uri);
+        return resolve_contained(*led, std::filesystem::path{}, asset_uri_form::relative, ctx, loc, uri);
+    return resolve_contained(base / uri, uri, asset_uri_form::relative, ctx, loc, uri);
 }
 
 // The scheme is resolved once and carried into the arms that need it. Each arm recomputing it

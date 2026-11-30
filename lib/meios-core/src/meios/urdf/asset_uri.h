@@ -38,8 +38,8 @@ std::string file_uri_to_path(std::string_view uri);
 // not hold as a regular file is absent; only the second is the missing-asset policy's business.
 // The spelling is a relative reference as written, empty for every other form, so only a relative
 // reference beside its document can follow a link out when the caller follows outside links.
-std::optional<std::string> resolve_contained(const std::filesystem::path &candidate, const std::filesystem::path &spelling,
-                                             parse_context &ctx, const source_location &loc, const std::string &uri);
+std::optional<std::string> resolve_contained(const std::filesystem::path &candidate, const std::filesystem::path &spelling, asset_uri_form form, parse_context &ctx,
+                                             const source_location &loc, const std::string &uri);
 
 // Answers the path an asset URI names, or empty once it has said why there is none. Every
 // form a description can author reaches it, and none of them leaves without either a path

@@ -1,6 +1,7 @@
 #include "asset_uri.h"
 #include "asset_report.h"
 
+#include "meios/io/layer_package.h"
 #include "meios/io/directory_source.h"
 #include "meios/io/beside_containment.h"
 
@@ -15,9 +16,12 @@ namespace meios::detail
 namespace
 {
 
-contained_path_result first_container(const std::filesystem::path &candidate, const parse_context &ctx)
+// Only an absolute mesh asks the source layers: a relative one resolves beside its input document, as a relative include does.
+contained_path_result first_container(const std::filesystem::path &candidate, asset_uri_form form, const parse_context &ctx)
 {
-    const contained_read_result contained = contain_beside(absolute_base(ctx.document), candidate, ctx.package_roots);
+    contained_read_result contained = contain_beside(absolute_base(ctx.document), candidate, ctx.package_roots);
+    if(contained && !*contained && form == asset_uri_form::absolute)
+        contained = admit_layer_package(ctx.sources, candidate);
     if(!contained)
         return unexpected<operation_failure>(contained.error());
     if(!*contained)
@@ -43,10 +47,10 @@ std::optional<std::string> resolve_followed(const std::filesystem::path &link, p
 
 }
 
-std::optional<std::string> resolve_contained(const std::filesystem::path &candidate, const std::filesystem::path &spelling, parse_context &ctx, const source_location &loc,
-                                             const std::string &uri)
+std::optional<std::string> resolve_contained(const std::filesystem::path &candidate, const std::filesystem::path &spelling, asset_uri_form form, parse_context &ctx,
+                                             const source_location &loc, const std::string &uri)
 {
-    const contained_path_result real = first_container(candidate, ctx);
+    const contained_path_result real = first_container(candidate, form, ctx);
     if(!real)
         return report_cause(ctx, loc, uri, real.error());
     if(*real)
