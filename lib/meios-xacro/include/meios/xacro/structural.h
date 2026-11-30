@@ -37,13 +37,15 @@ struct expansion
 // insertion, and xacro:if/xacro:unless, bounded by limits and an include cycle guard. A
 // relative xacro:include resolves beside the document that writes it (inside a macro body,
 // the document that calls the macro) or, when nothing is there, from the package of the layer
-// that served that document, for a layer serving bytes from that layer alone; a
+// that served that document, for a layer serving bytes from that layer alone; a document a layer
+// that names paths served under a spelling holding `..` has no such fallback. A
 // package-qualified one resolves through sources. An absolute one is read where it lands, which
 // must lie inside the document's directories, a package root, the directory the find leading it
-// located, a package's directory a layer that names paths holds, or the directory such a layer's
-// package directories lie in; a link out of the find's directory or a package's directory is
-// admitted only into the sources of that package. No other layer is asked, save a layer serving
-// bytes ranked above a find's layer, which serves a filename that find leads outside any span.
+// located, a package's directory a layer that names paths holds, or, directly in it, a directory
+// such a layer was configured with: its root, a ROS_PACKAGE_PATH entry or an ament prefix's share.
+// A link out of the find's directory or a package's directory is admitted only through a directory
+// or ROS layer, and only into the sources of that package. No other layer is asked, save a layer
+// serving bytes ranked above a find's layer, which serves a filename that find leads outside any span.
 // document is the path they resolve beside, as given: a relative path anchors at the working
 // directory, and an empty one reads beside the directory includes.unnamed_document_directory names,
 // which then admits an absolute include as the document's directories do, and beside nothing when

@@ -117,6 +117,20 @@ private:
     std::reference_wrapper<log_sink> m_log;
 };
 
+namespace detail
+{
+
+template<>
+struct layer_traits<directory_source>
+{
+    static layer_statement statement(const directory_source &)
+    {
+        return {true, {}};
+    }
+};
+
+}
+
 }
 
 #endif

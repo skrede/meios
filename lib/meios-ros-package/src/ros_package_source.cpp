@@ -3,6 +3,7 @@
 #include "meios/io/directory_source.h"
 
 #include <string>
+#include <vector>
 #include <optional>
 #include <filesystem>
 #include <string_view>
@@ -20,10 +21,23 @@ std::optional<std::filesystem::path> package_file(const std::filesystem::path &b
     return detail::package_candidate(base, "", relative);
 }
 
+std::vector<std::filesystem::path> configured_entries(const std::vector<std::filesystem::path> &ros1_roots, const std::vector<std::filesystem::path> &ament_prefixes)
+{
+    std::vector<std::filesystem::path> entries;
+    for(const std::filesystem::path &root : ros1_roots)
+        if(const std::filesystem::path located = detail::configured_root(root); !located.empty())
+            entries.push_back(located);
+    for(const std::filesystem::path &prefix : ament_prefixes)
+        if(const std::filesystem::path located = detail::configured_root(prefix); !located.empty())
+            entries.push_back(located / "share");
+    return entries;
+}
+
 }
 
 ros_package_source::ros_package_source(std::vector<std::filesystem::path> ros1_roots, std::vector<std::filesystem::path> ament_prefixes, log_sink &log)
         : m_bases(detail::discover_packages(ros1_roots, ament_prefixes, log))
+        , m_entries(configured_entries(ros1_roots, ament_prefixes))
         , m_log(log)
 {
 }
@@ -62,6 +76,11 @@ bool ros_package_source::answers(std::string_view package, std::string_view rela
         return false;
     const std::filesystem::path &base = entry->second.located;
     return detail::answers_contained(base, package_file(base, relative), package, relative, detail::link_rule::same_package);
+}
+
+detail::layer_statement detail::layer_traits<ros_package_source>::statement(const ros_package_source &source)
+{
+    return {true, source.m_entries};
 }
 
 std::vector<std::string> ros_package_source::packages() const

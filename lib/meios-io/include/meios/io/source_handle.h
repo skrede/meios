@@ -88,6 +88,13 @@ public:
     }
 
 private:
+    // A hidden friend, reached only by argument-dependent lookup, for the library's own layer questions.
+    friend detail::layer_statement statement_of(const source_handle &layer)
+    {
+        assert(layer.valid() && "statement_of() on a moved-from source_handle");
+        return layer.m_self->do_statement();
+    }
+
     struct concept_t
     {
         concept_t()                             = default;
@@ -104,6 +111,7 @@ private:
         virtual bool do_answers(std::string_view, std::string_view)                                    = 0;
         virtual bool do_names_paths() const                                                            = 0;
         virtual std::vector<std::string> do_enumerate() const                                          = 0;
+        virtual detail::layer_statement do_statement() const                                           = 0;
     };
 
     template<package_source S>
@@ -165,6 +173,14 @@ private:
                 return m_src.packages();
             else
                 return {};
+        }
+
+        detail::layer_statement do_statement() const override
+        {
+            if constexpr(detail::states_itself<S>)
+                return detail::layer_traits<S>::statement(m_src);
+            else
+                return {false, {}};
         }
 
         S m_src;

@@ -74,6 +74,20 @@ TEST_CASE("a file directly in a ROS_PACKAGE_PATH entry holding its packages read
     CHECK(refuses(expand_through(held, {ws}, {}, "$(find p)/../../outside.xacro"), meios::diagnostic_code::uncontained_asset));
 }
 
+TEST_CASE("a file directly in a ROS_PACKAGE_PATH entry reads when its packages lie deeper, and one beside a nested package refuses as uncontained", "[ros][include][layer]")
+{
+    const include_tree::tree held;
+    held.write("ws/src/group/pkg/package.xml", "<package><name>pkg</name></package>");
+    const std::filesystem::path beside = held.write("ws/src/group/loose.xacro", include_tree::binds("group_loose"));
+    const std::filesystem::path top    = held.write("ws/top.xacro", include_tree::binds("top"));
+    const std::filesystem::path ws     = held.root() / "ws";
+
+    CHECK(renders(expand_through(held, {ws}, {}, top.generic_string()), "top"));
+    CHECK(renders(expand_through(held, {ws}, {}, "$(find pkg)/../../../top.xacro"), "top"));
+    CHECK(refuses(expand_through(held, {ws}, {}, beside.generic_string()), meios::diagnostic_code::uncontained_asset));
+    CHECK(refuses(expand_through(held, {ws}, {}, "$(find pkg)/../loose.xacro"), meios::diagnostic_code::uncontained_asset));
+}
+
 TEST_CASE("a file directly in an ament prefix's share directory reads by an absolute or a find-led include", "[ros][include][layer]")
 {
     const include_tree::tree held;

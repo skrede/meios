@@ -5,6 +5,8 @@
 
 #include <meios/io/source_stack.h>
 #include <meios/io/bundle_source.h>
+#include <meios/io/package_source.h>
+#include <meios/io/resolved_asset.h>
 #include <meios/io/directory_source.h>
 
 #include <meios/diagnostic/log_sink.h>
@@ -18,6 +20,7 @@
 #include <vector>
 #include <cstdint>
 #include <utility>
+#include <optional>
 #include <algorithm>
 #include <filesystem>
 #include <string_view>
@@ -38,6 +41,40 @@ struct logged_load
 {
     load_outcome outcome;
     bool uncontained_recorded;
+};
+
+// A layer written outside the library that names paths and reports itself a directory layer, while its own
+// lookup keeps every file inside its root.
+class caller_layer
+{
+public:
+    caller_layer(const std::filesystem::path &root, meios::log_sink &log)
+            : m_held(root, log)
+    {
+    }
+
+    static meios::capability_descriptor capabilities()
+    {
+        return {meios::source_kind::directory, false};
+    }
+
+    std::optional<meios::resolved_asset> locate(std::string_view package, std::string_view relative)
+    {
+        return m_held.locate(package, relative);
+    }
+
+    std::optional<std::filesystem::path> path_of(std::string_view package, std::string_view relative) const
+    {
+        return m_held.path_of(package, relative);
+    }
+
+    bool answers(std::string_view package, std::string_view relative) const
+    {
+        return m_held.answers(package, relative);
+    }
+
+private:
+    meios::bundle_source m_held;
 };
 
 colcon_install::packages pp_files()
@@ -130,5 +167,23 @@ TEST_CASE("a find a directory layer answers reads its symlink-installed file wit
     {
         INFO(read.find);
         CHECK(only_link(load_through<meios::directory_source>(held, share, read.find).outcome) == read.name);
+    }
+}
+
+TEST_CASE("a find a caller's own layer answers refuses a file linked out of its root as its package reference does, though the layer reports itself a directory layer",
+          "[urdf][load][include][yaml][link]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path share = colcon_install::merged(held, pp_files());
+    if(share.empty())
+    {
+        SUCCEED("this host cannot create a symlink");
+        return;
+    }
+
+    for(const find_read &read : find_led_reads())
+    {
+        INFO(read.find);
+        CHECK(refused_alike(load_through<caller_layer>(held, share, read.find), load_through<caller_layer>(held, share, read.reference)));
     }
 }

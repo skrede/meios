@@ -41,27 +41,19 @@ std::optional<link_rule> holds_at(source_stack &sources, const std::filesystem::
     return std::nullopt;
 }
 
-bool package_lies_in(source_handle &layer, const std::string &name, const std::filesystem::path &directory)
-{
-    if(!layer.answers(name, ""))
-        return false;
-    const std::optional<std::filesystem::path> held = layer.path_of(name, "");
-    return held && names_directory(held->parent_path(), directory);
-}
-
-// A layer that joins packages under its root answers the empty package with that root; one that holds
-// each package at its own base names the package's directory, whose parent is where it was found.
-bool lies_in(source_handle &layer, const std::filesystem::path &directory)
+// A layer that joins packages under its root answers the empty package with that root; the ROS layer
+// states the directories it was configured with.
+bool configured_with(source_handle &layer, const std::filesystem::path &directory)
 {
     if(layer.answers("", ""))
         return names_directory(layer.path_of("", ""), directory);
-    const std::vector<std::string> names = layer.packages();
-    return std::ranges::any_of(names, [&layer, &directory](const std::string &name) { return package_lies_in(layer, name, directory); });
+    const std::vector<std::filesystem::path> configured = statement_of(layer).directories;
+    return std::ranges::any_of(configured, [&directory](const std::filesystem::path &entry) { return names_directory(entry, directory); });
 }
 
-bool packages_lie_in(source_stack &sources, const std::filesystem::path &directory)
+bool configured_with_any(source_stack &sources, const std::filesystem::path &directory)
 {
-    return std::ranges::any_of(sources.layers(), [&directory](source_handle &layer) { return layer.names_paths() && lies_in(layer, directory); });
+    return std::ranges::any_of(sources.layers(), [&directory](source_handle &layer) { return layer.names_paths() && configured_with(layer, directory); });
 }
 
 std::optional<held_directory> held_ancestor(source_stack &sources, const std::filesystem::path &path)
@@ -86,7 +78,7 @@ contained_read_result walked_in(const std::filesystem::path &directory, const st
 
 link_rule layer_link_rule(const source_handle &layer)
 {
-    return layer.capabilities().kind == source_kind::bundle ? link_rule::none : link_rule::same_package;
+    return statement_of(layer).same_package_links ? link_rule::same_package : link_rule::none;
 }
 
 contained_read_result admit_layer_package(source_stack &sources, const std::filesystem::path &landing)
@@ -99,7 +91,7 @@ contained_read_result admit_layer_package(source_stack &sources, const std::file
         return unexpected<operation_failure>({operation_kind::canonicalize, error});
     if(const std::optional<held_directory> held = held_ancestor(sources, real))
         return walked_in(held->directory, landing);
-    if(packages_lie_in(sources, real.parent_path()))
+    if(configured_with_any(sources, real.parent_path()))
         return walked_in(real.parent_path(), landing);
     const std::optional<held_directory> reached = held_ancestor(sources, landing.lexically_normal());
     if(!reached || reached->rule == link_rule::none)

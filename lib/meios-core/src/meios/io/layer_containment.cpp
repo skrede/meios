@@ -43,6 +43,14 @@ std::string undecided_message(std::string_view package, std::string_view relativ
             " failed: " + cause.native.message();
 }
 
+void log_refusal(log_sink &log, const detail::contained_read_result &decided, std::string_view package, std::string_view relative)
+{
+    if(decided)
+        log_rejected(log, package, relative);
+    else
+        log.log(level::error, diagnostic_code::uncontained_asset, source_location{}, decided.error(), undecided_message(package, relative, decided.error()));
+}
+
 resolved_asset admitted(const detail::contained_read &read, const std::filesystem::path &candidate)
 {
     return resolved_asset{read.real, read.root, read.real.lexically_relative(read.root), candidate};
@@ -157,7 +165,7 @@ std::optional<std::filesystem::path> detail::contained_file(const std::filesyste
     contained_read_result decided = contain_by_rule(root, candidate, package, relative, rule);
     if(!decided || !*decided)
     {
-        log_rejected(log, package, relative);
+        log_refusal(log, decided, package, relative);
         return std::nullopt;
     }
     if(!exists_quietly((*decided)->real))

@@ -21,15 +21,15 @@ class source_handle;
 namespace meios::detail
 {
 
-// A bundle keeps what a find it answers reads inside its root, as its own lookup does; every other layer
-// that names paths follows the same-package link rule.
+// Only a layer that states the same-package link rule of itself, the directory and ROS layers, follows it;
+// a bundle and any source written outside the library keep what a find they answer reads inside their root.
 link_rule layer_link_rule(const source_handle &layer);
 
 // A landing is admitted where its canonical target lies in a directory a layer that names paths holds
-// as a package's, or directly in the directory such a layer's package directories lie in; a landing
-// spelled inside a package directory whose target escapes it is admitted only where that layer follows
-// the same-package link rule, and only into the sources of the package the layer holds it as. Every
-// layer is asked quietly.
+// as a package's, or directly in one such a layer was configured with: its root, a ROS_PACKAGE_PATH entry
+// or an ament prefix's share. A landing spelled inside a package directory whose target escapes it is
+// admitted only where that layer follows the same-package link rule, and only into the sources of the
+// package the layer holds it as. Every layer is asked quietly.
 contained_read_result admit_layer_package(source_stack &sources, const std::filesystem::path &landing);
 
 // A layer folds a missing element a `..` follows as it joins, so a hit's written join is walked element

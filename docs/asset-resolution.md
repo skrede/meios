@@ -183,12 +183,15 @@ before a `..`, `<t>/nonexist/../R`, refuses on POSIX every `package://` path hol
 spell the root as `<t>/R`. The Windows readings are reasoned from the path interfaces
 and simulated on Linux, not measured on a Windows host. An absolute include filename and an absolute
 auxiliary document are admitted inside a package directory a source layer naming paths holds as well,
-a directory layer's or the ROS layer's, and directly in the directory such a layer's package
-directories lie in: a directory or bundle layer's root, a `ROS_PACKAGE_PATH` entry holding its
-packages, or an ament prefix's `share`; that directory admits only a file directly in it, never one
-deeper in it or a link out of it. Containment is judged on the *canonicalized* candidate, never
-on the authored spelling, so a climb-out spelled through a real subdirectory and a symlink whose target
-leaves the root are both caught where a textual prefix test would miss them.
+a directory layer's or the ROS layer's, and directly in a directory such a layer was configured
+with: a directory or bundle layer's root, a `ROS_PACKAGE_PATH` entry as configured, or an ament
+prefix's `share`; that directory admits only a file directly in it, never one deeper in it or a link
+out of it. Only the configured directory admits so: with the entry `<ws>` and a package at
+`<ws>/src/group/pkg`, `<ws>/top.xacro` reads and `<ws>/src/group/loose.xacro` refuses, and a package
+directory that is a link admits nothing beside the directory it leads to. Containment is judged on
+the *canonicalized* candidate, never on the authored spelling, so a climb-out spelled through a real
+subdirectory and a symlink whose target leaves the root are both caught where a textual prefix test
+would miss them.
 
 **One rule covers a relative climb-out and an absolute path alike**, which is the point: the form a
 path was written in cannot change what it is allowed to reach. `meshes/../../../stray.stl` and
@@ -225,10 +228,13 @@ that form below states, and that source applies this rule too, so `package://p/m
 p)/meshes/a.stl` resolve to one file.
 
 **The link rule belongs to directory and ROS layers; a bundle reads only inside its own root.** A
-configured package root, a `directory_source` and a `ros_package_source` apply the rule above. A
-`bundle_source` does not: a file of the bundle that is a link out of it refuses under
-`uncontained_asset` whatever its target's `package.xml` names, since a bundle is meant to hold every
-file it serves, while a directory layer over the same tree reads that file. Bundle the file itself, or
+configured package root, a `directory_source` and a `ros_package_source` apply the rule above, and
+nothing else does: through a source your program writes against the `package_source` concept, a link
+out of a package directory a `$(find)` it answers names refuses under `uncontained_asset`, whatever
+kind its `capabilities()` report. A `bundle_source` does not apply it either: a file of the bundle that is a
+link out of it refuses under `uncontained_asset` whatever its target's `package.xml` names, since a
+bundle is meant to hold every file it serves, while a directory layer over the same tree reads that
+file. Bundle the file itself, or
 serve the tree as a directory layer. The route does not matter: a `$(find)` the bundle answers names its
 package directory, and a `$(find)` include, an include a find held in a property names and a `$(find)`
 auxiliary document landing under that directory refuse a link out of the bundle as the same file

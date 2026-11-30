@@ -64,8 +64,24 @@ public:
 
 private:
     std::map<std::string, detail::package_base> m_bases;
+    std::vector<std::filesystem::path> m_entries;
     std::reference_wrapper<log_sink> m_log;
+
+    friend struct detail::layer_traits<ros_package_source>;
 };
+
+namespace detail
+{
+
+// A file directly in a configured ROS_PACKAGE_PATH entry or an ament prefix's share is admitted; a package
+// directory that is a link admits nothing beside its target.
+template<>
+struct layer_traits<ros_package_source>
+{
+    static layer_statement statement(const ros_package_source &source);
+};
+
+}
 
 }
 

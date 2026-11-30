@@ -67,6 +67,30 @@ concept enumerates_packages = package_source<S> && requires(const S s) {
     { s.packages() } -> std::convertible_to<std::vector<std::string>>;
 };
 
+namespace detail
+{
+
+// What a layer the library writes states beyond its capabilities: whether a link out of its root may lead
+// into the sources of the package looked up, and the configured directories admitting a file directly in
+// them. A source written elsewhere states neither, whatever kind it reports.
+struct layer_statement
+{
+    bool same_package_links;
+    std::vector<std::filesystem::path> directories;
+};
+
+template<typename S>
+struct layer_traits
+{
+};
+
+template<typename S>
+concept states_itself = requires(const S s) {
+    { layer_traits<S>::statement(s) } -> std::convertible_to<layer_statement>;
+};
+
+}
+
 }
 
 #endif
