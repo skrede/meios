@@ -1048,16 +1048,17 @@ the file beside the document on Windows, and no configured root's copy stands in
 reading on Windows, where it is measured: the include and the auxiliary document read the file
 beside the document with no configured root's copy standing in. A directory that does not exist
 before a `..` is judged by the same platform rule, for an include, an auxiliary document and a mesh
-beside the document, for an absolute or find-led include filename, and for a `package://` include
-and mesh: POSIX refuses `nonexist/../x.xacro` though an `x.xacro` stands beside the document, and
+beside the document, for an absolute or find-led include filename, for a `package://` include, mesh
+and auxiliary document, and for an absolute auxiliary document a document under no name reads under a
+configured root: POSIX refuses `nonexist/../x.xacro` though an `x.xacro` stands beside the document, and
 Windows, whose path interfaces reduce `nonexist/..` first, reads the file the spelling names. The
 `load_parent_element` cases assert each reading on its platform; the Windows one is reasoned from
 the path interfaces and simulated on Linux, not measured on a Windows host. A missing directory
 with no `..` after it is an ordinary miss. Where `sub` is a link and nothing is at `sub/../x.xacro`
 as the operating system reads it, the include refuses as not found beside its document; a layer that
 served the document as bytes is asked for the spelling's lexical reduction first, as above. [Known
-limitations](known-limitations.md#sources-and-resolution) gives the measured shapes, and the two
-auxiliary-document spellings that fold a missing directory lexically. Two lookups are refused here by
+limitations](known-limitations.md#sources-and-resolution) gives the measured shapes, and the reading
+of a configured root spelled through a missing directory before a `..`. Two lookups are refused here by
 default: a filename climbing above that directory with `..` refuses as climbing above the directory
 of the document that writes it, and a link beside the document whose target lies under none of the
 directories that admit it refuses under `uncontained_asset`. xacro reads both. Each is a reviewed
@@ -1594,9 +1595,11 @@ it refuses there, and no configured root's copy stands in: `f.txt/x.yaml` on eve
 and `f.txt/../x.yaml` where the operating system reports `f.txt` as not a directory. Windows, whose
 path interfaces reduce `f.txt/..` first, reads the file beside the document, with no configured root's
 copy standing in, as measured there. A directory that does not exist before a `..` is judged by the
-same platform rule, refused on POSIX and reduced on Windows, as the include section above states; a
-`package://` spec folds it lexically on every platform, and so does an absolute spec under a configured
-root read in a document under no name with no directory given. The two `yaml_resource` cases, one
+same platform rule, refused on POSIX and reduced on Windows, as the include section above states, for
+a `package://` spec as well, `package://p/sub/../v.yaml` with no `p/sub` failing the load on POSIX, and
+for an absolute spec under a configured root read in a document under no name with no directory given,
+which refuses as unreachable as it does in a named document; only a layer serving bytes, which has no
+directory to ask, folds it lexically. The two `yaml_resource` cases, one
 per spelling, pin it, and the `..` one, `yaml_resource.a spelling back out of a file that is not a
 directory refuses on POSIX and reads the file beside the document on Windows, and no configured root's
 copy stands in`, asserts that reading on Windows. A link beside the document leading under none of those

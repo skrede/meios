@@ -1,3 +1,4 @@
+#include "xacro_include_tree.h"
 #include "yaml_resource_fixture.h"
 
 #include <meios/xacro/include_options.h>
@@ -111,4 +112,32 @@ TEST_CASE("with no directory given a relative auxiliary document is read nowhere
     REQUIRE_FALSE(swept.has_value());
     REQUIRE_FALSE(beside.has_value());
     REQUIRE(says(counts, "could not resolve resource"));
+}
+
+TEST_CASE("with no directory given an absolute auxiliary document through a missing directory before a parent step refuses on POSIX and reads on Windows", "[yaml][resource][unnamed]")
+{
+    const std::filesystem::path root = seed_tree();
+    std::filesystem::create_directories(root / "pkg" / "real");
+    const unnamed_fetch asked{{}, {root / "pkg"}, false};
+    tally missing;
+    tally plain;
+    tally present;
+
+    const meios::text_resource_result through = fetch_unnamed(asked, (root / "pkg" / "nonexist" / ".." / "cfg.yaml").string(), root, missing);
+    const meios::text_resource_result direct  = fetch_unnamed(asked, (root / "pkg" / "cfg.yaml").string(), root, plain);
+    const meios::text_resource_result stepped = fetch_unnamed(asked, (root / "pkg" / "real" / ".." / "cfg.yaml").string(), root, present);
+    std::filesystem::remove_all(root);
+
+    if constexpr(include_tree::reduces_parent_lexically)
+        REQUIRE(through.value() == std::string("from: package"));
+    else
+    {
+        REQUIRE_FALSE(through.has_value());
+        REQUIRE(through.error() == meios::text_resource_failure::unreachable);
+        REQUIRE(missing.errors == 1);
+        REQUIRE(says(missing, "cannot read resource"));
+    }
+    REQUIRE(direct.value() == std::string("from: package"));
+    REQUIRE(stepped.value() == std::string("from: package"));
+    REQUIRE(plain.errors + present.errors == 0);
 }

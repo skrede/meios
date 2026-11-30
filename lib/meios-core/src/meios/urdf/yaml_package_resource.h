@@ -6,6 +6,7 @@
 #include "meios/io/text_reader.h"
 #include "meios/io/path_grammar.h"
 #include "meios/io/source_stack.h"
+#include "meios/io/layer_package.h"
 #include "meios/io/source_lookup.h"
 #include "meios/io/resolved_asset.h"
 #include "meios/io/text_reader_operations.h"
@@ -120,13 +121,20 @@ inline std::optional<resolved_asset> locate(std::string_view spec, const package
         log.log(level::error, diagnostic_code::unresolved_asset, source_location{}, "could not resolve resource \"" + std::string(spec) + '"');
         return std::nullopt;
     }
+    if(const std::optional<operation_failure> refused = refuse_written_join(ref.relative, **hit))
+    {
+        report_failure(spec, *refused, log);
+        return std::nullopt;
+    }
     return std::move(**hit);
 }
 
+// A layer serving bytes reports the relative as the spec spelled it, so a parent step is folded here
+// to name the file it served; a layer naming paths reports a canonical relative, which this leaves as it is.
 inline text_read_result read(const resolved_asset &asset, const text_reader_operations &operations, std::size_t maximum)
 {
     if(asset.source_root() && asset.source_relative())
-        return read_text_file_under(*asset.source_root(), *asset.source_relative(), operations, maximum);
+        return read_text_file_under(*asset.source_root(), asset.source_relative()->lexically_normal(), operations, maximum);
     return read_text_file(asset.path(), operations, maximum);
 }
 

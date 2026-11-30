@@ -174,9 +174,13 @@ on every platform, and `load_linked_mesh.a mesh spelled back out of a file that 
 not resolve on POSIX, its record naming why, and resolves beside the document on Windows` the second,
 asserting that reading on Windows. A mesh spelled through a directory that does not exist before a `..`,
 `nonexist/../m.stl`, does not resolve on POSIX and resolves beside the document on Windows, whose path
-interfaces reduce the pair before the filesystem is asked; a `package://` mesh spelled so is walked
-the same way under the package's directory where a layer naming paths serves it, and reduced lexically
-where a layer serving only bytes holds it. The Windows readings are reasoned from the path interfaces
+interfaces reduce the pair before the filesystem is asked; a `package://` mesh, include or auxiliary
+document spelled so is walked the same way under the package's directory where a layer naming paths
+serves it, and reduced lexically where a layer serving only bytes holds it, and an absolute auxiliary
+document a document under no name reads under a configured root is walked too, as a named document's
+is. The walk takes the configured root as it is spelled, so a root spelled through a missing directory
+before a `..`, `<t>/nonexist/../R`, refuses on POSIX every `package://` path holding a parent step;
+spell the root as `<t>/R`. The Windows readings are reasoned from the path interfaces
 and simulated on Linux, not measured on a Windows host. An absolute include filename and an absolute
 auxiliary document are admitted inside a package directory a source layer naming paths holds as well,
 a directory layer's or the ROS layer's. Containment is judged on the *canonicalized* candidate, never

@@ -62,10 +62,17 @@ std::optional<text_resource_result> read_contained(const contained_read_result &
     return std::nullopt;
 }
 
+// The admission folds a missing element a `..` follows, so the spelling is walked once the root admits it,
+// which leaves a spec escaping every root uncontained.
 std::optional<text_resource_result> from_root(std::string_view spec, const std::filesystem::path &root, sweep &seen)
 {
-    const std::filesystem::path base = absolute_base(root);
-    return read_contained(contain_under(base, base / std::filesystem::path(spec)), seen);
+    const std::filesystem::path base   = absolute_base(root);
+    const std::filesystem::path joined = base / std::filesystem::path(spec);
+    contained_read_result contained    = contain_under(base, joined);
+    if(contained && *contained)
+        if(const std::optional<operation_failure> refused = refuse_by_spelling(joined))
+            contained = unexpected<operation_failure>(*refused);
+    return read_contained(contained, seen);
 }
 
 bool passes_link(const std::filesystem::path &directory, std::string_view spec, sweep &seen)
