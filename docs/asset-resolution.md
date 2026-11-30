@@ -486,7 +486,11 @@ consulted. A relative half rooted some other way passes that shape check, on Win
 (`package://<pkg>/D:/…`) or a backslash, and the source then refuses it as escaping the root, under
 `uncontained_asset`, as it refuses a rooted relative half on every platform. On Windows a package half
 opening with a drive, as in `package://C:/…`, is refused as escaping the root as well; on POSIX a package
-half is never rooted, since its first `/` ends the package name. So neither half replaces the root it is
+half is never rooted, since its first `/` ends the package name. A package half holding a backslash
+anywhere, as in `package://a\b/…` or `package://\a/…`, never reaches a source: it is refused by its shape
+on every platform under `malformed_asset_uri`, before any source is asked, so the Windows reading of such a
+half as a nested or rooted directory never happens (`load_package_name.a mesh whose package URL holds a
+backslash in its package name is a malformed URL on every host`). So neither half replaces the root it is
 joined onto, even where the path it names lies inside that root, and a folder bundle refuses a rooted
 destination name the same way. `io_package_join.a rooted relative part names no candidate under the
 Windows grammar, a drive or a backslash included` and `io_package_join.a rooted package part names no
@@ -551,6 +555,7 @@ authored URI, not a resolved path leaking into a document.
 | `<mesh>` | `package://<pkg>` with nothing after the package name | refuse | `malformed_asset_uri` | `rule:package-uri-names-a-path` |
 | `<mesh>` | `package:///<path>` whose package name is empty | refuse | `malformed_asset_uri` | `rule:package-uri-names-a-package` |
 | `<mesh>` | `package://./<path>` whose package name is made of dots alone (`.`, `..` or more) | refuse | `malformed_asset_uri` | `rule:package-uri-name-not-only-dots` |
+| `<mesh>` | `package://a\b/<path>` whose package name holds a backslash, on every platform | refuse | `malformed_asset_uri` | `rule:package-uri-name-holds-no-separator` |
 | `<mesh>` | `package://<pkg>/` ending at the separator | refuse | `malformed_asset_uri` | `rule:package-uri-carries-a-relative-half` |
 | `<mesh>` | `package://<pkg>//` whose segment below the package name is empty | refuse | `malformed_asset_uri` | `rule:package-reference-empty-segment` |
 | `<mesh>` | `package://` naming a package no configured source holds | graded by the missing-asset policy | `unresolved_asset` | `rule:package-uri-backed-by-a-source` |

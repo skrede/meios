@@ -20,7 +20,6 @@
 #include <cstddef>
 #include <utility>
 #include <optional>
-#include <algorithm>
 #include <string_view>
 
 namespace meios::detail::yaml_package
@@ -47,12 +46,12 @@ inline bool separator(char c)
 
 // Both splitters refuse what the asset grammar refuses: no divider, an empty package half, an
 // empty relative half, and a relative half opening on a further separator. A package half of dots
-// alone refuses as well, and so does a find's package half holding a separator.
+// alone or holding a forward slash or a backslash refuses as well, in either form.
 inline std::optional<package_ref> package_split(std::string_view spec)
 {
     spec.remove_prefix(package_prefix.size());
     const std::size_t slash = spec.find('/');
-    if(slash == std::string_view::npos || slash == 0 || slash + 1 == spec.size() || spec[slash + 1] == '/' || only_dots(spec.substr(0, slash)))
+    if(slash == std::string_view::npos || slash == 0 || slash + 1 == spec.size() || spec[slash + 1] == '/' || !package_name_fault(spec.substr(0, slash)).empty())
         return std::nullopt;
     return package_ref{std::string(spec.substr(0, slash)), std::string(spec.substr(slash + 1))};
 }
@@ -62,7 +61,7 @@ inline std::optional<package_ref> find_split(std::string_view spec)
     spec.remove_prefix(find_prefix.size());
     const std::size_t close        = spec.find(')');
     const std::string_view package = spec.substr(0, close);
-    if(close == std::string_view::npos || package.empty() || only_dots(package) || std::ranges::any_of(package, separator))
+    if(close == std::string_view::npos || package.empty() || !package_name_fault(package).empty())
         return std::nullopt;
     const std::string_view rest = spec.substr(close + 1);
     if(rest.size() < 2 || !separator(rest.front()) || separator(rest[1]))
@@ -77,14 +76,10 @@ inline std::string_view package_half(std::string_view spec)
     return spec.substr(0, spec.find(url ? '/' : ')'));
 }
 
-inline std::string_view malformed_reason(std::string_view spec)
+inline std::string malformed_reason(std::string_view spec)
 {
-    const std::string_view package = package_half(spec);
-    if(only_dots(package))
-        return ": a package is named by its name alone, and this name is only dots";
-    if(spec.starts_with(find_prefix) && std::ranges::any_of(package, separator))
-        return ": a package is named by its name alone, and this name holds a path separator";
-    return "";
+    const std::string_view fault = package_name_fault(package_half(spec));
+    return fault.empty() ? std::string() : ": a package is named by its name alone, and " + std::string(fault);
 }
 
 inline void report_failure(std::string_view subject, const operation_failure &cause, log_sink &log)
@@ -143,8 +138,7 @@ inline text_resource_result fetch(std::string_view spec, source_stack &sources, 
     const std::optional<package_ref> ref = spec.starts_with(package_prefix) ? package_split(spec) : find_split(spec);
     if(!ref)
     {
-        log.log(level::error, diagnostic_code::malformed_asset_uri, source_location{},
-                "malformed package resource spec \"" + std::string(spec) + '"' + std::string(malformed_reason(spec)));
+        log.log(level::error, diagnostic_code::malformed_asset_uri, source_location{}, "malformed package resource spec \"" + std::string(spec) + '"' + malformed_reason(spec));
         return unexpected<text_resource_failure>(text_resource_failure::unreachable);
     }
     const std::optional<resolved_asset> hit = locate(spec, *ref, sources, log);

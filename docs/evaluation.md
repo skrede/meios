@@ -1161,7 +1161,10 @@ working directory, which the `include_find_relative_root_elsewhere` row keeps as
 **A `package://` include filename names a package's file.** The spelling is split into a package and
 a path within it and resolved through the configured sources as a package-qualified include, with the
 containment every package-qualified include keeps, so a path leaving the package refuses as escaping
-the source root. Where the package's file is a link, it is admitted by the same-package rule above, so
+the source root. A package half made of dots alone, `package://./a.xacro`, or holding a backslash,
+`package://a\b/a.xacro`, refuses under `unresolved_include` on every platform before any source is asked,
+since a package is named by its name alone and such a half would name a root, the directory above it or a
+nested directory. Where the package's file is a link, it is admitted by the same-package rule above, so
 through a symlink-install tree `package://p/urdf/c.xacro` and `$(find p)/urdf/c.xacro` read one file,
 and a directory that does not exist before a `..`, `package://p/sub/../c.xacro` with no `p/sub`, refuses
 on POSIX and is reduced on Windows. The path is looked up as written, so a `..` is resolved where the
@@ -1581,18 +1584,20 @@ Three spec forms are accepted:
 
 | Form | Resolution | Refused by shape |
 |------|------------|------------------|
-| `package://<pkg>/<rel>` | through the source stack, the same resolution a mesh or an include takes | no divider at all, an empty package half, an empty relative half, and a relative half opening on a further separator, under `malformed_asset_uri`, and a package half of dots alone under the same code |
+| `package://<pkg>/<rel>` | through the source stack, the same resolution a mesh or an include takes | no divider at all, an empty package half, an empty relative half, and a relative half opening on a further separator, under `malformed_asset_uri`, and a package half of dots alone or holding a backslash (`package://a\b/v.yaml`) under the same code, on every platform and before any lookup, whether written or computed at run time |
 | `$(find <pkg>)/<rel>` | the same — both spellings split to a package/relative pair and take one lookup | the same four under the same code, and a package half holding a path separator (`a/b`, `p/..`, or a backslash) or made of dots alone, both under `malformed_asset_uri` and before any lookup, so a spec computed at run time, `'$' + '(find a/b)/v.yaml'`, refuses here; this row is the spec form, never the bare `$(find <pkg>)` substitution command. A find written into the document's text, `$(find .)/v.yaml` or `$(find a/b)/v.yaml`, refuses earlier, under `unresolved_find`, because the find command reads the name before the spec reaches the reader |
 | anything else | probed beside the calling document, admitted under the directory it was named in, the one it really lives in or a configured containment root; a relative spec is read there and nowhere else, and an absolute one is then probed against each configured containment root and inside the package directories a source layer naming paths holds | — |
 
 A spelling refused by shape is decided before the source stack is asked, so no lookup, no containment
 decision and no filesystem call runs for it — the same order the asset grammar keeps.
 
-The two package spellings agree on which four shapes they refuse but not on what divides them: the
-`$(find …)` splitter treats a backslash as a divider and as a further separator, while the
-`package://` splitter recognizes only a forward slash. So `$(find pkg)\cfg.yaml` splits and resolves
-where `package://pkg\cfg.yaml` is malformed. Write the separator as `/` in both and the distinction
-never arises.
+Both package spellings refuse a backslash in the package half on every platform, as they refuse a
+name of dots alone, so a package name never becomes a nested directory where a backslash separates
+paths. They differ only in what divides the package half from the rest: the `$(find …)` form also
+reads a backslash after its `)` as the divider and as a further separator, while the `package://` form
+divides only at its first forward slash. So `$(find pkg)\cfg.yaml` splits and resolves where
+`package://pkg\cfg.yaml` is malformed, its package half running on to the backslash. Write the
+separator as `/` in both and the distinction never arises.
 
 Containment is judged on the **resolved candidate**, never on the authored spelling. An
 absolute path that canonicalizes inside a root is accepted; one that does not is refused under

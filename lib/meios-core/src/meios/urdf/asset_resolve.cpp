@@ -61,8 +61,8 @@ std::optional<std::string> resolve_package(const std::string &uri, parse_context
     const std::size_t slash     = rest.find('/');
     if(slash == std::string_view::npos || slash == 0 || slash + 1 == rest.size() || rest[slash + 1] == '/')
         return refuse_malformed(uri, "", ctx, loc);
-    if(only_dots(rest.substr(0, slash)))
-        return refuse_malformed(uri, ": a package is named by its name alone, and this name is only dots", ctx, loc);
+    if(const std::string_view fault = package_name_fault(rest.substr(0, slash)); !fault.empty())
+        return refuse_malformed(uri, ": a package is named by its name alone, and " + std::string(fault), ctx, loc);
     const std::string_view relative                = rest.substr(slash + 1);
     source_lookup_result hit                       = ctx.sources.try_locate(rest.substr(0, slash), relative, ctx.log);
     const std::optional<operation_failure> refused = hit && *hit ? refuse_written_join(relative, **hit) : std::nullopt;
