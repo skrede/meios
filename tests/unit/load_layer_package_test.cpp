@@ -113,14 +113,34 @@ TEST_CASE("a find-led link into a sibling package of a directory layer reads wit
     CHECK(include_tree::renders_link(expand_under(reading(held, "$(find p)/urdf/a.xacro"), ws, { ws }), "q_a"));
 }
 
-TEST_CASE("a landing in no package directory a layer names refuses as uncontained", "[xacro][include][layer]")
+TEST_CASE("a landing directly in a directory layer's root reads and one in a directory outside it or above it refuses as uncontained", "[xacro][include][layer]")
 {
     const include_tree::tree held;
     const std::filesystem::path ws        = workspace(held);
     const std::filesystem::path elsewhere = held.write("elsewhere/z.xacro", include_tree::binds("elsewhere"));
+    held.write("outside.xacro", include_tree::binds("outside"));
 
+    CHECK(include_tree::renders_link(expand_under(reading(held, (ws / "loose.xacro").generic_string()), ws), "loose"));
+    CHECK(include_tree::renders_link(expand_under(reading(held, "$(find p)/../loose.xacro"), ws), "loose"));
     require_refused(expand_under(reading(held, elsewhere.generic_string()), ws), meios::diagnostic_code::uncontained_asset);
-    require_refused(expand_under(reading(held, (ws / "loose.xacro").generic_string()), ws), meios::diagnostic_code::uncontained_asset);
+    require_refused(expand_under(reading(held, "$(find p)/../../outside.xacro"), ws), meios::diagnostic_code::uncontained_asset);
+}
+
+TEST_CASE("a link directly in a directory layer's root out of it refuses, and a missing directory before a parent step in the root refuses on POSIX", "[xacro][include][layer]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path ws = workspace(held);
+    const expansion_result folded  = expand_under(reading(held, (ws / "nonexist" / ".." / "loose.xacro").generic_string()), ws);
+    if constexpr(include_tree::reduces_parent_lexically)
+        CHECK(include_tree::renders_link(folded, "loose"));
+    else
+        require_refused(folded, meios::diagnostic_code::unresolved_include);
+    if(!include_tree::linked(held.write("elsewhere/z.xacro", include_tree::binds("elsewhere")), ws / "loose_link.xacro"))
+    {
+        SUCCEED("this host cannot create a symlink");
+        return;
+    }
+    require_refused(expand_under(reading(held, (ws / "loose_link.xacro").generic_string()), ws), meios::diagnostic_code::uncontained_asset);
 }
 
 TEST_CASE("a link out of a layer's package directory is admitted only into that package's own sources", "[xacro][include][link][layer]")
@@ -166,5 +186,15 @@ TEST_CASE("an auxiliary document a find names through a directory layer with no 
         CHECK(folded == "y_v");
     else
         CHECK(folded.empty());
+}
+
+TEST_CASE("an absolute auxiliary document directly in a directory layer's root loads with no package root", "[urdf][load][yaml][layer]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path ws = workspace(held);
+    held.write("ws/loose.yaml", "name: loose_v\n");
+    held.write("elsewhere/v.yaml", "name: elsewhere_v\n");
+    CHECK(loaded_link(held, ws, (ws / "loose.yaml").generic_string()) == "loose_v");
+    CHECK(loaded_link(held, ws, (held.root() / "elsewhere" / "v.yaml").generic_string()).empty());
 }
 #endif

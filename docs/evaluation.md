@@ -1103,7 +1103,8 @@ nothing, so a relative include and a relative auxiliary document in it refuse, w
 root holds. A named document ignores the member. An absolute include filename landing inside that
 directory is admitted by it, as one landing in a named document's directory is, so the absolute and
 the relative spelling of the same file both read; with the member empty the absolute one refuses under
-`uncontained_asset` unless a package root holds it. `$(dirname)` reads no anchor from it and refuses
+`uncontained_asset` unless a package root or a source layer admits it, as the entry on absolute
+filenames below states. `$(dirname)` reads no anchor from it and refuses
 in such a document. The `xacro_include_unnamed`, `yaml_resource_unnamed` and `xacro_dirname_command`
 cases pin each of these, the absolute filename by `xacro_include_unnamed.an absolute include inside the
 directory given for a document expanded under no name is read, and refuses with no directory given`.
@@ -1116,21 +1117,26 @@ are each opened as written and admitted where the canonical target lies under th
 the document was named in, under the one it really lives in, under a configured package root,
 `load_options::package_roots` under `meios::load` and the trailing `package_roots` of `meios::expand`,
 or inside a package directory a source layer naming paths holds, a directory layer's or the ROS
-layer's. A filename a find in it leads, `$(find p)/urdf/c.xacro`, is opened at the directory the
-layer that answered the find located, joined with the rest as written, and that directory admits
+layer's, or directly in the directory such a layer's package directories lie in: a directory or bundle
+layer's root, a `ROS_PACKAGE_PATH` entry holding its packages, or an ament prefix's `share`. A
+filename a find in it leads, `$(find p)/urdf/c.xacro`, is opened at the directory the layer that
+answered the find located, joined with the rest as written, and that directory admits
 it as well; no other layer is asked, so a file only a later root's copy of `p` holds refuses. A
 parent step is read where it lands, so `$(find p)/../q/a.xacro` reads the sibling package's file
 where an admitting directory holds it, and refuses under `uncontained_asset` where none does. Through
 `meios::expand` handed the root as a source layer alone, with no package root, the package directories
-that layer holds admit the sibling, while a file directly in the layer's root lies in none of them and
-refuses. A directory that does not exist before a `..` refuses on POSIX and is reduced on Windows,
-as above, and a trailing separator after a file, `$(find p)/c.xacro/`, refuses. Under a configured
-root, a package directory a layer holds, or the directory a find located, a link whose target lies
-outside it is admitted where the target's nearest `package.xml` names the package that directory
-stands for: the package directory under the root, the name the layer holds the directory under, or,
-for a find's directory, the package the find named. That is how a colcon `--symlink-install` tree
-loads through `install/`; [known limitations](known-limitations.md#sources-and-resolution) gives
-the measured layouts and what refuses there. The rule is a directory or ROS layer's: a bundle reads a
+that layer holds admit the sibling, and the layer's root admits a file directly in it,
+`$(find p)/../loose.xacro`; a landing above that root, or in a directory under it that no package
+directory admits, refuses under `uncontained_asset`. A directory that does not exist before a `..`
+refuses on POSIX and is reduced on Windows, as above, and a trailing separator after a file,
+`$(find p)/c.xacro/`, refuses. Under a configured root, a package directory a layer holds, or the
+directory a find located, a link whose target lies outside it is admitted where the target's nearest
+`package.xml` names the package that directory stands for: the package directory under the root, the
+name the layer holds the directory under, or, for a find's directory, the package the find named. The
+directory a layer's package directories lie in admits only a file directly in it, never a link out of
+it. That is how a colcon `--symlink-install` tree loads through `install/`;
+[known limitations](known-limitations.md#sources-and-resolution) gives the measured layouts and what
+refuses there. The rule is a directory or ROS layer's: a bundle reads a
 `package://` filename, and a filename a find it answers leads, only inside its own root, a link out of
 it refusing under `uncontained_asset` whatever its target's manifest names. A layer's answer
 to whether it holds a file, and the path it names for one, follow the containment its lookup follows,

@@ -6,6 +6,7 @@
 #include "meios/io/package_source.h"
 
 #include <string>
+#include <vector>
 #include <optional>
 #include <algorithm>
 #include <filesystem>
@@ -24,20 +25,43 @@ struct held_directory
     link_rule rule;
 };
 
+bool names_directory(const std::optional<std::filesystem::path> &held, const std::filesystem::path &directory)
+{
+    std::error_code error;
+    return held && std::filesystem::equivalent(*held, directory, error) && !error;
+}
+
 // A layer is asked for a path only once it answers, so a lookup it would reject is never made and nothing is logged.
 std::optional<link_rule> holds_at(source_stack &sources, const std::filesystem::path &directory)
 {
     const std::string name = directory.filename().string();
     for(source_handle &layer : sources.layers())
-    {
-        if(!layer.names_paths() || !layer.answers(name, ""))
-            continue;
-        const std::optional<std::filesystem::path> held = layer.path_of(name, "");
-        std::error_code error;
-        if(held && std::filesystem::equivalent(*held, directory, error) && !error)
+        if(layer.names_paths() && layer.answers(name, "") && names_directory(layer.path_of(name, ""), directory))
             return layer_link_rule(layer);
-    }
     return std::nullopt;
+}
+
+bool package_lies_in(source_handle &layer, const std::string &name, const std::filesystem::path &directory)
+{
+    if(!layer.answers(name, ""))
+        return false;
+    const std::optional<std::filesystem::path> held = layer.path_of(name, "");
+    return held && names_directory(held->parent_path(), directory);
+}
+
+// A layer that joins packages under its root answers the empty package with that root; one that holds
+// each package at its own base names the package's directory, whose parent is where it was found.
+bool lies_in(source_handle &layer, const std::filesystem::path &directory)
+{
+    if(layer.answers("", ""))
+        return names_directory(layer.path_of("", ""), directory);
+    const std::vector<std::string> names = layer.packages();
+    return std::ranges::any_of(names, [&layer, &directory](const std::string &name) { return package_lies_in(layer, name, directory); });
+}
+
+bool packages_lie_in(source_stack &sources, const std::filesystem::path &directory)
+{
+    return std::ranges::any_of(sources.layers(), [&directory](source_handle &layer) { return layer.names_paths() && lies_in(layer, directory); });
 }
 
 std::optional<held_directory> held_ancestor(source_stack &sources, const std::filesystem::path &path)
@@ -75,6 +99,8 @@ contained_read_result admit_layer_package(source_stack &sources, const std::file
         return unexpected<operation_failure>({operation_kind::canonicalize, error});
     if(const std::optional<held_directory> held = held_ancestor(sources, real))
         return walked_in(held->directory, landing);
+    if(packages_lie_in(sources, real.parent_path()))
+        return walked_in(real.parent_path(), landing);
     const std::optional<held_directory> reached = held_ancestor(sources, landing.lexically_normal());
     if(!reached || reached->rule == link_rule::none)
         return std::optional<contained_read>{};

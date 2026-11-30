@@ -75,7 +75,7 @@ std::optional<served_document> served_by_find(const include_target &target)
     if(!target.found || std::ranges::any_of(rest, [](const std::filesystem::path &element) { return element == ".."; }))
         return std::nullopt;
     bool escaped = false;
-    return served_document{ target.found->layer, target.found->package, normalize_relative(target.relative, escaped) };
+    return served_document{target.found->layer, target.found->package, normalize_relative(target.relative, escaped)};
 }
 
 bool enter_landed(expand_ctx &ctx, pugi::xml_node in, const resolved_asset &hit, const include_target &target, pugi::xml_node out)
@@ -98,8 +98,8 @@ beside_probe probe_package_link(const expand_ctx &ctx, const include_target &tar
 beside_probe probe_landing(const expand_ctx &ctx, const include_target &target, const std::string &written)
 {
     const std::filesystem::path document = absolute_base(ctx.scope.active_document());
-    beside_probe probe = document.empty() ? probe_in_directory(absolute_base(ctx.includes.unnamed_document_directory), written, ctx.package_roots)
-                                          : probe_beside(document, written, ctx.package_roots);
+    beside_probe probe                   = document.empty() ? probe_in_directory(absolute_base(ctx.includes.unnamed_document_directory), written, ctx.package_roots)
+                                                            : probe_beside(document, written, ctx.package_roots);
     if(!probe.hit && !probe.cause && target.found)
         probe = probe_in_directory(target.found->located, written, {});
     return probe;
@@ -125,15 +125,17 @@ bool landing_outside(expand_ctx &ctx, pugi::xml_node in, const include_target &t
         return enter_include(ctx, in, located_include{opened, landing, std::nullopt}, out);
     return fail(ctx, in, diagnostic_code::uncontained_asset,
                 "xacro:include target \"" + landing.string() +
-                        "\" lands outside every directory that admits it: the one the document that writes it was named in, the one it lives in, "
-                        + (target.found ? "each configured package root, the one its find located" : "each configured package root") + ", and each package directory a source layer holds");
+                        "\" lands outside every directory that admits it: the one the document that writes it was named in, the one it lives in, " +
+                        (target.found ? "each configured package root, the one its find located" : "each configured package root") +
+                        ", each package directory a source layer holds, and the directory a layer's package directories lie in");
 }
 
 }
 
 // The filename is opened as written and admitted by where its canonical target lies, the rule a mesh
 // or a yaml file read beside its document already follows; a find-led one also inside the directory
-// its find located, and any one inside a package directory a source layer holds.
+// its find located, and any one inside a package directory a source layer holds or directly in the
+// directory a layer's package directories lie in.
 bool include_landing(expand_ctx &ctx, pugi::xml_node in, const include_target &target, pugi::xml_node out)
 {
     const std::filesystem::path &landing = target.landing;

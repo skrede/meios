@@ -183,7 +183,10 @@ before a `..`, `<t>/nonexist/../R`, refuses on POSIX every `package://` path hol
 spell the root as `<t>/R`. The Windows readings are reasoned from the path interfaces
 and simulated on Linux, not measured on a Windows host. An absolute include filename and an absolute
 auxiliary document are admitted inside a package directory a source layer naming paths holds as well,
-a directory layer's or the ROS layer's. Containment is judged on the *canonicalized* candidate, never
+a directory layer's or the ROS layer's, and directly in the directory such a layer's package
+directories lie in: a directory or bundle layer's root, a `ROS_PACKAGE_PATH` entry holding its
+packages, or an ament prefix's `share`; that directory admits only a file directly in it, never one
+deeper in it or a link out of it. Containment is judged on the *canonicalized* candidate, never
 on the authored spelling, so a climb-out spelled through a real subdirectory and a symlink whose target
 leaves the root are both caught where a textual prefix test would miss them.
 
@@ -241,8 +244,8 @@ auxiliary documents beside. It is held to the rule above as a named document's d
 is admitted under that directory as named or as its real directory, or under a configured root, and a
 link in it leading under none of them refuses unless outside links are followed. An absolute include
 filename landing inside it is admitted, as one landing in a named document's directory is. Left empty,
-nothing is beside such a document, an absolute include filename lands only under a configured root,
-and no working directory is read in its place.
+nothing is beside such a document, an absolute include filename is admitted only under a configured
+root or by a source layer, as above, and no working directory is read in its place.
 
 **No policy setting softens a containment refusal.** `uncontained_asset` is logged at error level
 unconditionally and refuses the load at every value of the missing-asset policy. That policy governs
