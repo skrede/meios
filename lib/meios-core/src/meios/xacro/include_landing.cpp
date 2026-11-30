@@ -67,6 +67,11 @@ bool linked_out(const std::vector<std::filesystem::path> &roots, const std::file
     return std::ranges::any_of(admitting_directories(roots, document), [&normal](const std::filesystem::path &directory) { return spelled_inside(directory, normal); });
 }
 
+bool followed(expand_ctx &ctx, const include_target &target)
+{
+    return linked_out(landing_roots(ctx, target), absolute_base(ctx.scope.active_document()), target.landing) || spelled_in_layer(ctx.sources, target.landing);
+}
+
 // Through a `..` the operating system may resolve a link first, so a served record of the folded path
 // could name a file other than the one opened.
 std::optional<served_document> served_by_find(const include_target &target)
@@ -121,7 +126,7 @@ bool landing_outside(expand_ctx &ctx, pugi::xml_node in, const include_target &t
         return refuse_probe(ctx, in, landing.string(), landing, *linked.cause);
     if(linked.hit)
         return enter_landed(ctx, in, *linked.hit, target, out);
-    if(ctx.includes.follow_outside_links && linked_out(landing_roots(ctx, target), absolute_base(ctx.scope.active_document()), landing))
+    if(ctx.includes.follow_outside_links && followed(ctx, target))
         return enter_include(ctx, in, located_include{opened, landing, std::nullopt}, out);
     return fail(ctx, in, diagnostic_code::uncontained_asset,
                 "xacro:include target \"" + landing.string() +

@@ -33,6 +33,11 @@ link_rule layer_link_rule(const source_handle &layer);
 // rule, and only into the sources of the package the layer holds it as. Every layer is asked quietly.
 contained_read_result admit_layer_package(source_stack &sources, const std::filesystem::path &landing);
 
+// Answers the spelling alone, the landing's lexical form lying under a package directory a layer that names
+// paths holds or a directory a layer was configured with or found one in, so it decides which link may be
+// followed and never admits a file by itself.
+bool spelled_in_layer(source_stack &sources, const std::filesystem::path &landing);
+
 // A layer folds a missing element a `..` follows as it joins, so a hit's written join is walked element
 // by element the way the platform resolves the path; a layer serving bytes names no join and keeps the
 // lexical reading.

@@ -11,6 +11,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <string>
 #include <vector>
 #include <filesystem>
 #include <string_view>
@@ -22,11 +23,14 @@ using include_tree::expansion_result;
 
 using paths = std::vector<std::filesystem::path>;
 
-expansion_result expand_through(const include_tree::tree &held, const paths &ros1_roots, const paths &ament_prefixes, std::string_view filename)
+expansion_result expand_through(const include_tree::tree &held, const paths &ros1_roots, const paths &ament_prefixes, std::string_view filename,
+                                const meios::include_options &includes = meios::include_options())
 {
     meios::log_sink_f log{[](auto &&...) {}};
     meios::source_stack sources{meios::ros_package_source(ros1_roots, ament_prefixes, log)};
-    return include_tree::expand_text(include_tree::reads_leaf(filename), held.root() / "doc" / "robot.xacro", sources, log);
+    meios::eval_scope scope;
+    const std::filesystem::path document = held.root() / "doc" / "robot.xacro";
+    return meios::expand(include_tree::reads_leaf(filename), scope, sources, document, meios::expansion_limits{}, meios::eval_policy::fail, {}, log, includes);
 }
 
 std::filesystem::path ros1_workspace(const include_tree::tree &held)
@@ -149,4 +153,20 @@ TEST_CASE("a link directly in an ament prefix's share directory out of it refuse
         return;
     }
     CHECK(refuses(expand_through(held, {}, {share.parent_path()}, (share / "linked.xacro").generic_string()), meios::diagnostic_code::uncontained_asset));
+}
+
+TEST_CASE("a link directly in an ament prefix's share directory out of it is followed only when outside links are followed", "[ros][include][layer][link]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path share = ament_prefix(held) / "share";
+    if(!include_tree::linked(held.write("elsewhere/z.xacro", include_tree::binds("elsewhere")), share / "linked.xacro"))
+    {
+        SUCCEED("this host cannot create a symlink");
+        return;
+    }
+    meios::include_options following;
+    following.follow_outside_links = true;
+    const std::string linked       = (share / "linked.xacro").generic_string();
+    CHECK(refuses(expand_through(held, {}, {share.parent_path()}, linked), meios::diagnostic_code::uncontained_asset));
+    CHECK(renders(expand_through(held, {}, {share.parent_path()}, linked, following), "elsewhere"));
 }

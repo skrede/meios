@@ -108,6 +108,12 @@ contained_read_result admit_layer_package(source_stack &sources, const std::file
     return linked && *linked ? walked_in((*linked)->root, landing) : linked;
 }
 
+bool spelled_in_layer(source_stack &sources, const std::filesystem::path &landing)
+{
+    const std::filesystem::path normal = landing.lexically_normal();
+    return held_ancestor(sources, normal) || configured_ancestor(sources, normal);
+}
+
 std::optional<operation_failure> refuse_written_join(std::string_view relative, const resolved_asset &hit)
 {
     const std::filesystem::path written{std::string(relative)};

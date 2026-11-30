@@ -1080,7 +1080,10 @@ link into another configured root as well, as the `load_served_layer` cases pin 
 bundle source and [known limitations](known-limitations.md) measures for the ROS layer. Which of the
 two applies is read from the layer's type, and the layer is asked nothing to decide it. It carries
 `follow_outside_links` too, which takes a link beside the document wherever it leads, for an include,
-an auxiliary document and a mesh alike. With it set, any link on the spelling's way makes the followed
+an auxiliary document and a mesh alike, and, for an absolute or find-led include alone, a link spelled
+inside any other directory that admits the include: a package root, the find's directory, a package
+directory a source layer holds, or anywhere under a directory a layer was configured with or found a
+package directory in, as the entry on absolute filenames below lists them. With it set, any link on the spelling's way makes the followed
 answer final, a link that stays inside the document's directory included: where nothing is at its
 target, a dangling link included, or an auxiliary document's target is a directory, the load refuses,
 and no configured root's same-named copy stands in, which the `load_beside_root` cases pin for a miss
@@ -1151,8 +1154,14 @@ its own root, a link out of it refusing under `uncontained_asset` whatever its t
 to whether it holds a file, and the path it names for one, follow the containment its lookup follows,
 so the shadow note names a lower layer holding a symlink-installed file as its lookup would read it. A
 link out of every admitting directory refuses under
-`uncontained_asset` unless outside links are followed, a spelling landing outside refuses even then,
-and a filename naming nothing refuses under `unresolved_include`, naming the path. A find whose
+`uncontained_asset` unless outside links are followed, which reads a link spelled inside any of those
+directories where it leads, the layers' own included: with a directory layer's root `<ws>` the only
+source and no package root, `<ws>/linked.xacro`, `<ws>/sub/linked.xacro`, `<ws>/p/urdf/linked.xacro`
+and `$(find p)/../linked.xacro`, each a link to a file outside `<ws>`, are read with the option set and
+refused without it, as a link directly in an ament prefix's `share` is through the ROS layer. A spelling
+landing outside all of them refuses even then. An auxiliary document or a mesh spelled through such a
+link in a layer's directory refuses with the option set as well: those two readers follow only a link
+beside the document. A filename naming nothing refuses under `unresolved_include`, naming the path. A find whose
 package only a layer serving bytes holds keeps that layer's package route, as the first token of
 the filename followed by a separator. The `include_absolute_path`, `include_held_find_in_property`,
 `include_held_find_in_argument`, `include_held_find_directory`, `include_find_composed_reads_neighbor`,
