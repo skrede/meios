@@ -163,4 +163,6 @@ GRAMMAR_AGREEMENT_PROBES = (("property_eager_in_unmodelled_element", "property_e
                             ("property_padded_span", "property_padded_span", None),
                             ("macro_default_double_quoted", "macro_default_double_quoted", None),
                             ("yaml_value_without_key", "yaml_value_without_key", None),
-                            ("find_package_name_only_dots", "find_package_name_only_dots", None))
+                            ("find_package_name_only_dots", "find_package_name_only_dots", None),
+                            ("include_find_climbs_to_layer_root", "include_find_climbs_to_layer_root", None),
+                            ("include_absolute_at_layer_root", "include_find_climbs_to_layer_root", {"probe_directory": "@STAGE@"}))

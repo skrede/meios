@@ -177,6 +177,10 @@ inline const std::vector<agreement_probe> grammar_agreement_probes{
         agreement_probe{"macro_default_double_quoted", "macro_default_double_quoted", {}, std::nullopt, {}, {}, true},
         agreement_probe{"yaml_value_without_key", "yaml_value_without_key", {}, meios::diagnostic_code::expression_error},
         agreement_probe{"find_package_name_only_dots", "find_package_name_only_dots", {}, meios::diagnostic_code::unresolved_find, "find_package_name_only_dots.d"},
+        agreement_probe{"include_find_climbs_to_layer_root", "include_find_climbs_to_layer_root", {}, std::nullopt, "include_find_climbs_to_layer_root.d/ws", {}, false, false, {},
+                        "doc/top.xacro"},
+        agreement_probe{"include_absolute_at_layer_root", "include_find_climbs_to_layer_root", {{"probe_directory", "@STAGE@"}}, std::nullopt,
+                        "include_find_climbs_to_layer_root.d/ws", {}, false, false, {}, "doc/absolute.xacro"},
 };
 
 }

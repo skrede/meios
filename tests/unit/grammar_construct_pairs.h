@@ -20,6 +20,7 @@ inline constexpr pairing element_pairings[] = {
         {"tag.xacro_include", carrier::agreement, "included_root_attribute_evaluated included_root_attribute_before_content", standing::agrees},
         {"tag.xacro_include", carrier::agreement, "include_missing_element_before_parent include_missing_element_before_parent_nested", standing::agrees},
         {"tag.xacro_include", carrier::agreement, "install_link_find_include install_link_find_climb", standing::agrees},
+        {"tag.xacro_include", carrier::agreement, "include_find_climbs_to_layer_root include_absolute_at_layer_root", standing::agrees},
         {"tag.xacro_include", carrier::manifest, "install_link_generated_file", standing::deliberate},
         {"tag.xacro_include", carrier::generated, "include_004 include_102 include_161", standing::agrees},
         {"tag.xacro_include", carrier::generated, "include_024 include_030 include_050 include_071 include_145 include_146", standing::agrees},

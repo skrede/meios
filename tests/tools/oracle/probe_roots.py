@@ -30,12 +30,16 @@ TREE_DOCUMENT_PROBES = {"install_link_find_include": "install/share/pp/urdf/top.
                         "install_link_find_auxiliary": "install/share/pp/urdf/aux.xacro",
                         "install_link_find_climb": "install/share/pp/urdf/climb.xacro",
                         "install_link_generated_file": "install/share/g/urdf/top.xacro",
-                        "include_find_relative_root_elsewhere": "doc/top.xacro"}
+                        "include_find_relative_root_elsewhere": "doc/top.xacro",
+                        "include_find_climbs_to_layer_root": "doc/top.xacro",
+                        "include_absolute_at_layer_root": "doc/absolute.xacro"}
 # Each of these probes is handed one root inside its fixture's tree, joined under its stage.
 TREE_ROOT_PROBES = {**{one: "install_link_find_include.d/install/share" for one in ("install_link_find_include",
                                                                                      "install_link_find_auxiliary",
                                                                                      "install_link_find_climb")},
-                    "install_link_generated_file": "install_link_generated_file.d/install/share"}
+                    "install_link_generated_file": "install_link_generated_file.d/install/share",
+                    **{one: "include_find_climbs_to_layer_root.d/ws" for one in ("include_find_climbs_to_layer_root",
+                                                                                "include_absolute_at_layer_root")}}
 
 
 def probe_root(case_id, directory):
