@@ -24,6 +24,16 @@ namespace detail
 
 using contained_path_result = expected<std::optional<std::filesystem::path>, operation_failure>;
 
+// A colcon symlink install links each installed file into its package's sources, so a directory or
+// ROS layer admits a link out of its root into the sources of the package looked up, as that
+// package's own manifest names it; a bundle, the memory source's scratch mirror and the bundle
+// writer's destinations stay inside their root.
+enum class link_rule
+{
+    none,
+    same_package
+};
+
 // std::filesystem::absolute answers an empty input with "" and EINVAL on libstdc++ but with the
 // process working directory on libc++, so the empty case is decided here rather than delegated:
 // a root that names nothing keeps naming nothing.
@@ -48,9 +58,9 @@ contained_path_result try_contained_under(const std::filesystem::path &root, con
 // accepted uncanonicalized.
 std::optional<std::filesystem::path> contained_under(const std::filesystem::path &root, const std::filesystem::path &candidate);
 
-// Joins root/package/relative and holds it to contained_under; an escaping
-// candidate is rejected with a loud typed diagnostic and yields nullopt. Shared by
-// the path-backed sources.
+// Joins root/package/relative and holds it to contained_under; an escaping candidate is rejected
+// with a loud typed diagnostic and yields nullopt. Shared by the writers into a root, which follow
+// no link out of it.
 std::optional<std::filesystem::path> contained_candidate(const std::filesystem::path &root, std::string_view package, std::string_view relative, log_sink &log);
 
 // Empty where the package or the relative part is rooted, since joining either would replace the
@@ -58,15 +68,20 @@ std::optional<std::filesystem::path> contained_candidate(const std::filesystem::
 std::optional<std::filesystem::path> package_candidate(const std::filesystem::path &root, std::string_view package, std::string_view relative);
 
 // Both log an escape, an empty candidate counting as one, and answer it empty; a failure is answered on the error arm by the
-// typed form and logged with its cause by the logging form. The package and relative path only name the record.
+// typed form and logged with its cause by the logging form. The package and relative path name the record and, under
+// the same-package rule, the package whose sources a link may lead into: its directory is the candidate less the relative path.
 source_lookup_result try_locate_contained(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::string_view package, std::string_view relative,
-                                          log_sink &log);
+                                          link_rule rule, log_sink &log);
 
 std::optional<resolved_asset> locate_contained(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::string_view package,
-                                               std::string_view relative, log_sink &log);
+                                               std::string_view relative, link_rule rule, log_sink &log);
 
-// Answers whether the candidate exists inside the root, an empty one never, and logs and writes nothing.
-bool answers_contained(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate);
+// Both decide containment as the lookup of the same rule does. The first answers whether the file exists and logs nothing;
+// the second names the file the lookup reads, logging an escape as the lookup does.
+bool answers_contained(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::string_view package, std::string_view relative, link_rule rule);
+
+std::optional<std::filesystem::path> contained_file(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::string_view package,
+                                                    std::string_view relative, link_rule rule, log_sink &log);
 
 resolved_asset spelled_hit(const resolved_asset &hit, const std::optional<std::filesystem::path> &spelling);
 
@@ -74,12 +89,13 @@ resolved_asset spelled_hit(const resolved_asset &hit, const std::filesystem::pat
 
 }
 
-// Resolves package://<pkg>/<rel> against a single configured root directory,
-// returning a real filesystem path (so it satisfies provides_path). A traversal
-// candidate that escapes the root is rejected, never returned. A hit carries the canonical root
-// and the canonical target relative to it, which is what a reader that follows no link below the
-// root opens. Lookup and containment use the root made absolute with its `.` elements dropped; a hit
-// also carries its path under the root as the caller wrote it, which is what a find renders.
+// Resolves package://<pkg>/<rel> against a single configured root directory, returning a real
+// filesystem path (so it satisfies provides_path). A candidate that escapes the root is rejected,
+// never returned, unless the same-package link rule admits it; answers and path_of decide it the
+// same way. A hit carries the canonical root and the canonical target relative to it, which is what
+// a reader that follows no link below the root opens. Lookup and containment use the root made
+// absolute with its `.` elements dropped; a hit also carries its path under the root as the caller
+// wrote it, which is what a find renders.
 class directory_source
 {
 public:

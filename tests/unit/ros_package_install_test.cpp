@@ -128,6 +128,32 @@ TEST_CASE("a package mesh of an isolated symlink install resolves through the am
     CHECK(std::filesystem::equivalent(*mesh, colcon_install::sources(held, "pp") / "meshes/a.stl"));
 }
 
+TEST_CASE("the ROS layer says it holds a symlink-installed file and names it where its lookup reads it, and says no for a link out of the package's sources", "[ros][sources][link]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path install = colcon_install::isolated(held, {{"pp", {{"meshes/a.stl", "solid a\nendsolid a\n"}}}, {"qq", {{"meshes/b.stl", "solid b\nendsolid b\n"}}}});
+    const std::filesystem::path meshes  = install / "pp/share/pp/meshes";
+    if(install.empty() || !colcon_install::link_file(colcon_install::sources(held, "qq") / "meshes/b.stl", meshes / "b.stl") ||
+       !colcon_install::link_file(held.write("loose/c.stl", "solid c\nendsolid c\n"), meshes / "c.stl"))
+    {
+        SUCCEED("this host cannot create a symlink");
+        return;
+    }
+
+    meios::log_sink silent;
+    meios::ros_package_source source({}, {install / "pp", install / "qq"}, silent);
+    const std::optional<meios::resolved_asset> read  = source.locate("pp", "meshes/a.stl");
+    const std::optional<std::filesystem::path> named = source.path_of("pp", "meshes/a.stl");
+    REQUIRE((read.has_value() && named.has_value()));
+    CHECK(source.answers("pp", "meshes/a.stl"));
+    CHECK(std::filesystem::equivalent(*named, read->path()));
+    for(const std::string_view outside : {"meshes/b.stl", "meshes/c.stl"})
+    {
+        CHECK_FALSE(source.answers("pp", outside));
+        CHECK_FALSE(source.path_of("pp", outside).has_value());
+    }
+}
+
 TEST_CASE("the find command through a relative or dotted ament prefix renders the prefix as it was configured", "[ros][load][find]")
 {
     const include_tree::tree held;

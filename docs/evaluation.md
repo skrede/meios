@@ -1130,7 +1130,13 @@ outside it is admitted where the target's nearest `package.xml` names the packag
 stands for: the package directory under the root, the name the layer holds the directory under, or,
 for a find's directory, the package the find named. That is how a colcon `--symlink-install` tree
 loads through `install/`; [known limitations](known-limitations.md#sources-and-resolution) gives
-the measured layouts and what refuses there. A link out of every admitting directory refuses under
+the measured layouts and what refuses there. The rule is a directory or ROS layer's: a bundle reads a
+`package://` filename only inside its own root, a link out of it refusing under `uncontained_asset`
+whatever its target's manifest names, while a find the bundle answers still names its package
+directory, under which the rule above admits a link into the package's own sources. A layer's answer
+to whether it holds a file, and the path it names for one, follow the containment its lookup follows,
+so the shadow note names a lower layer holding a symlink-installed file as its lookup would read it. A
+link out of every admitting directory refuses under
 `uncontained_asset` unless outside links are followed, a spelling landing outside refuses even then,
 and a filename naming nothing refuses under `unresolved_include`, naming the path. A find whose
 package only a layer serving bytes holds keeps that layer's package route, as the first token of
