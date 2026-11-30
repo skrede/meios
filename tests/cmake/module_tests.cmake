@@ -6,7 +6,7 @@ set(meios_module_test_stems
         xacro_condition xacro_attribute_table xacro_literal_read xacro_wide_integer xacro_macro_defaults xacro_macro_redeclared xacro_macro_call xacro_deferred xacro_namespace xacro_block xacro_block_rewalk xacro_dollar_run xacro_lex_lookahead xacro_span_comment xacro_include_read xacro_include_find xacro_include_landing xacro_include_find_landing
         xacro_output_shape xacro_element_construct xacro_attribute_place xacro_record_escape
         xacro_include_spelling xacro_include_bytes xacro_include_resolution xacro_include_unnamed xacro_include_uncontained
-        xacro_include_precedence xacro_include_identity xacro_include_target xacro_subst xacro_exact_offset
+        xacro_include_precedence xacro_include_identity xacro_include_target xacro_subst xacro_exact_offset xacro_padded_span
         xacro_subst_command xacro_dirname_command xacro_subst_order xacro_binding
         xacro_budget xacro_depth xacro_arg xacro_arg_declaration xacro_arg_domain xacro_eval_command xacro_unsupported
         xacro_unsupported_location xacro_command_body xacro_command_words

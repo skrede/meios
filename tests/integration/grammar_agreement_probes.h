@@ -173,6 +173,8 @@ inline const std::vector<agreement_probe> grammar_agreement_probes{
         agreement_probe{"install_link_find_climb", "install_link_find_include", {}, std::nullopt, "install_link_find_include.d/install/share", {}, false, false, {},
                         "install/share/pp/urdf/climb.xacro"},
         agreement_probe{"auxiliary_document_not_beside", "auxiliary_document_not_beside", {}, meios::diagnostic_code::unresolved_asset, "auxiliary_document_not_beside.d"},
+        agreement_probe{"property_padded_span", "property_padded_span", {}, std::nullopt, {}, {}, true},
+        agreement_probe{"macro_default_double_quoted", "macro_default_double_quoted", {}, std::nullopt, {}, {}, true},
 };
 
 }

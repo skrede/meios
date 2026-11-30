@@ -2,6 +2,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <string>
+
 using scope_probe::link;
 using scope_probe::load;
 using scope_probe::property;
@@ -34,4 +36,10 @@ TEST_CASE("a newline ends a comment and the expression runs on to the span's own
 TEST_CASE("a brace inside a string literal stays in the literal", "[eval_python][render]")
 {
     REQUIRE(scope_probe::renders(load(link("${'a}b'}")), "a}b"));
+}
+
+TEST_CASE("a single-quoted macro default holding a span binds the span's text", "[eval_python][render]")
+{
+    const std::string macro = "<xacro:macro name=\"m\" params=\"p:='${x}'\">" + link("[${p}|${p*2}]") + "</xacro:macro>";
+    REQUIRE(scope_probe::renders(load(property("x", "1") + macro + "<xacro:m/>"), "[1|11]"));
 }

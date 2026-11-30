@@ -64,13 +64,15 @@ value as_written(std::string_view text)
 }
 
 // An exact ${...} binds the evaluated value with its type; anything else falls back to the
-// text path, so mixed text still renders. A cleared ok is a terminal failure; an absent
-// value with ok still set is a span a lenient policy retained, which binds as written.
-value substituted(expand_ctx &ctx, pugi::xml_node in, std::string_view raw,
+// text path, so mixed text still renders. `spelled` is the view of raw asked whether it is one
+// span, so a nested refusal's offset still counts from the start of raw. A cleared ok is a
+// terminal failure; an absent value with ok still set is a span a lenient policy retained,
+// which binds as written.
+value substituted(expand_ctx &ctx, pugi::xml_node in, std::string_view raw, std::string_view spelled,
                   const std::filesystem::path &document, eval_policy policy, bool &ok,
                   std::optional<std::size_t> attr_index, value (&bind_text)(std::string_view))
 {
-    const std::optional<std::string_view> inner = exact_expression(raw);
+    const std::optional<std::string_view> inner = exact_expression(spelled);
     if(!inner)
     {
         const std::string text = substituted_text(ctx, in, raw, document, policy, ok, attr_index);
@@ -103,7 +105,7 @@ value substitute_attr_value(expand_ctx &ctx, pugi::xml_node in, std::string_view
                             const std::filesystem::path &document, bool &ok,
                             std::optional<std::size_t> attr_index)
 {
-    return read_literal(substituted(ctx, in, raw, document, ctx.mode, ok, attr_index, as_written));
+    return read_literal(substituted(ctx, in, raw, raw, document, ctx.mode, ok, attr_index, as_written));
 }
 
 // An argument is bound in the substitution domain, where a written literal stays the characters
@@ -115,14 +117,15 @@ value substitute_arg_value(expand_ctx &ctx, pugi::xml_node in, std::string_view 
                            const std::filesystem::path &document, bool &ok,
                            std::optional<std::size_t> attr_index)
 {
-    return substituted(ctx, in, raw, document, ctx.mode, ok, attr_index, as_written);
+    return substituted(ctx, in, raw, raw, document, ctx.mode, ok, attr_index, as_written);
 }
 
+// A condition reads a padded span by what it yields, so only its trimmed text is asked whether it is one span.
 value substitute_condition_value(expand_ctx &ctx, pugi::xml_node in, std::string_view raw,
                                  const std::filesystem::path &document, bool &ok,
                                  std::optional<std::size_t> attr_index)
 {
-    return substituted(ctx, in, raw, document, eval_policy::fail, ok, attr_index, as_written);
+    return substituted(ctx, in, raw, trim(raw), document, eval_policy::fail, ok, attr_index, as_written);
 }
 
 }

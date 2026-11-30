@@ -103,12 +103,11 @@ std::optional<value> eval_scanned(subst_ctx &ctx, std::string_view expr, std::si
 
 std::optional<std::string_view> exact_expression(std::string_view raw)
 {
-    const std::string_view text = trim(raw);
-    if(text.size() < 3 || text.substr(0, 2) != "${")
+    if(raw.size() < 3 || raw.substr(0, 2) != "${")
         return std::nullopt;
-    if(find_expr_close(text, 1) != text.size() - 1)
+    if(find_expr_close(raw, 1) != raw.size() - 1)
         return std::nullopt;
-    return text.substr(2, text.size() - 3);
+    return raw.substr(2, raw.size() - 3);
 }
 
 std::optional<value> eval_exact(subst_ctx &ctx, std::string_view expr, std::size_t base)

@@ -439,3 +439,5 @@ install_link_find_climb	agreement
 auxiliary_document_not_beside	agreement
 find_relative_root	agreement
 find_dotted_root	agreement
+property_padded_span	agreement
+macro_default_double_quoted	agreement

@@ -25,19 +25,14 @@ struct param_spec
     bool writes_default;
 };
 
-std::string_view unquote(std::string_view text)
-{
-    if(text.size() < 2 || text.front() != text.back() || (text.front() != '\'' && text.front() != '"'))
-        return text;
-    return text.substr(1, text.size() - 2);
-}
-
 // An empty default is no default, and a forward marker with nothing after it inherits or refuses.
+// The text is kept as written: single quotes go only after evaluation, when the bound value is read
+// as a literal, and double quotes stay part of the text.
 std::optional<std::string> written_default(std::string_view forward, std::string_view text)
 {
     if(forward.empty())
-        return text.empty() ? std::nullopt : std::optional<std::string>(unquote(text));
-    return text.empty() ? std::string("^") : "^|" + std::string(unquote(text));
+        return text.empty() ? std::nullopt : std::optional<std::string>(text);
+    return text.empty() ? std::string("^") : "^|" + std::string(text);
 }
 
 // After a spec that matched a default, the rest of the list ends at its next newline, and what follows is dropped.
