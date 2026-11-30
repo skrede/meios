@@ -1,0 +1,78 @@
+#include "xacro_include_tree.h"
+#include "colcon_install_tree.h"
+
+#include <meios/ros/ros_package_source.h>
+
+#include <meios/urdf.h>
+
+#include <meios/io/source_stack.h>
+
+#include <meios/diagnostic/log_sink.h>
+#include <meios/diagnostic/capturing_log_sink.h>
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <string>
+#include <vector>
+#include <cstdint>
+#include <utility>
+#include <filesystem>
+#include <string_view>
+
+namespace
+{
+
+using load_outcome = meios::expected<meios::load_result, meios::load_error>;
+using find_read    = std::pair<std::string, std::string>;
+
+std::string reading(std::string_view filename)
+{
+    return include_tree::include(filename) + "<link name=\"${leaf}\"/>";
+}
+
+std::vector<find_read> find_led_reads()
+{
+    std::vector<find_read> reads{{reading("$(find pp)/urdf/c.xacro"), "p_urdf_c"}, {"<xacro:property name=\"d\" value=\"$(find pp)\"/>" + reading("${d}/urdf/c.xacro"), "p_urdf_c"}};
+#ifdef MEIOS_HAS_YAML
+    reads.emplace_back("<link name=\"${xacro.load_yaml('$(find pp)/config/v.yaml')['name']}\"/>", "y_v");
+#endif
+    return reads;
+}
+
+load_outcome load_through_index(const include_tree::tree &held, const std::filesystem::path &prefix, const std::string &body)
+{
+    meios::log_sink silent;
+    meios::capturing_log_sink log{silent};
+    meios::source_stack sources{meios::ros_package_source({}, {prefix}, log)};
+    return meios::load(held.write("doc/robot.xacro", include_tree::robot(body)), meios::load_options{}, sources, log);
+}
+
+std::string only_link(const load_outcome &loaded)
+{
+    if(!loaded)
+    {
+        UNSCOPED_INFO(static_cast<std::int32_t>(loaded.error().code) << ": " << loaded.error().message);
+        return {};
+    }
+    return loaded->robot.links.size() == 1 ? loaded->robot.links.front().name : std::string{};
+}
+
+}
+
+TEST_CASE("a find the ROS layer answers reads its symlink-installed file with no package root, an include, a held find and an auxiliary document alike",
+          "[ros][load][include][yaml][link]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path install = colcon_install::isolated(held, {{"pp", {{"urdf/c.xacro", include_tree::binds("p_urdf_c")}, {"config/v.yaml", "name: y_v\n"}}}});
+    if(install.empty())
+    {
+        SUCCEED("this host cannot create a symlink");
+        return;
+    }
+
+    for(const find_read &read : find_led_reads())
+    {
+        INFO(read.first);
+        CHECK(only_link(load_through_index(held, install / "pp", read.first)) == read.second);
+    }
+}

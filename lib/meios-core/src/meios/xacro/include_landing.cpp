@@ -86,9 +86,9 @@ bool enter_landed(expand_ctx &ctx, pugi::xml_node in, const resolved_asset &hit,
     return enter_include(ctx, in, located_include{hit, target.landing, std::move(served)}, out);
 }
 
-beside_probe probe_package_link(const include_target &target)
+beside_probe probe_package_link(const expand_ctx &ctx, const include_target &target)
 {
-    if(!target.found)
+    if(!target.found || layer_link_rule(ctx.sources.layers()[target.found->layer]) == link_rule::none)
         return {std::nullopt, std::nullopt, true, false};
     return probe_contained(admit_package_link(target.found->located, target.found->package, target.landing));
 }
@@ -107,7 +107,7 @@ beside_probe probe_landing(const expand_ctx &ctx, const include_target &target, 
 
 beside_probe probe_held(expand_ctx &ctx, const include_target &target)
 {
-    const beside_probe linked = probe_package_link(target);
+    const beside_probe linked = probe_package_link(ctx, target);
     if(linked.cause || linked.hit)
         return linked;
     return probe_contained(admit_layer_package(ctx.sources, target.landing));

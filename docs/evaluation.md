@@ -1131,9 +1131,8 @@ stands for: the package directory under the root, the name the layer holds the d
 for a find's directory, the package the find named. That is how a colcon `--symlink-install` tree
 loads through `install/`; [known limitations](known-limitations.md#sources-and-resolution) gives
 the measured layouts and what refuses there. The rule is a directory or ROS layer's: a bundle reads a
-`package://` filename only inside its own root, a link out of it refusing under `uncontained_asset`
-whatever its target's manifest names, while a find the bundle answers still names its package
-directory, under which the rule above admits a link into the package's own sources. A layer's answer
+`package://` filename, and a filename a find it answers leads, only inside its own root, a link out of
+it refusing under `uncontained_asset` whatever its target's manifest names. A layer's answer
 to whether it holds a file, and the path it names for one, follow the containment its lookup follows,
 so the shadow note names a lower layer holding a symlink-installed file as its lookup would read it. A
 link out of every admitting directory refuses under

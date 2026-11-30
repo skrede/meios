@@ -3,6 +3,7 @@
 
 #include "meios/io/source_stack.h"
 #include "meios/io/source_handle.h"
+#include "meios/io/package_source.h"
 
 #include <string>
 #include <optional>
@@ -17,8 +18,14 @@ namespace meios::detail
 namespace
 {
 
+struct held_directory
+{
+    std::filesystem::path directory;
+    link_rule rule;
+};
+
 // A layer is asked for a path only once it answers, so a lookup it would reject is never made and nothing is logged.
-bool holds_at(source_stack &sources, const std::filesystem::path &directory)
+std::optional<link_rule> holds_at(source_stack &sources, const std::filesystem::path &directory)
 {
     const std::string name = directory.filename().string();
     for(source_handle &layer : sources.layers())
@@ -28,16 +35,16 @@ bool holds_at(source_stack &sources, const std::filesystem::path &directory)
         const std::optional<std::filesystem::path> held = layer.path_of(name, "");
         std::error_code error;
         if(held && std::filesystem::equivalent(*held, directory, error) && !error)
-            return true;
+            return layer_link_rule(layer);
     }
-    return false;
+    return std::nullopt;
 }
 
-std::optional<std::filesystem::path> held_ancestor(source_stack &sources, const std::filesystem::path &path)
+std::optional<held_directory> held_ancestor(source_stack &sources, const std::filesystem::path &path)
 {
     for(std::filesystem::path directory = path.parent_path(); directory.has_relative_path(); directory = directory.parent_path())
-        if(holds_at(sources, directory))
-            return directory;
+        if(const std::optional<link_rule> rule = holds_at(sources, directory))
+            return held_directory{directory, *rule};
     return std::nullopt;
 }
 
@@ -53,6 +60,11 @@ contained_read_result walked_in(const std::filesystem::path &directory, const st
 
 }
 
+link_rule layer_link_rule(const source_handle &layer)
+{
+    return layer.capabilities().kind == source_kind::bundle ? link_rule::none : link_rule::same_package;
+}
+
 contained_read_result admit_layer_package(source_stack &sources, const std::filesystem::path &landing)
 {
     if(!landing.is_absolute())
@@ -61,12 +73,12 @@ contained_read_result admit_layer_package(source_stack &sources, const std::file
     const std::filesystem::path real = std::filesystem::weakly_canonical(landing, error);
     if(error)
         return unexpected<operation_failure>({operation_kind::canonicalize, error});
-    if(const std::optional<std::filesystem::path> held = held_ancestor(sources, real))
-        return walked_in(*held, landing);
-    const std::optional<std::filesystem::path> reached = held_ancestor(sources, landing.lexically_normal());
-    if(!reached)
+    if(const std::optional<held_directory> held = held_ancestor(sources, real))
+        return walked_in(held->directory, landing);
+    const std::optional<held_directory> reached = held_ancestor(sources, landing.lexically_normal());
+    if(!reached || reached->rule == link_rule::none)
         return std::optional<contained_read>{};
-    const contained_read_result linked = admit_package_link(*reached, reached->filename().string(), landing);
+    const contained_read_result linked = admit_package_link(reached->directory, reached->directory.filename().string(), landing);
     return linked && *linked ? walked_in((*linked)->root, landing) : linked;
 }
 

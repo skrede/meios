@@ -221,18 +221,18 @@ admits it. A `package://` reference is contained by the source that answers it, 
 that form below states, and that source applies this rule too, so `package://p/meshes/a.stl` and `$(find
 p)/meshes/a.stl` resolve to one file.
 
-**The link rule belongs to directory and ROS layers; a bundle looks up only inside its own root.** A
+**The link rule belongs to directory and ROS layers; a bundle reads only inside its own root.** A
 configured package root, a `directory_source` and a `ros_package_source` apply the rule above. A
 `bundle_source` does not: a file of the bundle that is a link out of it refuses under
 `uncontained_asset` whatever its target's `package.xml` names, since a bundle is meant to hold every
 file it serves, while a directory layer over the same tree reads that file. Bundle the file itself, or
-serve the tree as a directory layer. A layer's answers to whether it holds a file, and the path it names
-for one, follow the containment its own lookup follows, so the shadow note below names a lower directory
-or ROS layer holding a symlink-installed file as its lookup would read it, and no bundle whose link
-leads out. One route still takes the rule through a bundle: a `$(find)` the bundle answers names its
-package directory, and a `$(find)` include, a held find and a `$(find)` auxiliary document landing
-under that directory are judged by the rule above, so they read a link into the package's own sources
-that the same file spelled `package://` refuses. A `$(find)` mesh refuses there.
+serve the tree as a directory layer. The route does not matter: a `$(find)` the bundle answers names its
+package directory, and a `$(find)` include, an include a find held in a property names and a `$(find)`
+auxiliary document landing under that directory refuse a link out of the bundle as the same file
+spelled `package://` does, an auxiliary document with an `uncontained_asset` record before its load
+fails as unreachable. A layer's answers to whether it holds a file, and the path it names for one,
+follow the containment its own lookup follows, so the shadow note below names a lower directory or ROS
+layer holding a symlink-installed file as its lookup would read it, and no bundle whose link leads out.
 
 **A document under no name has a directory only where the caller names one.**
 `include_options::unnamed_document_directory`, empty by default, is the directory a document expanded
