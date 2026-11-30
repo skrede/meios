@@ -1,6 +1,7 @@
 #include "include_locate.h"
 #include "include_target.h"
 
+#include "meios/io/path_grammar.h"
 #include "meios/io/source_stack.h"
 #include "meios/io/source_handle.h"
 #include "meios/io/package_source.h"
@@ -11,6 +12,7 @@
 #include <cstddef>
 #include <utility>
 #include <optional>
+#include <algorithm>
 #include <filesystem>
 #include <functional>
 #include <string_view>
@@ -101,16 +103,28 @@ std::optional<served_hit> locate_served(source_stack &sources, std::string_view 
     return served_hit{ std::move(*hit), *served };
 }
 
-std::optional<refused_spelling> refuse_in_package(source_stack &sources, const served_hit &found, std::string_view package, const std::string &written)
+bool declined_by_containment(source_stack &sources, std::string_view package, std::string_view relative)
 {
-    source_handle &layer = sources.layers()[found.layer];
-    const std::optional<resolved_asset> directory = layer.names_paths() ? layer.locate(package, "") : std::nullopt;
-    if(!directory)
-        return std::nullopt;
-    const beside_probe probe = probe_in_directory(directory->path(), written, {});
-    if(!probe.cause || !refused_by_spelling(*probe.cause))
-        return std::nullopt;
-    return refused_spelling{ directory->path() / written, *probe.cause };
+    for(source_handle &layer : sources.layers())
+    {
+        if(!layer.names_paths() || !layer.answers(package, ""))
+            continue;
+        const std::optional<std::filesystem::path> directory = layer.path_of(package, "");
+        std::error_code error;
+        if(directory && std::filesystem::exists(std::filesystem::status(*directory / std::string(relative), error)))
+            return true;
+    }
+    return false;
+}
+
+bool spelled_without_parent(const std::string &written)
+{
+    return std::ranges::none_of(std::filesystem::path(written), [](const std::filesystem::path &element) { return element == ".."; });
+}
+
+std::string package_lookup(const std::string &normalized, const std::string &written)
+{
+    return spelled_without_parent(written) ? normalized : written.substr(root_length(written));
 }
 
 served_document sibling_of(const served_document &served, const std::string &normalized)

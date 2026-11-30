@@ -170,9 +170,9 @@ TEST_CASE("a link leading out of its ROS package still refuses as uncontained", 
 
     const expansion_result out = expand_through(from_package_path(ws, log), held, "package://p/out.xacro", log);
     REQUIRE_FALSE(out.has_value());
-    REQUIRE(out.error().code == meios::diagnostic_code::unresolved_include);
+    REQUIRE(out.error().code == meios::diagnostic_code::uncontained_asset);
     const auto uncontained = [](const message_record &r) { return r.lvl == meios::level::error && r.code == meios::diagnostic_code::uncontained_asset; };
-    REQUIRE(std::count_if(records.begin(), records.end(), uncontained) == 1);
+    REQUIRE(std::count_if(records.begin(), records.end(), uncontained) == 2);
     const auto record = std::find_if(records.begin(), records.end(), uncontained);
     INFO(record->message);
     REQUIRE(record->message.find("\"p/out.xacro\"") != std::string::npos);

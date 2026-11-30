@@ -3,7 +3,13 @@
 
 #include "beside_containment.h"
 
+#include "meios/io/resolved_asset.h"
+
+#include "meios/diagnostic/operation_failure.h"
+
+#include <optional>
 #include <filesystem>
+#include <string_view>
 
 namespace meios
 {
@@ -17,6 +23,11 @@ namespace meios::detail
 // as a package's; a landing spelled inside such a directory whose target escapes it is admitted only
 // into the sources of the package the layer holds it as. Every layer is asked quietly.
 contained_read_result admit_layer_package(source_stack &sources, const std::filesystem::path &landing);
+
+// A layer folds a missing element a `..` follows as it joins, so a hit's written join is walked element
+// by element the way the platform resolves the path; a layer serving bytes names no join and keeps the
+// lexical reading.
+std::optional<operation_failure> refuse_written_join(std::string_view relative, const resolved_asset &hit);
 
 }
 

@@ -1146,10 +1146,16 @@ containment every package-qualified include keeps, so a path leaving the package
 the source root. Where the package's file is a link, it is admitted by the same-package rule above, so
 through a symlink-install tree `package://p/urdf/c.xacro` and `$(find p)/urdf/c.xacro` read one file,
 and a directory that does not exist before a `..`, `package://p/sub/../c.xacro` with no `p/sub`, refuses
-on POSIX and is reduced on Windows. It is the URL a mesh reference uses, so it has one meaning, and it
-names no relative path a description would write beside itself. A description that must also load under
-other xacro processors writes `$(find <pkg>)/...`, which this library reads too. This is a reviewed
-divergence, the `include_package_filename` row, so the comparison fails if it stops reproducing exactly
+on POSIX and is reduced on Windows. The path is looked up as written, so a `..` is resolved where the
+operating system resolves it: where `p/sub` is a link, `package://p/sub/../c.xacro` reads on POSIX the
+file the operating system opens through that link, the one `$(find p)/sub/../c.xacro` and a mesh of the
+same spelling name, and Windows reduces the pair first for all three. A package directory that is itself
+a link is read through that link, a `..` after an existing directory included. A file that is a link into
+another package's sources, or out of its root to a file under no `package.xml`, refuses under
+`uncontained_asset`, as a mesh of it does, `optional="true"` included. It is the URL a mesh reference
+uses, so it has one meaning, and it names no relative path a description would write beside itself. A
+description that must also load under other xacro processors writes `$(find <pkg>)/...`, which this
+library reads too. This is a reviewed divergence, the `include_package_filename` row, so the comparison fails if it stops reproducing exactly
 as much as it fails if a new one appears.
 
 **`$(dirname)` names the absolute directory of the document it is evaluated in, the calling document's

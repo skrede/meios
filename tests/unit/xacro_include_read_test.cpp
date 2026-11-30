@@ -170,9 +170,9 @@ TEST_CASE("a package include of a link pointing out of its configured root refus
 
     const expansion_result out = include_tree::expand_text(include_tree::reads_leaf("package://p/a.xacro"), held.root() / "doc" / "top.xacro", sources, log);
     REQUIRE_FALSE(out.has_value());
-    REQUIRE(out.error().code == meios::diagnostic_code::unresolved_include);
-    REQUIRE(out.error().message == "xacro:include could not resolve \"p/a.xacro\"");
-    REQUIRE(xacro_probe::coded(records, meios::diagnostic_code::uncontained_asset) == 1);
+    REQUIRE(out.error().code == meios::diagnostic_code::uncontained_asset);
+    REQUIRE(out.error().message == "xacro:include target \"package://p/a.xacro\" leads out of every directory its source admits");
+    REQUIRE(xacro_probe::coded(records, meios::diagnostic_code::uncontained_asset) == 2);
     REQUIRE(xacro_probe::errors(records) == 2);
 }
 

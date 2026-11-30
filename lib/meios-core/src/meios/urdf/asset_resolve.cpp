@@ -4,10 +4,10 @@
 
 #include "meios/io/path_grammar.h"
 #include "meios/io/source_stack.h"
+#include "meios/io/layer_package.h"
 #include "meios/io/source_lookup.h"
 #include "meios/io/resolved_asset.h"
 #include "meios/io/directory_source.h"
-#include "meios/io/beside_containment.h"
 
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
@@ -55,16 +55,6 @@ std::optional<std::string> refuse_malformed(const std::string &uri, std::string_
     return std::nullopt;
 }
 
-// A layer folds a missing element a `..` follows as it joins, so a hit's written join is walked as the
-// operating system opens it; a layer serving bytes names no join and keeps its lexical reading.
-std::optional<operation_failure> refused_join(std::string_view relative, const source_lookup_result &hit)
-{
-    const std::filesystem::path written{std::string(relative)};
-    if(!hit || !*hit || !(*hit)->named() || std::ranges::none_of(written, [](const std::filesystem::path &element) { return element == ".."; }))
-        return std::nullopt;
-    return refuse_by_spelling(*(*hit)->named());
-}
-
 std::optional<std::string> resolve_package(const std::string &uri, parse_context &ctx, const source_location &loc)
 {
     const std::string_view rest = std::string_view(uri).substr(std::string_view("package://").size());
@@ -73,9 +63,10 @@ std::optional<std::string> resolve_package(const std::string &uri, parse_context
         return refuse_malformed(uri, "", ctx, loc);
     if(only_dots(rest.substr(0, slash)))
         return refuse_malformed(uri, ": a package is named by its name alone, and this name is only dots", ctx, loc);
-    const std::string_view relative = rest.substr(slash + 1);
-    source_lookup_result hit        = ctx.sources.try_locate(rest.substr(0, slash), relative, ctx.log);
-    if(const std::optional<operation_failure> refused = refused_join(relative, hit))
+    const std::string_view relative                = rest.substr(slash + 1);
+    source_lookup_result hit                       = ctx.sources.try_locate(rest.substr(0, slash), relative, ctx.log);
+    const std::optional<operation_failure> refused = hit && *hit ? refuse_written_join(relative, **hit) : std::nullopt;
+    if(refused)
         return report_cause(ctx, loc, uri, *refused);
     return package_result(uri, std::move(hit), ctx, loc);
 }

@@ -54,7 +54,7 @@ TEST_CASE("an optional package include of a link out of its source root refuses"
     if(!include_tree::linked(target, held.root() / "root" / "p" / "a.xacro"))
         SKIP("this host cannot create a symlink");
     std::vector<heard> records;
-    refuses(expand_top(held, optional_include("package://p/a.xacro"), records), records, meios::diagnostic_code::unresolved_include);
+    refuses(expand_top(held, optional_include("package://p/a.xacro"), records), records, meios::diagnostic_code::uncontained_asset);
 }
 
 TEST_CASE("an optional include climbing above its document's directory refuses", "[xacro][include][optional]")

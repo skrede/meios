@@ -4,6 +4,7 @@
 #include "include_target.h"
 #include "include_optional.h"
 
+#include "meios/io/layer_package.h"
 #include "meios/io/resolved_asset.h"
 #include "meios/io/directory_source.h"
 #include "meios/io/beside_containment.h"
@@ -15,11 +16,9 @@
 
 #include <pugixml.hpp>
 
-#include <ranges>
 #include <string>
 #include <utility>
 #include <optional>
-#include <algorithm>
 #include <filesystem>
 
 namespace meios::detail
@@ -50,12 +49,6 @@ namespace
 std::filesystem::path served_name(const resolved_asset &hit)
 {
     return hit.named().value_or(hit.path());
-}
-
-// Through a `..` the operating system may resolve a link first, so the lexical sibling record would name a file other than the one opened.
-bool spelled_without_parent(const std::string &written)
-{
-    return std::ranges::none_of(std::filesystem::path(written), [](const std::filesystem::path &element) { return element == ".."; });
 }
 
 // The layer that served the document would not serve where the link points, so it carries no served record, and a followed link's answer is final.
@@ -118,17 +111,21 @@ bool include_sibling(expand_ctx &ctx, pugi::xml_node in, const std::optional<ser
 
 bool include_from_sources(expand_ctx &ctx, pugi::xml_node in, const std::string &package, const std::string &normalized, const std::string &written, pugi::xml_node out)
 {
-    std::optional<served_hit> found = locate_served(ctx.sources, package, normalized, ctx.log);
+    const std::string relative = package_lookup(normalized, written);
+    std::optional<served_hit> found = locate_served(ctx.sources, package, relative, ctx.log);
     const include_lookups asked{ false, std::nullopt };
-    if(!found && ctx.optional_include && missing_from_sources(ctx.sources, package, normalized))
+    if(!found && declined_by_containment(ctx.sources, package, relative))
+        return fail(ctx, in, diagnostic_code::uncontained_asset, "xacro:include target \"package://" + package + '/' + written + "\" leads out of every directory its source admits");
+    if(!found && ctx.optional_include && missing_from_sources(ctx.sources, package, relative))
         return missing_include(ctx, in, unresolved_message(package, normalized, written, asked));
     if(!found)
         return fail(ctx, in, diagnostic_code::unresolved_include, unresolved_message(package, normalized, written, asked));
-    const std::optional<refused_spelling> refused = spelled_without_parent(written) ? std::nullopt : refuse_in_package(ctx.sources, *found, package, written);
-    if(refused)
-        return refuse_probe(ctx, in, written, refused->looked, refused->cause);
+    if(const std::optional<operation_failure> refused = refuse_written_join(relative, found->asset))
+        return refuse_probe(ctx, in, written, *found->asset.named(), *refused);
+    const served_document document{ found->layer, package, normalized };
+    const bool keeps_record = spelled_without_parent(written) || serves_bytes(ctx.sources, document);
     const std::filesystem::path named = served_name(found->asset);
-    return enter_include(ctx, in, located_include{ std::move(found->asset), named, served_document{ found->layer, package, normalized } }, out);
+    return enter_include(ctx, in, located_include{ std::move(found->asset), named, keeps_record ? std::optional{ document } : std::nullopt }, out);
 }
 
 // A file beside the document is the one the spelling names, joined as written so a `..` resolves where the operating system resolves it, and no configured root's copy

@@ -6,7 +6,9 @@
 
 #include <string>
 #include <optional>
+#include <algorithm>
 #include <filesystem>
+#include <string_view>
 #include <system_error>
 
 namespace meios::detail
@@ -66,6 +68,14 @@ contained_read_result admit_layer_package(source_stack &sources, const std::file
         return std::optional<contained_read>{};
     const contained_read_result linked = admit_package_link(*reached, reached->filename().string(), landing);
     return linked && *linked ? walked_in((*linked)->root, landing) : linked;
+}
+
+std::optional<operation_failure> refuse_written_join(std::string_view relative, const resolved_asset &hit)
+{
+    const std::filesystem::path written{std::string(relative)};
+    if(!hit.named() || std::ranges::none_of(written, [](const std::filesystem::path &element) { return element == ".."; }))
+        return std::nullopt;
+    return refuse_by_spelling(*hit.named());
 }
 
 }
