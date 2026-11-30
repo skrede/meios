@@ -29,15 +29,6 @@ namespace meios::detail
 namespace
 {
 
-bool spelled_inside(std::filesystem::path directory, const std::filesystem::path &normal)
-{
-    directory = directory.lexically_normal();
-    if(!directory.has_filename())
-        directory = directory.parent_path();
-    const std::filesystem::path relative = normal.lexically_relative(directory);
-    return !directory.empty() && !relative.empty() && *relative.begin() != std::filesystem::path("..");
-}
-
 std::vector<std::filesystem::path> landing_roots(const expand_ctx &ctx, const include_target &target)
 {
     std::vector<std::filesystem::path> roots(ctx.package_roots.begin(), ctx.package_roots.end());

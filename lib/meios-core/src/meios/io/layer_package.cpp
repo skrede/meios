@@ -66,10 +66,57 @@ std::optional<held_directory> held_ancestor(source_stack &sources, const std::fi
 
 std::optional<std::filesystem::path> configured_ancestor(source_stack &sources, const std::filesystem::path &path)
 {
-    for(std::filesystem::path directory = path.parent_path(); directory.has_relative_path(); directory = directory.parent_path())
+    for(std::filesystem::path directory = path.parent_path(); !directory.empty(); directory = directory.parent_path())
+    {
         if(configured_with_any(sources, directory))
             return directory;
+        if(!directory.has_relative_path())
+            break;
+    }
     return std::nullopt;
+}
+
+std::optional<std::filesystem::path> spelled_root(source_handle &layer)
+{
+    const std::optional<resolved_asset> hit = layer.locate("", "");
+    return hit ? std::optional{hit->spelled().value_or(hit->named().value_or(hit->path()))} : std::nullopt;
+}
+
+bool spelled_as_stated_or_target(const std::filesystem::path &directory, const std::filesystem::path &normal)
+{
+    std::error_code error;
+    return spelled_inside(directory, normal) || spelled_inside(std::filesystem::weakly_canonical(directory, error), normal);
+}
+
+std::vector<std::filesystem::path> stated_directories(source_handle &layer)
+{
+    if(!layer.answers("", ""))
+        return statement_of(layer).directories;
+    std::vector<std::filesystem::path> stated;
+    if(const std::optional<std::filesystem::path> root = layer.path_of("", ""))
+        stated.push_back(*root);
+    if(const std::optional<std::filesystem::path> root = spelled_root(layer))
+        stated.push_back(absolute_base(*root));
+    return stated;
+}
+
+bool spelled_in_stated(source_stack &sources, const std::filesystem::path &normal)
+{
+    const auto inside = [&normal](const std::filesystem::path &directory) { return spelled_as_stated_or_target(directory, normal); };
+    return std::ranges::any_of(sources.layers(), [&inside](source_handle &layer) { return layer.names_paths() && std::ranges::any_of(stated_directories(layer), inside); });
+}
+
+bool spelled_in_held(source_stack &sources, const std::filesystem::path &normal)
+{
+    for(std::filesystem::path directory = normal.parent_path(); directory.has_relative_path(); directory = directory.parent_path())
+    {
+        const std::string name = directory.filename().string();
+        for(source_handle &layer : sources.layers())
+            if(layer.names_paths() && layer.answers(name, ""))
+                if(const std::optional<std::filesystem::path> held = layer.path_of(name, ""); held && spelled_as_stated_or_target(*held, normal))
+                    return true;
+    }
+    return false;
 }
 
 // Asked again through the containment decision, so a spelling the operating system would refuse
@@ -108,10 +155,19 @@ contained_read_result admit_layer_package(source_stack &sources, const std::file
     return linked && *linked ? walked_in((*linked)->root, landing) : linked;
 }
 
+bool spelled_inside(std::filesystem::path directory, const std::filesystem::path &normal)
+{
+    directory = directory.lexically_normal();
+    if(!directory.has_filename())
+        directory = directory.parent_path();
+    const std::filesystem::path relative = normal.lexically_relative(directory);
+    return !directory.empty() && !relative.empty() && *relative.begin() != std::filesystem::path("..");
+}
+
 bool spelled_in_layer(source_stack &sources, const std::filesystem::path &landing)
 {
     const std::filesystem::path normal = landing.lexically_normal();
-    return held_ancestor(sources, normal) || configured_ancestor(sources, normal);
+    return spelled_in_stated(sources, normal) || spelled_in_held(sources, normal);
 }
 
 std::vector<std::filesystem::path> spelled_layer_roots(source_stack &sources)
@@ -119,8 +175,8 @@ std::vector<std::filesystem::path> spelled_layer_roots(source_stack &sources)
     std::vector<std::filesystem::path> roots;
     for(source_handle &layer : sources.layers())
         if(layer.names_paths() && layer.answers("", ""))
-            if(const std::optional<resolved_asset> hit = layer.locate("", ""))
-                roots.push_back(hit->spelled().value_or(hit->named().value_or(hit->path())));
+            if(const std::optional<std::filesystem::path> root = spelled_root(layer))
+                roots.push_back(*root);
     return roots;
 }
 

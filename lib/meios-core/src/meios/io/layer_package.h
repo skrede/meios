@@ -34,9 +34,12 @@ link_rule layer_link_rule(const source_handle &layer);
 // rule, and only into the sources of the package the layer holds it as. Every layer is asked quietly.
 contained_read_result admit_layer_package(source_stack &sources, const std::filesystem::path &landing);
 
-// Answers the spelling alone, the landing's lexical form lying under a package directory a layer that names
-// paths holds or a directory a layer was configured with or found one in, so it decides which link may be
-// followed and never admits a file by itself.
+// Judged by spelling alone: no element of either path is resolved, so an alias of `directory` is not inside it.
+bool spelled_inside(std::filesystem::path directory, const std::filesystem::path &normal);
+
+// Answers the spelling alone, the landing's lexical form lying, by `spelled_inside`, under a package directory a
+// layer that names paths holds or a directory a layer was configured with or found one in, each as stated and as
+// its target is spelled, so it decides which link may be followed and never admits a file by itself.
 bool spelled_in_layer(source_stack &sources, const std::filesystem::path &landing);
 
 // The roots of the layers that name paths and join packages under one root, as a find renders them before

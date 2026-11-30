@@ -1088,7 +1088,9 @@ two applies is read from the layer's type, and the layer is asked nothing to dec
 an auxiliary document and a mesh alike, and, for an absolute or find-led include alone, a link spelled
 inside any other directory that admits the include: a package root, the find's directory, a package
 directory a source layer holds, or anywhere under a directory a layer was configured with or found a
-package directory in, as the entry on absolute filenames below lists them. With it set, any link on the spelling's way makes the followed
+package directory in, as the entry on absolute filenames below lists them, each judged by spelling alone,
+as the directory is stated or as its target is spelled, so a spelling through another alias of it is not
+inside it. With it set, any link on the spelling's way makes the followed
 answer final, a link that stays inside the document's directory included: where nothing is at its
 target, a dangling link included, or an auxiliary document's target is a directory, the load refuses,
 and no configured root's same-named copy stands in, which the `load_beside_root` cases pin for a miss
@@ -1129,7 +1131,8 @@ are each opened as written and admitted where the canonical target lies under th
 the document was named in, under the one it really lives in, under a configured package root,
 `load_options::package_roots` under `meios::load` and the trailing `package_roots` of `meios::expand`,
 or inside a package directory a source layer naming paths holds, a directory layer's or the ROS
-layer's, or anywhere under a directory such a layer was configured with: a directory or bundle
+layer's, or anywhere under a directory such a layer was configured with, a filesystem or drive root
+included: a directory or bundle
 layer's root, a `ROS_PACKAGE_PATH` entry as configured, or an ament prefix's `share`, or anywhere
 under the directory under such an entry the ROS layer found a package directory in, as spelled there,
 or under a directory between that entry and that directory, each judged by its target where it is a
@@ -1163,8 +1166,11 @@ link out of every admitting directory refuses under
 directories where it leads, the layers' own included: with a directory layer's root `<ws>` the only
 source and no package root, `<ws>/linked.xacro`, `<ws>/sub/linked.xacro`, `<ws>/p/urdf/linked.xacro`
 and `$(find p)/../linked.xacro`, each a link to a file outside `<ws>`, are read with the option set and
-refused without it, as a link directly in an ament prefix's `share` is through the ROS layer. A spelling
-landing outside all of them refuses even then. An auxiliary document or a mesh spelled through such a
+refused without it, as a link directly in an ament prefix's `share` is through the ROS layer. With the
+layer configured as `<t>/wslink`, a link to `<ws>`, both `<t>/wslink/linked.xacro` and `<ws>/linked.xacro`
+are read, while `<t>/alias/linked.xacro` with `<t>/alias` a link to `<ws>`, or
+`<t>/other/p/urdf/linked.xacro` with `<t>/other/p` a link to `<ws>/p`, is spelled inside none of those
+directories and refuses with the option set. A spelling landing outside all of them refuses even then. An auxiliary document or a mesh spelled through such a
 link in a layer's directory refuses with the option set as well: those two readers follow only a link
 beside the document. A filename naming nothing refuses under `unresolved_include`, naming the path. A find whose
 package only a layer serving bytes holds keeps that layer's package route, as the first token of

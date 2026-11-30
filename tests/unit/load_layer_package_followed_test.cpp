@@ -12,6 +12,7 @@
 
 #include <string>
 #include <filesystem>
+#include <system_error>
 
 namespace
 {
@@ -54,6 +55,14 @@ void require_refused(const expansion_result &out, meios::diagnostic_code code)
     CHECK(out.error().code == code);
 }
 
+bool alias_directory(const std::filesystem::path &target, const std::filesystem::path &link)
+{
+    std::error_code error;
+    std::filesystem::create_directories(link.parent_path(), error);
+    std::filesystem::create_directory_symlink(target, link, error);
+    return !error;
+}
+
 void require_followed_only_when_asked(const std::filesystem::path &top, const std::filesystem::path &ws)
 {
     require_refused(expand_following(top, ws, false), meios::diagnostic_code::uncontained_asset);
@@ -94,4 +103,36 @@ TEST_CASE("a landing spelled outside every directory a directory layer admits re
     const include_tree::tree held;
     const std::filesystem::path ws = workspace(held);
     require_refused(expand_following(reading(held, (held.root() / "elsewhere" / "z.xacro").generic_string()), ws, true), meios::diagnostic_code::uncontained_asset);
+}
+
+TEST_CASE("a landing spelled through an alias elsewhere of a directory layer's root or of a package directory it holds refuses even when outside links are followed",
+          "[xacro][include][layer][link]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path ws = workspace(held);
+    if(!link_elsewhere(held, ws / "linked.xacro") || !link_elsewhere(held, ws / "p" / "urdf" / "linked.xacro") || !alias_directory(ws, held.root() / "alias") ||
+       !alias_directory(ws / "p", held.root() / "other" / "p"))
+    {
+        SUCCEED("this host cannot create a symlink");
+        return;
+    }
+    for(const std::filesystem::path &alias : {held.root() / "alias" / "linked.xacro", held.root() / "other" / "p" / "urdf" / "linked.xacro"})
+        require_refused(expand_following(reading(held, alias.generic_string()), ws, true), meios::diagnostic_code::uncontained_asset);
+    require_followed_only_when_asked(reading(held, (ws / "linked.xacro").generic_string()), ws);
+    require_followed_only_when_asked(reading(held, (ws / "p" / "urdf" / "linked.xacro").generic_string()), ws);
+}
+
+TEST_CASE("a link in a directory layer whose root is given as a link is followed by the root's spelling or its target's only when outside links are followed",
+          "[xacro][include][layer][link]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path ws   = workspace(held);
+    const std::filesystem::path root = held.root() / "wslink";
+    if(!link_elsewhere(held, ws / "linked.xacro") || !alias_directory(ws, root))
+    {
+        SUCCEED("this host cannot create a symlink");
+        return;
+    }
+    require_followed_only_when_asked(reading(held, (root / "linked.xacro").generic_string()), root);
+    require_followed_only_when_asked(reading(held, (ws / "linked.xacro").generic_string()), root);
 }
