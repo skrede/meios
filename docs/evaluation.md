@@ -1178,8 +1178,10 @@ as much as it fails if a new one appears.
 inside a macro body.** At the top, it is the directory of the document path the load was handed, made
 absolute against the working directory, its `.` and `..` elements folded lexically: from `doc/`,
 `./t.xacro`, `../doc/t.xacro` and `./.././doc/./t.xacro` each name `<working directory>`, and
-`<root>/doc/../doc/t.xacro` names `<root>/doc`. The fold reads no link, so `link/../t.xacro` names
-the working directory wherever `link` leads, which follows from the fold and no case pins. Inside
+`<root>/doc/../doc/t.xacro` names `<root>/doc`. The fold reads no link, so `<root>/link/../doc/t.xacro`
+names `<root>/doc` wherever `link` leads, even though the file read is the one the operating system
+reaches through the link; `xacro_dirname_command.the directory command folds a parent step after a
+linked directory lexically` pins it. Inside
 an include it is the canonical directory of the file the include located, the same from any working
 directory. Inside a macro body, defined in an included file and called from another document, it names
 the calling document's directory, the anchor that body's relative includes use too. A document expanded

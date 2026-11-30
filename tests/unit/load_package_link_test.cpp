@@ -9,6 +9,7 @@
 
 #include <string>
 #include <vector>
+#include <cstdint>
 #include <utility>
 #include <filesystem>
 #include <string_view>
@@ -28,11 +29,10 @@ meios::load_options rooted_at(std::vector<std::filesystem::path> roots)
 std::string only_link(const load_outcome &loaded)
 {
     if(!loaded)
-    {
-        UNSCOPED_INFO(static_cast<int>(loaded.error().code) << ": " << loaded.error().message);
-        return {};
-    }
-    return loaded->robot.links.size() == 1 ? loaded->robot.links.front().name : std::string{};
+        UNSCOPED_INFO(static_cast<std::int32_t>(loaded.error().code) << ": " << loaded.error().message);
+    else if(loaded->robot.links.size() == 1)
+        return loaded->robot.links.front().name;
+    return {};
 }
 
 bool refuses(const load_outcome &loaded, meios::diagnostic_code code)

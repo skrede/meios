@@ -16,6 +16,7 @@
 
 #include <string>
 #include <vector>
+#include <cstdint>
 #include <variant>
 #include <optional>
 #include <algorithm>
@@ -66,7 +67,7 @@ std::string only_link(const load_outcome &loaded)
 {
     if(!loaded)
     {
-        UNSCOPED_INFO(static_cast<int>(loaded.error().code) << ": " << loaded.error().message);
+        UNSCOPED_INFO(static_cast<std::int32_t>(loaded.error().code) << ": " << loaded.error().message);
         return {};
     }
     return loaded->robot.links.size() == 1 ? loaded->robot.links.front().name : std::string{};

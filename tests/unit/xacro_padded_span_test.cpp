@@ -74,3 +74,12 @@ TEST_CASE("a padded condition counts its padding in a nested refusal's offset", 
     CHECK(refused.error().message.starts_with(located));
     CHECK((refused.error().message.size() == located.size() || refused.error().message[located.size()] == ' '));
 }
+
+TEST_CASE("a padded boolean spelled without a span refuses as a condition", "[xacro][subst][exact]")
+{
+    recorder log;
+    const expansion_result refused = run(condition(" true "), log);
+    REQUIRE_FALSE(refused.has_value());
+    CHECK(refused.error().code == meios::diagnostic_code::xacro_structural_error);
+    CHECK(refused.error().message == "xacro:if value=\" true \" evaluates to \" true \", which is not a boolean");
+}

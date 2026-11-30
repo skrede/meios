@@ -540,7 +540,8 @@ authored URI, not a resolved path leaking into a document.
 |---|---|---|---|---|
 | `<mesh>` | `package://<pkg>/<path>` naming a file a configured source holds | accept | — | `rule:package-uri-resolves` |
 | `<mesh>` | `package://<pkg>` with nothing after the package name | refuse | `malformed_asset_uri` | `rule:package-uri-names-a-path` |
-| `<mesh>` | `package:///<path>` whose package name is empty, or `package://./<path>` whose package name is made of dots alone | refuse | `malformed_asset_uri` | `rule:package-uri-names-a-package` |
+| `<mesh>` | `package:///<path>` whose package name is empty | refuse | `malformed_asset_uri` | `rule:package-uri-names-a-package` |
+| `<mesh>` | `package://./<path>` whose package name is made of dots alone (`.`, `..` or more) | refuse | `malformed_asset_uri` | `rule:package-uri-name-not-only-dots` |
 | `<mesh>` | `package://<pkg>/` ending at the separator | refuse | `malformed_asset_uri` | `rule:package-uri-carries-a-relative-half` |
 | `<mesh>` | `package://<pkg>//` whose segment below the package name is empty | refuse | `malformed_asset_uri` | `rule:package-reference-empty-segment` |
 | `<mesh>` | `package://` naming a package no configured source holds | graded by the missing-asset policy | `unresolved_asset` | `rule:package-uri-backed-by-a-source` |

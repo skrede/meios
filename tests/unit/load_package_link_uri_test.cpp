@@ -49,7 +49,7 @@ std::optional<std::filesystem::path> resolved_mesh(const load_outcome &loaded)
 {
     if(!loaded)
     {
-        UNSCOPED_INFO(static_cast<int>(loaded.error().code) << ": " << loaded.error().message);
+        UNSCOPED_INFO(static_cast<std::int32_t>(loaded.error().code) << ": " << loaded.error().message);
         return std::nullopt;
     }
     if(loaded->robot.links.size() != 1 || loaded->robot.links.front().visuals.size() != 1)
@@ -62,7 +62,7 @@ bool refuses(const load_outcome &loaded, meios::diagnostic_code code)
 {
     if(loaded)
         return false;
-    UNSCOPED_INFO(static_cast<int>(loaded.error().code) << ": " << loaded.error().message);
+    UNSCOPED_INFO(static_cast<std::int32_t>(loaded.error().code) << ": " << loaded.error().message);
     return loaded.error().code == code;
 }
 

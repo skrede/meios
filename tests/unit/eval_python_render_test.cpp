@@ -43,3 +43,9 @@ TEST_CASE("a single-quoted macro default holding a span binds the span's text", 
     const std::string macro = "<xacro:macro name=\"m\" params=\"p:='${x}'\">" + link("[${p}|${p*2}]") + "</xacro:macro>";
     REQUIRE(scope_probe::renders(load(property("x", "1") + macro + "<xacro:m/>"), "[1|11]"));
 }
+
+TEST_CASE("a single-quoted numeric default binds text, so a product repeats it", "[eval_python][render]")
+{
+    const std::string macro = "<xacro:macro name=\"m\" params=\"p:='1'\">" + link("[${p}|${p*2}]") + "</xacro:macro>";
+    REQUIRE(scope_probe::renders(load(macro + "<xacro:m/>"), "[1|11]"));
+}
