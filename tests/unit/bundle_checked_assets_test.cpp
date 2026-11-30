@@ -105,6 +105,21 @@ TEST_CASE("an asset carrying a source root is read through the root-relative reo
     REQUIRE(probe.records.empty());
 }
 
+TEST_CASE("an asset a byte-serving layer located through a parent step after a missing directory reads the file it holds", "[bundle][assets]")
+{
+    asset_probe::read_probe probe;
+    meios::memory_source source{ probe.log };
+    source.add("pkg", "meshes/base.obj", "mtllib base.mtl\n");
+    const std::optional<meios::resolved_asset> hit = source.locate("pkg", "sub/../meshes/base.obj");
+    REQUIRE(hit.has_value());
+
+    const meios::text_read_result text = meios::read_asset_text(*hit, probe.log);
+
+    REQUIRE(text.has_value());
+    REQUIRE(*text == "mtllib base.mtl\n");
+    REQUIRE(probe.records.empty());
+}
+
 TEST_CASE("a reference the resolver refused is never asked about again", "[bundle][manifest]")
 {
     int calls = 0;

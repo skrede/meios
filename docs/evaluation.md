@@ -1051,8 +1051,9 @@ before a `..` is judged by the same platform rule, for an include, an auxiliary 
 beside the document, for an absolute or find-led include filename, for a `package://` include, mesh
 and auxiliary document, and for an absolute auxiliary document a document under no name reads under a
 configured root: POSIX refuses `nonexist/../x.xacro` though an `x.xacro` stands beside the document, and
-Windows, whose path interfaces reduce `nonexist/..` first, reads the file the spelling names. The
-`load_parent_element` cases assert each reading on its platform; the Windows one is reasoned from
+Windows, whose path interfaces reduce `nonexist/..` first, reads the file the spelling names. A
+`package://` include, mesh or auxiliary document a layer serving only bytes holds is reduced lexically
+on every platform instead, since that layer has no directory to ask. The `load_parent_element` cases assert each reading on its platform; the Windows one is reasoned from
 the path interfaces and simulated on Linux, not measured on a Windows host. A missing directory
 with no `..` after it is an ordinary miss. Where `sub` is a link and nothing is at `sub/../x.xacro`
 as the operating system reads it, the include refuses as not found beside its document; a layer that

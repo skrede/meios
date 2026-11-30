@@ -127,3 +127,17 @@ TEST_CASE("a held find reads the directory layer's file under a memory layer abo
     CHECK(include_tree::renders_link(run.out, "directory_a"));
     CHECK_FALSE(include_tree::renders_link(run.out, "memory_a"));
 }
+
+TEST_CASE("a memory layer's package include holding a parent step after a missing directory reads the file it holds", "[xacro][include][bytes]")
+{
+    for(const std::string filename : { "package://p/sub/../urdf/a.xacro", "package://p/urdf/sub/../a.xacro" })
+        for(const std::string optional : { "", " optional=\"true\"" })
+        {
+            INFO("filename: " << filename << optional);
+            meios::log_sink_f log{ [](auto &&...) {} };
+            const include_tree::tree held;
+            meios::source_stack sources{ memory_holding_a(log) };
+            const std::string body = "<xacro:include filename=\"" + filename + '"' + optional + "/>";
+            CHECK(include_tree::renders_link(include_tree::expand_text(include_tree::robot("\n" + body), held.root() / "doc" / "top.xacro", sources, log), "memory_a"));
+        }
+}
