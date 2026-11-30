@@ -85,6 +85,13 @@ public:
         return std::optional<resolved_asset>{};
     }
 
+    void note_shadows(std::string_view pkg, std::string_view rel, std::size_t from, log_sink &log)
+    {
+        for(std::size_t rank = from; rank < m_layers.size(); ++rank)
+            if(m_layers[rank].answers(pkg, rel))
+                log.log(level::info, shadow_message(pkg, rel, rank));
+    }
+
 private:
     std::vector<source_handle> m_layers;
 
@@ -100,13 +107,6 @@ private:
             return;
         hit = std::move(*found);
         failure.reset();
-    }
-
-    void note_shadows(std::string_view pkg, std::string_view rel, std::size_t from, log_sink &log)
-    {
-        for(std::size_t rank = from; rank < m_layers.size(); ++rank)
-            if(m_layers[rank].answers(pkg, rel))
-                log.log(level::info, shadow_message(pkg, rel, rank));
     }
 
     static std::string shadow_message(std::string_view pkg, std::string_view rel, std::size_t rank)

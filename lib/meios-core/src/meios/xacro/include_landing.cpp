@@ -6,6 +6,7 @@
 #include "include_optional.h"
 
 #include "meios/io/package_link.h"
+#include "meios/io/source_stack.h"
 #include "meios/io/layer_package.h"
 #include "meios/io/resolved_asset.h"
 #include "meios/io/directory_source.h"
@@ -16,6 +17,7 @@
 
 #include <string>
 #include <vector>
+#include <utility>
 #include <optional>
 #include <algorithm>
 #include <filesystem>
@@ -76,6 +78,14 @@ std::optional<served_document> served_by_find(const include_target &target)
     return served_document{ target.found->layer, target.found->package, normalize_relative(target.relative, escaped) };
 }
 
+bool enter_landed(expand_ctx &ctx, pugi::xml_node in, const resolved_asset &hit, const include_target &target, pugi::xml_node out)
+{
+    std::optional<served_document> served = served_by_find(target);
+    if(served)
+        ctx.sources.note_shadows(served->package, served->relative, served->layer + 1, ctx.log);
+    return enter_include(ctx, in, located_include{hit, target.landing, std::move(served)}, out);
+}
+
 beside_probe probe_package_link(const include_target &target)
 {
     if(!target.found)
@@ -110,7 +120,7 @@ bool landing_outside(expand_ctx &ctx, pugi::xml_node in, const include_target &t
     if(linked.cause)
         return refuse_probe(ctx, in, landing.string(), landing, *linked.cause);
     if(linked.hit)
-        return enter_include(ctx, in, located_include{*linked.hit, landing, served_by_find(target)}, out);
+        return enter_landed(ctx, in, *linked.hit, target, out);
     if(ctx.includes.follow_outside_links && linked_out(landing_roots(ctx, target), absolute_base(ctx.scope.active_document()), landing))
         return enter_include(ctx, in, located_include{opened, landing, std::nullopt}, out);
     return fail(ctx, in, diagnostic_code::uncontained_asset,
@@ -140,7 +150,7 @@ bool include_landing(expand_ctx &ctx, pugi::xml_node in, const include_target &t
     if(!as_written.hit)
         return missing_include(ctx, in, "xacro:include could not resolve \"" + written + "\": found nothing where it lands");
     if(probe.hit)
-        return enter_include(ctx, in, located_include{*probe.hit, landing, served_by_find(target)}, out);
+        return enter_landed(ctx, in, *probe.hit, target, out);
     return landing_outside(ctx, in, target, *as_written.hit, out);
 }
 
