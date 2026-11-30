@@ -445,3 +445,5 @@ yaml_value_without_key	agreement
 find_package_name_only_dots	agreement
 include_find_climbs_to_layer_root	agreement
 include_absolute_at_layer_root	agreement
+include_find_climbs_into_layer_subdirectory	agreement
+include_absolute_in_layer_subdirectory	agreement

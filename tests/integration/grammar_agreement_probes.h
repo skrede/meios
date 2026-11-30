@@ -181,6 +181,10 @@ inline const std::vector<agreement_probe> grammar_agreement_probes{
                         "doc/top.xacro"},
         agreement_probe{"include_absolute_at_layer_root", "include_find_climbs_to_layer_root", {{"probe_directory", "@STAGE@"}}, std::nullopt,
                         "include_find_climbs_to_layer_root.d/ws", {}, false, false, {}, "doc/absolute.xacro"},
+        agreement_probe{"include_find_climbs_into_layer_subdirectory", "include_find_climbs_into_layer_subdirectory", {}, std::nullopt,
+                        "include_find_climbs_into_layer_subdirectory.d/ws", {}, false, false, {}, "doc/top.xacro"},
+        agreement_probe{"include_absolute_in_layer_subdirectory", "include_find_climbs_into_layer_subdirectory", {{"probe_directory", "@STAGE@"}}, std::nullopt,
+                        "include_find_climbs_into_layer_subdirectory.d/ws", {}, false, false, {}, "doc/absolute.xacro"},
 };
 
 }
