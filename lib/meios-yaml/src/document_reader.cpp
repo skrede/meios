@@ -1,6 +1,7 @@
 #include "value_builder.h"
 #include "contained_sink.h"
 #include "document_reader.h"
+#include "document_encoding.h"
 
 #include "meios/xacro/value.h"
 
@@ -46,17 +47,6 @@ yaml_outcome read_events(std::istream &in, value_builder &builder, log_sink &log
     return yaml_outcome{ builder.result(), yaml_failure::none };
 }
 
-// The parser drops a leading UTF-8 byte-order mark and converts UTF-16 or UTF-32 input, which it
-// knows by its byte-order mark or a zero byte among the first four; its marks then count positions
-// in the bytes handed on here only for UTF-8 input with the mark dropped.
-std::string_view counted_bytes(std::string_view bytes)
-{
-    if(bytes.starts_with("\xFE\xFF") || bytes.starts_with("\xFF\xFE")
-       || bytes.substr(0, 4).find('\0') != std::string_view::npos)
-        return {};
-    return bytes.starts_with("\xEF\xBB\xBF") ? bytes.substr(3) : bytes;
-}
-
 // The seam hands over bytes and never a path, so nothing here opens, resolves or names a file;
 // the byte ceiling is charged before the parser is given anything to read.
 yaml_outcome read_document(std::string_view bytes, const evaluator_limits &limits,
@@ -65,9 +55,9 @@ yaml_outcome read_document(std::string_view bytes, const evaluator_limits &limit
     if(bytes.size() > limits.bytes - counters.bytes)
         return over_byte_ceiling(log, at);
     counters.bytes += bytes.size();
-    const std::string_view counted = counted_bytes(bytes);
-    std::istringstream in{ std::string(counted.empty() ? bytes : counted) };
-    value_builder builder(limits, counters, log, at, counted);
+    const document_text text = utf8_text(bytes);
+    std::istringstream in{ parser_input(text) };
+    value_builder builder(limits, counters, log, at, text.utf8);
     return read_events(in, builder, log, at);
 }
 

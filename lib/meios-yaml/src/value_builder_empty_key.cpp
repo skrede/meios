@@ -18,19 +18,16 @@ namespace meios::detail
 // before that mapping. Only that shape reads as the null key; any other held mapping refuses.
 void value_builder::hold(frame done)
 {
-    if(done.entries.size() != 1 || !done.merged.empty() || done.anchor != YAML::NullAnchor
-       || done.entries.front().first.kind() != value_kind::null)
+    if(done.entries.size() != 1 || !done.merged.empty() || done.anchor != YAML::NullAnchor || done.entries.front().first.kind() != value_kind::null)
         throw stopped("a mapping as a mapping key", done.at, yaml_failure::refused);
     admit_key(scalar_key{});
-    m_frames.back().held =
-        held_key{ std::move(done.entries.front().second), done.at, done.denoted };
+    m_frames.back().held = held_key{std::move(done.entries.front().second), done.at, done.denoted};
 }
 
 void value_builder::refuse_held()
 {
     if(!m_frames.empty() && m_frames.back().held)
-        throw stopped("a mapping as a mapping key", m_frames.back().held->at,
-                      yaml_failure::refused);
+        throw stopped("a mapping as a mapping key", m_frames.back().held->at, yaml_failure::refused);
 }
 
 // yaml-cpp marks a written null key on its own text but a key left out on the ':' that follows

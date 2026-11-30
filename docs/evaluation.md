@@ -1694,7 +1694,13 @@ with no key at all is not an empty key: a `:` that opens an entry with nothing b
 `expression_error`, naming the line and column of that `:`, while the explicit empty key, `? ` then
 `: v`, still reads. The `yaml_value_without_key` agreement probe holds the refusal against a fresh
 xacro render, beside `native_yaml_empty_key.a value with no key refuses at its position while an
-explicit empty key still reads`.
+explicit empty key still reads`. An auxiliary document is read as UTF-8, UTF-16 or UTF-32, in either
+byte order, known by its byte-order mark or, for UTF-16 and UTF-32 written without one, by where zero
+bytes fall among its first four bytes; reading the two wider encodings is a meios extension. The byte
+ceiling is charged on the document's bytes as they arrive, before any decoding. Every encoding reads
+the same values its UTF-8 spelling reads, and a value with no key refuses at the same line and column
+in each, held by `native_yaml_empty_key.a value with no key refuses at its position in a UTF-16 or
+UTF-32 document`.
 
 **What crosses a property boundary.** An attribute that is exactly one `${…}` binds the value that
 span evaluated to, with its kind and its origin intact, so a mapping or a sequence crosses a

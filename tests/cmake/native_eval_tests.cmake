@@ -104,6 +104,11 @@ if(TARGET native_span_depth_test)
     target_sources(native_span_depth_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_span_headroom_test.cpp)
 endif()
 
+# The other encodings an auxiliary document may arrive in carry the same key-less cases.
+if(TARGET native_yaml_empty_key_test)
+    target_sources(native_yaml_empty_key_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_yaml_encoding_test.cpp)
+endif()
+
 # This stem alone reads the project's own listfiles, so the module directory reaches it and no
 # other stem gains a coupling to a directory it never opens.
 if(TARGET native_corpus_record_test)
