@@ -55,9 +55,9 @@ yaml_outcome read_document(std::string_view bytes, const evaluator_limits &limit
     if(bytes.size() > limits.bytes - counters.bytes)
         return over_byte_ceiling(log, at);
     counters.bytes += bytes.size();
-    const document_text text = utf8_text(bytes);
+    const std::string text = utf8_text(bytes);
     std::istringstream in{ parser_input(text) };
-    value_builder builder(limits, counters, log, at, text.utf8);
+    value_builder builder(limits, counters, log, at, text);
     return read_events(in, builder, log, at);
 }
 

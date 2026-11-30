@@ -1719,10 +1719,18 @@ xacro render, beside `native_yaml_empty_key.a value with no key refuses at its p
 explicit empty key still reads`. An auxiliary document is read as UTF-8, UTF-16 or UTF-32, in either
 byte order, known by its byte-order mark or, for UTF-16 and UTF-32 written without one, by where zero
 bytes fall among its first four bytes; reading the two wider encodings is a meios extension. The byte
-ceiling is charged on the document's bytes as they arrive, before any decoding. Every encoding reads
-the same values its UTF-8 spelling reads, and a value with no key refuses at the same line and column
-in each, held by `native_yaml_empty_key.a value with no key refuses at its position in a UTF-16 or
-UTF-32 document`.
+ceiling is charged on the document's bytes as they arrive, before any decoding. An ill-formed unit, a
+surrogate left unpaired in UTF-16, or a surrogate or a unit beyond U+10FFFF in UTF-32, reads as U+FFFD
+and the text after it is kept, so a document in any accepted encoding reads as its UTF-8 spelling
+would with U+FFFD in that unit's place. A UTF-8 document's first byte-order mark names its encoding,
+and a second one is part of its text: `EF BB BF EF BB BF` before `b: 1` reads a key of U+FEFF then `b`,
+and a zero byte right after the mark is read as UTF-8 content, never as a sign of UTF-16, so such a
+document refuses as one that does not parse. Every encoding reads the same
+values its UTF-8 spelling reads, and a value with no key refuses at the same line and column in each,
+a doubled mark included, held by `native_yaml_empty_key.a value with no key refuses at its position in
+a UTF-16 or UTF-32 document`, `native_yaml_empty_key.an unpaired surrogate or an out-of-range unit reads
+as U+FFFD and keeps the unit after it, as its UTF-8 spelling reads` and `native_yaml_empty_key.a second
+UTF-8 byte-order mark is read as the first key's text, so a value with no key after it refuses`.
 
 **What crosses a property boundary.** An attribute that is exactly one `${…}` binds the value that
 span evaluated to, with its kind and its origin intact, so a mapping or a sequence crosses a

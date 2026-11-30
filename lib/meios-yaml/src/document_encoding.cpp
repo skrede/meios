@@ -62,8 +62,8 @@ std::uint32_t unit_at(std::string_view bytes, std::size_t at, const layout &as)
     return unit;
 }
 
-// The parser reserves the end-of-input character and stands U+FFFD in its place, and a UTF-32 unit
-// past U+1FFFFF keeps only the bits a four-byte sequence holds, as the parser's own encoder keeps them.
+// The parser's patterns match U+0004 as the end of its input, so a decoded U+0004 is written as U+FFFD
+// and cannot cut the text after it short.
 void append(std::string &out, std::uint32_t point)
 {
     constexpr std::uint8_t lead[]      = {0x00, 0xC0, 0xE0, 0xF0};
@@ -85,27 +85,26 @@ bool is_low(std::uint32_t unit)
     return unit >= 0xDC00u && unit < 0xE000u;
 }
 
-// The parser's conversion, followed as it runs: a high surrogate with no low one after it becomes
-// U+FFFD, and when the unit after it is no surrogate at all the high surrogate itself is kept in
-// that unit's place.
-std::size_t after_high(std::string &out, std::string_view bytes, std::size_t at, const layout &as, std::uint32_t high)
+bool is_scalar_value(std::uint32_t unit)
 {
-    for(; at + 2 <= bytes.size(); at += 2)
-    {
-        const std::uint32_t next = unit_at(bytes, at, as);
-        append(out, is_low(next) ? 0x10000u + ((high & 0x3FFu) << 10) + (next & 0x3FFu) : replacement);
-        if(!is_high(next))
-        {
-            if(!is_low(next))
-                append(out, high);
-            return at + 2;
-        }
-        high = next;
-    }
-    append(out, replacement);
-    return bytes.size();
+    return unit < 0xD800u || (unit >= 0xE000u && unit <= 0x10FFFFu);
 }
 
+std::size_t after_high(std::string &out, std::string_view bytes, std::size_t at, const layout &as, std::uint32_t high)
+{
+    const std::uint32_t next = at + 2 <= bytes.size() ? unit_at(bytes, at, as) : 0u;
+    if(!is_low(next))
+    {
+        append(out, replacement);
+        return at;
+    }
+    append(out, 0x10000u + ((high & 0x3FFu) << 10) + (next & 0x3FFu));
+    return at + 2;
+}
+
+// An ill-formed unit, an unpaired surrogate or a UTF-32 unit outside the code space, becomes U+FFFD and
+// the unit after it is decoded as itself: UTF-8 cannot carry a surrogate (RFC 3629), and U+FFFD stands
+// for each ill-formed unit as the Unicode Standard's substitution practice (chapter 3) has it.
 std::string transcoded(std::string_view bytes, const layout &as)
 {
     std::string out;
@@ -117,29 +116,27 @@ std::string transcoded(std::string_view bytes, const layout &as)
         if(as.width == 2 && is_high(unit))
             at = after_high(out, bytes, at, as, unit);
         else
-            append(out, as.width == 2 && is_low(unit) ? replacement : unit);
+            append(out, is_scalar_value(unit) ? unit : replacement);
     }
     return out;
 }
 
 }
 
-document_text utf8_text(std::string_view bytes)
+std::string utf8_text(std::string_view bytes)
 {
     const layout as = detected(bytes);
     if(as.width == 1)
-        return document_text{std::string(bytes.substr(as.skip)), false};
-    return document_text{transcoded(bytes, as), true};
+        return std::string(bytes.substr(as.skip));
+    return transcoded(bytes, as);
 }
 
-// The parser judges the encoding again from the first bytes it is handed. A transcoded text goes
-// behind a UTF-8 mark so it is read as it stands, as does a text opening on a zero byte, which the
-// parser could otherwise take for UTF-16 or UTF-32.
-std::string parser_input(const document_text &text)
+// The parser drops one leading mark and counts positions after it, so a text handed behind exactly
+// one mark keeps every position an index into the text the builder checks, and a second mark or a
+// zero byte is read as the text's content rather than judged as an encoding again.
+std::string parser_input(std::string_view text)
 {
-    if(!text.transcoded && !text.utf8.starts_with('\0'))
-        return text.utf8;
-    return "\xEF\xBB\xBF" + text.utf8;
+    return "\xEF\xBB\xBF" + std::string(text);
 }
 
 }

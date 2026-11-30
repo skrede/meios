@@ -59,20 +59,18 @@ std::string encoded(std::u32string_view text, const encoding &as)
     return out;
 }
 
-std::u32string around(char32_t first, char32_t second, std::u32string_view tail)
+std::u32string around(std::initializer_list<char32_t> units, std::u32string_view tail)
 {
     std::u32string text = U"k: a";
-    text += first;
-    if(second != 0)
-        text += second;
+    text += units;
     return text += tail;
 }
 
-bool refuses_keyless_at(std::string_view document, std::string_view where)
+bool reads_as_spelled(std::u32string_view units, std::string_view spelling, const encoding &as)
 {
-    const document_probe::outcome out = document_probe::read(document);
-    return !out.parsed && out.failure == meios::yaml_failure::refused && out.messages.size() == 1 &&
-            out.messages.front().find("a value with no key at " + std::string(where)) != std::string::npos;
+    const document_probe::outcome spelled = document_probe::read(spelling);
+    const document_probe::outcome out     = document_probe::read(encoded(units, as));
+    return spelled.parsed.has_value() && out.parsed.has_value() && *out.parsed == *spelled.parsed;
 }
 
 }
@@ -82,8 +80,8 @@ TEST_CASE("a value with no key refuses at its position in a UTF-16 or UTF-32 doc
     for(const encoding &as : {utf16le, utf16be, utf16le_unmarked, utf16be_unmarked, utf32le, utf32be, utf32le_unmarked, utf32be_unmarked})
     {
         INFO("width " << as.width << ", little " << as.little << ", marked " << as.marked);
-        CHECK(refuses_keyless_at(encoded(U"b: 1\n: x\n", as), "line 2, column 1"));
-        CHECK(refuses_keyless_at(encoded(U"n: é\n: x\n", as), "line 2, column 1"));
+        CHECK(document_probe::refuses_keyless_at(encoded(U"b: 1\n: x\n", as), "line 2, column 1"));
+        CHECK(document_probe::refuses_keyless_at(encoded(U"n: é\n: x\n", as), "line 2, column 1"));
     }
 }
 
@@ -111,21 +109,34 @@ TEST_CASE("a UTF-16 or UTF-32 document reads the values its UTF-8 spelling reads
     }
 }
 
-TEST_CASE("an ill-formed UTF-16 document reads as the parser's own conversion reads it", "[native][yaml]")
+TEST_CASE("an unpaired surrogate or an out-of-range unit reads as U+FFFD and keeps the unit after it, as its UTF-8 spelling reads", "[native][yaml]")
 {
-    const std::pair<std::u32string, std::string_view> shapes[] = {
-            {around(0xDC00, 0, U"z\n"), "a\xEF\xBF\xBDz"},
-            {around(0xD800, 0, U"z\n"), "a\xEF\xBF\xBD\xED\xA0\x80"},
-            {around(0xD800, 0xD801, U"z\n"), "a\xEF\xBF\xBD\xEF\xBF\xBD\xED\xA0\x81"},
-            {around(0xD800, 0, U""), "a\xEF\xBF\xBD"},
-            {around(0x0004, 0, U"z\n"), "a\xEF\xBF\xBDz"},
+    const std::pair<std::u32string, std::string_view> paired[] = {
+            {around({0xD800}, U"z\n"), "k: a\xEF\xBF\xBDz\n"},
+            {around({0xD800, 0xD801}, U"z\n"), "k: a\xEF\xBF\xBD\xEF\xBF\xBDz\n"},
+            {around({0xD800, 0xD801, 0xDC00}, U"\n"), "k: a\xEF\xBF\xBD\xF0\x90\x90\x80\n"},
+            {around({0xDC00}, U"z\n"), "k: a\xEF\xBF\xBDz\n"},
+            {around({0xD800}, U""), "k: a\xEF\xBF\xBD"},
+            {around({0x0004}, U"z\n"), "k: a\xEF\xBF\xBDz\n"},
     };
-    for(const std::pair<std::u32string, std::string_view> &one : shapes)
-    {
-        const document_probe::outcome out = document_probe::read(encoded(one.first, utf16le));
-        REQUIRE(out.parsed.has_value());
-        CHECK(out.parsed->at("k")->text() == std::string(one.second));
-    }
+    const std::pair<std::u32string, std::string_view> single[] = {
+            {around({0xD800}, U"z\n"), "k: a\xEF\xBF\xBDz\n"},
+            {around({0xDFFF}, U"z\n"), "k: a\xEF\xBF\xBDz\n"},
+            {around({0x110000}, U"z\n"), "k: a\xEF\xBF\xBDz\n"},
+            {around({0x0004}, U"z\n"), "k: a\xEF\xBF\xBDz\n"},
+    };
+    for(const encoding &as : {utf16le, utf16be})
+        for(const auto &[units, spelling] : paired)
+        {
+            INFO("spelling [" << spelling << "], width " << as.width << ", little " << as.little);
+            CHECK(reads_as_spelled(units, spelling, as));
+        }
+    for(const encoding &as : {utf32le, utf32be})
+        for(const auto &[units, spelling] : single)
+        {
+            INFO("spelling [" << spelling << "], width " << as.width << ", little " << as.little);
+            CHECK(reads_as_spelled(units, spelling, as));
+        }
     const document_probe::outcome odd = document_probe::read(encoded(U"k: ab\n", utf16le) + "q");
     REQUIRE(odd.parsed.has_value());
     CHECK(odd.parsed->at("k")->text() == "ab");

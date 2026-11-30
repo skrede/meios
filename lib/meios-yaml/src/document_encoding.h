@@ -7,15 +7,9 @@
 namespace meios::detail
 {
 
-struct document_text
-{
-    std::string utf8;
-    bool transcoded;
-};
+std::string utf8_text(std::string_view bytes);
 
-document_text utf8_text(std::string_view bytes);
-
-std::string parser_input(const document_text &text);
+std::string parser_input(std::string_view text);
 
 }
 

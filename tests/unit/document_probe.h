@@ -79,6 +79,13 @@ inline std::string entries_of(const meios::value &one)
     return out;
 }
 
+inline bool refuses_keyless_at(std::string_view document, std::string_view where)
+{
+    const outcome out = read(document);
+    return !out.parsed && out.failure == meios::yaml_failure::refused && out.messages.size() == 1 &&
+            out.messages.front().find("a value with no key at " + std::string(where)) != std::string::npos;
+}
+
 #endif
 
 }
