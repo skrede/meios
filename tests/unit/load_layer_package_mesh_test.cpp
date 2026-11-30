@@ -62,12 +62,28 @@ bool resolves_to(const load_outcome &loaded, const std::filesystem::path &expect
     return mesh.has_value() && std::filesystem::equivalent(*mesh, expected, error);
 }
 
-bool refused_uncontained(const load_outcome &loaded)
+enum class admitting
+{
+    unchecked,
+    document_and_roots,
+    with_layers,
+};
+
+bool lists(const std::string &message, admitting listed)
+{
+    if(listed == admitting::unchecked)
+        return true;
+    const bool layers = message.find("each package directory a source layer holds, and anywhere under each directory a source layer") != std::string::npos;
+    return message.find("lands outside every directory that admits it") != std::string::npos && message.find("each configured package root") != std::string::npos &&
+            layers == (listed == admitting::with_layers);
+}
+
+bool refused_uncontained(const load_outcome &loaded, admitting listed)
 {
     if(loaded)
         return false;
-    INFO(loaded.error().message);
-    return loaded.error().code == meios::diagnostic_code::uncontained_asset;
+    UNSCOPED_INFO(loaded.error().message);
+    return loaded.error().code == meios::diagnostic_code::uncontained_asset && lists(loaded.error().message, listed);
 }
 
 std::filesystem::path workspace(const include_tree::tree &held)
@@ -94,14 +110,14 @@ TEST_CASE("a mesh above a directory layer's root, linked out of it, or reached b
     const include_tree::tree held;
     const std::filesystem::path ws = workspace(held);
 
-    CHECK(refused_uncontained(load_through<meios::directory_source>(held, ws, (held.root() / "outside.stl").generic_string())));
-    CHECK(refused_uncontained(load_through<meios::directory_source>(held, ws, "../ws/p/meshes/a.stl")));
+    CHECK(refused_uncontained(load_through<meios::directory_source>(held, ws, (held.root() / "outside.stl").generic_string()), admitting::with_layers));
+    CHECK(refused_uncontained(load_through<meios::directory_source>(held, ws, "../ws/p/meshes/a.stl"), admitting::document_and_roots));
     if(!colcon_install::link_file(held.write("elsewhere/z.stl", solid), ws / "sub/linked.stl"))
     {
         SUCCEED("this host cannot create a symlink");
         return;
     }
-    CHECK(refused_uncontained(load_through<meios::directory_source>(held, ws, (ws / "sub/linked.stl").generic_string())));
+    CHECK(refused_uncontained(load_through<meios::directory_source>(held, ws, (ws / "sub/linked.stl").generic_string()), admitting::with_layers));
 }
 
 TEST_CASE("a find-led mesh of a symlink install a directory layer answers resolves with no package root to the file its package reference resolves to",
@@ -131,6 +147,6 @@ TEST_CASE("a find-led mesh of a symlink install a bundle answers refuses as unco
         return;
     }
 
-    CHECK(refused_uncontained(load_through<meios::bundle_source>(held, share, "package://pp/meshes/a.stl")));
-    CHECK(refused_uncontained(load_through<meios::bundle_source>(held, share, "$(find pp)/meshes/a.stl")));
+    CHECK(refused_uncontained(load_through<meios::bundle_source>(held, share, "package://pp/meshes/a.stl"), admitting::unchecked));
+    CHECK(refused_uncontained(load_through<meios::bundle_source>(held, share, "$(find pp)/meshes/a.stl"), admitting::with_layers));
 }

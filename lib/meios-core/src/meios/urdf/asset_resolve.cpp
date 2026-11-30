@@ -125,16 +125,33 @@ bool nothing_at(const std::filesystem::path &candidate)
     return std::filesystem::symlink_status(candidate, error).type() == std::filesystem::file_type::not_found;
 }
 
+struct led_mesh
+{
+    std::filesystem::path candidate;
+    asset_uri_form form;
+};
+
+// A layer's root leads only a text that begins with it as the caller spelled it, which is what a find of that
+// layer writes, and the layers then admit the candidate as they admit an absolute mesh.
+std::optional<led_mesh> led_candidate(const std::string &uri, parse_context &ctx)
+{
+    if(std::optional<std::filesystem::path> led = led_by_relative_root(uri, ctx.package_roots))
+        return led_mesh{std::move(*led), asset_uri_form::relative};
+    if(std::optional<std::filesystem::path> led = led_by_relative_root(uri, spelled_layer_roots(ctx.sources)))
+        return led_mesh{std::move(*led), asset_uri_form::absolute};
+    return std::nullopt;
+}
+
 // The form a path was written in must not change what it is allowed to reach, so a relative
 // path is joined against the top-level input document's directory and then held to the same
 // containment rule an absolute path is. A find renders a relative root as configured, so its text
 // may reach a mesh from a document outside the working directory.
 std::optional<std::string> resolve_relative(const std::string &uri, parse_context &ctx, const source_location &loc)
 {
-    const std::filesystem::path base               = document_base(ctx);
-    const std::optional<std::filesystem::path> led = led_by_relative_root(uri, ctx.package_roots);
-    if(led && (base.empty() || nothing_at(base / uri)))
-        return resolve_contained(*led, std::filesystem::path{}, asset_uri_form::relative, ctx, loc, uri);
+    const std::filesystem::path base = document_base(ctx);
+    if(base.empty() || nothing_at(base / uri))
+        if(const std::optional<led_mesh> led = led_candidate(uri, ctx))
+            return resolve_contained(led->candidate, std::filesystem::path{}, led->form, ctx, loc, uri);
     return resolve_contained(base / uri, uri, asset_uri_form::relative, ctx, loc, uri);
 }
 

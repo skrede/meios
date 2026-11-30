@@ -34,10 +34,12 @@ std::string_view file_authority(std::string_view uri);
 // names and from there travels the identical code path a bare absolute path does.
 std::string file_uri_to_path(std::string_view uri);
 
-// A path no root contains is unreachable and a path a root contains but the filesystem does
-// not hold as a regular file is absent; only the second is the missing-asset policy's business.
-// The spelling is a relative reference as written, empty for every other form, so only a relative
-// reference beside its document can follow a link out when the caller follows outside links.
+// A path no admitting directory contains is unreachable and one contained but not a regular file is
+// absent; only the second is the missing-asset policy's business. Every form is admitted by the input
+// document's directories and the package roots; the absolute form, which a `file://` URI, a find-rendered
+// absolute text and a relative text a layer's root leads resolve under, is also admitted through the
+// source layers. The spelling is a relative reference as written beside the document, empty otherwise,
+// so only it can follow a link out when the caller follows outside links.
 std::optional<std::string> resolve_contained(const std::filesystem::path &candidate, const std::filesystem::path &spelling, asset_uri_form form, parse_context &ctx,
                                              const source_location &loc, const std::string &uri);
 

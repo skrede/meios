@@ -982,7 +982,12 @@ keeps the spelling the crawl found the package at. A relative root stays relativ
 directory holding it renders `R/p`, and a `.` element stays, so `<…>/./R` renders `<…>/./R/p`; through
 the ROS layer a relative crawl root `R` renders `R/p` and a relative ament prefix `W` renders
 `W/share/p`. The lookup, containment, the read and an include's cycle check go by the absolute
-directory, with no `.` element, that the root names and a link leads to. A package name is a name: one
+directory, with no `.` element, that the root names and a link leads to. A mesh whose relative text
+begins with a relative package root, or with the root of a source layer as the caller spelled it, is
+read under that root made absolute where nothing is beside the top-level document, one a layer's root
+leads admitted through the layers' directories, so a find-led mesh resolves the file the include of
+the same spelling reads; any other relative mesh keeps the rule the [asset
+resolution](asset-resolution.md#base-context) page states. A package name is a name: one
 holding a path separator, `$(find a/b)`, refuses under `unresolved_find` before any layer is asked, even
 where a configured root holds a package directory at `a/b`, and so does one made of dots alone,
 `$(find .)`, rather than render the root. The `find_relative_root` and
@@ -1652,8 +1657,8 @@ refuses under `cannot_open`, with no configured root's copy read in either place
 naming a link inside a configured root is read through the root, and one naming a link that leads out
 of the root refuses, with an `uncontained_asset` record, unless the link's target lies in the same
 package's sources by the rule above, which that lookup applies too. A `$(find)` spelling reaches this
-reader already substituted to a path and is judged where it lands: through a relative root that path
-is relative, so it is read beside the reader and nowhere else, and from a document outside the working
+reader already substituted to a path and is judged where it lands: through a relative root, a package
+root's or a source layer's, that path is relative, so it is read beside the reader and nowhere else, and from a document outside the working
 directory it refuses; an absolute root, or the document in the working directory, serves it. [Known
 limitations](known-limitations.md) gives the measured shapes.
 

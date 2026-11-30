@@ -30,7 +30,8 @@ void report_missing(parse_context &ctx, const source_location &loc, const std::s
 // gets the operating system's own identity rather than the sentence built from it.
 std::optional<std::string> report_cause(parse_context &ctx, const source_location &loc, const std::string &uri, const operation_failure &cause);
 
-void report_unreachable(parse_context &ctx, const source_location &loc, const std::string &uri);
+// Names every directory that admits the mesh, the source layers' only where they were asked for it.
+void report_unreachable(parse_context &ctx, const source_location &loc, const std::string &uri, bool through_layers);
 
 void report_foreign_scheme(parse_context &ctx, const source_location &loc, const std::string &uri, std::string_view scheme);
 

@@ -63,17 +63,21 @@ A relative asset path is joined onto **the top-level input document's directory*
 anchors to the directory it really sits in rather than to an empty one. That directory is also a
 containment root, which is what lets a self-contained description work with no configuration at all.
 
-**A relative mesh path a relative package root leads is read under that root where nothing is beside
-the document.** The mesh is joined onto the top-level document's directory first. Where nothing is
-there, and a package root configured as a relative path leads the mesh's path element by element,
-`.` and empty elements aside, the rest of the path is read under that root made absolute against the
-working directory, held to the containment below; the first configured relative root that leads the
-path answers, and a document loaded with no path goes straight to that read. That is the text `$(find
-p)/meshes/a.stl` writes under `--package-path R`, `R/p/meshes/a.stl`, so the mesh it names resolves
-from a document outside the working directory, while a copy beside the document still wins. It is
-an extension, and it reads only where the caller's own root spelling points, for a mesh alone: an
-auxiliary document of that text stays a path relative to the document that reads it, as the [evaluation
-guide](evaluation.md) states.
+**A relative mesh path a relative package root or a source layer's root leads is read under that root
+where nothing is beside the document.** The mesh is joined onto the top-level document's directory
+first. Where nothing is there, and a package root configured as a relative path leads the mesh's path
+element by element, `.` and empty elements aside, the rest of the path is read under that root made
+absolute against the working directory, held to the containment below; the first configured relative
+root that leads the path answers, and a document loaded with no path goes straight to that read. That
+is the text `$(find p)/meshes/a.stl` writes under `--package-path R`, `R/p/meshes/a.stl`, so the mesh it
+names resolves from a document outside the working directory, while a copy beside the document still
+wins. Where no package root leads the path, the root of a source layer that joins packages under one
+root leads it the same way, as the caller spelled it when building the stack: a `directory_source`
+given `ws` or `./ws/../ws` makes the find write `ws/p/meshes/a.stl` or `./ws/../ws/p/meshes/a.stl`, and
+that path is read under the root made absolute and admitted through the layers' directories, as an
+absolute mesh is. It is an extension, and it reads only where the caller's own root spelling points,
+for a mesh alone: an auxiliary document of that text stays a path relative to the document that reads
+it, as the [evaluation guide](evaluation.md) states.
 
 **Named limitation: a relative path does not anchor to the file the reference was written in.** After
 xacro and include expansion, one document is commonly assembled out of many files, and a mesh path
@@ -196,9 +200,12 @@ reads while `<t>/z/secret.xacro` refuses. A link under such a directory whose ta
 of them, one leading to no package the layer found, refuses, and a package directory that is a link
 admits nothing beside the directory it leads to. So a source stack your program builds resolves
 `$(find p)/meshes/a.stl` through the layer that found `p` with no package root configured, as it reads
-the include and the auxiliary document of the same spelling. A relative mesh keeps its own rule: it
-resolves beside its document or under a configured root, so `../ws/p/meshes/a.stl` written in a
-document outside `<ws>` refuses under `uncontained_asset` when no root holds it. Containment is judged on
+the include of the same spelling, whether the layer's root is absolute, relative or dotted: through a
+relative root the find writes relative text, which that root leads as the [base context](#base-context)
+states. A relative mesh no root leads keeps its own rule: it resolves beside its document or under a
+configured root, so `../ws/p/meshes/a.stl` written in a document outside `<ws>` refuses under
+`uncontained_asset` when no root holds it, and the refusal names the document's directories and the
+configured package roots as what admits it, the layers' directories only for a mesh they were asked for. Containment is judged on
 the *canonicalized* candidate, never on the authored spelling, so a climb-out spelled through a real
 subdirectory and a symlink whose target leaves the root are both caught where a textual prefix test
 would miss them.

@@ -8,6 +8,7 @@
 
 #include "meios/diagnostic/operation_failure.h"
 
+#include <vector>
 #include <optional>
 #include <filesystem>
 #include <string_view>
@@ -37,6 +38,10 @@ contained_read_result admit_layer_package(source_stack &sources, const std::file
 // paths holds or a directory a layer was configured with or found one in, so it decides which link may be
 // followed and never admits a file by itself.
 bool spelled_in_layer(source_stack &sources, const std::filesystem::path &landing);
+
+// The roots of the layers that name paths and join packages under one root, as a find renders them before
+// the package name, so a mesh text such a find wrote begins with one. Every layer is asked quietly.
+std::vector<std::filesystem::path> spelled_layer_roots(source_stack &sources);
 
 // A layer folds a missing element a `..` follows as it joins, so a hit's written join is walked element
 // by element the way the platform resolves the path; a layer serving bytes names no join and keeps the

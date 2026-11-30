@@ -114,6 +114,16 @@ bool spelled_in_layer(source_stack &sources, const std::filesystem::path &landin
     return held_ancestor(sources, normal) || configured_ancestor(sources, normal);
 }
 
+std::vector<std::filesystem::path> spelled_layer_roots(source_stack &sources)
+{
+    std::vector<std::filesystem::path> roots;
+    for(source_handle &layer : sources.layers())
+        if(layer.names_paths() && layer.answers("", ""))
+            if(const std::optional<resolved_asset> hit = layer.locate("", ""))
+                roots.push_back(hit->spelled().value_or(hit->named().value_or(hit->path())));
+    return roots;
+}
+
 std::optional<operation_failure> refuse_written_join(std::string_view relative, const resolved_asset &hit)
 {
     const std::filesystem::path written{std::string(relative)};

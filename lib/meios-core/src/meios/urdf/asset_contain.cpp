@@ -16,11 +16,17 @@ namespace meios::detail
 namespace
 {
 
-// Only an absolute mesh asks the source layers: a relative one resolves beside its input document, as a relative include does.
+bool asks_layers(asset_uri_form form)
+{
+    return form == asset_uri_form::absolute;
+}
+
+// The absolute form, which a relative text a layer's root leads resolves under too, also asks the source layers;
+// any other relative text is held to its input document's directories and the package roots, as a relative include is.
 contained_path_result first_container(const std::filesystem::path &candidate, asset_uri_form form, const parse_context &ctx)
 {
     contained_read_result contained = contain_beside(absolute_base(ctx.document), candidate, ctx.package_roots);
-    if(contained && !*contained && form == asset_uri_form::absolute)
+    if(contained && !*contained && asks_layers(form))
         contained = admit_layer_package(ctx.sources, candidate);
     if(!contained)
         return unexpected<operation_failure>(contained.error());
@@ -57,7 +63,7 @@ std::optional<std::string> resolve_contained(const std::filesystem::path &candid
         return asset_or_missing(**real, ctx, loc, uri);
     if(const std::optional<std::filesystem::path> link = followed_link(spelling, ctx))
         return resolve_followed(*link, ctx, loc, uri);
-    report_unreachable(ctx, loc, uri);
+    report_unreachable(ctx, loc, uri, asks_layers(form));
     return std::nullopt;
 }
 
