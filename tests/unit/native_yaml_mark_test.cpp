@@ -30,12 +30,7 @@ TEST_CASE("a second UTF-8 byte-order mark is read as the first key's text, so a 
 
 TEST_CASE("a zero byte right after a UTF-8 byte-order mark is read as UTF-8 text, never as UTF-16", "[native][yaml]")
 {
-    const std::string_view text("a\0: 1\n", 6);
-    const document_probe::outcome as_utf16 = document_probe::read(text);
-    REQUIRE(as_utf16.parsed.has_value());
-    REQUIRE(as_utf16.parsed->text() == "a\xE2\x80\xBA\xE0\xA8\xB1");
-
-    const document_probe::outcome out = document_probe::read(marked(text));
+    const document_probe::outcome out = document_probe::read(marked(std::string_view("a\0: 1\n", 6)));
     CHECK_FALSE(out.parsed.has_value());
     CHECK(out.failure == meios::yaml_failure::refused);
     REQUIRE(out.messages.size() == 1);

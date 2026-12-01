@@ -1742,19 +1742,40 @@ with no key at all is not an empty key: a `:` that opens an entry with nothing b
 xacro render, beside `native_yaml_empty_key.a value with no key refuses at its position while an
 explicit empty key still reads`. An auxiliary document is read as UTF-8, UTF-16 or UTF-32, in either
 byte order, known by its byte-order mark or, for UTF-16 and UTF-32 written without one, by where zero
-bytes fall among its first four bytes; reading the two wider encodings is a meios extension. The byte
-ceiling is charged on the document's bytes as they arrive, before any decoding. An ill-formed unit, a
-surrogate left unpaired in UTF-16, or a surrogate or a unit beyond U+10FFFF in UTF-32, reads as U+FFFD
-and the text after it is kept, so a document in any accepted encoding reads as its UTF-8 spelling
-would with U+FFFD in that unit's place. A UTF-8 document's first byte-order mark names its encoding,
-and a second one is part of its text: `EF BB BF EF BB BF` before `b: 1` reads a key of U+FEFF then `b`,
-and a zero byte right after the mark is read as UTF-8 content, never as a sign of UTF-16, so such a
-document refuses as one that does not parse. Every encoding reads the same
-values its UTF-8 spelling reads, and a value with no key refuses at the same line and column in each,
-a doubled mark included, held by `native_yaml_empty_key.a value with no key refuses at its position in
-a UTF-16 or UTF-32 document`, `native_yaml_empty_key.an unpaired surrogate or an out-of-range unit reads
-as U+FFFD and keeps the unit after it, as its UTF-8 spelling reads` and `native_yaml_empty_key.a second
-UTF-8 byte-order mark is read as the first key's text, so a value with no key after it refuses`.
+bytes fall among its first four bytes; reading the two wider encodings is a meios extension. A document
+written without a mark is read in a wider encoding only when the zero bytes of its first character recur
+in its second, as they do in a text whose first two characters both lie below U+0100, which every text
+opening with an ASCII key, a `- ` or a `:` is; otherwise it is read as UTF-8. So `a`, a zero byte, `: 1` is read as UTF-8 and refuses
+for the U+0000 it holds, rather than reading as other text, and an unmarked document whose second
+character lies at or above U+0100 refuses the same way; written with its byte-order mark, it reads. The
+byte ceiling is charged on the document's bytes as they arrive, before any decoding. An ill-formed
+unit, a surrogate left unpaired in UTF-16, or a surrogate or a unit beyond U+10FFFF in UTF-32, reads as
+U+FFFD and the text after it is kept. Ill-formed UTF-8 reads the same way, one U+FFFD for each maximal
+subpart of an ill-formed sequence, the substitution practice of the Unicode Standard, chapter 3: a lead
+byte with the continuation bytes it validly takes, or a lone byte that leads nothing, is one subpart, so
+`F0 9F 99` before `z` reads one U+FFFD then `z`, and `ED A0 80`, a surrogate spelled in UTF-8, reads
+three. Every encoding therefore yields well-formed UTF-8, and a document reads as its UTF-8 spelling
+would with U+FFFD in each ill-formed place. A C0 control character other than tab, line feed and
+carriage return, U+0000 to U+001F less those three, refuses the document as one that does not parse,
+under `expression_error`, wherever it stands, in a value, a key or a comment; the message names the
+character as U+00XX with its line and column, counted in characters, so `k: a`, U+0004, `z` names
+U+0004 at line 1, column 5 in UTF-8, UTF-16 and UTF-32 alike. A value that needs such a character writes
+it as an escape in a double-quoted scalar, `"a\x04z"`, which reads. A UTF-8 document's first
+byte-order mark names its encoding, and a second one is part of its text: `EF BB BF EF BB BF` before
+`b: 1` reads a key of U+FEFF then `b`, and a zero byte right after the mark is read as UTF-8 content,
+never as a sign of UTF-16, so such a document refuses for the U+0000 it holds. With these rules every
+encoding reads the same values its UTF-8 spelling reads, a document that holds a control character
+refuses with the same message in each, and a value with no key refuses at the same line and column in
+each, a doubled mark included, held by `native_yaml_empty_key.a value with no key refuses at its
+position in a UTF-16 or UTF-32 document`, `native_yaml_empty_key.an unpaired surrogate or an
+out-of-range unit reads as U+FFFD and keeps the unit after it, as its UTF-8 spelling reads`,
+`native_yaml_empty_key.a second UTF-8 byte-order mark is read as the first key's text, so a value with
+no key after it refuses`, `native_yaml_empty_key.a C0 control character refuses as a document that does
+not parse, with the same message in every encoding`, `native_yaml_empty_key.tab, line feed and carriage
+return read in every encoding`, `native_yaml_empty_key.an unmarked document whose second character is
+not narrow is read as UTF-8, so a zero byte in it refuses, while genuine unmarked UTF-16 and UTF-32
+documents read` and `native_yaml_empty_key.ill-formed UTF-8 reads as U+FFFD for each maximal subpart, as
+the same text in UTF-16 reads`.
 
 **What crosses a property boundary.** An attribute that is exactly one `${…}` binds the value that
 span evaluated to, with its kind and its origin intact, so a mapping or a sequence crosses a

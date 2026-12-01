@@ -1,3 +1,4 @@
+#include "document_utf8.h"
 #include "document_encoding.h"
 
 #include <string>
@@ -10,8 +11,7 @@ namespace meios::detail
 namespace
 {
 
-constexpr std::uint32_t replacement  = 0xFFFDu;
-constexpr std::uint32_t end_of_input = 0x04u;
+constexpr std::uint32_t replacement = 0xFFFDu;
 
 struct layout
 {
@@ -33,27 +33,6 @@ bool plain(std::string_view bytes, std::size_t at)
     return one != 0x00 && one != 0xBB && one != 0xBF && one != 0xEF && one != 0xFE && one != 0xFF;
 }
 
-// The encoding is decided as yaml-cpp's stream intro decides it: by a byte-order mark, or by where
-// zero bytes fall among the first four.
-layout detected(std::string_view bytes)
-{
-    if(bytes.starts_with(std::string_view("\0\0\xFE\xFF", 4)))
-        return layout{4, false, 4};
-    if(bytes.starts_with(std::string_view("\0\0\0", 3)))
-        return layout{4, false, 0};
-    if(byte_is(bytes, 0, 0x00) && plain(bytes, 1))
-        return layout{2, false, 0};
-    if(bytes.starts_with("\xFE\xFF"))
-        return layout{2, false, 2};
-    if(bytes.starts_with(std::string_view("\xFF\xFE\0\0", 4)))
-        return layout{4, true, 4};
-    if(bytes.starts_with("\xFF\xFE"))
-        return layout{2, true, 2};
-    if(plain(bytes, 0) && byte_is(bytes, 1, 0x00))
-        return layout{byte_is(bytes, 2, 0x00) && byte_is(bytes, 3, 0x00) ? 4u : 2u, true, 0};
-    return layout{1, false, bytes.starts_with("\xEF\xBB\xBF") ? 3u : 0u};
-}
-
 std::uint32_t unit_at(std::string_view bytes, std::size_t at, const layout &as)
 {
     std::uint32_t unit = 0;
@@ -62,13 +41,40 @@ std::uint32_t unit_at(std::string_view bytes, std::size_t at, const layout &as)
     return unit;
 }
 
-// The parser's patterns match U+0004 as the end of its input, so a decoded U+0004 is written as U+FFFD
-// and cannot cut the text after it short.
+// A key-led text opens with two characters below U+0100, so the zero bytes that suggest a wide encoding
+// recur in the second unit of a genuine one; without them the text is UTF-8 and its zero byte is content.
+layout inferred(std::string_view bytes, const layout &as)
+{
+    if(2 * as.width > bytes.size() || unit_at(bytes, as.width, as) < 0x100u)
+        return as;
+    return layout{1, false, 0};
+}
+
+// The encoding is decided as yaml-cpp's stream intro decides it: by a byte-order mark, or by where
+// zero bytes fall among the first four.
+layout detected(std::string_view bytes)
+{
+    if(bytes.starts_with(std::string_view("\0\0\xFE\xFF", 4)))
+        return layout{4, false, 4};
+    if(bytes.starts_with(std::string_view("\0\0\0", 3)))
+        return inferred(bytes, layout{4, false, 0});
+    if(byte_is(bytes, 0, 0x00) && plain(bytes, 1))
+        return inferred(bytes, layout{2, false, 0});
+    if(bytes.starts_with("\xFE\xFF"))
+        return layout{2, false, 2};
+    if(bytes.starts_with(std::string_view("\xFF\xFE\0\0", 4)))
+        return layout{4, true, 4};
+    if(bytes.starts_with("\xFF\xFE"))
+        return layout{2, true, 2};
+    if(plain(bytes, 0) && byte_is(bytes, 1, 0x00))
+        return inferred(bytes, layout{byte_is(bytes, 2, 0x00) && byte_is(bytes, 3, 0x00) ? 4u : 2u, true, 0});
+    return layout{1, false, bytes.starts_with("\xEF\xBB\xBF") ? 3u : 0u};
+}
+
 void append(std::string &out, std::uint32_t point)
 {
     constexpr std::uint8_t lead[]      = {0x00, 0xC0, 0xE0, 0xF0};
     constexpr std::uint8_t lead_bits[] = {0x7F, 0x1F, 0x0F, 0x07};
-    point                              = point == end_of_input ? replacement : point;
     const std::size_t extra            = point < 0x80u ? 0 : point < 0x800u ? 1 : point < 0x10000u ? 2 : 3;
     out.push_back(static_cast<char>(lead[extra] | ((point >> (6 * extra)) & lead_bits[extra])));
     for(std::size_t at = extra; at > 0; --at)
@@ -127,7 +133,7 @@ std::string utf8_text(std::string_view bytes)
 {
     const layout as = detected(bytes);
     if(as.width == 1)
-        return std::string(bytes.substr(as.skip));
+        return well_formed_utf8(bytes.substr(as.skip));
     return transcoded(bytes, as);
 }
 
