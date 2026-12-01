@@ -1085,10 +1085,11 @@ link into another configured root as well, as the `load_served_layer` cases pin 
 bundle source and [known limitations](known-limitations.md) measures for the ROS layer. Which of the
 two applies is read from the layer's type, and the layer is asked nothing to decide it. It carries
 `follow_outside_links` too, which takes a link beside the document wherever it leads, for an include,
-an auxiliary document and a mesh alike, and, for an absolute or find-led include alone, a link spelled
+an auxiliary document and a mesh alike, and, for an absolute or find-led include, a link spelled
 inside any other directory that admits the include: a package root, the find's directory, a package
 directory a source layer holds, or anywhere under a directory a layer was configured with or found a
-package directory in, as the entry on absolute filenames below lists them, each judged by spelling alone,
+package directory in, as the entry on absolute filenames below lists them, the last two also for an
+absolute or find-led auxiliary document and mesh, each judged by spelling alone,
 as the directory is stated or as its target is spelled, so a spelling through another alias of it is not
 inside it. With it set, any link on the spelling's way makes the followed
 answer final, a link that stays inside the document's directory included: where nothing is at its
@@ -1170,9 +1171,13 @@ refused without it, as a link directly in an ament prefix's `share` is through t
 layer configured as `<t>/wslink`, a link to `<ws>`, both `<t>/wslink/linked.xacro` and `<ws>/linked.xacro`
 are read, while `<t>/alias/linked.xacro` with `<t>/alias` a link to `<ws>`, or
 `<t>/other/p/urdf/linked.xacro` with `<t>/other/p` a link to `<ws>/p`, is spelled inside none of those
-directories and refuses with the option set. A spelling landing outside all of them refuses even then. An auxiliary document or a mesh spelled through such a
-link in a layer's directory refuses with the option set as well: those two readers follow only a link
-beside the document. A filename naming nothing refuses under `unresolved_include`, naming the path. A find whose
+directories and refuses with the option set. A spelling landing outside all of them refuses even then. An absolute or find-led auxiliary document
+or mesh spelled through such a link in a layer's directories is followed the same way: with the option
+set, `<ws>/linked.yaml`, `<ws>/p/linked.yaml` and `$(find p)/../linked.yaml` read the file they lead to,
+the matching `.stl` spellings resolve to it, and a link directly in an ament prefix's `share` is followed
+for both through the ROS layer; without the option the auxiliary document refuses as unreachable and the
+mesh under `uncontained_asset`, and a spelling outside every directory that admits them refuses with the
+option set. A filename naming nothing refuses under `unresolved_include`, naming the path. A find whose
 package only a layer serving bytes holds keeps that layer's package route, as the first token of
 the filename followed by a separator. The `include_absolute_path`, `include_held_find_in_property`,
 `include_held_find_in_argument`, `include_held_find_directory`, `include_find_composed_reads_neighbor`,
@@ -1659,7 +1664,10 @@ copy stands in`, asserts that reading on Windows. A link beside the document lea
 directories refuses under `uncontained_asset` with no configured root's same-named copy standing in,
 unless the caller sets `include_options::follow_outside_links`. A followed link's answer is final: a
 link to nothing, a dangling one included, ends the lookup as unreachable, and a link naming a directory
-refuses under `cannot_open`, with no configured root's copy read in either place. A `package://` spec
+refuses under `cannot_open`, with no configured root's copy read in either place. An absolute or
+find-led spec spelled through a link inside a directory a source layer admits, leading out of it, is
+read where the link leads with the option set, as an include is, its answer just as final, and is
+unreachable without it. A `package://` spec
 naming a link inside a configured root is read through the root, and one naming a link that leads out
 of the root refuses, with an `uncontained_asset` record, unless the link's target lies in the same
 package's sources by the rule above, which that lookup applies too. A `$(find)` spelling reaches this

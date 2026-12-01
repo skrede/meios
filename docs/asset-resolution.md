@@ -224,7 +224,10 @@ for a caller driving the parser, a relative mesh beside the document that is a l
 neither of the document's directories nor any configured root resolves where the link leads. That lets a
 description reach any file a link standing there names, so it is a decision about who can place files
 beside the description. A relative path climbing out and an absolute path landing outside stay refused
-with the option set: it follows a link's escape and leaves the check standing for every other path. The
+with the option set: it follows a link's escape and leaves the check standing for every other path. An
+absolute or find-rendered mesh spelled through a link inside a directory a source layer admits, leading
+out of it, resolves where the link leads with the option set too, as an include of the same spelling
+does, so `<ws>/linked.stl` in a directory layer's root resolves to the file the link names. The
 option is off unless the calling program sets it, and it reaches an include and an auxiliary document
 the same way. A mesh link whose target is absent, a dangling one included, is a missing asset under the
 missing-asset policy in both option states, never a configured root's same-named copy.

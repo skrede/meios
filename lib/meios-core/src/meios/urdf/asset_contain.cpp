@@ -35,9 +35,15 @@ contained_path_result first_container(const std::filesystem::path &candidate, as
     return std::optional{(*contained)->real};
 }
 
-std::optional<std::filesystem::path> followed_link(const std::filesystem::path &spelling, const parse_context &ctx)
+// A candidate the layers are asked for that a layer's directories spell leads through a link out of them, followed as the include follows one;
+// a relative reference keeps its own follow of a link beside the document.
+std::optional<std::filesystem::path> followed_link(const std::filesystem::path &candidate, const std::filesystem::path &spelling, asset_uri_form form, parse_context &ctx)
 {
-    if(!ctx.includes.follow_outside_links || ctx.document.empty())
+    if(!ctx.includes.follow_outside_links)
+        return std::nullopt;
+    if(asks_layers(form) && spelled_in_layer(ctx.sources, candidate))
+        return candidate;
+    if(ctx.document.empty())
         return std::nullopt;
     return beside_link(absolute_base(ctx.document).parent_path(), spelling);
 }
@@ -61,7 +67,7 @@ std::optional<std::string> resolve_contained(const std::filesystem::path &candid
         return report_cause(ctx, loc, uri, real.error());
     if(*real)
         return asset_or_missing(**real, ctx, loc, uri);
-    if(const std::optional<std::filesystem::path> link = followed_link(spelling, ctx))
+    if(const std::optional<std::filesystem::path> link = followed_link(candidate, spelling, form, ctx))
         return resolve_followed(*link, ctx, loc, uri);
     report_unreachable(ctx, loc, uri, asks_layers(form));
     return std::nullopt;

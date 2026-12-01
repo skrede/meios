@@ -92,8 +92,9 @@ if(TARGET meios_ros-package)
         add_executable(ros_package_link_test ${ros_package_link_src})
         target_sources(ros_package_link_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/ros_package_shadow_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/unit/ros_package_root_test.cpp)
         target_sources(ros_package_link_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/ros_package_linked_entry_test.cpp)
+        target_sources(ros_package_link_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/ros_package_followed_test.cpp)
         target_link_libraries(ros_package_link_test
-            PRIVATE meios::core meios::model meios::io meios::xacro meios::ros-package
+            PRIVATE meios::core meios::model meios::io meios::xacro meios::urdf meios::ros-package
                 Catch2::Catch2WithMain)
         meios_enable_coverage(ros_package_link_test)
         meios_warnings(ros_package_link_test)
