@@ -3,6 +3,7 @@
 
 #include "agreement_probes.h"
 #include "differential_xml.h"
+#include "differential_ros_layer.h"
 #include "number_agreement_probes.h"
 #include "grammar_agreement_probes.h"
 #include "differential_probe_harness.h"
@@ -112,7 +113,8 @@ inline bool require_same_load(const agreement_probe &one, const std::string &ups
         opts.package_roots.push_back(agreement_root(one));
     for(const std::string_view further : one.further_roots)
         opts.package_roots.push_back(std::filesystem::path{MEIOS_XACRO_PROBE_DIR} / further);
-    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load(agreement_fixture(one), opts);
+    const meios::expected<meios::load_result, meios::load_error> loaded =
+            one.ros_package_path.empty() ? meios::load(agreement_fixture(one), opts) : load_through_ros_layer(agreement_fixture(one), opts, one);
     REQUIRE(loaded.has_value() == !refused(upstream_text));
     if(!loaded)
     {
@@ -126,7 +128,9 @@ inline bool require_same_load(const agreement_probe &one, const std::string &ups
 
 inline void require_same_expansion(const agreement_probe &one, const std::string &upstream_text)
 {
-    const meios::expected<meios::expansion, meios::expansion_error> rendered = corpus::expansion_of(agreement_document(one), one.includes);
+    const corpus::document doc = agreement_document(one);
+    const meios::expected<meios::expansion, meios::expansion_error> rendered =
+            one.ros_package_path.empty() ? corpus::expansion_of(doc, one.includes) : expansion_through_ros_layer(doc, one);
     REQUIRE(rendered.has_value() == !refused(upstream_text));
     if(!rendered)
         return require_same_refusal(one, upstream_text, rendered.error().code);

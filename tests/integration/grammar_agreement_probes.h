@@ -187,6 +187,8 @@ inline const std::vector<agreement_probe> grammar_agreement_probes{
                         "include_find_climbs_into_layer_subdirectory.d/ws", {}, false, false, {}, "doc/absolute.xacro"},
         agreement_probe{"include_package_parent_after_link", "include_package_parent_after_link", {}, meios::diagnostic_code::unresolved_include,
                         "include_package_parent_after_link.d/ws", {}, false, false, {}, "doc/top.xacro"},
+        agreement_probe{"include_absolute_in_linked_ros_between_directory", "include_absolute_in_linked_ros_between_directory", {{"probe_directory", "@STAGE@"}},
+                        std::nullopt, {}, {}, false, false, {}, "doc/top.xacro", false, {"include_absolute_in_linked_ros_between_directory.d/ws"}},
 };
 
 }

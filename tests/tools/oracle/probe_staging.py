@@ -4,7 +4,7 @@ import os
 import shutil
 import contextlib
 
-from probe_roots import probe_root
+from probe_roots import probe_root, probe_ros_package_path
 from differential_probes import PROBE_DIR
 from grammar_probe_staging import GRAMMAR_PROBES_IN_STAGE
 
@@ -30,23 +30,33 @@ def stage_probe(tmp, case_id, tree_document=None):
     return tmp / document.relative_to(PROBE_DIR)
 
 
-# The package index reads its roots at call time, so a probe's own root and working directory hold
-# only while it renders; every other probe keeps the corpus roots and the worker's directory.
+# The value holds only inside the block; the one there before, or its absence, comes back after.
 @contextlib.contextmanager
-def probe_package_root(tmp, case_id):
-    root = probe_root(case_id, tmp)
-    if root is None and case_id not in GRAMMAR_PROBES_IN_STAGE:
-        yield
-        return
-    saved_directory, saved_roots = os.getcwd(), os.environ.get("ORACLE_PACKAGE_ROOTS")
+def environment_value(name, value):
+    saved = os.environ.get(name)
+    if value is not None:
+        os.environ[name] = value
     try:
-        if root is not None:
-            os.environ["ORACLE_PACKAGE_ROOTS"] = root
-        os.chdir(tmp)
         yield
     finally:
-        os.chdir(saved_directory)
-        if saved_roots is None:
-            os.environ.pop("ORACLE_PACKAGE_ROOTS", None)
+        if saved is None:
+            os.environ.pop(name, None)
         else:
-            os.environ["ORACLE_PACKAGE_ROOTS"] = saved_roots
+            os.environ[name] = saved
+
+
+# The package index reads its roots at call time, so a probe's own root, ROS_PACKAGE_PATH and working
+# directory hold only while it renders; every other probe keeps the corpus roots and the worker's directory.
+@contextlib.contextmanager
+def probe_package_root(tmp, case_id):
+    root, entries = probe_root(case_id, tmp), probe_ros_package_path(case_id, tmp)
+    if root is None and entries is None and case_id not in GRAMMAR_PROBES_IN_STAGE:
+        yield
+        return
+    saved_directory = os.getcwd()
+    try:
+        with environment_value("ORACLE_PACKAGE_ROOTS", root), environment_value("ROS_PACKAGE_PATH", entries):
+            os.chdir(tmp)
+            yield
+    finally:
+        os.chdir(saved_directory)

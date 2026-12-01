@@ -41,6 +41,8 @@ struct agreement_probe
     std::vector<std::string_view> further_roots;
     std::string_view tree_document;
     bool root_as_written;
+    // Entries relative to the probe directory, handed to a ROS layer that is then this side's only source.
+    std::vector<std::string_view> ros_package_path;
 };
 
 inline meios::include_options follows_outside_links()

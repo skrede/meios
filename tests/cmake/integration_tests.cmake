@@ -74,6 +74,11 @@ if(MEIOS_FETCH_CORPUS AND EXISTS ${native_differential_src})
         target_link_libraries(native_differential_test PRIVATE meios::yaml)
         target_compile_definitions(native_differential_test PRIVATE MEIOS_TEST_HAS_YAML=1)
     endif()
+    # A probe setting ROS_PACKAGE_PATH is handed a ROS layer alone, and fails in a tree without one.
+    if(TARGET meios_ros-package)
+        target_link_libraries(native_differential_test PRIVATE meios::ros-package)
+        target_compile_definitions(native_differential_test PRIVATE MEIOS_TEST_HAS_ROS_PACKAGE=1)
+    endif()
     meios_enable_coverage(native_differential_test)
     meios_warnings(native_differential_test)
     # Both sides read this one fixed environment, so no row spells a machine's own.
