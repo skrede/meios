@@ -854,8 +854,14 @@ an include filename and in an attribute alike, even where that directory is a pa
 configured root, and on Windows so does a name opening with a drive. So does a name holding a path
 separator anywhere, `$(find a/b)`, before any layer is asked, even where a configured root holds a
 package directory at `a/b`, and so does a name made of dots alone, `$(find .)`, `$(find ..)` or
-`$(find ...)`, which would otherwise name a configured root itself or the directory above it. The
-comparison's stand-in for the package index refuses all three spellings as well. The separator and
+`$(find ...)`, which would otherwise name a configured root itself or the directory above it. A
+separator is the host's: on POSIX a backslash is part of a name, so `$(find a\b)` written into a
+document names the package directory `a\b` and renders `<root>/a\b`, and on Windows it refuses under
+`unresolved_find`, while a `package://a\b/...` include, mesh or auxiliary document refuses that name on
+every platform, as does an auxiliary-document spec computed as `$(find a\b)/<rel>`;
+`load_package_name.a find written with a backslash in its package name reads the directory of that name
+where a backslash does not separate paths, while its package reference refuses on every platform` pins
+both halves. The comparison's stand-in for the package index refuses all three spellings as well. The separator and
 dot-only names are compared, by the `find_package_name_with_separator` and `find_package_name_only_dots`
 agreement probes; no compared case writes a rooted name, and `xacro_include_find.a find naming its
 package by a rooted path names no package, even a package directory inside a configured root` asserts
@@ -1203,7 +1209,11 @@ same spelling name, and Windows reduces the pair first for all three. Where no `
 directory above the link's target, the same spelling refuses on POSIX under `unresolved_include`, though
 `p/c.xacro` exists, and under `uncontained_asset` where the file the operating system opens there lies
 outside the root; Windows reduces the pair and reads `p/c.xacro`. The agreement probe
-`include_package_parent_after_link` holds the POSIX refusal. A description that means the package's own
+`include_package_parent_after_link` holds the POSIX refusal. The refusal names the include as written,
+`package://p/sub/../c.xacro`, and says that the parent step after the link `p/sub` was taken at the
+link's target and that `c.xacro` is missing where it led; it does not name the directory the link leads
+to. Any `package://` include whose spelling holds a `..` and finds nothing is named as written, and one
+holding none by its package and path. A description that means the package's own
 file writes `package://p/c.xacro`. A package directory that is itself
 a link is read through that link, a `..` after an existing directory included. A file that is a link into
 another package's sources, or out of its root to a file under no `package.xml`, refuses under

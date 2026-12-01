@@ -99,6 +99,28 @@ TEST_CASE("an include whose package URL holds a backslash in its package name re
     CHECK(refuses(load_in(held, including("package://./a.xacro")), meios::diagnostic_code::unresolved_include, "this name is only dots"));
 }
 
+TEST_CASE("a find written with a backslash in its package name reads the directory of that name where a backslash does not separate paths, "
+          "while its package reference refuses on every platform",
+          "[urdf][load][include]")
+{
+    const include_tree::tree held;
+    hold_packages(held);
+
+    const load_outcome named    = load_in(held, "<link name=\"$(find a\\b)\"/>");
+    const load_outcome included = load_in(held, including("$(find a\\b)/a.xacro"));
+    if constexpr(std::filesystem::path::preferred_separator == '\\')
+    {
+        CHECK(refuses(named, meios::diagnostic_code::unresolved_find));
+        CHECK(refuses(included, meios::diagnostic_code::unresolved_find));
+    }
+    else
+    {
+        CHECK(only_link(named) == (held.root() / "R" / "a\\b").string());
+        CHECK(only_link(included) == "backslashed");
+    }
+    CHECK(refuses(load_in(held, including("package://a\\b/a.xacro")), meios::diagnostic_code::unresolved_include));
+}
+
 TEST_CASE("a mesh whose package URL holds a backslash in its package name is a malformed URL on every host", "[urdf][load][mesh]")
 {
     const include_tree::tree held;

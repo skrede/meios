@@ -44,7 +44,12 @@ struct include_lookups
     std::optional<std::string> served_package;
 };
 
-std::string unresolved_message(const std::string &package, const std::string &normalized, const std::string &written, const include_lookups &asked);
+// The spelling of the first link in `relative`, walked as written under `directory`, that a later parent step
+// climbs out of; empty where none is, nothing follows the last step, or an element cannot be inspected.
+std::optional<std::string> link_before_parent(const std::filesystem::path &directory, const std::string &relative);
+
+std::string unresolved_message(const std::string &package, const std::string &normalized, const std::string &written, const include_lookups &asked,
+                               const std::optional<std::string> &link = std::nullopt);
 
 }
 

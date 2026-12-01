@@ -4,6 +4,8 @@
 #include "include_target.h"
 #include "include_optional.h"
 
+#include "meios/io/source_stack.h"
+#include "meios/io/source_handle.h"
 #include "meios/io/layer_package.h"
 #include "meios/io/resolved_asset.h"
 #include "meios/io/directory_source.h"
@@ -107,19 +109,35 @@ bool include_sibling(expand_ctx &ctx, pugi::xml_node in, const std::optional<ser
     return missing_include(ctx, in, unresolved_message({}, {}, written, asked));
 }
 
+// Only the first layer holding the package is asked: its directory is the one the written spelling was walked under.
+std::optional<std::string> package_link(source_stack &sources, const std::string &package, const std::string &relative)
+{
+    for(source_handle &layer : sources.layers())
+        if(layer.names_paths() && layer.answers(package, ""))
+            if(const std::optional<std::filesystem::path> directory = layer.path_of(package, ""))
+                return link_before_parent(*directory, relative);
+    return std::nullopt;
+}
+
+bool include_missing(expand_ctx &ctx, pugi::xml_node in, const std::string &package, const std::string &normalized, const std::string &written, const std::string &relative)
+{
+    if(declined_by_containment(ctx.sources, package, relative))
+        return fail(ctx, in, diagnostic_code::uncontained_asset, "xacro:include target \"package://" + package + '/' + written + "\" leads out of every directory its source admits");
+    const include_lookups asked{false, std::nullopt};
+    const std::string message = unresolved_message(package, normalized, written, asked, package_link(ctx.sources, package, relative));
+    if(ctx.optional_include && missing_from_sources(ctx.sources, package, relative))
+        return missing_include(ctx, in, message);
+    return fail(ctx, in, diagnostic_code::unresolved_include, message);
+}
+
 }
 
 bool include_from_sources(expand_ctx &ctx, pugi::xml_node in, const std::string &package, const std::string &normalized, const std::string &written, pugi::xml_node out)
 {
     const std::string relative = package_lookup(normalized, written);
     std::optional<served_hit> found = locate_served(ctx.sources, package, relative, ctx.log);
-    const include_lookups asked{ false, std::nullopt };
-    if(!found && declined_by_containment(ctx.sources, package, relative))
-        return fail(ctx, in, diagnostic_code::uncontained_asset, "xacro:include target \"package://" + package + '/' + written + "\" leads out of every directory its source admits");
-    if(!found && ctx.optional_include && missing_from_sources(ctx.sources, package, relative))
-        return missing_include(ctx, in, unresolved_message(package, normalized, written, asked));
     if(!found)
-        return fail(ctx, in, diagnostic_code::unresolved_include, unresolved_message(package, normalized, written, asked));
+        return include_missing(ctx, in, package, normalized, written, relative);
     if(const std::optional<operation_failure> refused = refuse_written_join(relative, found->asset))
         return refuse_probe(ctx, in, written, *found->asset.named(), *refused);
     const served_document document{ found->layer, package, normalized };
