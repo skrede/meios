@@ -64,6 +64,7 @@ public:
 
 private:
     std::map<std::string, detail::package_base> m_bases;
+    std::vector<std::filesystem::path> m_spelled_roots;
     std::vector<std::filesystem::path> m_directories;
     std::reference_wrapper<log_sink> m_log;
 

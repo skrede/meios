@@ -75,7 +75,9 @@ wins. Where no package root leads the path, the root of a source layer that join
 root leads it the same way, as the caller spelled it when building the stack: a `directory_source`
 given `ws` or `./ws/../ws` makes the find write `ws/p/meshes/a.stl` or `./ws/../ws/p/meshes/a.stl`, and
 that path is read under the root made absolute and admitted through the layers' directories, as an
-absolute mesh is. It is an extension, and it reads only where the caller's own root spelling points,
+absolute mesh is. The ROS layer leads it by each `ROS_PACKAGE_PATH` entry as configured and by each
+ament prefix joined with `share`, so the entry `ws/src` leads `ws/src/grp/p/meshes/a.stl`; a root of
+dots alone, `.` or `./`, leads only a text written with a leading `.`, `./p/meshes/a.stl`. It is an extension, and it reads only where the caller's own root spelling points,
 for a mesh alone: an auxiliary document of that text stays a path relative to the document that reads
 it, as the [evaluation guide](evaluation.md) states.
 
@@ -198,11 +200,14 @@ under the directory it leads to, by either spelling, and nothing beside or above
 `<ws>/src/group/loose.xacro` read, and with `<ws>/src` a link to `<t>/z/src`, `<ws>/src/loose.xacro`
 reads while `<t>/z/secret.xacro` refuses. A link under such a directory whose target lies under none
 of them, one leading to no package the layer found, refuses, and a package directory that is a link
-admits nothing beside the directory it leads to. So a source stack your program builds resolves
-`$(find p)/meshes/a.stl` through the layer that found `p` with no package root configured, as it reads
-the include of the same spelling, whether the layer's root is absolute, relative or dotted: through a
-relative root the find writes relative text, which that root leads as the [base context](#base-context)
-states. A relative mesh no root leads keeps its own rule: it resolves beside its document or under a
+admits nothing beside the directory it leads to. So `$(find p)/meshes/a.stl` resolves the file the
+find's directory holds, as the include of the same spelling reads it, through a directory layer or a
+configured package root whose root is absolute, relative, dotted or `.`, and through a ROS layer whose
+`ROS_PACKAGE_PATH` entries or ament prefixes are absolute or relative, `.` included; a layer needs no
+package root for it. Where nothing is beside the document, a relative text that begins with a root as
+the caller spelled it (for the ROS layer an entry, or an ament prefix joined with `share`), or, under a
+root of dots alone, a text written with a leading `.`, is read under that root, as the
+[base context](#base-context) states. A relative mesh no root leads keeps its own rule: it resolves beside its document or under a
 configured root, so `../ws/p/meshes/a.stl` written in a document outside `<ws>` refuses under
 `uncontained_asset` when no root holds it, and the refusal names the document's directories and the
 configured package roots as what admits it, the layers' directories only for a mesh they were asked for. Containment is judged on

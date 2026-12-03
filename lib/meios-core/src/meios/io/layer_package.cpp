@@ -7,6 +7,7 @@
 
 #include <string>
 #include <vector>
+#include <iterator>
 #include <optional>
 #include <algorithm>
 #include <filesystem>
@@ -174,9 +175,12 @@ std::vector<std::filesystem::path> spelled_layer_roots(source_stack &sources)
 {
     std::vector<std::filesystem::path> roots;
     for(source_handle &layer : sources.layers())
-        if(layer.names_paths() && layer.answers("", ""))
-            if(const std::optional<std::filesystem::path> root = spelled_root(layer))
+        if(layer.names_paths())
+        {
+            if(const std::optional<std::filesystem::path> root = layer.answers("", "") ? spelled_root(layer) : std::nullopt)
                 roots.push_back(*root);
+            std::ranges::copy(statement_of(layer).spelled_roots, std::back_inserter(roots));
+        }
     return roots;
 }
 

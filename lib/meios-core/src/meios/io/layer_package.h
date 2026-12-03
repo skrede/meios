@@ -31,7 +31,9 @@ link_rule layer_link_rule(const source_handle &layer);
 // ament prefix's share, a directory under an entry a package directory was found in, or a directory
 // between the two, each compared by its target where it is a link. A landing spelled inside a package
 // directory whose target escapes it is admitted only where that layer follows the same-package link
-// rule, and only into the sources of the package the layer holds it as. Every layer is asked quietly.
+// rule, and only into the sources of the package the layer holds it as. A layer is asked for a path or a hit
+// only once it answers, so a lookup it would reject is never made; a source with no quiet `answers` is asked
+// through `locate`, which may log.
 contained_read_result admit_layer_package(source_stack &sources, const std::filesystem::path &landing);
 
 // Judged by spelling alone: no element of either path is resolved, so an alias of `directory` is not inside it.
@@ -42,8 +44,10 @@ bool spelled_inside(std::filesystem::path directory, const std::filesystem::path
 // its target is spelled, so it decides which link may be followed and never admits a file by itself.
 bool spelled_in_layer(source_stack &sources, const std::filesystem::path &landing);
 
-// The roots of the layers that name paths and join packages under one root, as a find renders them before
-// the package name, so a mesh text such a find wrote begins with one. Every layer is asked quietly.
+// The roots the finds of the layers that name paths write before a package's directory: the root of a layer
+// joining packages under one root as its find renders it, and the roots a layer states, so a mesh text such a
+// find wrote begins with one. A layer is asked for a hit only once it answers, so a lookup it would reject is
+// never made; a source with no quiet `answers` is asked through `locate`, which may log.
 std::vector<std::filesystem::path> spelled_layer_roots(source_stack &sources);
 
 // A layer folds a missing element a `..` follows as it joins, so a hit's written join is walked element

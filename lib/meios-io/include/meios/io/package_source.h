@@ -71,12 +71,15 @@ namespace detail
 {
 
 // What a layer the library writes states beyond its capabilities: whether a link out of its root may lead
-// into the sources of the package looked up, and the configured directories admitting a file anywhere under
-// them, each compared by its target. A source written elsewhere states neither, whatever kind it reports.
+// into the sources of the package looked up, the configured directories admitting a file anywhere under
+// them, each compared by its target, and the roots its finds write before a package's directory, as the
+// caller spelled them, so a relative text such a find wrote begins with one. A source written elsewhere
+// states none of these, whatever kind it reports.
 struct layer_statement
 {
     bool same_package_links;
     std::vector<std::filesystem::path> directories;
+    std::vector<std::filesystem::path> spelled_roots;
 };
 
 template<typename S>

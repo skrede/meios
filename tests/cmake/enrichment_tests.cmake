@@ -93,6 +93,7 @@ if(TARGET meios_ros-package)
         target_sources(ros_package_link_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/ros_package_shadow_test.cpp ${CMAKE_CURRENT_SOURCE_DIR}/unit/ros_package_root_test.cpp)
         target_sources(ros_package_link_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/ros_package_linked_entry_test.cpp)
         target_sources(ros_package_link_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/ros_package_followed_test.cpp)
+        target_sources(ros_package_link_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/ros_package_spelled_root_test.cpp)
         target_link_libraries(ros_package_link_test
             PRIVATE meios::core meios::model meios::io meios::xacro meios::urdf meios::ros-package
                 Catch2::Catch2WithMain)

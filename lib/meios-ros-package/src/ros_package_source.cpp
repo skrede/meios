@@ -67,10 +67,24 @@ std::vector<std::filesystem::path> admitting_directories(const std::map<std::str
     return directories;
 }
 
+// The crawl spells a package under its entry as configured, and the index under its prefix's share.
+std::vector<std::filesystem::path> spelled_roots(const std::vector<std::filesystem::path> &ros1_roots, const std::vector<std::filesystem::path> &ament_prefixes)
+{
+    std::vector<std::filesystem::path> spelled;
+    for(const std::filesystem::path &entry : ros1_roots)
+        if(!detail::configured_root(entry).empty())
+            spelled.push_back(entry);
+    for(const std::filesystem::path &prefix : ament_prefixes)
+        if(!detail::configured_root(prefix).empty())
+            spelled.push_back(prefix / "share");
+    return spelled;
+}
+
 }
 
 ros_package_source::ros_package_source(std::vector<std::filesystem::path> ros1_roots, std::vector<std::filesystem::path> ament_prefixes, log_sink &log)
         : m_bases(detail::discover_packages(ros1_roots, ament_prefixes, log))
+        , m_spelled_roots(spelled_roots(ros1_roots, ament_prefixes))
         , m_directories(admitting_directories(m_bases, ros1_roots, ament_prefixes))
         , m_log(log)
 {
@@ -114,7 +128,7 @@ bool ros_package_source::answers(std::string_view package, std::string_view rela
 
 detail::layer_statement detail::layer_traits<ros_package_source>::statement(const ros_package_source &source)
 {
-    return {true, source.m_directories};
+    return {true, source.m_directories, source.m_spelled_roots};
 }
 
 std::vector<std::string> ros_package_source::packages() const
