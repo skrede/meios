@@ -45,6 +45,23 @@ std::vector<std::filesystem::path> spelled_elements(const std::filesystem::path 
     return kept;
 }
 
+bool leads_with_dot(const std::filesystem::path &relative, const std::vector<std::filesystem::path> &written)
+{
+    return !written.empty() && relative.begin() != relative.end() && *relative.begin() == ".";
+}
+
+std::optional<std::size_t> leading_elements(const std::filesystem::path &root, const std::filesystem::path &relative, const std::vector<std::filesystem::path> &written)
+{
+    if(root.empty() || root.is_absolute())
+        return std::nullopt;
+    const std::vector<std::filesystem::path> leading = spelled_elements(root);
+    if(leading.empty())
+        return leads_with_dot(relative, written) ? std::optional<std::size_t>{0} : std::nullopt;
+    if(leading.size() >= written.size() || !std::equal(leading.begin(), leading.end(), written.begin()))
+        return std::nullopt;
+    return leading.size();
+}
+
 }
 
 std::optional<std::filesystem::path> detail::led_by_relative_root(const std::filesystem::path &relative, const std::vector<std::filesystem::path> &roots)
@@ -52,11 +69,11 @@ std::optional<std::filesystem::path> detail::led_by_relative_root(const std::fil
     const std::vector<std::filesystem::path> written = spelled_elements(relative);
     for(const std::filesystem::path &root : roots)
     {
-        const std::vector<std::filesystem::path> leading = spelled_elements(root);
-        if(root.is_absolute() || leading.empty() || leading.size() >= written.size() || !std::equal(leading.begin(), leading.end(), written.begin()))
+        const std::optional<std::size_t> leading = leading_elements(root, relative, written);
+        if(!leading)
             continue;
         std::filesystem::path joined = absolute_base(root);
-        for(auto element = written.begin() + static_cast<std::ptrdiff_t>(leading.size()); element != written.end(); ++element)
+        for(auto element = written.begin() + static_cast<std::ptrdiff_t>(*leading); element != written.end(); ++element)
             joined /= *element;
         return joined;
     }

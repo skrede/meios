@@ -40,6 +40,22 @@ load_outcome load_under(const include_tree::tree &held, const std::filesystem::p
     return meios::load(document, meios::load_options{}, sources, log);
 }
 
+load_outcome load_rooted(const include_tree::tree &held, const std::filesystem::path &document, const std::filesystem::path &root)
+{
+    const include_tree::working_directory here(held.root());
+    meios::load_options opts;
+    opts.package_roots = {root};
+    return meios::load(document, opts);
+}
+
+std::filesystem::path dotted_package(const include_tree::tree &held)
+{
+    held.write("p/urdf/c.xacro", include_tree::robot("<link name=\"from_c\"/>"));
+    held.write("p/urdf/include.xacro", include_tree::robot("<xacro:include filename=\"$(find p)/urdf/c.xacro\"/>"));
+    held.write("p/urdf/robot.xacro", include_tree::robot("<link name=\"base\"><visual><geometry><mesh filename=\"$(find p)/meshes/a.stl\"/></geometry></visual></link>"));
+    return held.write("p/meshes/a.stl", "solid a\nendsolid a\n");
+}
+
 bool refused_with(const load_outcome &loaded, meios::diagnostic_code code)
 {
     if(loaded.has_value())
@@ -78,6 +94,37 @@ TEST_CASE("a find-led mesh through a directory layer configured with a relative 
     CHECK(lists_document_and_roots_only(unled));
 }
 
+TEST_CASE("a find-led mesh through a directory layer or a package root spelled as the working directory resolves the file its include reads, "
+          "and a copy beside the document is read first",
+          "[urdf][load][mesh][layer]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path mesh = dotted_package(held);
+    for(const char *root : {".", "./"})
+    {
+        INFO("root " << root);
+        CHECK(resolves_to(load_under(held, "p/urdf/robot.xacro", root), mesh));
+        CHECK(resolves_to(load_rooted(held, "p/urdf/robot.xacro", root), mesh));
+        CHECK(loads_link(load_under(held, "p/urdf/include.xacro", root), "from_c"));
+    }
+    const std::filesystem::path beside = held.write("p/urdf/p/meshes/a.stl", "solid b\nendsolid b\n");
+    for(const char *root : {".", "./"})
+    {
+        INFO("root " << root);
+        CHECK(resolves_to(load_under(held, "p/urdf/robot.xacro", root), beside));
+        CHECK(resolves_to(load_rooted(held, "p/urdf/robot.xacro", root), beside));
+    }
+}
+
+TEST_CASE("a relative mesh text without a leading dot is not led by a root spelled as the working directory", "[urdf][load][mesh][layer]")
+{
+    const include_tree::tree held;
+    held.write("q/meshes/a.stl", "solid q\nendsolid q\n");
+    held.write("meshes/a.stl", "solid m\nendsolid m\n");
+    CHECK(refused_with(load_under(held, mesh_document(held, "../q/meshes/a.stl"), "."), meios::diagnostic_code::uncontained_asset));
+    CHECK(refused_with(load_under(held, mesh_document(held, "meshes/a.stl"), "."), meios::diagnostic_code::unresolved_asset));
+}
+
 #ifdef MEIOS_HAS_YAML
 
 TEST_CASE("a find-led auxiliary document through a directory layer configured with a relative root is looked for beside the document that reads it only, "
@@ -92,6 +139,22 @@ TEST_CASE("a find-led auxiliary document through a directory layer configured wi
     CHECK(refused_with(load_under(held, document, "./ws"), meios::diagnostic_code::unresolved_asset));
     CHECK(loads_link(load_under(held, document, held.root() / "ws"), "y_v"));
     CHECK(loads_link(load_under(held, document, held.root() / "." / "ws"), "y_v"));
+}
+
+TEST_CASE("a find-led auxiliary document through a directory layer or a package root spelled as the working directory is looked for beside "
+          "the document that reads it only",
+          "[urdf][load][yaml][layer]")
+{
+    const include_tree::tree held;
+    dotted_package(held);
+    held.write("p/config/v.yaml", "name: y_v\n");
+    beside_root_fixture::yaml_document(held, "p/urdf/aux.xacro", "$(find p)/config/v.yaml");
+    for(const char *root : {".", "./"})
+    {
+        INFO("root " << root);
+        CHECK(refused_with(load_under(held, "p/urdf/aux.xacro", root), meios::diagnostic_code::unresolved_asset));
+        CHECK(refused_with(load_rooted(held, "p/urdf/aux.xacro", root), meios::diagnostic_code::unresolved_asset));
+    }
 }
 
 #endif

@@ -43,7 +43,8 @@ std::filesystem::path absolute_base(const std::filesystem::path &root);
 // it lexically could name a different directory.
 std::filesystem::path configured_root(const std::filesystem::path &root);
 
-// The first relative root whose elements lead the path answers; `.` and empty elements are dropped on both sides.
+// The first relative root whose elements lead the path answers, `.` and empty elements dropped on both sides; a root
+// of dots alone leads a path written with a leading `.`.
 std::optional<std::filesystem::path> led_by_relative_root(const std::filesystem::path &relative, const std::vector<std::filesystem::path> &roots);
 
 contained_path_result try_contained_under(const std::filesystem::path &root, const std::filesystem::path &candidate);
