@@ -8,8 +8,9 @@
 namespace meios::detail
 {
 
-// The platform reduces `x/..` before the filesystem is asked, so no link `x` names is walked for it.
-inline constexpr bool parent_step_reduced_lexically = std::filesystem::path::preferred_separator == '\\';
+// The platform reduces `x/..` before the filesystem is asked, so no link `x` names is walked for it. A function, not
+// a constant, because MSVC refuses a constant condition under /W4 /WX (C4127).
+bool parent_step_reduced_lexically();
 
 struct climbed_link
 {

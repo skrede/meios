@@ -75,8 +75,9 @@ void require_bounded(const include_tree::tree &held, admitting kind, const bound
     INFO(kind_names[static_cast<std::size_t>(kind)] << ": " << spelling);
     const std::filesystem::path top = held.write("a/doc/top.xacro", include_tree::reads_leaf(spelling));
     const std::filesystem::path ws  = held.root() / "a" / "ws";
+    const bool walked_near = !row.binds.empty() && !include_tree::reduces_parent_lexically;
     CHECK(refused(expand_as(top, kind, ws, false)));
-    if(include_tree::reduces_parent_lexically || row.binds.empty())
+    if(!walked_near)
         CHECK(refused(expand_as(top, kind, ws, true)));
     else
         CHECK(include_tree::renders_link(expand_as(top, kind, ws, true), row.binds));

@@ -42,9 +42,14 @@ bool take(std::filesystem::path &prefix, const std::filesystem::path &element, s
 
 }
 
+bool parent_step_reduced_lexically()
+{
+    return std::filesystem::path::preferred_separator == '\\';
+}
+
 walked_landing walk_landing(const std::filesystem::path &landing)
 {
-    if(parent_step_reduced_lexically || !landing.has_root_path())
+    if(parent_step_reduced_lexically() || !landing.has_root_path())
         return {.links = {}, .landing = landing.lexically_normal()};
     std::vector<climbed_link> links;
     std::filesystem::path prefix = landing.root_path();

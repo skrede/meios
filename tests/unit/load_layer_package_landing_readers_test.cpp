@@ -73,15 +73,16 @@ void require_bounded(const include_tree::tree &held, admitting kind, std::string
     const std::string spelling     = (kind == admitting::document ? held.root() / "a" / "doc" : ws).generic_string() + "/" + std::string(leaf);
     INFO(kind_names[static_cast<std::size_t>(kind)] << ": " << spelling);
     const std::filesystem::path mesh = mesh_at(held, "a/doc/robot.xacro", spelling + ".stl");
+    const bool walked_near = followed && !include_tree::reduces_parent_lexically;
     CHECK(refuses_where_walked(load_as(mesh, kind, ws, false), meios::diagnostic_code::uncontained_asset));
-    if(include_tree::reduces_parent_lexically || !followed)
+    if(!walked_near)
         CHECK(refuses_where_walked(load_as(mesh, kind, ws, true), meios::diagnostic_code::uncontained_asset));
     else
         CHECK(beside_root_fixture::resolves_to(shown(load_as(mesh, kind, ws, true)), held.root() / "b" / "c" / "near.stl"));
 #ifdef MEIOS_HAS_YAML
     const std::filesystem::path yaml = beside_root_fixture::yaml_document(held, "a/doc/robot.xacro", spelling + ".yaml");
     CHECK(refuses_where_walked(load_as(yaml, kind, ws, false), meios::diagnostic_code::unresolved_asset));
-    if(include_tree::reduces_parent_lexically || !followed)
+    if(!walked_near)
         CHECK(refuses_where_walked(load_as(yaml, kind, ws, true), meios::diagnostic_code::unresolved_asset));
     else
         CHECK(beside_root_fixture::loads_link(shown(load_as(yaml, kind, ws, true)), "near"));

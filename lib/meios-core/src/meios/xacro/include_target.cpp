@@ -176,7 +176,7 @@ std::optional<std::string> link_before_parent(const std::filesystem::path &direc
 {
     const std::vector<element> parts      = elements(relative, grammar);
     const std::optional<std::size_t> step = last_parent_step(parts);
-    if(parent_step_reduced_lexically || !step || *step + 1 == parts.size())
+    if(parent_step_reduced_lexically() || !step || *step + 1 == parts.size())
         return std::nullopt;
     const std::optional<std::size_t> link = link_among(directory, parts, *step);
     return link ? std::optional<std::string>(relative.substr(0, parts[*link].end)) : std::nullopt;

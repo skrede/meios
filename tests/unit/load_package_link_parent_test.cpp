@@ -49,7 +49,7 @@ load_outcome load_parent_after_link(const include_tree::tree &held, const std::f
     return load_including(held, {ws}, "package://pp/linkdir/../c.xacro");
 }
 
-bool loads_leaf(const load_outcome &loaded, std::string_view leaf)
+[[maybe_unused]] bool loads_leaf(const load_outcome &loaded, std::string_view leaf)
 {
     if(!loaded)
         UNSCOPED_INFO(static_cast<std::int32_t>(loaded.error().code) << ": " << loaded.error().message);

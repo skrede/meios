@@ -85,10 +85,12 @@ std::string reading(std::string_view filename)
     return include_tree::include(filename) + "<link name=\"${leaf}\"/>";
 }
 
+#ifdef MEIOS_HAS_YAML
 std::string yaml_name(std::string_view spec)
 {
     return "<link name=\"${xacro.load_yaml('" + std::string(spec) + "')['name']}\"/>";
 }
+#endif
 
 std::vector<find_read> find_led_reads()
 {

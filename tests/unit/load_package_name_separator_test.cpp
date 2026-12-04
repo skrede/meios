@@ -49,6 +49,7 @@ bool refuses(const load_outcome &loaded, meios::diagnostic_code code, std::strin
     return loaded.error().code == code && loaded.error().message.find(cause) != std::string::npos;
 }
 
+#ifdef MEIOS_HAS_YAML
 bool refuses_having_logged(const load_outcome &loaded, meios::diagnostic_code code)
 {
     if(loaded)
@@ -56,6 +57,7 @@ bool refuses_having_logged(const load_outcome &loaded, meios::diagnostic_code co
     return std::ranges::any_of(loaded.error().diagnostics,
                                [&](const meios::captured_diagnostic &one) { return one.code == code && one.message.find(separator_cause) != std::string::npos; });
 }
+#endif
 
 std::string only_link(const load_outcome &loaded)
 {
@@ -67,11 +69,13 @@ std::string only_link(const load_outcome &loaded)
     return loaded->robot.links.size() == 1 ? loaded->robot.links.front().name : std::string{};
 }
 
+#ifdef MEIOS_HAS_YAML
 std::string yaml_link(std::string_view spec)
 {
     const std::string named = "<xacro:property name=\"name\" value=\"a\\b\"/><xacro:property name=\"spec\" value=\"package://a\\b/v.yaml\"/>";
     return named + "<link name=\"${xacro.load_yaml(" + std::string(spec) + ")['k']}\"/>";
 }
+#endif
 
 std::string mesh_link(std::string_view filename)
 {
