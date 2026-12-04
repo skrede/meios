@@ -50,6 +50,7 @@ load_outcome load_rooted(const include_tree::tree &held, const std::filesystem::
 
 std::filesystem::path dotted_package(const include_tree::tree &held)
 {
+    held.write("p/package.xml", "<package><name>p</name></package>");
     held.write("p/urdf/c.xacro", include_tree::robot("<link name=\"from_c\"/>"));
     held.write("p/urdf/include.xacro", include_tree::robot("<xacro:include filename=\"$(find p)/urdf/c.xacro\"/>"));
     held.write("p/urdf/robot.xacro", include_tree::robot("<link name=\"base\"><visual><geometry><mesh filename=\"$(find p)/meshes/a.stl\"/></geometry></visual></link>"));
@@ -123,6 +124,29 @@ TEST_CASE("a relative mesh text without a leading dot is not led by a root spell
     held.write("meshes/a.stl", "solid m\nendsolid m\n");
     CHECK(refused_with(load_under(held, mesh_document(held, "../q/meshes/a.stl"), "."), meios::diagnostic_code::uncontained_asset));
     CHECK(refused_with(load_under(held, mesh_document(held, "meshes/a.stl"), "."), meios::diagnostic_code::unresolved_asset));
+}
+
+TEST_CASE("a relative mesh text written with a leading dot is led by a root spelled as the working directory only where it names a package directory holding a manifest",
+          "[urdf][load][mesh][layer]")
+{
+    const include_tree::tree held;
+    held.write("meshes/a.stl", "solid m\nendsolid m\n");
+    const std::filesystem::path mesh = held.write("q/meshes/a.stl", "solid q\nendsolid q\n");
+    for(const char *root : {".", "./"})
+    {
+        INFO("root " << root);
+        CHECK(refused_with(load_under(held, mesh_document(held, "./meshes/a.stl"), root), meios::diagnostic_code::unresolved_asset));
+        CHECK(refused_with(load_rooted(held, mesh_document(held, "./meshes/a.stl"), root), meios::diagnostic_code::unresolved_asset));
+        CHECK(refused_with(load_under(held, mesh_document(held, "./q/meshes/a.stl"), root), meios::diagnostic_code::unresolved_asset));
+        CHECK(refused_with(load_rooted(held, mesh_document(held, "./q/meshes/a.stl"), root), meios::diagnostic_code::unresolved_asset));
+    }
+    held.write("q/package.xml", "<package><name>q</name></package>");
+    for(const char *root : {".", "./"})
+    {
+        INFO("root " << root);
+        CHECK(resolves_to(load_under(held, mesh_document(held, "./q/meshes/a.stl"), root), mesh));
+        CHECK(resolves_to(load_rooted(held, mesh_document(held, "./q/meshes/a.stl"), root), mesh));
+    }
 }
 
 #ifdef MEIOS_HAS_YAML

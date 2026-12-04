@@ -44,7 +44,8 @@ std::filesystem::path absolute_base(const std::filesystem::path &root);
 std::filesystem::path configured_root(const std::filesystem::path &root);
 
 // The first relative root whose elements lead the path answers, `.` and empty elements dropped on both sides; a root
-// of dots alone leads a path written with a leading `.`.
+// of dots alone leads a path written with a leading `.` only where its leading elements reach a directory holding a
+// `package.xml`.
 std::optional<std::filesystem::path> led_by_relative_root(const std::filesystem::path &relative, const std::vector<std::filesystem::path> &roots);
 
 contained_path_result try_contained_under(const std::filesystem::path &root, const std::filesystem::path &candidate);

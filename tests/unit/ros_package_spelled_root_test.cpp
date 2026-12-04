@@ -107,6 +107,16 @@ TEST_CASE("a relative mesh text a relative ROS package path entry does not lead 
     CHECK(refused_with(load_through(held.root(), mesh_document(held, "src/grp/p/meshes/a.stl"), {"ws/src"}, {}), meios::diagnostic_code::unresolved_asset));
 }
 
+TEST_CASE("a relative mesh text written with a leading dot that names no package directory is not read under a ROS package path entry spelled as the working directory",
+          "[ros][load][mesh][layer]")
+{
+    const include_tree::tree held;
+    entry_package(held);
+    held.write("ws/src/meshes/a.stl", "solid m\nendsolid m\n");
+    const std::filesystem::path here = held.root() / "ws" / "src";
+    CHECK(refused_with(load_through(here, mesh_document(held, "./meshes/a.stl"), {"."}, {}), meios::diagnostic_code::unresolved_asset));
+}
+
 #ifdef MEIOS_HAS_YAML
 
 TEST_CASE("a find-led auxiliary document through a ROS layer whose package path entry is relative is looked for beside the document that reads it only, "

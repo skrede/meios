@@ -64,7 +64,9 @@ outcome flatten(const std::filesystem::path &document, const std::vector<std::st
     ros_test::portable_setenv("AMENT_PREFIX_PATH", "");
     stream_capture out(std::cout);
     stream_capture err(std::cerr);
-    return outcome{meios::cli::run_flatten(ctx), out.str(), err.str()};
+    const outcome ran{meios::cli::run_flatten(ctx), out.str(), err.str()};
+    ros_test::portable_setenv("ROS_PACKAGE_PATH", "");
+    return ran;
 }
 
 bool names_mesh(const std::string &out, const std::filesystem::path &expected)
@@ -85,6 +87,7 @@ bool names_mesh(const std::string &out, const std::filesystem::path &expected)
 TEST_CASE("cli_package_path: a find-led mesh under a package path spelled as the working directory resolves, as the find's include reads")
 {
     const include_tree::tree held;
+    held.write("p/package.xml", "<package><name>p</name></package>");
     held.write("p/urdf/c.xacro", include_tree::robot("<link name=\"from_c\"/>"));
     held.write("p/urdf/include.xacro", include_tree::robot("<xacro:include filename=\"$(find p)/urdf/c.xacro\"/>"));
     held.write("p/urdf/robot.xacro", include_tree::robot("<link name=\"base\"><visual><geometry><mesh filename=\"$(find p)/meshes/a.stl\"/></geometry></visual></link>"));
@@ -120,4 +123,18 @@ TEST_CASE("cli_package_path: a find-led mesh under a relative ROS package path e
         CHECK(read.code == 0);
         CHECK(read.out.find("name=\"from_c\"") != std::string::npos);
     }
+}
+
+TEST_CASE("cli_package_path: a mesh text written with a leading dot that names no package directory is not read under a package path spelled as the working directory")
+{
+    const include_tree::tree held;
+    held.write("meshes/a.stl", "solid m\nendsolid m\n");
+    const std::filesystem::path meshed =
+            held.write("doc/robot.xacro", include_tree::robot("<link name=\"base\"><visual><geometry><mesh filename=\"./meshes/a.stl\"/></geometry></visual></link>"));
+    const include_tree::working_directory here(held.root());
+
+    const outcome flat = flatten(meshed, {"."}, "");
+    INFO(flat.err);
+    CHECK(flat.code != 0);
+    CHECK(flat.err.find("unresolved_asset") != std::string::npos);
 }

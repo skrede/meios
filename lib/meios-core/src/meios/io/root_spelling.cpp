@@ -50,13 +50,30 @@ bool leads_with_dot(const std::filesystem::path &relative, const std::vector<std
     return !written.empty() && relative.begin() != relative.end() && *relative.begin() == ".";
 }
 
+// A find under a root of dots alone writes a package directory that holds its `package.xml`.
+bool names_manifest_directory(const std::filesystem::path &root, const std::vector<std::filesystem::path> &written)
+{
+    std::filesystem::path directory = detail::absolute_base(root);
+    for(std::size_t at = 0; at + 1 < written.size() && written[at] != ".."; ++at)
+    {
+        directory /= written[at];
+        std::error_code error;
+        const std::filesystem::file_type manifest = std::filesystem::status(directory / "package.xml", error).type();
+        if(manifest == std::filesystem::file_type::regular)
+            return true;
+        if(error && manifest != std::filesystem::file_type::not_found)
+            return false;
+    }
+    return false;
+}
+
 std::optional<std::size_t> leading_elements(const std::filesystem::path &root, const std::filesystem::path &relative, const std::vector<std::filesystem::path> &written)
 {
     if(root.empty() || root.is_absolute())
         return std::nullopt;
     const std::vector<std::filesystem::path> leading = spelled_elements(root);
     if(leading.empty())
-        return leads_with_dot(relative, written) ? std::optional<std::size_t>{0} : std::nullopt;
+        return leads_with_dot(relative, written) && names_manifest_directory(root, written) ? std::optional<std::size_t>{0} : std::nullopt;
     if(leading.size() >= written.size() || !std::equal(leading.begin(), leading.end(), written.begin()))
         return std::nullopt;
     return leading.size();
