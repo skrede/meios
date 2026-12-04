@@ -65,8 +65,6 @@ inline outcome read(std::string_view document)
     return read(document, defaults);
 }
 
-// The entries in source order, spelled the way the key type and the value type spell
-// themselves, so a case pins the key order and the resolved values in one comparison.
 inline std::string entries_of(const meios::value &one)
 {
     std::string out;

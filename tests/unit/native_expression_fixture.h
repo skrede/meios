@@ -51,9 +51,8 @@ inline std::string key_repr(const meios::detail::scalar_key &key)
     return text ? '\'' + *text + '\'' : meios::render_scalar(key);
 }
 
-// Python's own spelling of a value, built only so a recorded rendering can be compared
-// verbatim. It lives in the test because the engine deliberately never writes a collection's
-// contents into a document or a diagnostic.
+// Python's own spelling of a value, so a recorded rendering compares verbatim; it lives in the test because the engine
+// never writes a collection's contents into a document or a diagnostic.
 inline std::string repr(const meios::value &one)
 {
     if(one.kind() == meios::value_kind::string)

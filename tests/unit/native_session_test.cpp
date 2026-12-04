@@ -26,9 +26,8 @@
 namespace
 {
 
-// A backend with no failure-state accessor at all still satisfies the seam, which is the
-// property that removes the cross-load read. It answers only from the scope it is handed,
-// so a shared instance driving two loads at once must produce each load's own result.
+// With no failure-state accessor this backend still satisfies the seam, which is what removes the cross-load read; it
+// answers only from the scope it is handed, so each of two concurrent loads gets its own result.
 struct stateless_backend
 {
     meios::text_outcome eval_to_text(std::string_view expr, const meios::eval_scope &scope, meios::log_sink &)

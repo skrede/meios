@@ -5,8 +5,7 @@
 namespace
 {
 
-// Only a resolved expansion has a document; asking whether a span survived a refused one
-// is asking a question the error arm cannot answer, so the query says so loudly.
+// A refused expansion has no document, so the case fails here rather than answer false and let a negated check pass.
 bool leaves(const outcome &result, std::string_view span)
 {
     REQUIRE(result.expanded);

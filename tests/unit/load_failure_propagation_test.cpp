@@ -74,10 +74,8 @@ TEST_CASE("an entity-before-token value degrades to a safe column, never a wrong
     REQUIRE(result.error().loc.line > 0);
     REQUIRE(result.error().loc.column > 0);
 
-    // On line 3 `  <link name="pre&amp;${undeclared}"/>` the decode-replay maps the
-    // failing token to raw column 23; a degrade may fall back to the value-start
-    // column (15) or the node anchor (4). No other column is defensible — a value
-    // outside this set would be a confidently-wrong offset.
+    // On line 3 `  <link name="pre&amp;${undeclared}"/>` the decode-replay maps the failing token to raw column 23; a
+    // degrade may fall back to the value start (15) or the node anchor (4), and no other column is defensible.
     const int column = result.error().loc.column;
     const bool safe = column == 23 || column == 15 || column == 4;
     REQUIRE(safe);
@@ -91,9 +89,8 @@ TEST_CASE("eval_policy::warn keeps the specific evaluator code on a genuine erro
     const meios::expected<meios::load_result, meios::load_error> result =
         meios::load(fixture("undefined_property.xacro"), opts);
 
-    // An undefined name is a genuine evaluator error, not an unsupported construct,
-    // so leniency does not leave it verbatim: the load still fails and the specific
-    // code must survive the boundary replay rather than degrade to unspecified.
+    // An undefined name is an evaluator error, not an unsupported construct, so leniency still fails the load and its
+    // code survives the boundary replay.
     REQUIRE_FALSE(result.has_value());
     REQUIRE(result.error().code == meios::diagnostic_code::undefined_property);
 }
@@ -111,8 +108,6 @@ TEST_CASE("a terminally failing expansion refuses the load with the code expansi
     const meios::expected<meios::expansion, meios::expansion_error> expanded =
         expand_directly(document, {}, silent);
 
-    // A refused load carries no load_result at all, so there is no model to be empty: the
-    // absence is structural rather than a zero-link robot a consumer could act on.
     REQUIRE_FALSE(expanded.has_value());
     REQUIRE_FALSE(loaded.has_value());
     REQUIRE(loaded.error().code == expanded.error().code);

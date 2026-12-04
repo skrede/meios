@@ -32,8 +32,6 @@ std::filesystem::path root_key(const std::filesystem::path &root)
     return ec ? root.lexically_normal() : canonical;
 }
 
-// Serves an oversized document under one root, fails the open under another, and serves a short
-// document anywhere else, so what comes back shows which root the sweep stopped at.
 class rooted_operations final : public meios::detail::text_reader_operations
 {
 public:

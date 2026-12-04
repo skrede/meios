@@ -71,8 +71,6 @@ struct run
     std::vector<std::string> messages;
 };
 
-// The whole path a description takes: a name in the scope, the contained loader for the bytes,
-// the installed parser for the value, and the load's own session for the ceilings.
 inline run substitute(std::string_view document, const std::shared_ptr<const meios::yaml_parser_handle> &parser, const meios::evaluator_limits &ceilings, meios::eval_policy policy,
                       std::string_view reference = "${xacro.load_yaml(params_file)['a']}")
 {

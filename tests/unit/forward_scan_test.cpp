@@ -12,8 +12,6 @@
 namespace
 {
 
-// Parses a start tag and hands the helper the very bytes pugixml assigned offsets
-// against, so offset_debug and the raw scan agree.
 struct fixture
 {
     std::string text;
@@ -140,9 +138,8 @@ TEST_CASE("forward scan handles a CRLF inside the value under wconv")
 
 TEST_CASE("forward scan degrades to value-start when the decode diverges")
 {
-    // Parse a real document, then hand the helper raw text whose value bytes differ
-    // (same length and tag structure) so the self-check fails and must not emit a token
-    // column -- it degrades to the value-start column.
+    // The raw text differs from the parsed value bytes at the same length and tag structure, so the self-check fails
+    // and the column degrades to the value start.
     fixture f("<a v=\"hello\"/>");
     const std::size_t value_start = f.text.find("hello");
     meios::source_location loc = meios::detail::refine_attr_column(

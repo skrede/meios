@@ -83,11 +83,9 @@ TEST_CASE("a crossed auxiliary ceiling is terminal under every evaluation policy
     }
 }
 
-// The one distinction leniency turns on: a construct a fuller backend would read is
-// unsupported syntax and a lenient policy may retain the span, while a malformed document is
-// invalid input and terminates whatever the policy says. A fuller backend evaluates a tagged
-// value as an expression, so a tagged spelling this evaluator cannot read is the unsupported
-// half.
+// A construct a fuller backend would read is unsupported syntax a lenient policy may retain, while a malformed document
+// is invalid input and terminates under any policy. A fuller backend evaluates a tagged value, so a tag this evaluator
+// cannot read is the unsupported half.
 TEST_CASE("a malformed document terminates where an unread construct may be retained", "[native][yaml]")
 {
     const meios::evaluator_limits roomy;
@@ -100,8 +98,7 @@ TEST_CASE("a malformed document terminates where an unread construct may be reta
     CHECK_FALSE(substitute("a: !degrees pi/2\n", roomy, meios::eval_policy::fail).survived);
 }
 
-// The other half of the same rule: a construct no fuller backend reads is terminal,
-// so no leniency setting can leave partial output standing where it appeared.
+// A construct no fuller backend reads is terminal, so no leniency setting leaves partial output standing.
 TEST_CASE("a recursive alias, an unknown tag or a sequence key stays terminal under warn and skip", "[native][yaml]")
 {
     const meios::evaluator_limits roomy;

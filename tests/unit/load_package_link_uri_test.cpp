@@ -83,7 +83,7 @@ bool loads_leaf(const load_outcome &loaded, std::string_view leaf)
     return loaded && loaded->robot.links.size() == 1 && loaded->robot.links.front().name == leaf;
 }
 
-// Returns the configured root, or an empty path where this host cannot make a link.
+// Empty where this host cannot make a link.
 std::filesystem::path linked_package_root(const include_tree::tree &held)
 {
     held.write("elsewhere/pkg/package.xml", colcon_install::manifest("pkg"));

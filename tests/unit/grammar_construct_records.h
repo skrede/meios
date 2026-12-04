@@ -116,8 +116,6 @@ inline std::vector<oracle::row> reviewed_divergences()
     return rows;
 }
 
-// What a recorded difference gives on this side, read from the row's third column; a key no
-// difference row holds gives nothing.
 inline std::optional<std::string> this_side(carrier by, std::string_view key)
 {
     static const std::vector<oracle::row> reviewed = reviewed_divergences();

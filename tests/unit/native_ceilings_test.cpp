@@ -8,9 +8,6 @@
 namespace
 {
 
-// The four axes this stem drives, each set one unit under what its case needs: the numeric
-// magnitude, the per-expression token count, the length of a produced string and the element
-// count of a produced collection.
 meios::evaluator_limits numeric(std::size_t magnitude)
 {
     return meios::evaluator_limits{ 0, 0, 0, 0, 0, 0, 0, magnitude };
@@ -94,8 +91,6 @@ TEST_CASE("a wide expression crosses the per-expression token axis alone", "[nat
     CHECK(session.counters.tokens < bounded.tokens);
 }
 
-// The other direction of the same distinction: many short expressions exhaust the cumulative
-// budget while no single one comes near the per-expression axis.
 TEST_CASE("a session of short expressions crosses the cumulative token budget alone",
           "[native][ceilings]")
 {
@@ -124,10 +119,8 @@ TEST_CASE("both string producers answer to the same produced-length ceiling",
     CHECK(once("'abcde/x'.split('/')[0]", bounded).refused_on("string length"));
 }
 
-// Measured rather than assumed: an empty expression is not free and is not accepted. It
-// tokenizes to the one end token, which is charged, and the grammar then refuses it as a
-// construct it does not implement -- so the only zero-length thing the ceilings admit is a
-// produced string.
+// Measured: an empty expression tokenizes to the one end token, which is charged, and the grammar then refuses it as
+// unimplemented, so the only zero-length thing the ceilings admit is a produced string.
 TEST_CASE("a zero-length produced string is admitted and an empty expression is not",
           "[native][ceilings]")
 {

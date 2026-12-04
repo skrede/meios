@@ -35,8 +35,6 @@ using acquisition_test::recorder;
 using acquisition_test::seed;
 using acquisition_test::typed_source;
 
-// The stack, evaluator and recording sink one parse_context refers to, held together so a
-// case states only its roots, its document and the reference it resolves.
 class resolution
 {
 public:

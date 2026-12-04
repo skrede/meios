@@ -29,9 +29,8 @@ TEST_CASE("a bare assignment character scans as its own kind and the scan carrie
           std::vector<kind>{kind::name, kind::lparen, kind::name, kind::assign, kind::number, kind::comma, kind::name, kind::assign, kind::number, kind::rparen, kind::end});
 }
 
-// The two-character probe runs before the one-character table, and that ordering is what keeps
-// the equality operator whole now that its character also stands alone. Reversing the two would
-// scan every "==" as a pair of assignments, which these cases refuse.
+// The two-character probe runs before the one-character table to keep the equality operator whole; reversed, every "=="
+// would scan as two assignments.
 TEST_CASE("the equality operator still scans as exactly one token wherever it stands", "[native][syntax]")
 {
     using kind = meios::detail::token_kind;

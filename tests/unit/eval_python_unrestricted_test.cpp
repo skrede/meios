@@ -41,8 +41,6 @@ std::vector<golden_case> load_cases(const std::string &name)
 
 static_assert(meios::text_evaluator<meios::unrestricted_python_evaluator>);
 
-// One expression per rule the guard enforces — dunder identifier, withheld builtin, formatting
-// traversal — each refused by the restricted evaluator and evaluated by the unrestricted one.
 TEST_CASE("every rule the restricted evaluator enforces is absent from the unrestricted one", "[eval_python]")
 {
     const meios::eval_scope scope;

@@ -22,8 +22,7 @@ TEST_CASE("no evaluator ceiling can be spelled as disabled", "[native][session]"
     REQUIRE(zeroed.string_length == meios::default_string_length_ceiling);
     REQUIRE(zeroed.elements == meios::default_element_ceiling);
 
-    // Every position is read back, not only the ones a case once needed: a parameter appended to
-    // the end is proven to have disturbed none of the ones before it only if each is asserted.
+    // Every position is read back, since only then is a parameter appended at the end proven to disturb none before it.
     const meios::evaluator_limits raised{ 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 };
     REQUIRE(raised.yaml_nodes == 7);
     REQUIRE(raised.yaml_depth == 8);
@@ -38,11 +37,9 @@ TEST_CASE("no evaluator ceiling can be spelled as disabled", "[native][session]"
     REQUIRE(raised.elements == 17);
 }
 
-// The measured sizes of the pinned acceptance target: 640 auxiliary nodes per load across
-// four parse calls, a maximum auxiliary nesting of five, a largest auxiliary document of
-// 2 871 bytes, a longest expression of 58 characters, and a deepest expression of 26
-// recursive entries -- one bracket level, which is all the target ever nests. The expression depth
-// clears it sevenfold rather than ninefold, since that ceiling is sized to the stack instead.
+// Measured on the pinned acceptance target: 640 auxiliary nodes per load over four parse calls, auxiliary nesting five,
+// a largest auxiliary document of 2 871 bytes, a longest expression of 58 characters and a deepest of 26 recursive
+// entries. Expression depth clears it sevenfold, not ninefold, as that ceiling is sized to the stack.
 TEST_CASE("the defaults clear the measured acceptance target with headroom", "[native][session]")
 {
     const meios::evaluator_limits defaults;
@@ -70,11 +67,8 @@ TEST_CASE("the alias ceiling separates the two measured amplification levels", "
     REQUIRE(defaults.yaml_nodes > 54);
 }
 
-// Measured by driving a balanced parenthesis nest until the process died, on Linux x86-64
-// with an optimized build: 38 088 recursive entries against the default 8192 KiB stack, and
-// 2 396 against a 512 KiB thread. The ceiling is sized against the narrow thread, which
-// binds it wherever the evaluator runs; re-measuring on another machine is what these two
-// numbers are here to invite.
+// Measured by driving a balanced parenthesis nest until the process died (Linux x86-64, optimized build): 38 088
+// recursive entries on the default 8192 KiB stack, 2 396 on a 512 KiB thread, which sizes the ceiling.
 TEST_CASE("the nesting ceiling stays below the depth that exhausts the stack", "[native][session]")
 {
     constexpr std::size_t exhausted_on_a_main_stack = 38088;

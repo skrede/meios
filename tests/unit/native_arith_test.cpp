@@ -94,9 +94,8 @@ TEST_CASE("rounding inside the range is unchanged, extremes included", "[native]
     CHECK(arith::evaluate("ceil(-9223372036854775808.0)").rendered == "-9223372036854775808");
 }
 
-// The inertia expression a real description writes spells its leading operand with a trailing
-// point and raises with the exponentiation operator in the same term, so both are read here
-// rather than assumed loadable.
+// A real description's inertia expression writes a leading operand with a trailing point beside the exponentiation
+// operator, so the pair is read here rather than assumed loadable.
 TEST_CASE("a float literal written with a trailing point evaluates beside exponentiation",
           "[native][arith]")
 {

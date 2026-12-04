@@ -20,9 +20,8 @@ document_probe::outcome merged(std::string_view document)
 
 }
 
-// Each shape and its entry set in key order, the order PyYAML gives a merged mapping. Merged
-// entries lead whatever the document wrote first, and an explicit entry keeps the merged key's
-// position while replacing its value.
+// Entry sets in key order, the order PyYAML gives a merged mapping: merged entries lead whatever the document wrote
+// first, and an explicit entry keeps the merged key's position while replacing its value.
 TEST_CASE("a merge key places its entries first, and an explicit entry replaces a merged value in place", "[native][yaml]")
 {
     const std::pair<std::string_view, std::string_view> shapes[] = {
@@ -42,9 +41,8 @@ TEST_CASE("a merge key places its entries first, and an explicit entry replaces 
     }
 }
 
-// The sequence resolves in reverse element order, so the earlier element wins a conflict; both
-// the ordering and the precedence it implies are asserted, because only one of the two is
-// visible in a document whose merged mappings share no key.
+// The earlier element wins a conflict; ordering and precedence are both asserted, because a document whose merged
+// mappings share no key shows only one of them.
 TEST_CASE("a merge sequence resolves in reverse element order", "[native][yaml]")
 {
     const document_probe::outcome apart = document_probe::read(

@@ -38,8 +38,6 @@ std::filesystem::path fresh_tree()
     }
 }
 
-// The expansion a load drives, run directly over the same bytes and the same roots, so a case
-// can compare the two error arms as structured values rather than as two message strings.
 meios::expected<meios::expansion, meios::expansion_error> expand_directly(const std::filesystem::path &document, const std::vector<std::filesystem::path> &roots, meios::log_sink &log)
 {
     meios::source_stack sources;

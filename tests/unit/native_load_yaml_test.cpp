@@ -32,8 +32,7 @@ TEST_CASE("the loading call reads a document named by a bare name, a literal or 
         CHECK(evaluate("xacro.load_yaml('catalogue.yaml')['name']").rendered == "parts");
     }
 
-    // The vendor spelling, minus the package locator the span layer resolves before the
-    // expression runs: a literal, a property and a literal, joined.
+    // The vendor spelling, minus the package locator the span layer resolves before the expression runs.
     SECTION("a concatenation of a literal, a property and a literal names the document it composes")
     {
         const reading got = evaluate("xacro.load_yaml('cfg/' + stem + '.yaml')['arm']['length']");
@@ -99,8 +98,6 @@ TEST_CASE("a missing closing parenthesis and a second argument each refuse",
 }
 
 
-// The containment, read off the calls: every document that arrived came through the scope's own
-// loader, and a scope carrying none reaches none at all, however the name was composed.
 TEST_CASE("bytes reach the parser only through the scope's document-relative loader",
           "[native][yaml][load_yaml]")
 {

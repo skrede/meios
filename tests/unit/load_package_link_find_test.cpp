@@ -43,8 +43,6 @@ struct logged_load
     bool uncontained_recorded;
 };
 
-// A layer written outside the library that names paths and reports itself a directory layer, while its own
-// lookup keeps every file inside its root.
 class caller_layer
 {
 public:

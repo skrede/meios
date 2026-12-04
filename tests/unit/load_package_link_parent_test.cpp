@@ -20,7 +20,7 @@ namespace
 
 using load_outcome = meios::expected<meios::load_result, meios::load_error>;
 
-// Returns the configured root, or an empty path where this host cannot make a link.
+// Empty where this host cannot make a link.
 std::filesystem::path linked_away(const include_tree::tree &held, const std::string &root)
 {
     held.write(root + "/pp/package.xml", colcon_install::manifest("pp"));

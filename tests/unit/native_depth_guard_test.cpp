@@ -66,9 +66,6 @@ TEST_CASE("a chained conditional refuses on the nesting ceiling", "[native][dept
     refuses_on_depth(repeated("1 if False else ", 4) + "2", repeated("1 if False else ", past_the_ceiling) + "2");
 }
 
-// The same count of groups written side by side rather than inside one another must survive, and
-// the high-water mark must stay at what one group costs: a level that is entered and never
-// released would accumulate across the siblings and refuse them.
 TEST_CASE("sibling groups release their level and stay far under the nesting ceiling", "[native][depth]")
 {
     std::size_t siblings_deepest    = 0;

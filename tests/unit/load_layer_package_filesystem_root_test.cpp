@@ -27,8 +27,6 @@ namespace
 
 using load_outcome = meios::expected<meios::load_result, meios::load_error>;
 
-// A layer written outside the library, configured with a filesystem root: it answers only the empty package,
-// whose path is that root, and its own lookup holds nothing.
 class root_layer
 {
 public:

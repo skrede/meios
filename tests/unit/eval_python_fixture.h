@@ -50,8 +50,6 @@ struct tally
         (*this)(lvl, message);
     }
 
-    // A coded, located diagnostic is recorded in the shape the command line renders, so a case
-    // can pin the position and the typed code alongside the text without a second channel.
     void operator()(meios::level lvl, meios::diagnostic_code code, const meios::source_location &at,
                     const std::string &message)
     {
@@ -114,8 +112,7 @@ inline std::string yaml_document(std::string_view expression)
         + "<l>" + std::string(expression) + "</l></robot>";
 }
 
-// Only a resolved expansion has a document; asking whether a span survived a refused one
-// is asking a question the error arm cannot answer, so the query says so loudly.
+// A refused expansion has no document, so the case fails here rather than answer false and let a negated check pass.
 inline bool leaves(const outcome &result, std::string_view span)
 {
     REQUIRE(result.expanded);

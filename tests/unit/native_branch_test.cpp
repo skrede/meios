@@ -5,8 +5,7 @@
 #include <string>
 #include <cstddef>
 
-// Measured on the evaluator as it stood before branch selection moved to a token index, and
-// unchanged by that move: they are the baseline a nesting ceiling's headroom is derived from.
+// Measured step counts, the baseline a nesting ceiling's headroom is derived from.
 namespace
 {
 constexpr std::size_t nested_parenthesis_steps = 1212;
