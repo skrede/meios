@@ -109,13 +109,14 @@ bool include_sibling(expand_ctx &ctx, pugi::xml_node in, const std::optional<ser
     return missing_include(ctx, in, unresolved_message({}, {}, written, asked));
 }
 
-// Only the first layer holding the package is asked: its directory is the one the written spelling was walked under.
+// Every layer holding the package is asked, since the overlay walked the spelling under each; the first link found is named.
 std::optional<std::string> package_link(source_stack &sources, const std::string &package, const std::string &relative)
 {
     for(source_handle &layer : sources.layers())
         if(layer.names_paths() && layer.answers(package, ""))
             if(const std::optional<std::filesystem::path> directory = layer.path_of(package, ""))
-                return link_before_parent(*directory, relative);
+                if(std::optional<std::string> link = link_before_parent(*directory, relative))
+                    return link;
     return std::nullopt;
 }
 

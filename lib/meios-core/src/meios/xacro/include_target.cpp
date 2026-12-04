@@ -86,6 +86,21 @@ bool climbs_out_of(const std::vector<element> &parts, std::size_t at)
     return false;
 }
 
+std::optional<std::size_t> link_among(const std::filesystem::path &directory, const std::vector<element> &parts, std::size_t step)
+{
+    std::filesystem::path walked = directory;
+    for(std::size_t i = 0; i < step; ++i)
+    {
+        std::error_code error;
+        const std::filesystem::file_status status = std::filesystem::symlink_status(walked /= std::string(parts[i].text), error);
+        if(error)
+            return std::nullopt;
+        if(std::filesystem::is_symlink(status) && parts[i].text != ".." && climbs_out_of(parts, i))
+            return i;
+    }
+    return std::nullopt;
+}
+
 std::string package_unresolved(const std::string &package, const std::string &normalized, const std::string &written, const std::optional<std::string> &link)
 {
     const std::vector<element> parts      = elements(written, native_paths);
@@ -155,21 +170,14 @@ std::filesystem::path located_key(const std::filesystem::path &located)
     return canon_ec ? located : canonical;
 }
 
-std::optional<std::string> link_before_parent(const std::filesystem::path &directory, const std::string &relative)
+std::optional<std::string> link_before_parent(const std::filesystem::path &directory, const std::string &relative, const path_grammar &grammar)
 {
-    const std::vector<element> parts      = elements(relative, native_paths);
+    const std::vector<element> parts      = elements(relative, grammar);
     const std::optional<std::size_t> step = last_parent_step(parts);
-    if(!step || *step + 1 == parts.size())
+    if(grammar.parent_reduced_lexically || !step || *step + 1 == parts.size())
         return std::nullopt;
-    std::filesystem::path walked = directory;
-    for(std::size_t i = 0; i < *step; ++i)
-    {
-        walked /= std::string(parts[i].text);
-        std::error_code error;
-        if(parts[i].text != ".." && climbs_out_of(parts, i) && std::filesystem::is_symlink(std::filesystem::symlink_status(walked, error)))
-            return relative.substr(0, parts[i].end);
-    }
-    return std::nullopt;
+    const std::optional<std::size_t> link = link_among(directory, parts, *step);
+    return link ? std::optional<std::string>(relative.substr(0, parts[*link].end)) : std::nullopt;
 }
 
 // A spelling with no package is named as the document wrote it, because its normalized form

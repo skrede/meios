@@ -1220,10 +1220,13 @@ same spelling name, and Windows reduces the pair first for all three. Where no `
 directory above the link's target, the same spelling refuses on POSIX under `unresolved_include`, though
 `p/c.xacro` exists, and under `uncontained_asset` where the file the operating system opens there lies
 outside the root; Windows reduces the pair and reads `p/c.xacro`. The agreement probe
-`include_package_parent_after_link` holds the POSIX refusal. The refusal names the include as written,
-`package://p/sub/../c.xacro`, and says that the parent step after the link `p/sub` was taken at the
-link's target and that `c.xacro` is missing where it led; it does not name the directory the link leads
-to. Any `package://` include whose spelling holds a `..` and finds nothing is named as written, and one
+`include_package_parent_after_link` holds the POSIX refusal. On POSIX, where the parent step is walked
+at the link's target, the refusal names the include as written, `package://p/sub/../c.xacro`, and says
+that the parent step after the link `p/sub` was taken at the link's target and that `c.xacro` is missing
+where it led; it does not name the directory the link leads to. Every layer holding the package is asked
+for that link, since the lookup walked the spelling under each, and the first link found is named.
+Windows reduces the pair first, so it refuses only where `p/c.xacro` is missing too, and names the
+include as written with no such clause. Any `package://` include whose spelling holds a `..` and finds nothing is named as written, and one
 holding none by its package and path. A description that means the package's own
 file writes `package://p/c.xacro`. A package directory that is itself
 a link is read through that link, a `..` after an existing directory included. A file that is a link into

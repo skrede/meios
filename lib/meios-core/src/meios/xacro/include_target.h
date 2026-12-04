@@ -45,8 +45,9 @@ struct include_lookups
 };
 
 // The spelling of the first link in `relative`, walked as written under `directory`, that a later parent step
-// climbs out of; empty where none is, nothing follows the last step, or an element cannot be inspected.
-std::optional<std::string> link_before_parent(const std::filesystem::path &directory, const std::string &relative);
+// climbs out of; empty where none is or nothing follows the last step, where the grammar's platform reduces the
+// step before the filesystem is asked, and once an element cannot be inspected.
+std::optional<std::string> link_before_parent(const std::filesystem::path &directory, const std::string &relative, const path_grammar &grammar = native_paths);
 
 std::string unresolved_message(const std::string &package, const std::string &normalized, const std::string &written, const include_lookups &asked,
                                const std::optional<std::string> &link = std::nullopt);
