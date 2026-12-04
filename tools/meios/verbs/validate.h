@@ -13,10 +13,7 @@
 namespace meios::cli
 {
 
-// One failing validation class: its exit code, a stable machine-readable name,
-// and the diagnostics the responsible pass produced. The severity order is locked;
-// the exit code is the most-severe (lowest) failing code, so a lower code always
-// dominates a higher one.
+// `klass` is a stable machine-readable name; the codes keep a locked severity order, a lower code more severe.
 struct validation_finding
 {
     int code;
@@ -29,12 +26,10 @@ struct validation_report
     std::vector<validation_finding> findings;
 };
 
-// The most-severe failing code (lowest of the present findings), or 0 when the
-// report is clean. Exit code and reported status therefore always agree.
+// The lowest failing code, or 0 for a clean report, so the exit code and the reported status agree.
 int exit_code(const validation_report &report);
 
-// Records every diagnostic a pass emits at error level so the caller can attribute
-// a whole class to the single library pass that raised it, never to message text.
+// Attributes a whole class to the library pass that raised it, never to message text.
 class recording_sink final : public log_sink
 {
 public:
@@ -54,11 +49,8 @@ private:
     std::vector<std::string> m_messages;
 };
 
-// Runs the staged library passes and buckets each failure by the pass that raised
-// it: well-formedness and document validity (1), xacro expansion (4), topology (2).
-// Code 3 named a schema stage that duplicated the library's bounded-joint limit
-// rule; the library owns that rule, so the stage no longer exists and the code is
-// not reused.
+// Buckets each failure by the pass that raised it: well-formedness and document validity 1, xacro expansion 4,
+// topology 2. Code 3 is retired and never reused.
 validation_report classify(const std::filesystem::path &path,
                            const std::vector<std::filesystem::path> &roots);
 

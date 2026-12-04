@@ -30,11 +30,9 @@ bool leading_drive(std::string_view text)
     return letter && text.size() >= 2 && text[1] == ':';
 }
 
-// APPNOTE 4.4.17: a stored name holds no drive letter and no leading slash, and separates its elements by
-// forward slashes alone, so a backslash or a leading drive is refused on every host, whatever the extractor.
-// An empty name or one normalizing to `.` names no file an extractor can place; the zip-slip guard then refuses a
-// root as the platform reads it, or a leading `..`. A trailing separator marks a directory entry, which would
-// store the bytes where an extractor creates an empty directory.
+// APPNOTE 4.4.17: a stored name holds no drive letter or leading slash and separates elements by forward slashes
+// alone, so a backslash or a drive refuses on every host. An empty or `.` name, a root as the platform reads it, a
+// leading `..` or a trailing separator, which an extractor reads as a directory, refuses too.
 std::optional<std::string> contained_entry(std::string_view name, log_sink &log)
 {
     if(name.find('\\') != std::string_view::npos)
@@ -79,8 +77,6 @@ bool add_source(mz_zip_archive &zip, std::string_view dest,
     return false;
 }
 
-// dry_run threads the same containment checks and exists() probes as a real write
-// but touches no archive; a missing source or a refused name still reports false.
 bool probe_entries(std::string_view urdf_name, const asset_manifest &manifest, log_sink &log)
 {
     bool ok = contained_entry(urdf_name, log).has_value();

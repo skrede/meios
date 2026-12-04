@@ -13,9 +13,8 @@ namespace meios::detail
 namespace
 {
 
-// A tagged angle is multiplied by a constant computed once, not converted by a library
-// angle-conversion function, because xacro converts it that way. The two agree bit for bit on every
-// operand measured here, but only the multiplication renders xacro's result in general.
+// A tagged angle is multiplied by a constant, as xacro does, rather than converted by a library function:
+// the two agree on every operand measured, but only the multiplication reproduces xacro in general.
 constexpr double pi_over_180 = std::numbers::pi / 180.0;
 
 struct unit_conversion
@@ -24,10 +23,8 @@ struct unit_conversion
     double constant;
 };
 
-// The vocabulary is closed at the six unit tags xacro registers, and there is no default arm: a
-// spelling outside the table refuses rather than reaching some conversion by accident. The tagged
-// value is multiplied by its constant, and the measured twelve-inches row is what pins that operand
-// order, its result being something other than the foot constant.
+// Closed at the six unit tags xacro registers, with no default arm: any other spelling refuses rather than
+// reaching a conversion by accident.
 constexpr unit_conversion conversions[] = { { "!radians", 1.0 },
                                             { "!degrees", pi_over_180 },
                                             { "!meters", 1.0 },
@@ -45,10 +42,8 @@ std::optional<double> conversion_for(std::string_view tag)
     return std::nullopt;
 }
 
-// Only a numeric literal is accepted, for every one of the six tags, where xacro evaluates the
-// tagged text as a Python expression; the character set refuses a name, a call or an operator
-// before the text is ever read as a number, so an unmeasured spelling fails loudly instead of
-// being approximated.
+// xacro evaluates a tagged text as a Python expression; this accepts only a numeric literal, so a name, a
+// call or an operator refuses loudly rather than being approximated.
 std::optional<double> numeric_literal(std::string_view text)
 {
     if(text.empty() || text.find_first_not_of("+-.0123456789eE") != std::string_view::npos)

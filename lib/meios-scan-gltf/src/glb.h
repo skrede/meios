@@ -12,8 +12,7 @@ namespace meios::detail
 
 bool looks_like_glb(std::string_view bytes);
 
-// Validates the 12-byte header and the first (JSON) chunk of a binary glTF and
-// returns that chunk's text. The BIN chunk is self-contained and never read.
+// Only the header and the JSON chunk are validated; the BIN chunk is never read.
 std::optional<std::string> extract_glb_json(std::string_view bytes, log_sink &log);
 
 }

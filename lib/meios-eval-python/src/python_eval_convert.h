@@ -44,10 +44,8 @@ inline bool is_yaml_wrapper(const pybind11::dict &priv, const pybind11::object &
     return pybind11::isinstance(obj, mapping) || pybind11::isinstance(obj, sequence);
 }
 
-// Only a marker-wrapped string is re-parsed with ast.literal_eval and rebound to its real
-// container; any other string is returned verbatim, so a literal-shaped author value like
-// "[1, 2]" stays a string, matching xacro's _eval_literal. Which marker delimited the text is
-// what selects a wrapped reconstruction over a plain one.
+// Only a marker-wrapped string is re-parsed with ast.literal_eval, its marker selecting the reconstruction; any
+// other string stays verbatim, so an author's "[1, 2]" stays a string, as in xacro's _eval_literal.
 inline pybind11::object rehydrate(const pybind11::dict &priv, const std::string &text)
 {
     if(text.size() < 2 || text.front() != text.back() || !delimits_container(text.front()))
@@ -81,18 +79,9 @@ inline pybind11::object to_py_object(const pybind11::dict &priv, const value &bo
     return pybind11::none();
 }
 
-// bool/float route back through the core evaluator's scalar renderer so the two paths render
-// identically (True/False, .0-append); str returns verbatim; int renders via Python's own
-// str() to preserve arbitrary-precision results (${2**64}) that overflow an int64_t, bool
-// preceding int because Python bool subtypes int. A list/dict/tuple is delimited with a marker
-// so rehydrate can round-trip it across a xacro:property boundary. The yaml-wrapper test must
-// precede the plain one: PyDict_Check and PyList_Check match subclasses, so the plain branch
-// would otherwise stamp every wrapper with the plain marker and provenance would die there.
-// The chain is exhaustive and anything past its end is refused by type name: the tail used to
-// render whatever str() produced, which wrote live heap addresses and whole loaded
-// configurations into documents consumers commit, share and diff. A null is the one member
-// admitted rather than refused, because a yaml key written with no value parses to one and the
-// compatibility target flattens it as the text None.
+// bool precedes int, as Python's bool subtypes int, and the yaml wrappers precede the plain containers, whose
+// checks match subclasses. Any other type refuses by name, since its str() can write heap addresses into a
+// document; None is admitted because a yaml key with no value yields it and xacro flattens it to the text None.
 inline std::string format_result(const pybind11::dict &priv, log_sink &log, const pybind11::object &result)
 {
     if(result.is_none())

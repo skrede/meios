@@ -100,10 +100,8 @@ void value_builder::OnMapStart(const YAML::Mark &mark, const std::string &tag,
 namespace
 {
 
-// Resolving the written entries alone says whether the document wrote one key twice. A merged
-// key the document also writes collapses under the same first-position, last-value rule, but
-// that collapse is merge precedence and is already marked as the merge; reading the extent of
-// the written entries on their own separates the two without a second resolver.
+// Resolving the written entries alone tells a key written twice from a written key that collapses with a
+// merged one, which is merge precedence and already marked as the merge.
 bool wrote_one_key_twice(const std::vector<value::entry> &entries)
 {
     return value::make_mapping(entries).size() != entries.size();
@@ -111,9 +109,8 @@ bool wrote_one_key_twice(const std::vector<value::entry> &entries)
 
 }
 
-// Merged entries lead and the entries the document wrote follow, which is all the precedence
-// this builder states: the mapping constructor's first-position, last-value rule turns that
-// order into the resolution PyYAML produces.
+// Merged entries lead and written entries follow: the mapping constructor's first-position, last-value
+// rule turns that order into PyYAML's merge precedence.
 void value_builder::OnMapEnd()
 {
     frame done = std::move(m_frames.back());
@@ -126,8 +123,7 @@ void value_builder::OnMapEnd()
     deliver(value::make_mapping(std::move(done.merged)), done.denoted + 1, done.anchor, done.at);
 }
 
-// An empty document raises no event, so the null it stands for is made here rather than
-// delivered; it is still the value that parse produced and carries the same origin.
+// An empty document raises no event, so its null is made here, with the origin a delivered value carries.
 value value_builder::result() const
 {
     return m_root.value_or(value{}.with_yaml_origin());

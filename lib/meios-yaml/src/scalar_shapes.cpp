@@ -77,7 +77,6 @@ bool exponent_or_end(std::string_view text, std::size_t at)
     return true;
 }
 
-// A colon group is one or two digits, the leading one no greater than five.
 bool minutes_run(std::string_view text, std::size_t &at)
 {
     const std::size_t start = at;

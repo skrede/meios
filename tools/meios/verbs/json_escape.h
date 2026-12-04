@@ -7,8 +7,8 @@
 namespace meios::cli
 {
 
-// Escapes a string for a JSON double-quoted scalar: the two structural characters
-// plus every C0 control byte (RFC 8259 §7 forbids raw control bytes in strings).
+// RFC 8259 section 7 forbids a raw control byte in a string, so every C0 byte is escaped along with the quote
+// and the backslash.
 inline std::string json_escape(const std::string &text)
 {
     std::string out;

@@ -12,9 +12,8 @@
 namespace
 {
 
-// The undeclared material withholds one claim and the vendor extension block withholds none, so
-// the two sources of the claim value below have something to agree about. Both are reported under
-// the default policies; nothing here is loosened.
+// The undeclared material withholds one claim and the vendor extension block withholds none, both under the
+// default policies.
 std::filesystem::path write_description()
 {
     const std::filesystem::path path =

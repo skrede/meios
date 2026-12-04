@@ -101,8 +101,8 @@ std::vector<parser_surface_entry> registered_surface()
     int exit_code = 0;
     build(app, contexts, exit_code);
     std::vector<parser_surface_entry> surface;
-    // The no-filter get_subcommands() returns only parsed subcommands; a true filter
-    // returns every registered one, which is the surface the drift test compares.
+    // get_subcommands() without a filter returns only the parsed subcommands; an always-true filter returns
+    // every registered one.
     for(const CLI::App *sub : app.get_subcommands([](const CLI::App *) { return true; }))
     {
         parser_surface_entry entry;

@@ -63,10 +63,8 @@ inline eval_failure_kind report_unread(log_sink &log, const std::string &spec, t
     return eval_failure_kind::error;
 }
 
-// The cause is recorded in evaluation-local state before the throw, so the outer handler
-// classifies it without inspecting the raised exception's text. A containment refusal is reported
-// there under its rule; any other unread document is reported here, coded, as the failure's one
-// record, and the handler returns its kind without adding another.
+// The cause is recorded before the throw, so the outer handler classifies it without reading the exception's
+// text; a containment refusal is reported there, any other unread document here, as the failure's one record.
 inline pybind11::object fetch_and_parse(const pybind11::dict &priv, const pybind11::object &parse, yaml_context &ctx, const std::string &spec)
 {
     const text_resource_result text = ctx.scope.load_text(spec);
@@ -79,9 +77,8 @@ inline pybind11::object fetch_and_parse(const pybind11::dict &priv, const pybind
     throw pybind11::value_error("cannot read the auxiliary document \"" + spec + '"');
 }
 
-// A compiled callable carries no defining-globals attribute, so the privileged namespace
-// holding the real builtins and the yaml module is not merely guarded against from the user
-// namespace — it is absent from the reach of everything bound there.
+// A compiled callable carries no defining-globals attribute, so the privileged namespace holding the real
+// builtins and the yaml module is out of reach from the user namespace, not merely guarded.
 inline pybind11::object yaml_helper(const pybind11::dict &priv, yaml_context &ctx)
 {
     pybind11::object parse = priv["parse_yaml"];

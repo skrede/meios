@@ -66,9 +66,8 @@ void collect_init_from(pugi::xml_node node, std::vector<std::string> &refs)
 namespace meios
 {
 
-// Refs are emitted verbatim (decoded, possibly carrying `..` or absolute segments);
-// containment against the bundle root is enforced downstream by the package/zip
-// writer's contained_candidate guard, so this scanner must not pre-filter them.
+// Refs are emitted verbatim, `..` and absolute segments included: the package and zip writers' containment
+// guard owns that check, so a scanner must not pre-filter.
 std::vector<std::string> collada_scanner::scan(const resolved_asset &asset, log_sink &log)
 {
     const text_read_result text = read_asset_text(asset, log);

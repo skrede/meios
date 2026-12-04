@@ -18,8 +18,6 @@ namespace meios
 namespace
 {
 
-// The one sanctioned platform branch, isolated in the backend: ROS search lists
-// join their entries with ';' on Windows and ':' everywhere else.
 constexpr char path_list_separator()
 {
 #ifdef _WIN32
@@ -87,9 +85,7 @@ bool is_ignored(const std::filesystem::path &dir)
 std::filesystem::recursive_directory_iterator crawl_iterator(
     const std::filesystem::path &root, std::error_code &ec)
 {
-    // follow_directory_symlink lets a colcon --symlink-install package dir (an
-    // in-root symlink to a source tree) be discovered; the visited-set below
-    // breaks the cycles that following links can otherwise loop on.
+    // Following links admits a colcon --symlink-install package, which links into a source tree.
     const std::filesystem::directory_options options =
         std::filesystem::directory_options::skip_permission_denied
         | std::filesystem::directory_options::follow_directory_symlink;

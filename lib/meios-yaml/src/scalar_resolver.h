@@ -12,9 +12,8 @@
 namespace meios::detail
 {
 
-// A refusal names the construct and its category and nothing else: the reader owns the
-// position and the diagnostic, which leaves the resolver a pure function of a scalar and
-// its tag and therefore drivable straight from the recorded measurements.
+// A refusal carries no position or diagnostic: the reader owns those, which keeps the resolver a pure
+// function of a scalar and its tag.
 struct scalar_result
 {
     std::optional<value> resolved;

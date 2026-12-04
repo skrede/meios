@@ -10,10 +10,9 @@
 namespace
 {
 
-// The point of deploying a resource beside the executable is that the runtime path is derived from
-// the binary, not baked in at configure time, so the build tree can be relocated or zipped up and
-// handed out. argv[0] carries a full path under CTest and under any normal launch of an installed
-// app; the fallback keeps a bare-name invocation from resolving against the filesystem root.
+// Deriving the runtime path from the binary, not baking it in at configure time, lets the build tree be
+// relocated or zipped up and handed out. The fallback keeps a bare-name invocation from resolving against the
+// filesystem root.
 std::filesystem::path runtime_dir(const char *argv0)
 {
     const std::filesystem::path self(argv0);

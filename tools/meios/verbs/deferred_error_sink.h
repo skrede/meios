@@ -26,17 +26,15 @@ inline void relay_record(const captured_diagnostic &record, log_sink &out)
         out.log(level::error, record.code, record.loc, record.message);
 }
 
-// The other half of the deferral below: a verb relays the load's own primary failure and
-// never its diagnostic vector, which is audit data for the caller rather than a print list.
+// The load's diagnostic vector is audit data for the caller, not a print list, so a verb relays only the
+// load's primary failure.
 inline void relay_failure(const load_error &error, log_sink &out)
 {
     relay_record({error.code, error.loc, error.message, error.cause}, out);
 }
 
-// Withholds error-level records from the inner sink, buffering them so a verb that
-// relays a load's typed error at the top level prints that failure exactly once;
-// warn/info records still forward live. replay_first re-emits the buffered first
-// error for the source-bound rejection class that never reaches load()'s relay.
+// Withholds error-level records, so a verb relaying a load's typed error prints it once; warn and info records
+// forward live. replay_first re-emits the first withheld error for a source-bound rejection load() never relays.
 class deferred_error_sink final : public log_sink
 {
 public:

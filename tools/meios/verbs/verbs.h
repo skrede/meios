@@ -19,19 +19,14 @@
 namespace meios::cli
 {
 
-// True only in the meios_cli translation units, which alone carry the
-// MEIOS_CLI_HAS_ROS guard; a test binary links the archive and reads this to skip
-// the ros-dependent path when the enrichment was not built in.
+// The meios_cli translation units alone carry the MEIOS_CLI_HAS_ROS guard, so a test binary linking the archive
+// reads this to skip the ros-dependent path when the enrichment was not built.
 bool ros_linked();
 
-// True only when the meios_cli translation units carry MEIOS_CLI_HAS_EVAL_PYTHON;
-// run_flatten and a test binary read it to decide whether --eval python has a
-// backend to bind or must fail loudly for want of one.
+// Likewise for MEIOS_CLI_HAS_EVAL_PYTHON, which decides whether --eval python has a backend to bind.
 bool eval_python_linked();
 
-// The parsed argv for one verb, filled generically by the table-driven registration
-// and read by the verb bodies. It carries no CLI11 type, so a verb body is a plain
-// function the tests drive directly without the parser.
+// Free of CLI11 types, so the tests drive a verb body directly without the parser.
 struct verb_context
 {
     std::string id;
@@ -53,10 +48,8 @@ inline source_stack build_sources(const std::vector<std::filesystem::path> &root
     for(const std::filesystem::path &root : roots)
         sources.push_back(source_handle(directory_source(root, log)));
 #ifdef MEIOS_CLI_HAS_ROS
-    // Explicit --package-path roots keep highest precedence as literal directory
-    // sources; the ros layers follow, resolving by package.xml <name> across a
-    // recursive crawl of those roots, then the ROS2 ament index and ROS1
-    // ROS_PACKAGE_PATH taken from the environment.
+    // The literal --package-path directories keep precedence; the ros layers then resolve by package.xml <name>
+    // across a crawl of the same roots, then from the environment's ament index and ROS_PACKAGE_PATH.
     sources.push_back(source_handle(ros_package_source(roots, {}, log)));
     sources.push_back(source_handle(ros_package_source::from_environment(log)));
 #endif

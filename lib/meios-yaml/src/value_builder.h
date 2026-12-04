@@ -25,9 +25,8 @@
 namespace meios::detail
 {
 
-// Thrown out of an event callback. The library drives the walk, so a refused charge can only
-// bound the work it precedes by unwinding that walk where the refusal happens, rather than
-// letting the whole document be read and discarding the result afterwards.
+// The library drives the walk, so a refused charge bounds the work it precedes only by unwinding the walk
+// with this throw.
 struct parse_stopped
 {
     yaml_failure why;
@@ -35,9 +34,8 @@ struct parse_stopped
 
 class value_builder final : public YAML::EventHandler
 {
-    // An alias shares the anchored value rather than copying it, so what the alias costs is not
-    // the sharing but the size of the tree it denotes; that count is computed once, here, and
-    // charged again at every site that names the anchor.
+    // An alias shares the anchored value rather than copying it, yet costs the size of the tree it denotes,
+    // counted once here and charged at every site naming the anchor.
     struct anchored
     {
         value held;

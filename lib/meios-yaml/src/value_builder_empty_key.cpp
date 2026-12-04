@@ -13,9 +13,8 @@
 namespace meios::detail
 {
 
-// yaml-cpp reports an explicit key with no content as a headerless mapping in key position whose
-// one entry is the null key and the entry's value, then reports the outer value as a null marked
-// before that mapping. Only that shape reads as the null key; any other held mapping refuses.
+// yaml-cpp reports an explicit empty key as a headerless mapping in key position holding the null key and
+// its value, then the outer value as a null marked before it; only that shape reads as the null key.
 void value_builder::hold(frame done)
 {
     if(done.entries.size() != 1 || !done.merged.empty() || done.anchor != YAML::NullAnchor || done.entries.front().first.kind() != value_kind::null)

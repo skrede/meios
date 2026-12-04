@@ -14,9 +14,8 @@
 namespace
 {
 
-// The package named here is deliberately absent, and no option is set to make it acceptable: the
-// default missing-asset policy refuses an asset it cannot find, and refusing loudly is the thing
-// this program captures.
+// The package named here is absent on purpose: the default missing-asset policy refuses an asset it cannot
+// find, and that refusal is what this program captures.
 std::filesystem::path write_flawed_description()
 {
     const std::filesystem::path path =
@@ -33,8 +32,8 @@ std::filesystem::path write_flawed_description()
     return path;
 }
 
-// The returned outcome is dropped on purpose: this program answers from the window, which holds
-// what the load reported whether that load went on to succeed or not.
+// The returned outcome is dropped on purpose: the window holds what the load reported whether or not the
+// load went on to succeed.
 void load_through(const meios::capture_window &window, const std::filesystem::path &path)
 {
     const meios::load_options options;

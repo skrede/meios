@@ -22,10 +22,8 @@ namespace meios::detail
 
 inline pybind11::object namespace_proxy(const pybind11::dict &priv, yaml_context &ctx, const scope_namespace &space, const pybind11::tuple &fallback);
 
-// The interpreter's frames stay on the stack beneath the evaluation a read starts, as a parser's
-// do, so a read is charged what they cost. Under the unoptimized builds the suite measures, one
-// interpreter level takes the stack of a little over forty-seven units of the ceiling, nineteen of
-// which the deferred read already charges.
+// The interpreter's frames stay on the stack beneath a read, so a read is charged them: in unoptimized builds one
+// interpreter level takes a little over 47 units of the ceiling, 19 of which the deferred read already charges.
 inline constexpr std::size_t python_read_nesting = 29;
 
 inline pybind11::error_already_set raised(const pybind11::handle &type, const std::string &message)
@@ -34,9 +32,8 @@ inline pybind11::error_already_set raised(const pybind11::handle &type, const st
     return pybind11::error_already_set();
 }
 
-// A failed read has already logged its one record, so it is raised as an error no lookup takes for
-// a missing key: Python would otherwise go on to a mathematics name or a builtin of the same
-// spelling and render a wrong value in silence.
+// A failed read has already logged its one record, so it raises an error no missing-key lookup takes: Python
+// would otherwise fall back to a same-named math name or builtin and render a wrong value silently.
 inline pybind11::object read_answer(const pybind11::dict &priv, yaml_context &ctx, const name_read &read)
 {
     if(read.failed())
@@ -90,10 +87,8 @@ inline pybind11::dict fallback_names(const pybind11::dict &priv, yaml_context &c
     return names;
 }
 
-// The interpreter injects the real builtins module into a globals mapping that lacks the key, so
-// the chosen builtins are stored before anything is evaluated, as the mapping's one stored key.
-// A namespace answers a member no table binds from the mappings the globals answer a bare name from;
-// the unrestricted backend holds its builtins as the module, whose mapping is its __dict__.
+// The interpreter injects the real builtins into a globals mapping that lacks the key, so the chosen ones are
+// stored first. The unrestricted backend's builtins are the module, whose names live in its __dict__.
 inline pybind11::object scope_globals(const pybind11::dict &priv, yaml_context &ctx, const pybind11::object &builtins)
 {
     const pybind11::dict names   = fallback_names(priv, ctx);

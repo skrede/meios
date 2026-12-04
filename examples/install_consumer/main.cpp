@@ -7,11 +7,9 @@
 namespace
 {
 
-// Deriving the root from argv[0] rather than baking a configure-time path in is what lets the same
-// binary work out of the build tree and out of the install tree; INSTALL_RUNTIME_RELATIVE exists to
-// keep that one lookup valid in both. argv[0] carries a full path under CTest and under a normal
-// launch of an installed program; the fallback keeps a bare-name invocation from resolving against
-// the filesystem root.
+// Deriving the root from argv[0], not a configure-time path, lets one binary run from the build tree and from
+// the install tree, which INSTALL_RUNTIME_RELATIVE keeps alike. The fallback keeps a bare-name invocation from
+// resolving against the filesystem root.
 std::filesystem::path runtime_dir(const char *argv0)
 {
     const std::filesystem::path self(argv0);

@@ -138,9 +138,8 @@ std::string utf8_text(std::string_view bytes)
     return transcoded(bytes, as);
 }
 
-// The parser drops one leading mark and counts positions after it, so a text handed behind exactly
-// one mark keeps every position an index into the text the builder checks, and a second mark or a
-// zero byte is read as the text's content rather than judged as an encoding again.
+// The parser drops one leading mark and counts positions after it, so behind exactly one mark every position
+// indexes the text the builder checks, and a second mark or a zero byte reads as content.
 std::string parser_input(std::string_view text)
 {
     return "\xEF\xBB\xBF" + std::string(text);

@@ -97,8 +97,7 @@ yaml_outcome read_events(std::istream &in, value_builder &builder, log_sink &log
     return yaml_outcome{builder.result(), yaml_failure::none};
 }
 
-// The seam hands over bytes and never a path, so nothing here opens, resolves or names a file;
-// the byte ceiling is charged before the parser is given anything to read.
+// The seam hands over bytes and never a path, so nothing here opens, resolves or names a file.
 yaml_outcome read_document(std::string_view bytes, const evaluator_limits &limits, evaluator_counters &counters, log_sink &log, const source_location &at)
 {
     if(bytes.size() > limits.bytes - counters.bytes)
@@ -112,9 +111,8 @@ yaml_outcome read_document(std::string_view bytes, const evaluator_limits &limit
     return read_events(in, builder, log, at);
 }
 
-// Nothing raised beneath this call may leave it: the module's contract is a returned outcome and
-// the third-party parser drives the walk. The stop type derives from nothing and keeps the first
-// handler, which is what keeps the catch-all off it.
+// Nothing raised beneath this call may leave it: the module returns an outcome and the third-party parser
+// drives the walk. parse_stopped derives from nothing, so only its own handler takes it.
 yaml_outcome contained_parse(std::string_view bytes, const evaluator_limits &limits, evaluator_counters &counters, log_sink &log, const source_location &at)
 {
     try

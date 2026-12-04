@@ -78,8 +78,8 @@ model<double> quiet_load(const std::string &model_path)
 {
     log_sink quiet;
     load_options opts;
-    // Completion offers link names and has no channel to report on; under the library's
-    // refusing default an unresolved mesh would silently offer nothing at all.
+    // Completion has no channel to report on, and under the library's refusing default an unresolved mesh
+    // would leave it offering no link names at all.
     opts.on_missing = missing_asset::warn;
     const expected<load_result, load_error> loaded =
         load(std::filesystem::path(model_path), opts, quiet);
@@ -108,9 +108,8 @@ int emit_args(const std::string &model_path)
 
 int run_complete(const std::vector<std::string> &argv)
 {
-    // The emitters pass the current word after a literal `--` boundary (the cobra
-    // convention, quoting-safe); drop that separator so the prior real token drives
-    // classification rather than the `--` itself.
+    // The emitters pass the current word after a literal `--`, the quoting-safe cobra convention; dropping it
+    // lets the prior real token drive classification.
     std::vector<std::string> words = argv;
     if(words.size() >= 2 && words[words.size() - 2] == "--")
         words.erase(words.end() - 2);
