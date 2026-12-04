@@ -56,8 +56,8 @@ struct outcome
     }
 };
 
-// Every case drives a session the case itself configured, so a ceiling can be set one unit under
-// what the expression needs and the axis that answered can be read off the message.
+// A case configures its own session, so a ceiling can sit one unit under what the expression needs and the
+// axis that answered can be read off the message.
 inline outcome evaluate(std::string_view expression, meios::detail::eval_session &session)
 {
     recorder heard;
@@ -87,8 +87,6 @@ inline resolved substitute(std::string_view raw, meios::eval_policy policy, meio
     return resolved{ out.has_value(), out ? out->text : std::string(), heard.messages };
 }
 
-// The count each shape is admitted to, read off the one ceiling and the cost a level of that
-// shape is charged against it.
 inline std::size_t admitted(std::size_t cost)
 {
     return meios::default_expression_depth_ceiling / cost;

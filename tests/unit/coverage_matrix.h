@@ -17,9 +17,8 @@
 namespace coverage
 {
 
-// The surfaces this library answers for, as the requirement behind the committed matrix names
-// them, with the resource ceilings as one member rather than one per axis: the axes are
-// enumerated in their own artifact, and twenty cells stay readable where seventy would not.
+// The resource ceilings are one member, not one per axis: the axes are enumerated in their own artifact, and
+// twenty cells stay readable where seventy would not.
 enum class surface : std::uint32_t
 {
     native_value_conversion,
@@ -61,10 +60,8 @@ static_assert(surface_spellings_are_paired(),
 static_assert(static_cast<std::size_t>(surface::resource_limits) + 1 == surface_count,
               "every surface carries a spelling");
 
-// The four kinds the requirement names, and a fifth for lifetime and sanitizer evidence. The
-// fifth reads the requirement wider than written and the committed matrix's own header declares
-// it as such, with the evidence behind it; a widening absorbed silently is the same defect as a
-// narrowing absorbed silently.
+// The fifth kind, lifetime and sanitizer evidence, reads the requirement wider than written, so the matrix's header
+// declares it: a widening absorbed silently is the same defect as a narrowing absorbed silently.
 enum class kind : std::uint32_t
 {
     negative,
@@ -130,11 +127,8 @@ inline std::optional<kind> kind_from_name(std::string_view spelling)
     return std::nullopt;
 }
 
-// The artifacts are hand-authored rather than measurement output, so they live beside the record
-// directory instead of inside it: the configure step globs that directory for the record
-// extension and raises a fatal error for any file there carrying no digest, which would demand a
-// measurement run for every edit made here. The directory is matrix rather than coverage because
-// coverage/ is an ignore pattern for the profiler's output and would swallow these files.
+// Hand-authored, so beside the record directory, not in it: configure refuses a record file there without a digest.
+// The directory is matrix, not coverage, because coverage/ is ignored as the profiler's output.
 inline std::vector<oracle::row> load_coverage(std::string_view file)
 {
     const std::filesystem::path path = std::filesystem::path{ MEIOS_GOLDEN_DIR } / "matrix" / file;

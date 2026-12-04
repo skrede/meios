@@ -51,13 +51,12 @@ TEST_CASE("cli_validate: a malformed document is class 1")
     std::string printed;
     REQUIRE(run_validate_on(fixture("dup_attr.urdf"), "", printed) == 1);
     REQUIRE(run_validate_on(fixture("trailing_garbage.urdf"), "", printed) == 1);
-    // A joint naming a link the document never declares is a property of the text rather
-    // than of the graph, so it is refused before a record exists and reported as malformed.
+    // A joint naming an undeclared link is a property of the text, not the graph, so it is refused before a record
+    // exists and reported as malformed.
     REQUIRE(run_validate_on(fixture("orphan_joint.urdf"), "", printed) == 1);
 }
 
-// A document that cannot be read at all is a document that cannot be loaded, which is what class
-// one already names; the read failure is reported through the same well-formedness channel.
+// A document that cannot be read cannot be loaded, which class one already names.
 TEST_CASE("cli_validate: an unreadable document is class 1")
 {
     std::string printed;
@@ -79,8 +78,7 @@ TEST_CASE("cli_validate: a connectivity failure is class 2")
     REQUIRE(run_validate_on(fixture("cycle.urdf"), "", printed) == 2);
 }
 
-// The library refuses a bounded joint that declares no limit, so the rule is reported by the
-// load rather than by a second command-line pass, and it is reported exactly once.
+// The library refuses a bounded joint without a limit, so the load reports the rule, exactly once.
 TEST_CASE("cli_validate: a missing bounded-joint limit is reported once, by the library")
 {
     std::string printed;
@@ -95,9 +93,8 @@ TEST_CASE("cli_validate: an unsupported xacro feature is class 4")
     REQUIRE(run_validate_on(fixture("unsupported_xacro.xacro"), "", printed) == 4);
 }
 
-// Asserting the class alone would pass while the message list silently emptied, so both
-// halves are claimed: the class decision comes from the returned result, and the messages
-// come from the one emission the expansion entry point makes.
+// The class alone would pass while the messages silently emptied, so both are claimed: the class from the
+// returned result, the messages from the expansion entry point's one emission.
 TEST_CASE("cli_validate: a failed expansion reports its class with the messages intact")
 {
     const cli::validation_report report = cli::classify(fixture("unsupported_xacro.xacro"), {});
@@ -108,8 +105,7 @@ TEST_CASE("cli_validate: a failed expansion reports its class with the messages 
     REQUIRE_FALSE(report.findings.front().messages.empty());
 }
 
-// The rule the classes obey is a property of the report rather than of any one document, and
-// no document produces two classes now that the library owns every rule the verb once had.
+// The class rule is a property of the report, not of a document: no document produces two classes.
 TEST_CASE("cli_validate: the most-severe class wins and the report lists the rest")
 {
     cli::validation_report report;

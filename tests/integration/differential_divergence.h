@@ -33,16 +33,14 @@ inline std::string upstream_render(const std::string &renders_dir, const std::st
     return trimmed(slurp(scratch));
 }
 
-// A refusal is compared by its verdict alone and never by its wording, so the text after
-// upstream's verdict is dropped.
+// A refusal is compared by its verdict, never its wording, so the text after upstream's verdict is dropped.
 inline std::string upstream_value(const std::string &rendered)
 {
     return refused(rendered) ? std::string("REFUSED") : rendered;
 }
 
-// A whole document is carried as the project's own canonical text, so attribute order and
-// insignificant whitespace are not a difference and the row stays one line. A refusal is carried as
-// the code this side gives for upstream's cause, so two refusals agree only on the same cause.
+// Carried as canonical text, so attribute order and whitespace are no difference and the row stays one line; a
+// refusal is carried as this side's code for upstream's cause, so two refusals agree only on the same cause.
 inline std::string upstream_document(const document_probe &one, const std::string &rendered)
 {
     if(!refused(rendered))

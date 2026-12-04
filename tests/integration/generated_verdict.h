@@ -40,10 +40,8 @@ inline std::string normalized(std::string text, const std::filesystem::path &tre
     return text;
 }
 
-// Both sides are compared as the project's own canonical text after the same path normalization, so
-// attribute order and insignificant whitespace never differ while every element and attribute can. A
-// refusal is compared as the code this side gives for upstream's cause, so two refusals agree only on
-// the same cause.
+// Both sides compare as canonical text after the same path normalization, so only elements and attributes differ;
+// a refusal compares as this side's code for upstream's cause, so two refusals agree only on the same cause.
 inline std::string upstream_verdict(const generated_case &one)
 {
     if(one.upstream != "REFUSED")

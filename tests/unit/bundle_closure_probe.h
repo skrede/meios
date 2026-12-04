@@ -1,10 +1,8 @@
 #ifndef HPP_GUARD_MEIOS_UNIT_BUNDLE_CLOSURE_PROBE_H
 #define HPP_GUARD_MEIOS_UNIT_BUNDLE_CLOSURE_PROBE_H
 
-// A claim that a reference is never re-resolved needs a source that counts being asked rather
-// than one that only answers, two parents naming the one child so a second lookup is reachable
-// at all, and a closure whose parents and child share one package root — the collision rule
-// would otherwise refuse a child before the resolution under test is reached.
+// A never-re-resolved claim needs a source counting requests, two parents naming one child so a second lookup is
+// reachable, and one shared package root, which the collision rule would otherwise refuse the child for first.
 
 #include "asset_read_probe.h"
 

@@ -9,9 +9,8 @@
 #include <sstream>
 #include <string_view>
 
-// Drive arbitrary bytes through the parse->emit path: any hostile document that
-// reaches the writer must escape or hard-fail through the Char gate, never crash
-// or leak. libFuzzer under asan reports either.
+// Any hostile document reaching the writer must escape or hard-fail through the Char gate; libFuzzer under
+// asan reports a crash or leak.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t *data, std::size_t size)
 {
     const std::string_view source(reinterpret_cast<const char *>(data), size);

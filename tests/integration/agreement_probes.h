@@ -14,19 +14,9 @@
 namespace differential
 {
 
-// A minimized binding document both sides must render alike, under the caller arguments the
-// binding needs. The first three fields are spelled exactly as differential.py's own tuple spells
-// them, so an id names the same fixture and the same rendered file whichever side wrote it. A
-// probe both sides refuse names the code this side must give, and upstream's recorded cause must
-// map to that same code. The root, relative to the probe directory, is a configured source this
-// side is handed; upstream is handed the same root only where differential_probes.py lists the
-// probe as finding a package of its own, and each further root, relative to the same directory, is
-// handed after it in order. The include options are this side's alone, because upstream always
-// reads what they admit. An in-stage probe loads with the probe directory as its
-// working directory, and @STAGE@ in an argument value names that directory resolved. A tree
-// document, relative to the fixture's own <fixture>.d tree, is opened in place of <fixture>.xacro.
-// A root marked as written is handed as it is spelled, not joined under the probe directory, and
-// the probe loads with that directory as its working directory.
+// The first three fields match differential.py's tuple, so an id names the same fixture and render on both sides.
+// Roots are relative to the probe directory unless root_as_written; an in-stage probe runs there, named by @STAGE@.
+// Upstream gets the root only where differential_probes.py lists it; it always reads what the include options admit.
 struct agreement_probe
 {
     std::string_view id;

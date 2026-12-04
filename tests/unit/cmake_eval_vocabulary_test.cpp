@@ -91,9 +91,8 @@ const flag_spec *eval_flag(std::string_view command_name)
     return nullptr;
 }
 
-// A flag description enumerates its values after a colon, in prose — "core or python.",
-// "fail, warn, or skip." — so the connectives are the only words in that tail that are not
-// values. This is a textual comparison because the flag carries no machine-readable list.
+// A flag description lists its values in prose after a colon ("fail, warn, or skip."), so the connectives are the
+// only non-values there; the flag carries no machine-readable list.
 std::set<std::string> described_backends(const std::string &description)
 {
     const std::string::size_type colon = description.rfind(':');

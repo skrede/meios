@@ -81,10 +81,8 @@ inline void read_listfile(const std::string &path, listfile_scan &found)
     ++found.files;
 }
 
-// The subject is what the repository tracks, not what happens to sit in the working copy. A walk of
-// the tree reads whatever a build or a job left behind -- a fetched dependency's source, an install
-// prefix, a configured build tree -- and no marker distinguishes all of those from a source
-// directory, so the set is taken from version control instead of guessed at from the filesystem.
+// Taken from version control, not a tree walk: a fetched source, an install prefix or a build tree left in the
+// working copy carries no marker telling it from a source directory.
 inline listfile_scan scan_repository()
 {
     listfile_scan found{ 0, {} };

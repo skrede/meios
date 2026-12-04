@@ -40,9 +40,8 @@ void seed(const std::filesystem::path &file)
     std::ofstream(file) << "seed\n";
 }
 
-// A leak of a resolved path can only be seen where resolution happened, so the document is
-// driven from a tree built here: a package root holding the mesh, and the texture beside the
-// document the relative form is measured against.
+// A leaked resolved path shows only where resolution happened, so the document runs from a tree built here:
+// a package root holding the mesh, and the texture beside the document the relative form is measured against.
 class sandbox
 {
 public:
@@ -109,9 +108,8 @@ void compare_baseline(const std::string &produced)
 {
     const std::filesystem::path baseline =
         std::filesystem::path{ MEIOS_FLATTEN_GOLDEN_DIR } / "resolved_assets.flat.urdf";
-    // Regeneration hatch, matching the sibling instrument: MEIOS_FLATTEN_BLESS=1 rewrites
-    // the baseline from the current output, so a deliberate change to it has one documented
-    // command instead of a hand-edited golden. Off in every normal run.
+    // MEIOS_FLATTEN_BLESS=1 rewrites the baseline from the current output, so a deliberate change has one command
+    // instead of a hand-edited golden.
     if(const char *bless = std::getenv("MEIOS_FLATTEN_BLESS"); bless != nullptr && bless[0] == '1')
         std::ofstream(baseline, std::ios::binary | std::ios::trunc) << produced;
     INFO("baseline: " << baseline.string());

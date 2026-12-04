@@ -52,8 +52,8 @@ struct outcome
     std::string err;
 };
 
-// The command line's environment layer reads both variables, so a run holds them at the value it
-// names and leaves them empty, adding nothing to the next run's stack.
+// The command line's environment layer reads both variables, so a run sets them to its value and then empties
+// them, adding nothing to the next run's stack.
 outcome flatten(const std::filesystem::path &document, const std::vector<std::string> &roots, const std::string &ros_package_path = {})
 {
     meios::cli::verb_context ctx;

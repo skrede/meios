@@ -23,9 +23,8 @@ int check_field(const std::string &key, const std::vector<double> &recorded, dou
     return refuse_fact(key, text_of(recorded.front()), text_of(loaded));
 }
 
-// Only the keys the recorded row carries are compared: upstream emits a limit element with no
-// position keys for a continuous joint, and a joint it gives no limit at all must load without
-// one, which the presence comparison below holds in both directions.
+// Only the row's keys are compared: upstream emits a limit with no position keys for a continuous joint, and a
+// joint it gives no limit must load without one, which the presence comparison holds both ways.
 int check_recorded(const std::string &key, const std::string &recorded,
                    const meios::joint_limits<double> &limits)
 {

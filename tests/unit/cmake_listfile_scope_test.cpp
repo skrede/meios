@@ -112,10 +112,8 @@ TEST_CASE("cmake_listfile_scope: no listfile outside the allowlist names the top
     }
 }
 
-// Twice the claim above was reddened by a listfile nobody here wrote: a dependency's source checked
-// out beside this repository's own, then this repository's own modules installed into a prefix
-// inside it. Both sat in the working copy and neither was tracked, which is the whole distinction
-// the scan now draws -- so a file placed in the tree by anything other than a commit is the case.
+// A dependency's source checked out beside this repository's, or its modules installed into a prefix inside it,
+// sits in the working copy untracked; anything placed in the tree other than by a commit is this case.
 TEST_CASE("cmake_listfile_scope: an untracked listfile in the working copy is not scanned")
 {
     require_manifest();

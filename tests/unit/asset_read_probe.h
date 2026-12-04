@@ -1,8 +1,7 @@
 #ifndef HPP_GUARD_MEIOS_UNIT_ASSET_READ_PROBE_H
 #define HPP_GUARD_MEIOS_UNIT_ASSET_READ_PROBE_H
 
-// A scanner stem needs a sink that keeps what it is given rather than counting it, and a read
-// failure it can create without privileges: a directory behaves the same way on every platform.
+// A directory is the read failure a scanner stem can create without privileges, and it fails alike on every platform.
 
 #include <meios/io/scratch_dir.h>
 #include <meios/io/resolved_asset.h>

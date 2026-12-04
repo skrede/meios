@@ -29,12 +29,9 @@ inline std::string bytes_of(const std::filesystem::path &path)
     return std::string{ std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>() };
 }
 
-// The expansion the load path runs, stopping one stage earlier: a model carries neither the
-// flattened text nor a record of what the evaluation exercised, and a comparison against
-// upstream's own render needs the first while a ledger row needs the second. Everything the load
-// path installs is installed here too -- the argument seeding, the document-relative text loader
-// over the package roots, and the auxiliary-document reader -- so what is observed is the load a
-// consumer gets rather than a reduced one. The expansion is handed the caller's sources only.
+// Stops one stage before the load: a model carries neither the flattened text upstream's render is compared
+// with nor what the evaluation exercised. It installs everything the load path does (argument seeding, the
+// document-relative text loader, the auxiliary-document reader), and hands the expansion the caller's sources only.
 inline meios::expected<meios::expansion, meios::expansion_error> expansion_of(const document &doc, meios::source_stack &sources, const std::vector<std::filesystem::path> &roots,
                                                                               const meios::include_options &includes)
 {

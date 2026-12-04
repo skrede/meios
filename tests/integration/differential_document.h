@@ -67,8 +67,7 @@ inline std::string document_verdict(const document_probe &one, std::string_view 
     return verdict + (listed.empty() ? std::string(" comments:") : " comments: " + listed);
 }
 
-// The expansion entry the load path runs. It is named after the document it reads, so a relative
-// include in it resolves beside that document as upstream's does.
+// Named after the document it reads, so a relative include resolves beside that document as upstream's does.
 inline meios::expected<meios::expansion, meios::expansion_error> expanded_probe(const document_probe &one)
 {
     meios::log_sink silent;
@@ -82,8 +81,6 @@ inline meios::expected<meios::expansion, meios::expansion_error> expanded_probe(
     return meios::expand(source, scope, sources, fixture, meios::expansion_limits{}, silent);
 }
 
-// This side's verdict for a whole document: what it rendered, reduced as upstream's render is, or
-// the refusal and its code, which a manifest column can hold.
 inline std::string observed_document(const document_probe &one)
 {
     const meios::expected<meios::expansion, meios::expansion_error> rendered = expanded_probe(one);

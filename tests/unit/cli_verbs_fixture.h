@@ -42,9 +42,8 @@ private:
     std::streambuf *m_saved;
 };
 
-// The twin of cout_capture for stderr: verbs relay typed diagnostics through a
-// log_sink_s bound to std::cerr, so a test swaps std::cerr's rdbuf to assert on the
-// bytes a failing verb writes.
+// Verbs relay typed diagnostics through a log_sink_s bound to std::cerr, so swapping its rdbuf captures what a
+// failing verb writes.
 class cerr_capture
 {
 public:

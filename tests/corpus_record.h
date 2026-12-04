@@ -65,10 +65,8 @@ inline std::map<std::string, std::string> arg_map(const std::string &spec)
     return args;
 }
 
-// Five fields per record, joined with '|': path, expansion arguments, evaluator, package root,
-// and the arguments the load is also handed that the key leaves out. The records are named in
-// cmake/corpus_documents.cmake; nothing here globs. A field count that is not a whole number of
-// records is not partially parsed — it yields nothing.
+// Records come from cmake/corpus_documents.cmake as five '|'-joined fields: path, expansion arguments,
+// evaluator, package root, and the arguments the load also gets that the key leaves out.
 inline std::vector<document> documents(const std::string &records)
 {
     const std::vector<std::string> fields = split(records, '|');
@@ -89,11 +87,8 @@ inline std::map<std::string, std::string> load_arguments(const document &doc)
     return args;
 }
 
-// The join record_for() keys by, exposed on its own so a caller needing the id a document keys
-// under -- the live differential's inventory and manifest rows are keyed this way, not by the
-// record filename record_for() resolves to -- has one source for both.
-// std::map already iterates in key order, so joining every doc.args entry needs no separate sort;
-// a document sharing one argument value with another therefore keys distinctly, not aliased.
+// Separate from record_for() because the live differential's inventory and manifest rows key by this id,
+// not by the record file; std::map iterates in key order, so the join needs no sort.
 inline std::string document_key(const document &doc)
 {
     std::string key;
@@ -102,10 +97,8 @@ inline std::string document_key(const document &doc)
     return key.empty() ? doc.path.filename().string() : key;
 }
 
-// Every document the built-in evaluator is asked to handle carries measured upstream facts, so a
-// document added without them fails here rather than passing on a load that merely exited. Each
-// pairing is named outright, on the rule the corpus file names its documents by: a record name
-// composed from a document's own arguments would make an unmeasured variant look covered.
+// Each pairing is named outright, so a document the built-in evaluator handles without measured facts fails
+// here; a record name composed from the arguments would make an unmeasured variant look covered.
 inline std::string record_for(const document &doc)
 {
     const std::map<std::string, std::string> measured{

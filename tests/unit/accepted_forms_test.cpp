@@ -29,7 +29,6 @@ std::vector<oracle::row> record_rows(std::string_view token)
     return oracle::load_rows(std::string(token) + ".cases");
 }
 
-// The records the enumeration points at, in the order it points at them and each named once.
 std::vector<std::string> cited_records()
 {
     std::vector<std::string> named;
@@ -139,11 +138,9 @@ TEST_CASE("a spelling outside the table resolves to nothing", "[accepted_forms]"
     }
 }
 
-// The vocabulary a load reports is the one closed table in the library naming what an expression
-// exercised, so a member added there without a form here fails. Its two coarser members are the
-// unit tag, which this enumeration splits into the six tags the conversion table closes over, and
-// the mathematics call, which it splits into the twelve functions the evaluator carries from the
-// mathematics module; the builtins abs, min and max are forms the member does not cover.
+// The load vocabulary is the library's one closed table of what an expression exercised. This enumeration splits
+// its unit tag into the six conversion-table tags and its mathematics call into the twelve functions carried;
+// abs, min and max are forms that member does not cover.
 TEST_CASE("every construct the load vocabulary names is an accepted form", "[accepted_forms]")
 {
     for(const meios::construct_spelling &one : meios::construct_spellings)

@@ -100,11 +100,8 @@ int run_replacement(sink_probe &probe)
     return 0;
 }
 
-// The provocation is a target whose parent is a regular file, so creating the parent directories
-// fails. It needs no privilege and no platform guard, which is why the structured cause is
-// observed on every platform rather than on whichever one happens to express a denial. The
-// enumerator and the native value are printed rather than pinned: what each platform reports for
-// this call has been measured on the development host alone.
+// A target whose parent is a regular file fails without privilege or platform guard, so the structured cause is
+// observed everywhere. The enumerator and native value are printed, not pinned: only one host measured them.
 int run_cause(sink_probe &probe)
 {
     meios::memory_source source{probe.sink};

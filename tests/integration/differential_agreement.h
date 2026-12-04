@@ -35,11 +35,8 @@
 namespace differential
 {
 
-// Document-level agreement, on the project's own normalizer applied to both sides -- the same
-// normalizer, and the same structural comparison layered on its output, that the expression arm
-// already runs. Comparing unnormalized text would make attribute order and insignificant
-// whitespace a difference; comparing the model alone leaves every element the fact vocabulary has
-// no term for unasserted.
+// Both sides go through the project's normalizer and the expression arm's structural comparison: raw text would
+// make attribute order and whitespace a difference, and the model alone leaves unnamed elements unasserted.
 inline void require_same_document(const std::string &upstream_text, const std::string &rendered)
 {
     const std::string meios_canon    = meios::canonical_xml(rendered);
@@ -64,7 +61,6 @@ inline std::filesystem::path agreement_root(const agreement_probe &one)
     return std::filesystem::path{MEIOS_XACRO_PROBE_DIR} / one.root;
 }
 
-// The model the load built, written back out by the serializer the command-line flatten uses.
 inline std::string loaded_document(const meios::load_result &loaded)
 {
     std::ostringstream out;
@@ -86,10 +82,8 @@ inline corpus::document agreement_document(const agreement_probe &one)
     return corpus::document{agreement_fixture(one), staged_args(one), agreement_root(one), corpus::evaluator::native, {}};
 }
 
-// A refusal agrees on its classification: the code this side gives against the code the cause
-// table maps upstream's recorded cause to, so a fixture gone from both tables, a malformed one, or
-// a refusal under an unrelated code cannot pass as agreement. Two refusals of different causes that map to the same code agree;
-// that is the comparison, so wording is never brought back to tell them apart.
+// Agreement is on the code upstream's recorded cause maps to through the cause table; two causes mapping to the
+// same code agree, and wording never tells them apart.
 inline void require_same_refusal(const agreement_probe &one, const std::string &upstream_text, meios::diagnostic_code code)
 {
     REQUIRE(one.refuses.has_value());
@@ -101,9 +95,8 @@ inline void require_same_refusal(const agreement_probe &one, const std::string &
     CHECK(mapped == one.refuses);
 }
 
-// The load a consumer runs is what is compared, under the caller arguments it would hand that
-// load, so a probe cannot agree by seeding a table the load path never writes. Answers whether the
-// load went far enough for its expansion to be compared too.
+// The consumer's load is compared, under the arguments it would get, so a probe cannot agree by seeding a table
+// the load never writes. Returns whether the load got far enough for its expansion to be compared too.
 inline bool require_same_load(const agreement_probe &one, const std::string &upstream_text)
 {
     meios::load_options opts;

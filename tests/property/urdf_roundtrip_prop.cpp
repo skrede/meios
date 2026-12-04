@@ -55,8 +55,7 @@ meios::joint_kind kind_of(int k)
     }
 }
 
-// Adversarial-but-XML-1.0-legal tokens that force the emitter's escaping path:
-// an ampersand, an angle bracket, a double quote, and a non-ASCII codepoint (U+03C0).
+// XML 1.0-legal tokens that force the emitter's escaping path; the last is U+03C0 in UTF-8.
 std::string flavor(int i)
 {
     switch(i % 4)

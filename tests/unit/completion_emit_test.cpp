@@ -28,12 +28,8 @@ bool contains(const std::string &haystack, const std::string &needle)
     return haystack.find(needle) != std::string::npos;
 }
 
-// Reports a hit when the script invokes the shell eval builtin on dynamic output: a
-// word-boundary "eval" (line start or preceded by whitespace) that is either called
-// directly as "eval(" with no separator, or followed by one or more whitespace bytes and
-// then a command-substitution, variable, string, or subshell opener. The whitespace run is
-// consumed wholesale, so no tab/newline/multi-space separator variation slips past — the
-// guard tracks the invocation shape, not a handful of literal forms.
+// Matches the shape of an eval invocation on dynamic output, any whitespace run counting as the separator, so no
+// tab, newline or multi-space variant slips past a check of literal forms.
 bool eval_is_invoked(const std::string &script)
 {
     for(std::size_t at = script.find("eval"); at != std::string::npos; at = script.find("eval", at + 1))

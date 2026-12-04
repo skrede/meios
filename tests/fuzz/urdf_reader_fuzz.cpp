@@ -7,8 +7,7 @@
 #include <cstdint>
 #include <string_view>
 
-// The reader must return a typed result for any input bytes; libFuzzer reports a
-// crash or hang if a hostile document ever drives it into UB or non-termination.
+// The reader returns a typed result for any input; libFuzzer reports a crash or hang.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t *data, std::size_t size)
 {
     const std::string_view source(reinterpret_cast<const char *>(data), size);

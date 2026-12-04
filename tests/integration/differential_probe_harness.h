@@ -63,9 +63,8 @@ private:
 
 #ifdef MEIOS_TEST_HAS_YAML
 
-// A construct needing a macro, a conditional and a call site cannot be written as an expression
-// span, so its probe is a whole document read from a fixture both sides open by the same id --
-// the document itself is the text neither side repeats.
+// A construct needing a macro, a conditional and a call site cannot be an expression span, so its probe is a whole
+// document read from a fixture both sides open by the same id.
 struct document_probe
 {
     bool reads_documents;
@@ -92,8 +91,8 @@ inline std::filesystem::path probe_document(const document_probe &one)
     return probe_file(one.id, ".d") / one.tree_document;
 }
 
-// Upstream resolves an auxiliary document against the document that reads it, which for a probe
-// is the fixture directory; serving the same directory here keeps the pair self-contained.
+// Upstream resolves an auxiliary document against its reader, which for a probe is the fixture directory;
+// serving that directory keeps the pair self-contained.
 class probe_loader final : public meios::text_resource_loader::fetcher
 {
 public:

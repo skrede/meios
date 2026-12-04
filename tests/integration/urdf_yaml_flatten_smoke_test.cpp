@@ -15,9 +15,8 @@ namespace
 {
 
 #if defined(MEIOS_CLI_BINARY) && !defined(_WIN32)
-// The smoke cases drive real published descriptions, which are far too large to vendor. A
-// developer points MEIOS_SMOKE_CORPUS_DIR at a local checkout to make them live; with no
-// definition they report a skip, so the suite stays green on a machine without the corpus.
+// The smoke cases drive published descriptions too large to vendor; MEIOS_SMOKE_CORPUS_DIR points at a local
+// checkout, and without it they report a skip.
 std::filesystem::path corpus_root()
 {
     #ifdef MEIOS_SMOKE_CORPUS_DIR

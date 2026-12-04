@@ -12,9 +12,7 @@
 namespace differential
 {
 
-// The first inventory id absent from seen_ids, in inventory order. A missing verdict fails the
-// run by naming which comparison the harness owes and never produced, before any pass/fail count
-// is reported -- a selector that quietly matched nothing must not read as coverage.
+// A missing verdict fails before any pass/fail count, so a selector that matched nothing cannot read as coverage.
 inline std::optional<std::string> first_missing_verdict(const std::vector<oracle::row> &inventory,
                                                          const std::vector<std::string> &seen_ids)
 {
@@ -38,9 +36,7 @@ inline std::optional<std::string> first_missing_verdict(const std::vector<oracle
     return std::nullopt;
 }
 
-// A divergence absent from the manifest under id, or present with recorded upstream/meios text
-// differing from what was actually observed, is not a reviewed divergence -- the exact-text
-// comparison is what stops a known id from masking a changed, unrelated disagreement.
+// Exact text, not the id alone, so a known id cannot mask a changed, unrelated disagreement.
 inline bool matches_manifest(const std::vector<oracle::row> &manifest, const std::string &id,
                              const std::string &observed_upstream,
                              const std::string &observed_meios, std::string &detail)
@@ -61,9 +57,8 @@ inline bool matches_manifest(const std::vector<oracle::row> &manifest, const std
     return false;
 }
 
-// Every manifest id whose exact recorded (id, upstream, meios) triple was not among the
-// divergences this run actually observed. A listed entry that stopped reproducing is a
-// suppression, not a reviewed divergence, and must fail exactly as an unlisted one does.
+// A listed entry that stopped reproducing is a suppression, not a reviewed divergence, and fails as an
+// unlisted one does.
 inline std::vector<std::string> stale_manifest_entries(
     const std::vector<oracle::row> &manifest,
     const std::vector<std::tuple<std::string, std::string, std::string>> &observed)

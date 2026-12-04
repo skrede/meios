@@ -30,8 +30,7 @@ attempt flatten(const std::filesystem::path &path, meios::eval_policy policy, co
     return {book.errors, std::move(book.report), std::move(loaded->robot)};
 }
 
-// The diagnostic deliberately echoes the offending expression, so the leak probe looks for
-// the target file's own content instead: nothing of /etc/passwd may reach any output.
+// The diagnostic echoes the offending expression, so the leak probe looks for the target file's content instead.
 void expect_refused(const attempt &got)
 {
     REQUIRE_FALSE(got.robot.has_value());

@@ -43,9 +43,8 @@ inline bool is_reference(const std::string &word)
     return word.starts_with("tests/") || word.starts_with(".github/");
 }
 
-// A reference names a case by where it sits, so the trailing line number is part of what gets
-// resolved: a file too short to hold the cited line is a reference to something that moved. A
-// path ending a sentence keeps the sentence's punctuation, and no path ends in any of it.
+// The trailing line number is resolved too: a file too short to hold the cited line is a reference to something
+// that moved. A path ending a sentence keeps its punctuation, and no path ends in any of it.
 inline reference cited_by(const std::string &word)
 {
     const std::string::size_type last = word.find_last_not_of(".,;:");
@@ -66,10 +65,8 @@ inline std::size_t lines_in(const std::filesystem::path &path)
     return counted;
 }
 
-// A stem missing from a foreach list is a file that silently never runs, so a cited unit or
-// property source is resolved against the listfiles as well as against the filesystem. The fuzz
-// and compile directories are registered by glob and the golden ones are read as data, so for
-// those the file's existence is the whole of what registration can mean.
+// A stem missing from a foreach list silently never runs, so a cited unit or property source is resolved against
+// the listfiles too; fuzz and compile sources register by glob and golden ones are data, so existence suffices.
 inline bool needs_registration(const std::string &path)
 {
     return path.ends_with(".cpp")
@@ -134,9 +131,8 @@ inline std::optional<std::string> member_on(const std::string &line)
     return named;
 }
 
-// The axis list is paired against the members an aggregate declares rather than against a
-// transcribed copy of them: a transcribed list drifts, and drift here is exactly how a file ends
-// up total against eleven axes while the twelfth takes the process down.
+// Paired against the aggregate's declared members, not a transcribed copy: a copy drifts, and drift is how a file
+// ends up total against eleven axes while the twelfth takes the process down.
 inline std::vector<std::string> declared_axes(std::string_view header, std::string_view aggregate)
 {
     std::ifstream in(in_repository(header));

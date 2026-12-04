@@ -63,8 +63,7 @@ std::vector<oracle::row> axes()
 
 }
 
-// Without this an emptied artifact or an emptied vocabulary satisfies every loop below and the
-// pairing reports total coverage of nothing, which is the failure this file exists to prevent.
+// Without this an emptied artifact or vocabulary satisfies every loop below and reports total coverage of nothing.
 TEST_CASE("the vocabularies and the artifacts they describe are all non-empty", "[coverage]")
 {
     REQUIRE(coverage::surface_count > 0);
@@ -106,8 +105,7 @@ TEST_CASE("every kind has a column and every column names a kind", "[coverage]")
     }
 }
 
-// An empty cell claims nothing and is the exact ambiguity the matrix removes, and a cell reading
-// only "not applicable" is an empty cell with more characters in it.
+// An empty cell claims nothing, and a cell reading only "not applicable" is an empty cell with more characters.
 TEST_CASE("every cell says which kind of evidence it is, and says something", "[coverage]")
 {
     const std::vector<oracle::row> rows = matrix();
@@ -129,8 +127,7 @@ TEST_CASE("every cell says which kind of evidence it is, and says something", "[
     }
 }
 
-// A cell citing a test that does not exist, or one no listfile registers, is a blank cell wearing
-// a name, so a reference is resolved rather than accepted for being spelled.
+// A cell citing a test that does not exist or that no listfile registers is a blank cell wearing a name.
 TEST_CASE("every reference either artifact cites resolves and runs", "[coverage]")
 {
     every_reference_in(matrix());

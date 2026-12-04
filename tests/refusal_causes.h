@@ -28,14 +28,8 @@ struct upstream_refusal
     std::string line;
 };
 
-// Each row maps an upstream cause to the code this side gives for the same cause. Where this side does not
-// refuse that cause yet, the row names the code its closure will give: xacro_structural_error for a structural
-// rule of the element grammar (attribute, name, block, macro, circular definition), undefined_property for an
-// undefined name, expression_error for an evaluation failure inside a span, unresolved_include for a file that
-// cannot be read, unresolved_asset for an auxiliary document that cannot be read, unresolved_find for a package
-// not found, unresolved_arg for an undefined substitution argument, unknown_substitution for a substitution
-// command that is unknown or cannot be carried out, unresolved_env for an unset environment variable and
-// xacro_parse_error for malformed XML.
+// Maps an upstream cause to this side's code for it; where this side does not refuse a cause yet, the row
+// names the code its closure will give.
 inline constexpr refusal_cause refusal_causes[]{
         {"XacroException", "-", "circular variable definition", meios::diagnostic_code::xacro_structural_error},
         {"XacroException", "-", "invalid expression: ", meios::diagnostic_code::expression_error},

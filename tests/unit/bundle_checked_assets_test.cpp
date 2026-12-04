@@ -73,8 +73,7 @@ TEST_CASE("a regular file is read verbatim and reports nothing", "[bundle][asset
     REQUIRE(probe.records.empty());
 }
 
-// An empty regular file is the control the scanner claims rest on: it reads as a value, not as a
-// failure, so a scanner branching on the error arm still reaches its parser for one.
+// The control the scanner claims rest on: a scanner branching on the error arm still reaches its parser for one.
 TEST_CASE("an empty regular file reads as an empty value, never as a failure", "[bundle][assets]")
 {
     const meios::scratch_dir tree = asset_probe::fresh_dir();

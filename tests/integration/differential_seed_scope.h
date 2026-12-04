@@ -16,9 +16,8 @@
 namespace differential
 {
 
-// The seed scope the pinned oracle measurement was taken under (record_upstream.py's
-// seed_body()), reproduced here so meios's own evaluator reads the same names. Values only --
-// ordering is immaterial for a scope's bindings.
+// The seed scope the pinned oracle measurement was taken under (record_upstream.py's seed_body()), so this
+// evaluator reads the same names.
 inline constexpr std::string_view seed_yaml = "mesh_files:\n  base:\n    visual:\n      mesh:\n        package: ur_description\n"
                                               "        path: meshes/base.dae\njoint_limits:\n  shoulder_pan:\n    min: -6.28\n";
 
@@ -75,8 +74,7 @@ inline std::string key_repr(const meios::detail::scalar_key &key)
     return text ? '\'' + *text + '\'' : meios::render_scalar(key);
 }
 
-// Python's own spelling of a value inside a collection -- built only so a fresh render can be
-// compared verbatim.
+// Python's repr() of a value inside a collection, so a fresh render compares verbatim.
 inline std::string repr(const meios::value &one)
 {
     if(one.kind() == meios::value_kind::string)

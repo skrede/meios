@@ -10,11 +10,8 @@
 namespace accepted
 {
 
-// What this evaluator accepts, read off the sites where it dispatches: the atoms, one member per
-// precedence level's operator, the membership kinds, the subscript and member reads, the string
-// meanings, the mapping constructor, the mathematics called by bare name, the auxiliary-document
-// load, and what such a document carries into an expression. A member is a spelling or a shape
-// the evaluator decides on, never a coercion between kinds.
+// Read off the evaluator's dispatch sites; a member is a spelling or a shape the evaluator decides on, never
+// a coercion between kinds.
 enum class form : std::uint32_t
 {
     integer_literal,

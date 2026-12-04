@@ -43,8 +43,7 @@ struct recorder
     }
 };
 
-// One auxiliary document reachable under any name, so a case states the bytes it needs beside
-// the expression that reads them instead of in a fixture file away from both.
+// Reachable under any name, so a case states the bytes it needs beside the expression reading them, not in a fixture.
 class one_document final : public meios::text_resource_loader::fetcher
 {
 public:
@@ -66,9 +65,7 @@ struct load_result
     std::vector<std::string> messages;
 };
 
-// The spellings in vocabulary order, which turns an observation into something a case can
-// compare whole: an assertion naming a set states what the load did not do as well as what
-// it did.
+// In vocabulary order, so a case compares the set whole and states what the load did not do as well as what it did.
 inline std::vector<std::string_view> named(const meios::construct_set &set)
 {
     std::vector<std::string_view> out;
@@ -80,8 +77,7 @@ inline std::vector<std::string_view> named(const meios::construct_set &set)
     return out;
 }
 
-// A failure reads as the spellings themselves rather than as two containers a test framework
-// cannot print.
+// A failure reads as the spellings rather than as two containers the test framework cannot print.
 inline std::string listed(const meios::construct_set &set)
 {
     std::string out;

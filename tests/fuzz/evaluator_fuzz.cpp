@@ -6,8 +6,7 @@
 #include <cstdint>
 #include <string_view>
 
-// The evaluator must never invoke undefined behavior on arbitrary bytes; a loud
-// failure result is acceptable, an ASan/UBSan trap is not.
+// A loud failure result is acceptable on arbitrary bytes; an ASan or UBSan trap is not.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t *data, std::size_t size)
 {
     std::string_view expression(reinterpret_cast<const char *>(data), size);
