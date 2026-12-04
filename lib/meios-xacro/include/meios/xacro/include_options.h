@@ -7,9 +7,9 @@ namespace meios
 {
 
 // climb_above_document lifts a relative include's boundary. follow_outside_links lifts the one an include,
-// an auxiliary document and an asset beside its document keep, the one an absolute or find-led include keeps
-// where its spelling lies inside a package root or its find's directory, and the one an absolute or find-led
-// include, auxiliary document and mesh keep where it lies inside a directory a source layer admits; a
+// an auxiliary document and an asset beside its document keep, and the one an absolute or find-led include,
+// auxiliary document and mesh, and a mesh a package root leads, keep where the spelling lies inside the
+// document's directories, a package root, the find's directory or a directory a source layer admits; a
 // followed link's answer is final.
 // Each reads where the operating system resolves, so a description can name any file the process can open,
 // except that a climb in a document a layer serves without a path stays in its package; only the caller sets them.

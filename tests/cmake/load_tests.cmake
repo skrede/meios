@@ -23,9 +23,10 @@ foreach(stem IN ITEMS load_error silent_default overload_resolution load_failure
     endif()
 endforeach()
 
-# One stem and one test prefix, compiled from two sources.
+# One stem and one test prefix, compiled from several sources.
 if(TARGET load_include_options_test)
     target_sources(load_include_options_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_include_options_links_test.cpp)
+    target_sources(load_include_options_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_include_options_readers_test.cpp)
 endif()
 if(TARGET load_beside_root_test)
     target_sources(load_beside_root_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_beside_root_include_test.cpp)

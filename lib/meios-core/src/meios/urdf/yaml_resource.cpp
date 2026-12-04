@@ -83,12 +83,14 @@ private:
         return from_beside(spec, base.parent_path(), contain_beside(base, std::filesystem::path(spec), m_roots), seen);
     }
 
-    // A spelling inside a layer's directories that nothing admits leads through a link out of them, followed as the include follows one;
-    // the read's answer is final, a dangling link's included.
-    std::optional<text_resource_result> from_layer_link(std::string_view spec, yaml_sweep::sweep &seen)
+    // A spelling nothing admits is followed through a link where the include of it would be, inside the document's directories, a package
+    // root or a layer's directories; the read's answer is final, a dangling link's included.
+    std::optional<text_resource_result> from_followed_link(std::string_view spec, const std::filesystem::path &document, yaml_sweep::sweep &seen)
     {
         const std::filesystem::path spelled(spec);
-        if(!m_includes.follow_outside_links || !seen.uncontained || seen.absent || seen.first_failure || !spelled_in_layer(m_sources, spelled))
+        if(!m_includes.follow_outside_links || !seen.uncontained || seen.absent || seen.first_failure)
+            return std::nullopt;
+        if(!spelled_in_layer(m_sources, spelled) && !spelled_in_admitting(m_roots, absolute_base(document), spelled))
             return std::nullopt;
         if(!yaml_sweep::present(spelled, seen))
             return std::nullopt;
@@ -106,7 +108,7 @@ private:
         if(!settled && absolute)
             settled = yaml_sweep::read_contained(admit_layer_package(m_sources, std::filesystem::path(spec)), seen);
         if(!settled && absolute)
-            settled = from_layer_link(spec, seen);
+            settled = from_followed_link(spec, document, seen);
         return settled ? std::move(*settled) : yaml_sweep::conclude_sweep(spec, seen, m_log);
     }
 };

@@ -45,6 +45,10 @@ bool spelled_inside(std::filesystem::path directory, const std::filesystem::path
 // its target is spelled, so it decides which link may be followed and never admits a file by itself.
 bool spelled_in_layer(source_stack &sources, const std::filesystem::path &landing);
 
+// Answers the spelling alone, the landing's lexical form lying, by `spelled_inside`, inside the document's directories or
+// a given root, so it decides which link may be followed and never admits a file by itself.
+bool spelled_in_admitting(const std::vector<std::filesystem::path> &roots, const std::filesystem::path &document, const std::filesystem::path &landing);
+
 // The roots the finds of the layers that name paths write before a package's directory: the root of a layer
 // joining packages under one root as its find renders it, and the roots a layer states, so a mesh text such a
 // find wrote begins with one. A layer is asked for a hit only once it answers, so a lookup it would reject is

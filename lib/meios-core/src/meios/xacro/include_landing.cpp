@@ -21,7 +21,6 @@
 #include <optional>
 #include <algorithm>
 #include <filesystem>
-#include <system_error>
 
 namespace meios::detail
 {
@@ -37,30 +36,9 @@ std::vector<std::filesystem::path> landing_roots(const expand_ctx &ctx, const in
     return roots;
 }
 
-std::vector<std::filesystem::path> admitting_directories(const std::vector<std::filesystem::path> &roots, const std::filesystem::path &document)
-{
-    std::vector<std::filesystem::path> directories;
-    if(!document.empty())
-    {
-        std::error_code error;
-        directories.push_back(document.parent_path());
-        directories.push_back(std::filesystem::weakly_canonical(document, error).parent_path());
-    }
-    for(const std::filesystem::path &root : roots)
-        directories.push_back(absolute_base(root));
-    return directories;
-}
-
-// Only a link can carry out a landing whose spelling stays inside a directory that admits it.
-bool linked_out(const std::vector<std::filesystem::path> &roots, const std::filesystem::path &document, const std::filesystem::path &landing)
-{
-    const std::filesystem::path normal = landing.lexically_normal();
-    return std::ranges::any_of(admitting_directories(roots, document), [&normal](const std::filesystem::path &directory) { return spelled_inside(directory, normal); });
-}
-
 bool followed(expand_ctx &ctx, const include_target &target)
 {
-    return linked_out(landing_roots(ctx, target), absolute_base(ctx.scope.active_document()), target.landing) || spelled_in_layer(ctx.sources, target.landing);
+    return spelled_in_admitting(landing_roots(ctx, target), absolute_base(ctx.scope.active_document()), target.landing) || spelled_in_layer(ctx.sources, target.landing);
 }
 
 // Through a `..` the operating system may resolve a link first, so a served record of the folded path

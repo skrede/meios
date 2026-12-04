@@ -58,6 +58,20 @@ std::vector<std::filesystem::path> stated_directories(source_handle &layer)
     return stated;
 }
 
+std::vector<std::filesystem::path> admitting_directories(const std::vector<std::filesystem::path> &roots, const std::filesystem::path &document)
+{
+    std::vector<std::filesystem::path> directories;
+    if(!document.empty())
+    {
+        std::error_code error;
+        directories.push_back(document.parent_path());
+        directories.push_back(std::filesystem::weakly_canonical(document, error).parent_path());
+    }
+    for(const std::filesystem::path &root : roots)
+        directories.push_back(absolute_base(root));
+    return directories;
+}
+
 bool spelled_in_stated(source_stack &sources, const std::filesystem::path &normal)
 {
     const auto inside = [&normal](const std::filesystem::path &directory) { return spelled_as_stated_or_target(directory, normal); };
@@ -92,6 +106,12 @@ bool spelled_in_layer(source_stack &sources, const std::filesystem::path &landin
 {
     const std::filesystem::path normal = landing.lexically_normal();
     return spelled_in_stated(sources, normal) || spelled_in_held(sources, normal);
+}
+
+bool spelled_in_admitting(const std::vector<std::filesystem::path> &roots, const std::filesystem::path &document, const std::filesystem::path &landing)
+{
+    const std::filesystem::path normal = landing.lexically_normal();
+    return std::ranges::any_of(admitting_directories(roots, document), [&normal](const std::filesystem::path &directory) { return spelled_inside(directory, normal); });
 }
 
 std::vector<std::filesystem::path> spelled_layer_roots(source_stack &sources)

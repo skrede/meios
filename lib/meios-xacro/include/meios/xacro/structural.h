@@ -53,11 +53,11 @@ struct expansion
 // which then admits an absolute include as the document's directories do, and beside nothing when
 // that is empty; it also seeds $(dirname) and diagnostics. includes lifts the boundaries its
 // members name, a climb above the document's directory and a link that leads out of a directory
-// admitting its spelling: beside the document, or for an absolute or find-led include also a package
-// root, the find's directory or a directory a source layer admits as above, the last also for an
-// absolute or find-led auxiliary document and mesh a load reads under the same includes; left at its
-// default, both refuse. package_roots are the directories, beside the document's own
-// two, where a file beside the document or an absolute include may lie, as
+// admitting its spelling: beside the document, or for an absolute or find-led include, and for an
+// absolute or find-led auxiliary document and mesh or a mesh a package root leads that a load reads
+// under the same includes, also the document's directories, a package root, the find's directory or a
+// directory a source layer admits as above; left at its default, both refuse. package_roots are the
+// directories, beside the document's own two, where a file beside the document or an absolute include may lie, as
 // load_options::package_roots are for a load; none by default. eval_policy and an optional injected
 // backend govern how an unsupported ${}/$(eval) construct is resolved; the delegating overload uses
 // fail policy, the core evaluator, the default includes and no package roots. A terminal failure is
