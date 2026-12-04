@@ -37,30 +37,52 @@ yaml_outcome refused(log_sink &log, const source_location &at, const std::string
     return yaml_outcome{std::nullopt, yaml_failure::refused};
 }
 
-bool is_refused_control(std::uint8_t byte)
+struct character
 {
-    return byte < 0x20u && byte != '\t' && byte != '\n' && byte != '\r';
+    std::uint32_t point;
+    std::size_t length;
+};
+
+character character_at(std::string_view text, std::size_t at)
+{
+    const std::uint8_t lead  = static_cast<std::uint8_t>(text[at]);
+    const std::size_t length = lead < 0x80u ? 1 : lead < 0xE0u ? 2 : lead < 0xF0u ? 3 : 4;
+    std::uint32_t point      = length == 1 ? lead : lead & (0x7Fu >> length);
+    for(std::size_t one = 1; one < length && at + one < text.size(); ++one)
+        point = (point << 6) | (static_cast<std::uint8_t>(text[at + one]) & 0x3Fu);
+    return character{point, length};
 }
 
-std::string control_named(std::uint8_t byte, std::size_t line, std::size_t column)
+// Next line (U+0085) is printable in YAML (1.2 section 5.1) and a line break in YAML 1.1, so a document holding it reads.
+bool is_refused(std::uint32_t point)
+{
+    const bool c0 = point < 0x20u && point != '\t' && point != '\n' && point != '\r';
+    const bool c1 = point >= 0x7Fu && point <= 0x9Fu && point != 0x85u;
+    return c0 || c1 || point == 0xFFFEu;
+}
+
+std::string refusal_named(std::uint32_t point, std::size_t line, std::size_t column)
 {
     constexpr std::string_view digits = "0123456789ABCDEF";
-    return "the auxiliary document does not parse: it holds the control character U+00" + std::string(1, digits[byte >> 4]) + digits[byte & 0xFu] + " at line " + std::to_string(line) +
-            ", column " + std::to_string(column);
+    std::string held                  = point == 0xFFFEu ? "noncharacter U+" : "control character U+";
+    for(std::int32_t shift = 12; shift >= 0; shift -= 4)
+        held += digits[(point >> shift) & 0xFu];
+    return "the auxiliary document does not parse: it holds the " + held + " at line " + std::to_string(line) + ", column " + std::to_string(column);
 }
 
 // Columns count characters, not bytes, so a document names the same place in every encoding it arrives in.
-std::optional<std::string> control_refusal(std::string_view text)
+std::optional<std::string> character_refusal(std::string_view text)
 {
     std::size_t line   = 1;
     std::size_t column = 1;
-    for(const char one : text)
+    for(std::size_t at = 0; at < text.size();)
     {
-        const std::uint8_t byte = static_cast<std::uint8_t>(one);
-        if(is_refused_control(byte))
-            return control_named(byte, line, column);
-        line += byte == '\n' ? 1 : 0;
-        column = byte == '\n' ? 1 : (byte & 0xC0u) == 0x80u ? column : column + 1;
+        const character one = character_at(text, at);
+        if(is_refused(one.point))
+            return refusal_named(one.point, line, column);
+        line += one.point == '\n' ? 1 : 0;
+        column = one.point == '\n' ? 1 : column + 1;
+        at += one.length;
     }
     return std::nullopt;
 }
@@ -83,7 +105,7 @@ yaml_outcome read_document(std::string_view bytes, const evaluator_limits &limit
         return over_byte_ceiling(log, at);
     counters.bytes += bytes.size();
     const std::string text = utf8_text(bytes);
-    if(const std::optional<std::string> why = control_refusal(text))
+    if(const std::optional<std::string> why = character_refusal(text))
         return refused(log, at, *why);
     std::istringstream in{parser_input(text)};
     value_builder builder(limits, counters, log, at, text);

@@ -108,9 +108,8 @@ std::size_t after_high(std::string &out, std::string_view bytes, std::size_t at,
     return at + 2;
 }
 
-// An ill-formed unit, an unpaired surrogate or a UTF-32 unit outside the code space, becomes U+FFFD and
-// the unit after it is decoded as itself: UTF-8 cannot carry a surrogate (RFC 3629), and U+FFFD stands
-// for each ill-formed unit as the Unicode Standard's substitution practice (chapter 3) has it.
+// An unpaired surrogate, a UTF-32 unit outside the code space or a final unit cut short becomes U+FFFD and the unit after it is decoded as
+// itself: UTF-8 cannot carry a surrogate (RFC 3629), and U+FFFD stands for each ill-formed unit as the Unicode Standard's substitution practice (chapter 3) has it.
 std::string transcoded(std::string_view bytes, const layout &as)
 {
     std::string out;
@@ -124,6 +123,8 @@ std::string transcoded(std::string_view bytes, const layout &as)
         else
             append(out, is_scalar_value(unit) ? unit : replacement);
     }
+    if(at < bytes.size())
+        append(out, replacement);
     return out;
 }
 

@@ -4,6 +4,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
+#include <cstddef>
 #include <cstdint>
 #include <string_view>
 
@@ -59,6 +60,31 @@ TEST_CASE("ill-formed UTF-8 reads as U+FFFD for each maximal subpart, as the sam
     const document_probe::outcome formed = document_probe::read("k: caf\xC3\xA9\xF0\x9F\x99\x82\n");
     REQUIRE(formed.parsed.has_value());
     CHECK(formed.parsed->at("k")->text() == "caf\xC3\xA9\xF0\x9F\x99\x82");
+}
+
+TEST_CASE("a final UTF-16 or UTF-32 unit cut short reads as U+FFFD, as a truncated UTF-8 sequence reads, marked or unmarked", "[native][yaml]")
+{
+    using namespace wide_text;
+    const document_probe::outcome spelled = document_probe::read("k: v\xC3");
+    REQUIRE(spelled.parsed.has_value());
+    CHECK(spelled.parsed->at("k")->text() == replaced("v", 1, ""));
+    for(const encoding &as : {utf16le, utf16be, utf32le, utf32be, utf16le_unmarked, utf16be_unmarked, utf32le_unmarked, utf32be_unmarked})
+        for(std::size_t cut = 1; cut < as.width; ++cut)
+        {
+            INFO("width " << as.width << ", little " << as.little << ", marked " << as.marked << ", bytes cut short " << cut);
+            const document_probe::outcome out = document_probe::read(encoded(U"k: v", as) + std::string(cut, 'x'));
+            REQUIRE(out.parsed.has_value());
+            CHECK(*out.parsed == *spelled.parsed);
+        }
+    const document_probe::outcome half   = document_probe::read(encoded(U"k", utf16le) + ":");
+    const document_probe::outcome narrow = document_probe::read("k\xC3");
+    REQUIRE(half.parsed.has_value());
+    REQUIRE(narrow.parsed.has_value());
+    CHECK(half.parsed->text() == replaced("k", 1, ""));
+    CHECK(*half.parsed == *narrow.parsed);
+    const document_probe::outcome high = document_probe::read(encoded(U"k: v", utf16le) + std::string("\x00\xD8x", 3));
+    REQUIRE(high.parsed.has_value());
+    CHECK(high.parsed->at("k")->text() == replaced("v", 2, ""));
 }
 
 #endif
