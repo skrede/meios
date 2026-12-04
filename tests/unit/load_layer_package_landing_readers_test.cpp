@@ -103,7 +103,7 @@ TEST_CASE("a mesh or an auxiliary document spelled through a link's parent step 
     const std::string spelling       = (held.root() / "a" / "link").generic_string() + "/../ws/secret";
     const std::filesystem::path mesh = beside_root_fixture::mesh_document(held, spelling + ".stl");
 #ifdef MEIOS_HAS_YAML
-    const std::filesystem::path yaml = beside_root_fixture::yaml_document(held, "doc/aux.xacro", spelling + ".yaml");
+    const std::filesystem::path yaml = beside_root_fixture::yaml_document(held, "doc/auxiliary.xacro", spelling + ".yaml");
 #endif
     for(const admitting kind : {admitting::layer, admitting::root})
         for(const bool follow : {false, true})
@@ -153,6 +153,6 @@ TEST_CASE("a parent step out of a root configured as a link is not inside that r
     CHECK(refuses_where_walked(included, meios::diagnostic_code::uncontained_asset));
     CHECK_FALSE(shown(load_as(beside_root_fixture::mesh_document(held, spelling + ".stl"), admitting::layer, root, true)));
 #ifdef MEIOS_HAS_YAML
-    CHECK_FALSE(shown(load_as(beside_root_fixture::yaml_document(held, "doc/aux.xacro", spelling + ".yaml"), admitting::layer, root, true)));
+    CHECK_FALSE(shown(load_as(beside_root_fixture::yaml_document(held, "doc/auxiliary.xacro", spelling + ".yaml"), admitting::layer, root, true)));
 #endif
 }

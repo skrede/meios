@@ -88,7 +88,7 @@ TEST_CASE("a package root spelled through a missing directory before a parent st
 
     const load_outcome meshed   = meios::load(mesh_document(held, "package://p/sub/../meshes/m.stl"), options);
     const load_outcome included = meios::load(held.write("doc/top.xacro", include_tree::reads_leaf("package://p/sub/../a.xacro")), options);
-    const load_outcome read     = meios::load(yaml_document(held, "doc/aux.xacro", "package://p/sub/../v.yaml"), options);
+    const load_outcome read     = meios::load(yaml_document(held, "doc/auxiliary.xacro", "package://p/sub/../v.yaml"), options);
     if constexpr(include_tree::reduces_parent_lexically)
     {
         CHECK(resolves_to(meshed, mesh));

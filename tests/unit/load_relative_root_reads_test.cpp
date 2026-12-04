@@ -101,7 +101,7 @@ TEST_CASE("an auxiliary document the find writes under a relative root refuses f
 {
     const include_tree::tree held;
     package_in(held);
-    const std::filesystem::path document = beside_root_fixture::yaml_document(held, "doc/aux.xacro", "$(find p)/config/v.yaml");
+    const std::filesystem::path document = beside_root_fixture::yaml_document(held, "doc/auxiliary.xacro", "$(find p)/config/v.yaml");
 
     CHECK(refused_with(load_from(held, document, "R"), meios::diagnostic_code::unresolved_asset));
 }
@@ -110,7 +110,7 @@ TEST_CASE("an auxiliary document the find writes loads when the package root is 
 {
     const include_tree::tree held;
     package_in(held);
-    const std::filesystem::path document = beside_root_fixture::yaml_document(held, "doc/aux.xacro", "$(find p)/config/v.yaml");
+    const std::filesystem::path document = beside_root_fixture::yaml_document(held, "doc/auxiliary.xacro", "$(find p)/config/v.yaml");
 
     CHECK(loads_link(load_from(held, document, held.root() / "R"), "found"));
 }
@@ -119,7 +119,7 @@ TEST_CASE("an auxiliary document the find writes under a relative root loads whe
 {
     const include_tree::tree held;
     package_in(held);
-    const std::filesystem::path document = beside_root_fixture::yaml_document(held, "aux.xacro", "$(find p)/config/v.yaml");
+    const std::filesystem::path document = beside_root_fixture::yaml_document(held, "auxiliary.xacro", "$(find p)/config/v.yaml");
 
     CHECK(loads_link(load_from(held, document, "R"), "found"));
 }

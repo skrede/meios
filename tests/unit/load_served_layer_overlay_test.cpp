@@ -49,7 +49,7 @@ TEST_CASE("a find-led auxiliary document under a memory layer above the find's l
 {
     const include_tree::tree held;
     held.write("root/p/v.yaml", "name: directory_v\n");
-    const std::filesystem::path document = beside_root_fixture::yaml_document(held, "doc/aux.xacro", "$(find p)/v.yaml");
+    const std::filesystem::path document = beside_root_fixture::yaml_document(held, "doc/auxiliary.xacro", "$(find p)/v.yaml");
 
     CHECK(beside_root_fixture::loads_link(load_overlaid(held, document), "directory_v"));
 }

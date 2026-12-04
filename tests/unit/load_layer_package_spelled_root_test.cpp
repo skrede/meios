@@ -157,7 +157,7 @@ TEST_CASE("a find-led auxiliary document through a directory layer configured wi
 {
     const include_tree::tree held;
     spelled_workspace(held);
-    const std::filesystem::path document = beside_root_fixture::yaml_document(held, "doc/aux.xacro", "$(find p)/config/v.yaml");
+    const std::filesystem::path document = beside_root_fixture::yaml_document(held, "doc/auxiliary.xacro", "$(find p)/config/v.yaml");
 
     CHECK(refused_with(load_under(held, document, "ws"), meios::diagnostic_code::unresolved_asset));
     CHECK(refused_with(load_under(held, document, "./ws"), meios::diagnostic_code::unresolved_asset));
@@ -172,12 +172,12 @@ TEST_CASE("a find-led auxiliary document through a directory layer or a package 
     const include_tree::tree held;
     dotted_package(held);
     held.write("p/config/v.yaml", "name: y_v\n");
-    beside_root_fixture::yaml_document(held, "p/urdf/aux.xacro", "$(find p)/config/v.yaml");
+    beside_root_fixture::yaml_document(held, "p/urdf/auxiliary.xacro", "$(find p)/config/v.yaml");
     for(const char *root : {".", "./"})
     {
         INFO("root " << root);
-        CHECK(refused_with(load_under(held, "p/urdf/aux.xacro", root), meios::diagnostic_code::unresolved_asset));
-        CHECK(refused_with(load_rooted(held, "p/urdf/aux.xacro", root), meios::diagnostic_code::unresolved_asset));
+        CHECK(refused_with(load_under(held, "p/urdf/auxiliary.xacro", root), meios::diagnostic_code::unresolved_asset));
+        CHECK(refused_with(load_rooted(held, "p/urdf/auxiliary.xacro", root), meios::diagnostic_code::unresolved_asset));
     }
 }
 

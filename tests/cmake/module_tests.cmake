@@ -36,8 +36,8 @@ foreach(stem IN LISTS meios_module_test_stems)
         endif()
         # The forward-scan helper, the include-path helpers, the path grammar, the yaml resolver, the
         # xacro attribute table and the exact-span predicate are core-private, so these stems alone
-        # reach into meios-core/src; only forward-scan's helper and the attribute check take pugixml
-        # handles, so only they link pugixml directly.
+        # reach into meios-core/src; only forward-scan's helper, the attribute check and the span
+        # predicate take pugixml handles, so only they link pugixml directly.
         if(stem STREQUAL "forward_scan" OR stem STREQUAL "xacro_include_target" OR stem STREQUAL "io_package_join"
                 OR stem STREQUAL "xacro_attribute_table" OR stem STREQUAL "xacro_span_comment"
                 OR stem STREQUAL "yaml_resource" OR stem STREQUAL "yaml_resource_containment" OR stem STREQUAL "yaml_resource_unnamed"
@@ -46,7 +46,8 @@ foreach(stem IN LISTS meios_module_test_stems)
             target_include_directories(${stem}_test PRIVATE
                 ${meios_SOURCE_DIR}/lib/meios-core/src)
         endif()
-        if(stem STREQUAL "forward_scan" OR stem STREQUAL "xacro_attribute_table")
+        if(stem STREQUAL "forward_scan" OR stem STREQUAL "xacro_attribute_table"
+                OR stem STREQUAL "xacro_span_comment")
             target_link_libraries(${stem}_test PRIVATE pugixml::pugixml)
         endif()
         if(stem STREQUAL "io_package_join")

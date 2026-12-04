@@ -125,7 +125,7 @@ TEST_CASE("a find-led auxiliary document through a ROS layer whose package path 
 {
     const include_tree::tree held;
     entry_package(held);
-    const std::filesystem::path document = beside_root_fixture::yaml_document(held, "doc/aux.xacro", "$(find p)/config/v.yaml");
+    const std::filesystem::path document = beside_root_fixture::yaml_document(held, "doc/auxiliary.xacro", "$(find p)/config/v.yaml");
     CHECK(refused_with(load_through(held.root(), document, {"ws/src"}, {}), meios::diagnostic_code::unresolved_asset));
     CHECK(loads_link(load_through(held.root(), document, {held.root() / "ws" / "src"}, {}), "y_v"));
 }

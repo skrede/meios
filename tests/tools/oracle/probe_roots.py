@@ -27,7 +27,7 @@ PACKAGE_ROOT_PROBES = {one: one + ".d" for one in ("include_find_padded_package"
 
 # These probes open a document inside their fixture's own tree, named here relative to that tree.
 TREE_DOCUMENT_PROBES = {"install_link_find_include": "install/share/pp/urdf/top.xacro",
-                        "install_link_find_auxiliary": "install/share/pp/urdf/aux.xacro",
+                        "install_link_find_auxiliary": "install/share/pp/urdf/auxiliary.xacro",
                         "install_link_find_climb": "install/share/pp/urdf/climb.xacro",
                         "install_link_generated_file": "install/share/g/urdf/top.xacro",
                         "include_find_relative_root_elsewhere": "doc/top.xacro",

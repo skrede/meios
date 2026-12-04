@@ -58,7 +58,7 @@ std::string loaded_name(const include_tree::tree &held, const std::filesystem::p
     meios::source_stack sources;
     sources.push_back(meios::source_handle(meios::directory_source{layer, log}));
     const std::string body = "<link name=\"${xacro.load_yaml('" + spec + "')['name']}\"/>";
-    const auto loaded      = meios::load(held.write("doc/aux.xacro", include_tree::robot(body)), meios::load_options{}, sources, log);
+    const auto loaded      = meios::load(held.write("doc/auxiliary.xacro", include_tree::robot(body)), meios::load_options{}, sources, log);
     return loaded && loaded->robot.links.size() == 1 ? loaded->robot.links.front().name : std::string{};
 }
 #endif
