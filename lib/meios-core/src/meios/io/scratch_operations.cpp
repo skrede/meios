@@ -25,9 +25,8 @@ std::error_code stream_error()
     return errno != 0 ? std::error_code(errno, std::generic_category()) : make_error_code(std::errc::io_error);
 }
 
-// The 128 bits defend against a local user who can watch the parent and race a name into
-// place, not against chance: an unpredictable name is what makes the create a race the
-// attacker cannot win.
+// The 128 bits defend against a local user racing a name into place, not against chance: an unpredictable name makes
+// the create a race the attacker cannot win.
 std::string hex_stem()
 {
     static const char digits[] = "0123456789abcdef";
@@ -45,12 +44,9 @@ std::string hex_stem()
 class native_scratch_operations final : public scratch_operations
 {
 public:
-    // random_device's constructor and its call operator are both specified as throwing when
-    // entropy cannot be obtained, and the stem's own growth allocates; turning either into a
-    // value is what keeps a byte-backed source's construction nonthrowing. The handler is
-    // unrestricted because these verbs are noexcept and so have no propagation path at all: the
-    // allocator a throw arrives from is the consumer's to replace, and a type outside the
-    // exception hierarchy would otherwise terminate the process rather than refuse.
+    // random_device throws when entropy cannot be obtained and the stem's growth allocates; both become values so a
+    // byte-backed source's construction stays nonthrowing. The catch is unrestricted because a consumer's replaced
+    // allocator may throw a type outside std::exception, which would terminate this noexcept verb.
     scratch_stem_result stem() const noexcept override
     {
         try
@@ -63,11 +59,8 @@ public:
         }
     }
 
-    // create_directory is specified as-if POSIX mkdir, which fails atomically when the path
-    // already exists and never follows a final symlink. It reports an occupied name in two
-    // spellings — false with no error, the standard's already-a-directory recovery, and false
-    // with file_exists — and both are answered here as file_exists so the policy above sees
-    // one collision, never a cleared code.
+    // create_directory is as-if POSIX mkdir: atomic, never following a final symlink. It reports an occupied name both
+    // as false with no error and as file_exists, and both answer file_exists so the policy sees one collision.
     scratch_step_result create_exclusive(const std::filesystem::path &path) const noexcept override
     {
         std::error_code ec;
@@ -86,11 +79,8 @@ public:
         return ec ? refuse(operation_kind::permissions, ec) : scratch_step_result{};
     }
 
-    // Removal answers nothing because its own failure has no reporting site: the failure a
-    // caller is told about is the one that made the root unfit to serve from. This verb and
-    // write_bytes below are declared noexcept while calling operations the standard permits to
-    // throw when an allocation fails — remove_all's recursive traversal and an ofstream's buffer
-    // — so each turns that throw into a value rather than letting it terminate the process.
+    // Removal answers nothing: the failure a caller is told about is the one that made the root unfit. remove_all and
+    // an ofstream's buffer may throw on allocation, so this verb and write_bytes catch it.
     void remove_tree(const std::filesystem::path &path) const noexcept override
     {
         try
@@ -103,11 +93,8 @@ public:
         }
     }
 
-    // The close is checked rather than assumed: a buffered write reaches the file there, so a
-    // full disk surfaces on close and nowhere earlier. The two failures are spelled apart because
-    // a stream that never opened and a stream that failed while writing are different facts about
-    // the filesystem — an occupied path and a full disk — and telling a consumer which step failed
-    // is what the seam is for.
+    // The close is checked because a buffered write reaches the file there, so a full disk surfaces on close and
+    // nowhere earlier. A failed open (an occupied path) and a failed write (a full disk) are spelled apart.
     scratch_step_result write_bytes(const std::filesystem::path &path, std::string_view bytes) const noexcept override
     {
         try

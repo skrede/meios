@@ -36,11 +36,9 @@ protected:
     yaml_text_delivery_probe &operator=(yaml_text_delivery_probe &&)      = default;
 };
 
-// The returned loader captures all three references; every one of them outlives the evaluation
-// scope it is installed on, which is a local of the frame that owns them. It captures no
-// document: the file a relative spec belongs to changes as an expansion descends into an
-// include, so the document arrives with each request. The maximum bounds one read, which is
-// where an auxiliary document is allocated; the parser's own charge still runs afterwards.
+// The loader captures all three references, which outlive the evaluation scope it is installed on. It captures no
+// document, since a relative spec's file changes as expansion descends into an include. maximum bounds one read, where
+// an auxiliary document is allocated.
 text_resource_loader make_yaml_text_loader(source_stack &sources, const std::vector<std::filesystem::path> &roots, log_sink &log, std::size_t maximum = default_byte_ceiling,
                                            const include_options &includes = include_options());
 

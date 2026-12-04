@@ -16,9 +16,8 @@ std::optional<scratch_root_result> refused(const operation_failure &cause)
     return scratch_root_result{unexpected<operation_failure>(cause)};
 }
 
-// Nothing means the name was taken and the next candidate is owed an attempt; anything else
-// is the loop's answer. Narrowing is reached only from a create that succeeded, so a root
-// that cannot be narrowed is removed before its refusal travels.
+// Empty means the name was taken and the next candidate is owed an attempt. A root that cannot be narrowed was created,
+// so it is removed before its refusal travels.
 std::optional<scratch_root_result> attempt_root(const std::filesystem::path &parent, const scratch_operations &operations)
 {
     const scratch_stem_result stem = operations.stem();

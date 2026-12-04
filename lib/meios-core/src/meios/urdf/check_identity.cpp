@@ -35,9 +35,7 @@ bool has_name(pugi::xml_node node, std::string_view text, const std::filesystem:
     return false;
 }
 
-// Names are compared as the bytes the author wrote: two names differing in case or in
-// surrounding whitespace are two names, because any folding would invent an equivalence
-// the document never stated.
+// Names compare as the bytes written: folding case or whitespace would invent an equivalence the document never stated.
 name_set collect_names(pugi::xml_node robot, const char *kind, std::string_view text,
                        const std::filesystem::path &file, parse_context &ctx, bool &ok)
 {
@@ -55,8 +53,7 @@ name_set collect_names(pugi::xml_node robot, const char *kind, std::string_view 
     return names;
 }
 
-// An absent <parent> element and a <parent> without a link attribute both yield the empty
-// string downstream, so both are refused here rather than arriving as a dangling reference.
+// An absent <parent> and one with no link attribute both read as the empty string, so both are refused here.
 void check_link_ref(pugi::xml_node edge, const char *side, const name_set &links,
                     std::string_view text, const std::filesystem::path &file, parse_context &ctx,
                     bool &ok)
@@ -94,8 +91,7 @@ void check_mimic(pugi::xml_node edge, const name_set &joints, std::string_view t
                           "joint '" + owner + "' mimics undeclared joint '" + target + "'", ok);
 }
 
-// A <material> under a <visual> that carries no name and defines neither a color nor a
-// texture references nothing and declares nothing, so there is no material to read from it.
+// A <material> under a <visual> with no name, color or texture references and declares nothing, so it is skipped.
 void check_visual_materials(pugi::xml_node node, std::string_view text,
                             const std::filesystem::path &file, parse_context &ctx, bool &ok)
 {

@@ -7,17 +7,13 @@
 namespace meios::detail
 {
 
-// POSIX single-quote wrapping: the only metacharacter left live inside single
-// quotes is the single quote itself, closed and re-opened as '\''. Candidate and
-// description text emitted into a shell script must pass through this so it stays
-// inert data, never a place for a metacharacter to break out.
+// POSIX single-quote wrapping: only the single quote stays live, closed and re-opened as '\''. Every candidate and
+// description emitted into a script passes through it, so it stays inert data.
 std::string shell_single_quote(std::string_view text);
 
-// The long-option name a shell wants, with the leading dashes of the table token
-// stripped (`--package-path` -> `package-path`).
 std::string long_option_name(std::string_view token);
 
-// The shells with an emitter; also the completion verb's fixed argument set.
+// The shells with an emitter, which are also the completion verb's fixed argument set.
 std::string_view supported_shells();
 
 }

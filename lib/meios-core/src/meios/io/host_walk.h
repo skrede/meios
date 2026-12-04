@@ -23,8 +23,8 @@ struct walked_landing
     std::optional<std::filesystem::path> landing;
 };
 
-// The landing as the platform walks it, and each link a parent step climbs out of with the parent of that link's target;
-// a host that reduces the step lexically, or a landing with no root, answers the lexical form alone.
+// Each climbed link is bounded by its target's parent; a host that reduces the step lexically, or a landing with no
+// root, answers the lexical form alone.
 walked_landing walk_landing(const std::filesystem::path &landing);
 
 }

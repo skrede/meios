@@ -56,8 +56,8 @@ private:
     const text_reader_operations &m_operations;
     const std::vector<std::filesystem::path> &m_roots;
 
-    // A link beside the document that leads out of every directory admitting it names the file the spelling means, so it refuses here unless the caller follows it; a followed link's
-    // answer, a dangling one's included, is final, as is a refusal by the spelling alone, so a configured root's same-named copy never stands in for either.
+    // A link beside the document leading out of every admitting directory refuses unless the caller follows it. A
+    // followed link's answer, dangling included, is final, as is a spelling's own refusal: no root's copy stands in.
     std::optional<text_resource_result> from_beside(std::string_view spec, const std::filesystem::path &directory, const contained_read_result &contained, yaml_sweep::sweep &seen)
     {
         const std::optional<std::filesystem::path> link = contained && !*contained ? beside_link(directory, std::filesystem::path(spec)) : std::nullopt;
@@ -83,8 +83,8 @@ private:
         return from_beside(spec, base.parent_path(), contain_beside(base, std::filesystem::path(spec), m_roots), seen);
     }
 
-    // A spelling nothing admits is followed through a link where the include of it would be, inside the document's directories, a package
-    // root or a layer's directories; the read's answer is final, a dangling link's included.
+    // A spelling nothing admits is followed through a link where its include would be, inside the document's
+    // directories, a package root or a layer's directories; the read's answer, dangling included, is final.
     std::optional<text_resource_result> from_followed_link(std::string_view spec, const std::filesystem::path &document, yaml_sweep::sweep &seen)
     {
         const std::filesystem::path spelled(spec);

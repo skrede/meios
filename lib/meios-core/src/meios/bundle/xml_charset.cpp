@@ -44,9 +44,8 @@ bool decode(std::string_view text, std::size_t &i, char32_t &cp)
     return true;
 }
 
-// W3C XML 1.0 §2.2 Char production: #x9 | #xA | #xD | [#x20-#xD7FF] |
-// [#xE000-#xFFFD] | [#x10000-#x10FFFF]. Raw C0 controls outside tab/LF/CR are
-// the un-encodable class pugixml would otherwise emit as illegal &#n; references.
+// W3C XML 1.0 §2.2 Char: #x9 | #xA | #xD | [#x20-#xD7FF] | [#xE000-#xFFFD] | [#x10000-#x10FFFF]. The other C0 controls
+// are what pugixml would emit as illegal &#n; references.
 bool codepoint_ok(char32_t cp)
 {
     if(cp == 0x9 || cp == 0xA || cp == 0xD)

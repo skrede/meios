@@ -29,9 +29,8 @@ namespace meios::detail
 namespace
 {
 
-// The base is made absolute so a document named by a bare relative path does not false-refuse
-// the siblings it was written beside. A document with no path contributes an empty base, so a
-// byte-backed document's relative references probe only the configured roots.
+// Made absolute so a document named by a bare relative path does not false-refuse its siblings; a document with no path
+// gives an empty base, so its relative references probe only the roots.
 std::filesystem::path document_base(const parse_context &ctx)
 {
     return absolute_base(ctx.document).parent_path();
@@ -76,18 +75,16 @@ char ascii_lower(char c)
     return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
 }
 
-// RFC 8089 section 2 names "localhost" as equivalent to an empty authority: both are the local
-// filesystem. A URI host is case-insensitive, and the comparison stays here rather than in the
-// parser so the helper reports what a URI carries and this decides what it means.
+// RFC 8089 section 2 treats "localhost" as an empty authority. A host is case-insensitive, and its meaning is decided
+// here so the parser only reports what a URI carries.
 bool local_host(std::string_view authority)
 {
     constexpr std::string_view name = "localhost";
     return std::equal(authority.begin(), authority.end(), name.begin(), name.end(), [](char a, char b) { return ascii_lower(a) == b; });
 }
 
-// The authority is decided before the path reaches containment. Left in place it survives as
-// the first component of a relative path, which is then resolved against the process working
-// directory, so the same document loads differently depending on where it was loaded from.
+// The authority is decided before containment: left in place it becomes a relative path's first component, resolved
+// against the working directory.
 std::optional<std::filesystem::path> file_uri_candidate(const std::string &uri, parse_context &ctx, const source_location &loc)
 {
     const std::string_view authority = file_authority(uri);
@@ -142,9 +139,8 @@ std::optional<led_mesh> led_candidate(const std::string &uri, parse_context &ctx
     return std::nullopt;
 }
 
-// The form a path was written in must not change what it is allowed to reach, so a relative
-// path is joined against the top-level input document's directory and then held to the same
-// containment rule an absolute path is. A find renders a relative root as configured, so its text
+// The written form must not change what a path may reach, so a relative path is joined to the top-level document's
+// directory and held to the absolute path's containment rule. A find renders a relative root as configured, so its text
 // may reach a mesh from a document outside the working directory.
 std::optional<std::string> resolve_relative(const std::string &uri, parse_context &ctx, const source_location &loc)
 {
@@ -155,9 +151,7 @@ std::optional<std::string> resolve_relative(const std::string &uri, parse_contex
     return resolve_contained(base / uri, uri, asset_uri_form::relative, ctx, loc, uri);
 }
 
-// The scheme is resolved once and carried into the arms that need it. Each arm recomputing it
-// was correct only while the classifier established the invariant one frame up, which put an
-// unchecked dereference one classifier edit away from being reachable.
+// The scheme is resolved once and carried into the arms, so no arm dereferences a scheme it did not check.
 std::optional<std::string> resolve_by_form(const std::string &uri, parse_context &ctx, const source_location &loc)
 {
     const std::optional<std::string_view> scheme = scheme_of(uri);
@@ -178,10 +172,8 @@ std::optional<std::string> resolve_by_form(const std::string &uri, parse_context
 
 }
 
-// The empty guard sits here rather than in each reader because this is the one function every
-// element reaches: an empty reference joined onto the document base normalizes back to that
-// directory, which a root contains and which exists, so every later check answers yes to a
-// question that should never have been asked.
+// The empty guard sits in the one function every element reaches: an empty reference joined to the document base
+// normalizes to that directory, which every later check would admit.
 std::optional<std::string> resolve_asset_uri(const std::string &uri, parse_context &ctx, const source_location &loc)
 {
     if(uri.empty())

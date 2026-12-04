@@ -113,10 +113,8 @@ unexpected<load_error> make_error(source_location loc, std::string message, diag
     return unexpected<load_error>(load_error{std::move(loc), std::move(message), code, std::move(records), cause});
 }
 
-// Reports an XML-parse failure or a non-<robot> root as a load_error rather than
-// logging it; drive_load is the one place that turns such a failure into the load's
-// error channel. A clean document reports whether the xacro namespace calls for
-// expansion.
+// Answers a parse failure or a non-<robot> root as a load_error rather than logging it: drive_load alone turns it into
+// the load's error channel.
 sniff_result sniff_robot(std::string_view bytes, const std::filesystem::path &path)
 {
     pugi::xml_document probe;

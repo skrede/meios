@@ -44,9 +44,8 @@ inline bool separator(char c)
     return c == '/' || c == '\\';
 }
 
-// Both splitters refuse what the asset grammar refuses: no divider, an empty package half, an
-// empty relative half, and a relative half opening on a further separator. A package half of dots
-// alone or holding a forward slash or a backslash refuses as well, in either form.
+// Both splitters refuse what the asset grammar refuses: no divider, an empty half, a relative half opening on a
+// separator, and a package half of dots alone or holding either slash.
 inline std::optional<package_ref> package_split(std::string_view spec)
 {
     spec.remove_prefix(package_prefix.size());

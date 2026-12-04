@@ -24,10 +24,9 @@ bool scheme_body(char c)
     return alphabetic(c) || (c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.';
 }
 
-// RFC 8089 appendix E.2 spells an authority-less DOS drive as file:///c:/path, so the
-// separator ahead of the drive letter belongs to the URI grammar and not to the path.
-// Recognizing it by shape rather than by platform keeps one rule on all three. The separator
-// after the colon is what tells a drive apart from a path component that merely contains one.
+// RFC 8089 appendix E.2 spells an authority-less DOS drive as file:///c:/path, so the separator before the drive
+// belongs to the URI grammar. It is recognized by shape on every platform; the separator after the colon tells a drive
+// from a component that merely holds one.
 std::string_view strip_drive_separator(std::string_view text)
 {
     if(text.size() >= 4 && text[0] == '/' && text[2] == ':' && alphabetic(text[1]) && (text[3] == '/' || text[3] == '\\'))
@@ -37,9 +36,8 @@ std::string_view strip_drive_separator(std::string_view text)
 
 }
 
-// RFC 3986 section 3.1 spells a scheme as ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ). The
-// alphabetic first character is the stricter of the two readings, and it is what keeps a
-// filename opening with a digit and two slashes from being read as a scheme.
+// RFC 3986 section 3.1: scheme = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ). The alphabetic first character keeps a
+// filename opening with a digit and two slashes from reading as a scheme.
 std::optional<std::string_view> scheme_of(std::string_view uri)
 {
     const std::size_t mark = uri.find("://");
@@ -56,10 +54,8 @@ std::optional<std::string_view> scheme_of(std::string_view uri)
     return head;
 }
 
-// The test is a scheme followed by two slashes, never a bare colon before the first
-// separator: a drive-letter path carries no double slash after its colon and so reaches the
-// filesystem branch below. Refusing on the colon alone would misread every Windows absolute
-// path as a one-letter scheme and break one of the three supported platforms.
+// A scheme needs two slashes, never a bare colon before the first separator: refusing on the colon would misread every
+// Windows drive path as a one-letter scheme.
 asset_uri_form classify_asset_uri(std::string_view uri)
 {
     const std::optional<std::string_view> scheme = scheme_of(uri);
@@ -73,10 +69,8 @@ asset_uri_form classify_asset_uri(std::string_view uri)
                                                     : asset_uri_form::relative;
 }
 
-// RFC 8089 section 2 places the authority between the scheme's two separators and the next
-// separator. The two-character drive shape is exempted here rather than at the judging site
-// because reading it as a host would refuse file://c:/path, a spelling this contract publishes
-// as accepted; deciding it by the shape of the text keeps one rule on all three platforms.
+// RFC 8089 section 2 places the authority between the two slashes and the next separator. The drive shape is exempted
+// here, by its text on every platform, because reading it as a host would refuse the accepted file://c:/path.
 std::string_view file_authority(std::string_view uri)
 {
     constexpr std::string_view prefix = "file://";

@@ -21,8 +21,6 @@ bool asks_layers(asset_uri_form form)
     return form == asset_uri_form::absolute;
 }
 
-// The absolute form, which a relative text a layer's root leads resolves under too, also asks the source layers;
-// any other relative text is held to its input document's directories and the package roots, as a relative include is.
 contained_path_result first_container(const std::filesystem::path &candidate, asset_uri_form form, const parse_context &ctx)
 {
     contained_read_result contained = contain_beside(absolute_base(ctx.document), candidate, ctx.package_roots);
@@ -35,8 +33,8 @@ contained_path_result first_container(const std::filesystem::path &candidate, as
     return std::optional{(*contained)->real};
 }
 
-// A candidate other than a relative reference written beside the document follows a link the include of its spelling would follow;
-// such a reference keeps its own follow of a link beside the document.
+// A candidate other than a relative reference written beside the document follows a link the include of its spelling
+// would follow; such a reference keeps its own follow of a link beside the document.
 std::optional<std::filesystem::path> followed_link(const std::filesystem::path &candidate, const std::filesystem::path &spelling, parse_context &ctx)
 {
     if(!ctx.includes.follow_outside_links)

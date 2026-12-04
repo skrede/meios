@@ -18,10 +18,8 @@ using scratch_stem_result = expected<std::string, operation_failure>;
 using scratch_step_result = expected<void, operation_failure>;
 using scratch_root_result = expected<std::filesystem::path, operation_failure>;
 
-// The bound exists to terminate a seeded or adversarial candidate sequence, and for nothing
-// else: it is not derived from a measured collision rate and not from a measured transient
-// rate. On POSIX every non-EEXIST mkdir error is permanent for the run, so no retryable
-// event is left for a rate to describe.
+// The bound terminates a seeded or adversarial candidate sequence and nothing else; it is not a measured rate. On POSIX
+// every non-EEXIST mkdir error is permanent for the run, so no retry has a rate to describe.
 constexpr int scratch_root_attempts = 8;
 
 class scratch_operations

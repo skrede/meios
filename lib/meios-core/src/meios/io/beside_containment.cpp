@@ -17,7 +17,6 @@ namespace meios::detail
 namespace
 {
 
-// The directory a spelling was named in, the one it really lies in, and why the latter could not be found.
 struct beside_directories
 {
     std::filesystem::path named;
@@ -65,8 +64,9 @@ std::optional<operation_failure> missing_before_parent(const std::filesystem::pa
 
 }
 
-// Each element is asked, since weakly_canonical folds a `..` over a missing element or a file [fs.op.weakly.canonical] and only POSIX reports ENOTDIR.
-// A missing element a `..` follows is judged by the status of the element joined with `..`, which POSIX refuses and Windows reduces; a file is left to the path API.
+// Each element is asked, since weakly_canonical folds a `..` over a missing element or a file [fs.op.weakly.canonical]
+// and only POSIX reports ENOTDIR. A missing element a `..` follows is judged by the status of the element joined with
+// `..`, which POSIX refuses and Windows reduces; a file is left to the path API.
 std::optional<operation_failure> refuse_by_spelling(const std::filesystem::path &joined)
 {
     const std::filesystem::path relative = joined.relative_path();
@@ -91,8 +91,7 @@ std::optional<operation_failure> refuse_by_spelling(const std::filesystem::path 
 namespace
 {
 
-// The package a link under a root was reached through is the first element of the spelling's lexical
-// path below that root, the directory a find of it locates there.
+// The package a link was reached through is the first element of the spelling's lexical path below the root.
 std::optional<std::filesystem::path> package_below(std::filesystem::path root, const std::filesystem::path &candidate)
 {
     root = root.lexically_normal();
@@ -147,9 +146,8 @@ contained_read_result contain_within(const beside_directories &in, const std::fi
 
 }
 
-// A containment decision is only meaningful between two absolute paths: canonicalizing a
-// path with no existing prefix succeeds and leaves it relative, at which point the escape
-// test measures it against the process working directory rather than against a root.
+// Containment is only meaningful between absolute paths: canonicalizing a path with no existing prefix leaves it
+// relative, and the escape test would then measure it against the working directory.
 contained_read_result contain_under(const std::filesystem::path &root, const std::filesystem::path &candidate)
 {
     if(!root.is_absolute() || !candidate.is_absolute())

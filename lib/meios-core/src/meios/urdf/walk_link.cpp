@@ -18,8 +18,6 @@ namespace meios::detail
 namespace
 {
 
-// A color the reader refuses is not a color the document authored, so the material is
-// dropped rather than completed with one nothing states.
 bool read_color(pugi::xml_node node, material<double> &out, parse_context &ctx,
                 const source_location &loc)
 {

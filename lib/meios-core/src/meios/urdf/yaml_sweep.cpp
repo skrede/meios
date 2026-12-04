@@ -38,9 +38,8 @@ bool present(const std::filesystem::path &path, sweep &seen)
     return !error && std::filesystem::exists(status);
 }
 
-// A root holding the resource past the read ceiling ends the sweep: the copy it holds is the one
-// the spec names, so a later root's copy must not stand in for it, and the crossing outranks any
-// native failure an earlier root recovered from.
+// A root holding the resource past the read ceiling ends the sweep: its copy is the one the spec names, so no later
+// root's copy stands in, and the crossing outranks any native failure an earlier root recovered from.
 std::optional<text_resource_result> settle(text_read_result text, sweep &seen)
 {
     if(text)
