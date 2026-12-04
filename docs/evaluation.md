@@ -1177,7 +1177,11 @@ refused without it, as a link directly in an ament prefix's `share` is through t
 layer configured as `<t>/wslink`, a link to `<ws>`, both `<t>/wslink/linked.xacro` and `<ws>/linked.xacro`
 are read, while `<t>/alias/linked.xacro` with `<t>/alias` a link to `<ws>`, or
 `<t>/other/p/urdf/linked.xacro` with `<t>/other/p` a link to `<ws>/p`, is spelled inside none of those
-directories and refuses with the option set. A spelling landing outside all of them refuses even then. An absolute or find-led auxiliary document
+directories and refuses with the option set. A spelling landing outside all of them refuses even then. A
+directory is compared as the caller spelled it with only `.` elements dropped, and one whose spelling holds
+a `..` by its target, so with `<t>/a/link` a link to `<t>/b/c`, a layer configured as `<t>/a/link/../ws`
+admits under `<t>/b/ws`, and the plain file `<t>/a/ws/secret.xacro` refuses with the option set, for the
+include, the mesh and the auxiliary document alike. An absolute or find-led auxiliary document
 or mesh spelled through such a link in a layer's directories is followed the same way: with the option
 set, `<ws>/linked.yaml`, `<ws>/p/linked.yaml` and `$(find p)/../linked.yaml` read the file they lead to,
 the matching `.stl` spellings resolve to it, and a link directly in an ament prefix's `share` is followed

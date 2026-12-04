@@ -36,7 +36,8 @@ link_rule layer_link_rule(const source_handle &layer);
 // through `locate`, which may log.
 contained_read_result admit_layer_package(source_stack &sources, const std::filesystem::path &landing);
 
-// Judged by spelling alone: no element of either path is resolved, so an alias of `directory` is not inside it.
+// Judged by spelling with only `.` elements dropped, so an alias of `directory` is not inside it; a directory still
+// holding `..` is judged by its resolved target, never by folding the `..`, and admits nothing where it cannot resolve.
 bool spelled_inside(std::filesystem::path directory, const std::filesystem::path &normal);
 
 // Answers the spelling alone, the landing's lexical form lying, by `spelled_inside`, under a package directory a
