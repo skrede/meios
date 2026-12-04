@@ -13,14 +13,13 @@
 namespace meios::detail
 {
 
-// CPython's default integer-to-text digit limit, sys.int_info.default_max_str_digits
-// (docs.python.org/3/library/stdtypes.html#integer-string-conversion-length-limitation), so every
-// integer a document can render fits and the work of one operation on one is bounded.
+// CPython's sys.int_info.default_max_str_digits
+// (docs.python.org/3/library/stdtypes.html#integer-string-conversion-length-limitation), so every integer a document
+// can render fits and one operation's work is bounded.
 inline constexpr std::size_t wide_digit_ceiling = 4300;
 
-// The canonical decimal spelling is the stored form because rendering it is what a document does
-// with an integer outside the 64-bit range; arithmetic converts it to a binary magnitude where it
-// computes.
+// The canonical decimal spelling is stored, since rendering is what a document does with an integer past 64 bits;
+// arithmetic converts it to a binary magnitude.
 class wide_integer
 {
 public:

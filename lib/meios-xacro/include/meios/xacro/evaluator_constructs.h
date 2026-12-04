@@ -10,11 +10,8 @@
 namespace meios
 {
 
-// What one load exercised, named by the two layers that can see it: the auxiliary-document
-// builder marks the first six as it reads a document and the expression evaluator marks the
-// last nine as it evaluates, each at the site where the construct is actually exercised.
-// Nothing a third layer would have to be asked about is admitted, because a member nothing
-// marks would state a claim about a load rather than observe one.
+// The auxiliary-document builder marks the first six and the expression evaluator the last nine, each where the
+// construct is exercised; a member nothing marks would claim rather than observe.
 enum class evaluator_construct : std::uint32_t
 {
     document_sequence,
@@ -40,9 +37,7 @@ struct construct_spelling
     std::string_view name;
 };
 
-// The vocabulary is closed at these spellings and there is no default arm, the way the unit-tag
-// table refuses a tag it does not carry: a spelling outside the table resolves to nothing rather
-// than reaching a member by accident.
+// Closed, with no default arm: a spelling outside the table resolves to nothing, never to a member by accident.
 inline constexpr construct_spelling construct_spellings[] = {
     { evaluator_construct::document_sequence, "document-sequence" },
     { evaluator_construct::alias, "alias" },
@@ -63,8 +58,7 @@ inline constexpr construct_spelling construct_spellings[] = {
 
 inline constexpr std::size_t evaluator_construct_count = std::size(construct_spellings);
 
-// Each row sits at the index of the member it names, which is what lets a member read its own
-// spelling without a search and makes the pairing total rather than merely intended.
+// Each row sits at the index of the member it names, so a member reads its own spelling without a search.
 constexpr bool construct_spellings_are_paired()
 {
     for(std::size_t at = 0; at < evaluator_construct_count; ++at)
@@ -94,8 +88,7 @@ inline std::optional<evaluator_construct> construct_from_name(std::string_view s
     return std::nullopt;
 }
 
-// What a load exercised rather than how often it did: one bit per member keeps the observation
-// a single word, trivially copyable and zero-initialized like every counter it sits beside.
+// What a load exercised, not how often: one bit per member, in a single trivially copyable word.
 class construct_set
 {
 public:

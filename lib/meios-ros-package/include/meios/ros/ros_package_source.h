@@ -20,29 +20,23 @@ namespace meios
 namespace detail
 {
 
-// A package's directory made absolute for lookup and containment, beside the same directory under
-// its prefix or root as configured, which is what a find renders.
+// located is absolute, for lookup and containment; spelled is as configured under its prefix or root, for a find.
 struct package_base
 {
     std::filesystem::path located;
     std::filesystem::path spelled;
 };
 
-// Crawls the ROS1 roots and reads the ROS2 ament indices into one
-// package-name -> package-base-directory map. Ament prefixes are consumed first
-// and a later duplicate never overwrites an earlier one, so within the map ROS2
-// wins over ROS1 and the first prefix/root wins on a collision.
+// Ament prefixes are read first and a later duplicate never overwrites, so ROS2 wins over ROS1 and the first prefix or
+// root wins a collision.
 std::map<std::string, package_base> discover_packages(
     const std::vector<std::filesystem::path> &ros1_roots,
     const std::vector<std::filesystem::path> &ament_prefixes, log_sink &log);
 
 }
 
-// Resolves package://<pkg>/<rel> across a ROS1 (ROS_PACKAGE_PATH / package.xml)
-// and a ROS2 (ament index) workspace with no dependency beyond pugixml. It reports
-// source_kind::directory: the frozen enum has no ros member and the resolution is
-// plain path-backed directory lookup, so no distinct kind is warranted. Candidate
-// paths route through the shared containment guard; an escaping rel is rejected.
+// Reports source_kind::directory: the kind enum is frozen and the resolution is plain path-backed lookup. An escaping
+// candidate is rejected.
 class ros_package_source
 {
 public:

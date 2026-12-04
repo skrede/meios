@@ -17,9 +17,8 @@ namespace meios
 namespace detail
 {
 
-// meios::detail also declares two-argument readers of both these names, so an unqualified call
-// here would resolve to whichever declaration a translation unit happened to see first. A directory
-// layer reports a canonical relative and a byte-serving layer the written one, which has no link to resolve.
+// Qualified, since meios::detail declares two-argument readers of both names. A directory layer reports a canonical
+// relative and a byte-serving layer the written one.
 inline text_read_result read_asset_bytes(const resolved_asset &asset)
 {
     if(asset.source_root() && asset.source_relative())

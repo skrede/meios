@@ -32,8 +32,7 @@ struct completion_verb
     std::vector<completion_argument> arguments;
 };
 
-// The shell-neutral IR the three emitters serialize. It records which positions are
-// dynamic so every emitter fires `meios __complete` at the same places.
+// Records which positions are dynamic, so every emitter fires `meios __complete` at the same places.
 struct completion_model
 {
     std::string program;

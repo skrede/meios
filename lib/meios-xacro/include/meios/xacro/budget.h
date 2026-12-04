@@ -6,23 +6,12 @@
 namespace meios
 {
 
-// One recursive entry into the expansion walk is one node processed, and a level of it costs
-// just under a kilobyte of native stack -- 998 bytes under gcc 16.2 at -O0 and 1 004 under
-// clang 22.1 at -O2, measured by driving a self-instantiating macro, a nesting of conditionals
-// and a nesting of plain elements to a ceiling until the process died. The stack was exhausted
-// at 522 levels on a 512 KiB stack, which is the smallest a consumer plausibly runs this on
-// (a secondary thread's default on macOS), and at 8 583 on the 8 MiB Linux default. This admits
-// 128 levels, some 128 KiB, against a deepest measured description of 11 -- the deepest of the
-// 17 pinned corpus entry points, five Franka arms. The expression-depth ceiling claims its own
-// share of the same stack at the deepest level reached, so the two are read together.
+// A walk level costs about a kilobyte of native stack (998 bytes under gcc 16.2 at -O0, 1 004 under clang 22.1 at -O2),
+// so 128 levels fit a 512 KiB thread beside the expression-depth ceiling's share; the deepest description seen is 11.
 inline constexpr std::size_t default_expansion_depth_ceiling = 128;
 
-// Three independent ceilings bound expansion: a work count (nodes visited, macro
-// instantiations, substitutions), an emitted-node count, and the depth of the walk.
-// Depth alone would miss a shallow-but-wide macro fan-out and the two volume counts
-// alone miss a recursion that takes the native stack thousands of levels before a
-// million work units accrue, so the three are tracked separately; any one crossing
-// its ceiling halts expansion with a resource diagnostic.
+// Depth alone misses a shallow, wide macro fan-out and the volume counts alone miss a deep recursion, so the three are
+// tracked separately; any one crossing its ceiling halts expansion with a resource diagnostic.
 struct expansion_limits
 {
     expansion_limits(std::size_t work_ceiling = 1'000'000,
@@ -37,8 +26,7 @@ struct expansion_limits
     std::size_t depth;
 };
 
-// Depth is the high-water mark of the walk's live recursion rather than a running total:
-// reaching a level is what the ceiling bounds, not how many times it is reached.
+// Depth is the high-water mark of the live recursion, not a running total.
 struct expansion_counters
 {
     expansion_counters() : work(0), output_nodes(0), depth(0) {}

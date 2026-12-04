@@ -70,11 +70,8 @@ concept enumerates_packages = package_source<S> && requires(const S s) {
 namespace detail
 {
 
-// What a layer the library writes states beyond its capabilities: whether a link out of its root may lead
-// into the sources of the package looked up, the configured directories admitting a file anywhere under
-// them, each compared by its target, and the roots its finds write before a package's directory, as the
-// caller spelled them, so a relative text such a find wrote begins with one. A source written elsewhere
-// states none of these, whatever kind it reports.
+// Whether a link out of the root may lead into the looked-up package's sources, the configured directories admitting
+// any file beneath them by target, and the roots its finds write, as spelled; none for a source written elsewhere.
 struct layer_statement
 {
     bool same_package_links;

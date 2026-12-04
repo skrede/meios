@@ -19,9 +19,8 @@
 namespace meios
 {
 
-// Extension-keyed registry of type-erased scanners with a null default: an unknown
-// extension returns {} rather than falling through to a default handler. The key is
-// lowercase-normalized on both register and lookup so dispatch is case-insensitive.
+// An unknown extension returns {} rather than reaching a default handler; keys are lowercased on registration and
+// lookup, so dispatch is case-insensitive.
 class scanner_registry
 {
 public:

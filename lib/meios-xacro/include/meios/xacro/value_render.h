@@ -13,9 +13,7 @@
 namespace meios
 {
 
-// A collection has no scalar spelling, so it yields no text at all rather than a
-// serialized dump; the absent result is what turns a collection in mixed document text
-// into a typed, located failure instead of invented XML.
+// A collection yields no text, so one in mixed document text becomes a typed, located failure, not invented XML.
 inline std::optional<std::string> render_scalar(const value &subject)
 {
     switch(subject.kind())
@@ -30,8 +28,6 @@ inline std::optional<std::string> render_scalar(const value &subject)
     }
 }
 
-// A key is always one of the five scalar kinds, so it always has a spelling; the value
-// overload's absent result exists for a collection, which a key cannot hold.
 inline std::string render_scalar(const detail::scalar_key &key)
 {
     switch(key.kind())

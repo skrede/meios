@@ -12,10 +12,8 @@
 namespace meios
 {
 
-// A fetcher returns a crossed read ceiling without logging it, because only the evaluator holds the
-// call site and the policy-routed sink that make it one located, terminal record; it reports every
-// other failure itself, since it alone knows the cause. A containment refusal is kept apart from the
-// other unreachable documents so that an evaluator reporting its own rules names only that one.
+// A fetcher returns a crossed read ceiling unlogged, since only the evaluator can make it one located terminal record,
+// and logs every other failure itself. A containment refusal stays apart from other unreachable documents.
 enum class text_resource_failure
 {
     uncontained,
@@ -25,12 +23,8 @@ enum class text_resource_failure
 
 using text_resource_result = expected<std::string, text_resource_failure>;
 
-// Move-only type-erased hook handing an evaluator an auxiliary text resource, so the
-// evaluator never resolves or opens a path itself. std::move_only_function is C++23 and a
-// copyable callable cannot own a move-only implementor, so this is the same
-// unique_ptr-behind-a-vtable shape the bundle rewrite hook and the asset byte stream use.
-// The document is a per-call argument, not a construction capture: a relative spec belongs
-// to the file it is written in, and that file changes as an expansion descends an include.
+// std::move_only_function is C++23 and a copyable callable cannot own a move-only implementor, hence the unique_ptr
+// behind a vtable. The document is per call: a relative spec belongs to the file it is written in.
 class text_resource_loader
 {
 public:

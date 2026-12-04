@@ -13,9 +13,8 @@ namespace meios
 
 class scanner_registry;
 
-// COLLADA image scanner: walks every <init_from> across the document. COLLADA 1.4
-// carries the path in element text, 1.5 wraps it in a <ref> child; each ref is
-// returned with a leading file:// stripped and percent-escapes decoded.
+// COLLADA 1.4 holds the path in <init_from> text and 1.5 in a <ref> child; a leading file:// is stripped and
+// percent-escapes decoded.
 class collada_scanner
 {
 public:

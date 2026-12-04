@@ -17,9 +17,7 @@
 namespace meios
 {
 
-// Move-only value type that erases any package_source behind a manual vtable.
-// The optional capabilities (path_of, answers, packages) are resolved at this boundary
-// via if constexpr, so a bytes-only source needs no virtual to opt out.
+// The optional capabilities resolve here through if constexpr, so a bytes-only source needs no virtual to opt out.
 class source_handle
 {
 public:
@@ -36,8 +34,7 @@ public:
 
     ~source_handle() = default;
 
-    // A moved-from handle is empty; every dispatch member requires a live handle
-    // and asserts valid() so the contract violation is diagnosable under debug.
+    // A moved-from handle is empty; every dispatch member asserts valid().
     bool valid() const noexcept
     {
         return m_self != nullptr;

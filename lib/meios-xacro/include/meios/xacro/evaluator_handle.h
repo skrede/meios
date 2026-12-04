@@ -15,24 +15,14 @@
 namespace meios
 {
 
-// An injected backend renders an expression to text while the built-in path answers with a
-// value, so the seam is spelled at the string level; the failure kind comes back inside the
-// outcome rather than through an accessor, which is what lets one handle be shared across
-// concurrent loads without either load reading the other's state.
-// The sink handed to eval_to_text anchors a diagnostic emitted through the message-only
-// log(level, message) overload at the node being expanded, and additionally types an error
-// as expression_error, since a terminal failure has to carry a code to be returned as the
-// structured cause. A warning is anchored and left uncoded. A backend wanting either to
-// carry a particular code must emit it through an overload that supplies one; a record whose
-// location names no file is anchored at the node as well, keeping the code it carries.
+// The failure kind comes back inside the outcome, not through an accessor, so one handle can serve concurrent loads. A
+// message-only record is anchored at the expanded node and an error typed expression_error.
 template<typename E>
 concept text_evaluator = requires(E &backend, std::string_view expr, const eval_scope &scope, log_sink &log) {
     { backend.eval_to_text(expr, scope, log) } -> std::convertible_to<text_outcome>;
 };
 
-// Move-only value type erasing any text_evaluator behind a manual vtable, mirroring
-// scanner_handle. A moved-from handle is empty; the dispatch members assert valid()
-// so the contract violation is diagnosable under debug.
+// A moved-from handle is empty; the dispatch members assert valid().
 class evaluator_handle
 {
 public:

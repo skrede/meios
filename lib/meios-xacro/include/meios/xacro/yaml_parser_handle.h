@@ -16,10 +16,8 @@
 namespace meios
 {
 
-// Why a parse produced no value. Only an absent capability and a construct a fuller backend
-// would read are forms of unsupported syntax a lenient evaluation policy may soften; a
-// malformed document and a crossed ceiling are terminal, and collapsing the four would let a
-// hostile document leave partial output behind.
+// Only an absent capability and a construct a fuller backend would read may be softened by a lenient policy; a
+// malformed document and a crossed ceiling are terminal, so a hostile document leaves no partial output.
 enum class yaml_failure
 {
     none,
@@ -29,19 +27,15 @@ enum class yaml_failure
     exhausted,
 };
 
-// The reason travels back with the result of the call that produced it, so a parser reachable
-// from two concurrent loads keeps no failure state to read.
+// The reason travels with the result, so a parser shared by concurrent loads keeps no failure state.
 struct yaml_outcome
 {
     std::optional<value> parsed;
     yaml_failure failure;
 };
 
-// Move-only type-erased hook turning auxiliary bytes into a value, so no evaluator ever
-// resolves or opens a path itself: the bytes arrive from the scope's contained loader and
-// the parser only reads them. The handle keeps no state of its own — the ceilings, the
-// counters and the sink are per-load and arrive per call — so one parser is safe to share
-// across concurrent loads. It names no parsing library, only core and value types.
+// No evaluator opens a path: the bytes arrive from the scope's contained loader. The handle keeps no state, the
+// ceilings, counters and sink arriving per call, so one parser is safe to share across concurrent loads.
 class yaml_parser_handle
 {
 public:

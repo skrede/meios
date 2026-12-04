@@ -20,10 +20,8 @@
 namespace meios
 {
 
-// Immutable after construction, so a copy shares its collection storage instead of
-// duplicating it; that is what lets a mapping cross a property, a macro argument and a
-// nested scope by value. The variant's alternatives are declared in value_kind's order,
-// so the kind is the held alternative's index.
+// Immutable, so a copy shares its collection storage; that is what lets a mapping cross a property, a macro argument
+// and a nested scope by value.
 class value
 {
 public:
@@ -33,8 +31,7 @@ public:
     explicit value(std::string text) : m_from_yaml(false), m_data(std::move(text)) {}
     explicit value(detail::wide_integer number) : m_from_yaml(false), m_data(std::move(number)) {}
 
-    // A character pointer converts to bool ahead of std::string, which would silently
-    // turn an authored literal into a boolean.
+    // A character pointer would convert to bool ahead of std::string, turning an authored literal into a boolean.
     value(const char *) = delete;
 
     using entry = std::pair<detail::scalar_key, value>;

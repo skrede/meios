@@ -13,9 +13,7 @@ namespace meios
 
 class scanner_registry;
 
-// STL (binary and ASCII) carries no external-reference mechanism, so a scan is a
-// type-level no-op: an empty result is the honest "scanned, contributes nothing",
-// distinct from an unknown extension's default miss.
+// STL carries no external references, so an empty result is an honest scan, not an unknown extension's default miss.
 class stl_scanner
 {
 public:

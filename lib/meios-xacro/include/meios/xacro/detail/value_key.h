@@ -16,9 +16,8 @@ namespace meios
 namespace detail
 {
 
-// Python compares an int against a float at arbitrary precision, which a bare int64_t == double
-// does not: the integer converts to double and loses precision above 2^53, silently folding two
-// distinct large keys into one. Truncating the double back is exact over the whole int64 range.
+// Python compares an int and a float exactly, which int64_t == double does not above 2^53; truncating the double back
+// is exact over the whole int64 range.
 inline bool integer_equals_real(std::int64_t number, double other)
 {
     constexpr double span = 9223372036854775808.0;
@@ -27,14 +26,8 @@ inline bool integer_equals_real(std::int64_t number, double other)
     return other == std::trunc(other) && static_cast<std::int64_t>(other) == number;
 }
 
-// The five kinds a document can write in key position, declared in value_kind's order so the
-// held alternative's index is the kind, the way the value variant reads. A sequence or a
-// mapping in key position is unrepresentable here rather than refused after the fact.
-//
-// Equality is Python's equality on the key object: the numeric tower — boolean, integer and
-// real — compares by numeric value, and text and null sit outside that tower, so they compare
-// only within their own kind. A document writing 1 and true writes one key; one writing '1'
-// and 1 writes two.
+// Equality is Python's on the key object: boolean, integer and real compare by numeric value, text and null only within
+// their own kind, so 1 and true are one key and '1' and 1 are two.
 class scalar_key
 {
 public:
@@ -44,9 +37,8 @@ public:
     explicit scalar_key(std::int64_t number) : m_data(number) {}
     explicit scalar_key(std::string text) : m_data(std::move(text)) {}
 
-    // The value type answers the same hazard by deleting this overload, which a key cannot do:
-    // a key written as a literal is the ordinary case here, and without the overload the
-    // pointer would convert to bool ahead of std::string and become a boolean key.
+    // Kept, unlike value's deleted overload: a literal key is the ordinary case, and without it the pointer would
+    // convert to bool ahead of std::string.
     explicit scalar_key(const char *text) : m_data(std::string(text)) {}
 
     value_kind kind() const { return static_cast<value_kind>(m_data.index()); }

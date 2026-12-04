@@ -15,15 +15,9 @@ class value;
 namespace detail
 {
 
-// Both nodes hold their elements as a vector of an incomplete value, completed in every
-// translation unit that includes value.h; a mapping keeps its keys in a vector beside them
-// rather than in pairs, because a standard container of an incomplete type is only
-// sanctioned for the container itself. Neither node exposes a mutator, so a value sharing
-// one cannot be changed through the copy that shares it, and every lookup answers with a
-// pointer because absence is a real outcome and value is not complete here.
-// Every member reaching into that vector is defined in value_node_access.h rather than inline:
-// these are ordinary classes, so an inline body is compiled at the closing brace, where indexing
-// a vector of an incomplete type compiles only as a GNU extension and libc++ rejects it.
+// Elements are a vector of the incomplete value, with mapping keys in a vector beside it, as only the container itself
+// is sanctioned for an incomplete type; no node has a mutator. Members indexing the vector live in value_node_access.h,
+// since libc++ rejects that indexing at an inline body's closing brace.
 class sequence_node
 {
 public:

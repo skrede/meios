@@ -16,9 +16,7 @@
 namespace meios
 {
 
-// Move-only value type that erases any asset_scanner behind a manual vtable. A
-// moved-from handle is empty; the dispatch member asserts valid() so the contract
-// violation is diagnosable under debug.
+// A moved-from handle is empty; the dispatch member asserts valid().
 class scanner_handle
 {
 public:

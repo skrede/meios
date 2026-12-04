@@ -20,8 +20,7 @@ namespace detail
 struct eval_session;
 }
 
-// The failure kind travels back with the result of the call that produced it, so an
-// evaluator reachable from two concurrent loads keeps no failure state to read.
+// The failure kind travels with the result, so an evaluator shared by concurrent loads keeps no failure state.
 struct text_outcome
 {
     std::optional<std::string> text;
@@ -36,8 +35,7 @@ public:
     value eval(std::string_view expression, const eval_scope &scope, log_sink &log,
                const source_location &at = {});
 
-    // The overload a load drives: the session carries the ceilings and the counters that
-    // accumulate across every expression in that load, and is never shared with another.
+    // The session carries one load's ceilings and counters and is never shared with another load.
     value eval(std::string_view expression, const eval_scope &scope, log_sink &log,
                const source_location &at, detail::eval_session &session);
 

@@ -13,8 +13,7 @@ namespace meios
 
 class scanner_registry;
 
-// Dependency-free Wavefront scanner: a line scan that yields every mtllib library
-// and every map_* texture, returning refs verbatim so the closure re-anchors them.
+// Returns every mtllib and map_* reference verbatim, so the closure re-anchors them.
 class obj_scanner
 {
 public:

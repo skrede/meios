@@ -127,16 +127,13 @@ public:
         m_load_text_cb = std::move(loader);
     }
 
-    // Installed beside the text loader so a parse is reachable only for bytes the
-    // contained loader produced, and so expansion needs no extra parameter to find it.
+    // Installed beside the text loader so a parse is reachable only for bytes the contained loader produced.
     void install_yaml_parser(std::shared_ptr<const yaml_parser_handle> parser)
     {
         m_parse_yaml_cb = std::move(parser);
     }
 
-    // The active document is the file being processed: the expansion layer sets it on the way
-    // into an include and restores the returned one on the way out, and a macro call leaves it
-    // alone, so inside a macro body it is the file that called the macro.
+    // Set on entering an include, restored on leaving; a macro call leaves it, so a macro body sees the caller's file.
     std::filesystem::path set_active_document(std::filesystem::path document)
     {
         return std::exchange(m_active_document, std::move(document));
@@ -171,9 +168,8 @@ private:
     text_resource_loader m_load_text_cb;
     std::shared_ptr<const yaml_parser_handle> m_parse_yaml_cb;
     argument_table m_arguments;
-    // A scope is single-threaded: a read may evaluate a property's deferred text and cache the
-    // answer in place. Once expand returns only plain values remain, so contains and lookup agree
-    // on every name.
+    // Single-threaded: a read may evaluate a property's deferred text and cache it in place. Once expand returns only
+    // plain values remain, so contains and lookup agree.
     mutable detail::table_chain m_chain;
     std::filesystem::path m_active_document;
 };

@@ -18,9 +18,7 @@ struct arg_declaration
     std::optional<std::string> default_value;
 };
 
-// Enumerates a document's args: every `<xacro:arg name= default=>` declaration
-// and every `$(arg NAME)` reference, de-duplicated (first seen wins) in document
-// order. The signature exposes no XML-library type so the CLI can call it directly.
+// Every <xacro:arg> declaration and $(arg) reference, de-duplicated in document order, the first seen winning.
 std::vector<arg_declaration> scan_args(const std::filesystem::path &path, log_sink &log);
 
 std::vector<arg_declaration> scan_args(std::string_view source, log_sink &log);

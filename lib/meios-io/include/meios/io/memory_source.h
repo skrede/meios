@@ -24,20 +24,9 @@
 namespace meios
 {
 
-// An in-memory package source. It owns a scratch directory and mirrors the requested relative
-// path beneath it on first locate, so a path it hands back names a real file for as long as the
-// source lives — and names the same file throughout, because an entry is identified by the
-// mirrored file its two halves name rather than by the text they were spelled with, a replacement
-// publishes over the path a resolution already handed out rather than beside it, and a
-// publication that would reach a file another entry holds is refused before anything is written.
-// Entries are immutable unless the source was built with update_behavior::replace, which is
-// source-wide and fixed at construction.
-// It never satisfies provides_path: it cannot name a path without writing, though a shadow query
-// is answered from the table and writes nothing. Its diagnostics carry an empty location because
-// a source layer has no document position to anchor to. It declines the
-// lookup whose relative half is empty — the one asking where a package is — and refuses an offer
-// naming no file beneath its own package or landing where publications stage: neither names a
-// file it can serve.
+// A path it hands back names one real scratch file for the source's lifetime: entries are keyed by the mirrored file,
+// and a replacement publishes over a path already handed out. Refused: an offer reaching another entry's file, naming
+// no file beneath its package or landing where publications stage.
 class memory_source
 {
     using key = detail::scratch_key;
@@ -53,7 +42,8 @@ public:
             report_setup(*failure);
     }
 
-    // The move specification is deduced, not declared: two std::map moves a standard library may leave throwing would terminate under an unconditional noexcept.
+    // The move specification is deduced, not declared: a standard library may leave a std::map move throwing, which an
+    // unconditional noexcept would turn into termination.
     memory_source(memory_source &&)                 = default;
     memory_source &operator=(memory_source &&)      = default;
     memory_source(const memory_source &)            = delete;
@@ -141,8 +131,7 @@ private:
         return false;
     }
 
-    // The in-memory value moves only after the filesystem publication succeeded, so a refused
-    // replacement leaves a later resolution serving what was last written successfully.
+    // A refused replacement keeps serving the last successful write: the value moves only after its publication.
     memory_source &update(const key &wanted, std::string &held, std::string bytes)
     {
         if(m_behavior == update_behavior::reject)

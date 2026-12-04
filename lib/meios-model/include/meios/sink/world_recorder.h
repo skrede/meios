@@ -45,9 +45,7 @@ public:
         m_model.materials.push_back(mat);
     }
 
-    // The map and the vector are filled in the same statement pair, and emplace keeps the
-    // first insert — the index the model's linear scan finds. operator[] kept the last, so
-    // on a duplicate name the two lookups answered differently.
+    // emplace keeps the first insert, the index the model's linear scan finds, so both lookups agree on a duplicate.
     void on_link(const link<double> &node)
     {
         m_model.link_index.emplace(node.name, static_cast<int>(m_model.links.size()));
@@ -91,9 +89,7 @@ public:
     }
 
 private:
-    // Forwards every diagnostic to the real sink and, as a side effect, keeps the
-    // source_location of the first located error so load() can report where a
-    // topology failure originated without threading it through reconstruct_topology.
+    // Keeps the location of the first located error, so load() can report where a topology failure originated.
     class first_error_capture final : public log_sink
     {
     public:
@@ -142,10 +138,8 @@ private:
     bool m_ok;
     std::optional<source_location> m_first_failure;
 
-    // A name map shorter than its record vector means two records shared a name. The load
-    // rules refuse that before a record is built, so this is defence in depth for a model
-    // assembled without them; it is reported rather than asserted so a release build says
-    // so too, and no policy setting grades it.
+    // Defense in depth for a model assembled without the load rules, which refuse a shared name earlier; reported
+    // rather than asserted so a release build says so too, and no policy grades it.
     bool indexes_agree(log_sink &log)
     {
         if(m_model.link_index.size() == m_model.links.size() && m_model.joint_index.size() == m_model.joints.size())

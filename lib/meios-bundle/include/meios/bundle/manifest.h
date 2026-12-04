@@ -34,21 +34,13 @@ struct asset_manifest
     std::vector<std::string> unresolved;
 };
 
-// The hash-suffix collision toggle is a plain option field, deliberately not a
-// {fail,warn,skip} policy enum: the default is a loud fail, and only the opt-in
-// renames a same-name-different-root package to <pkg>-<hash8> to keep both.
+// The default is a loud fail; only the opt-in renames a same-name, other-root package to <pkg>-<hash8> to keep both.
 struct collision_options
 {
     bool hash_suffix_on_collision;
 };
 
-// Turns the emitter's accumulated reference set into the self-contained bundle
-// manifest: each reference is parsed to its in-bundle layout and rewritten to a
-// package://<bundle>/... URI, the extension-keyed scanner closure discovers
-// transitive sub-assets under a cycle guard and resolves each newly discovered one
-// against the source stack, and cross-package name collisions are handled per
-// collision_options. A reference arriving with no resolved path is never resolved
-// here: the resolver already decided about it. It performs no disk writes.
+// A reference arriving with no resolved path is never resolved here: the resolver already decided it. No disk writes.
 class manifest_builder
 {
 public:
@@ -61,9 +53,7 @@ public:
 
     const asset_manifest &manifest() const noexcept { return m_manifest; }
 
-    // The original-reference -> package://<bundle>/... table the emitter's rewrite
-    // hook consumes; keyed on the URDF's original filename so the same collision
-    // decision that shapes the copy layout also shapes the in-URDF reference.
+    // Keyed on the URDF's original filename, so one collision decision shapes both the copy layout and the reference.
     const std::map<std::string, std::string> &rewrites() const noexcept { return m_rewrites; }
 
     emit_status status() const noexcept { return m_status; }

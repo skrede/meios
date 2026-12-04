@@ -12,11 +12,8 @@
 namespace meios::detail
 {
 
-// The read an evaluator's own name lookup needs: unlike lookup, it tells a name nothing binds
-// from one whose deferred text refused, so a read site can propagate a refusal that already
-// reported itself instead of reporting the name as undefined beside it. A read made from inside a
-// parser carries that parser's live nesting, because its frames stay on the stack beneath the
-// evaluation a deferred text starts.
+// Unlike lookup, it tells an unbound name from one whose deferred text refused, so a refusal that already reported
+// itself propagates. A read from inside a parser carries that parser's live nesting.
 inline name_read read_name(const eval_scope &scope, std::string_view name, std::size_t carried)
 {
     return scope.m_chain.read(scope.m_chain.cursor(), name, carried);
