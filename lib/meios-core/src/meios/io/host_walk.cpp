@@ -1,5 +1,4 @@
 #include "host_walk.h"
-#include "path_grammar.h"
 
 #include <utility>
 #include <system_error>
@@ -45,7 +44,7 @@ bool take(std::filesystem::path &prefix, const std::filesystem::path &element, s
 
 walked_landing walk_landing(const std::filesystem::path &landing)
 {
-    if(native_paths.parent_reduced_lexically || !landing.has_root_path())
+    if(parent_step_reduced_lexically || !landing.has_root_path())
         return {.links = {}, .landing = landing.lexically_normal()};
     std::vector<climbed_link> links;
     std::filesystem::path prefix = landing.root_path();

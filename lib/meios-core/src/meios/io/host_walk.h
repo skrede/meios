@@ -8,6 +8,9 @@
 namespace meios::detail
 {
 
+// The platform reduces `x/..` before the filesystem is asked, so no link `x` names is walked for it.
+inline constexpr bool parent_step_reduced_lexically = std::filesystem::path::preferred_separator == '\\';
+
 struct climbed_link
 {
     std::filesystem::path bound;

@@ -124,8 +124,7 @@ TEST_CASE("the native grammar roots a spelling exactly where the standard librar
     }
 }
 
-TEST_CASE("a link before a parent step is named under the POSIX grammar and not under the Windows grammar, which reduces the step before the filesystem is asked",
-          "[xacro][include][target]")
+TEST_CASE("a link before a parent step is named where the platform walks the step and not where it reduces the step before the filesystem is asked", "[xacro][include][target]")
 {
     const include_tree::tree held;
     held.write("elsewhere/inner/kept.xacro", "");
@@ -136,7 +135,9 @@ TEST_CASE("a link before a parent step is named under the POSIX grammar and not 
         return;
     }
 
-    CHECK(link_before_parent(pp, "linkdir/../c.xacro", posix_paths) == std::optional<std::string>("linkdir"));
-    CHECK_FALSE(link_before_parent(pp, "linkdir/../c.xacro", windows_paths));
-    CHECK_FALSE(link_before_parent(pp, "missing/linkdir/../c.xacro", posix_paths));
+    if constexpr(include_tree::reduces_parent_lexically)
+        CHECK_FALSE(link_before_parent(pp, "linkdir/../c.xacro"));
+    else
+        CHECK(link_before_parent(pp, "linkdir/../c.xacro") == std::optional<std::string>("linkdir"));
+    CHECK_FALSE(link_before_parent(pp, "missing/linkdir/../c.xacro"));
 }

@@ -16,12 +16,10 @@ struct path_grammar
 {
     bool drive_roots;
     std::string_view separators;
-    // The platform reduces `x/..` before the filesystem is asked, so no link `x` names is walked for it.
-    bool parent_reduced_lexically;
 };
 
-inline constexpr path_grammar posix_paths{ .drive_roots = false, .separators = "/", .parent_reduced_lexically = false };
-inline constexpr path_grammar windows_paths{ .drive_roots = true, .separators = "/\\", .parent_reduced_lexically = true };
+inline constexpr path_grammar posix_paths{ .drive_roots = false, .separators = "/" };
+inline constexpr path_grammar windows_paths{ .drive_roots = true, .separators = "/\\" };
 inline constexpr path_grammar native_paths = std::filesystem::path::preferred_separator == '\\' ? windows_paths : posix_paths;
 
 inline std::size_t root_length(std::string_view text, const path_grammar &grammar = native_paths)
