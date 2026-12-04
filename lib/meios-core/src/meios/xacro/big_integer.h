@@ -50,8 +50,7 @@ public:
     friend big_integer pow(const big_integer &base, std::uint64_t exponent);
     friend big_integer operator<<(const big_integer &a, std::size_t bits);
 
-    // The quotient rounded toward negative infinity and the remainder, which takes the divisor's
-    // sign; the divisor must not be zero.
+    // The remainder takes the divisor's sign; the divisor must not be zero.
     friend std::pair<big_integer, big_integer> floor_divmod(const big_integer &dividend, const big_integer &divisor);
 
 private:

@@ -16,27 +16,22 @@ namespace meios::detail
 
 class big_integer;
 
-// need_int and need_double route an operand with no arithmetic meaning (a string, sequence or mapping) to parser::fail, need_double
-// an integer too large for a real too; it refuses as exhausted when the step ceiling refuses the conversion. After any refusal it
-// answers 0.0 and the parser keeps the first failure, so a caller's following fail does nothing. need_truth answers any value's truth.
+// need_int and need_double route an operand with no arithmetic meaning to parser::fail, need_double an integer too large
+// for a real too, and refuse as exhausted when the step ceiling refuses the conversion. After a refusal they answer 0.0
+// and the parser keeps the first failure, so a caller's following fail does nothing.
 std::int64_t need_int(parser &p, const value &v);
 double need_double(parser &p, const value &v);
 bool need_truth(parser &p, const value &v);
 value real_result(parser &p, double number);
 
-// Every string this evaluator produces is built here, so the ceiling on a produced string has one
-// charge site rather than one per producer: a producer added later that does not come through
-// here is visible as the one that skipped the bound.
+// Every string this evaluator produces is built here, so the ceiling on a produced string has one charge site.
 value text_result(parser &p, std::string text);
 
-// Answers whether one more element may be built into a collection the evaluator is producing,
-// asked before that element is built. The byte and string-length axes charge an element's
-// contents, so an element with no contents costs nothing on either; this is what bounds how many
-// of them one expression may produce.
+// Asked before the element is built. The byte and string-length axes charge only an element's contents, so this is what
+// bounds how many empty elements one expression may produce.
 bool admits_element(parser &p);
 
-// Answers whether the real operands of a power computed as a real are within the numeric ceiling,
-// asked before the exponentiation runs, since a check on its result cannot bound the work.
+// Asked before the exponentiation runs, since a check on its result cannot bound the work.
 bool admits_power(parser &p, const value &a, const value &b);
 
 // Converting a wide integer's digits costs work that grows faster than their count; the 4300-digit cap

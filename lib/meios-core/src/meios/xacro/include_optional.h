@@ -20,9 +20,8 @@ class source_stack;
 namespace meios::detail
 {
 
-// Marks whether the include being routed is optional, and restores the enclosing mark on whichever
-// path the routing returns; the included file expands under a cleared mark, so an include it writes
-// is judged on its own attribute.
+// Restores the enclosing mark on whichever path the routing returns; the included file expands under a cleared mark, so
+// an include it writes is judged on its own attribute.
 class optional_include_scope
 {
 public:

@@ -120,9 +120,7 @@ bool walk(pugi::xml_node node, std::string_view source, const std::filesystem::p
     return true;
 }
 
-// The bare string_view overload has no document path (pre-load completion scans),
-// so its emits carry an empty path with a real offset-derived line:col; the
-// path-taking overload passes its real path through here.
+// A pre-load completion scan has no document path, so its records carry an empty path with a real line and column.
 std::vector<arg_declaration> scan_args_impl(std::string_view source,
                                             const std::filesystem::path &path, log_sink &log)
 {

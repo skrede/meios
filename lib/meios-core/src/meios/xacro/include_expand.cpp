@@ -85,9 +85,7 @@ bool splice(expand_ctx &ctx, pugi::xml_node in, located_include &found, const st
     text_read_result text = read_include(found.asset);
     if(!text)
         return refuse_include(ctx, in, key, text.error());
-    // load_buffer copies into the document, but macro bodies defined in this include
-    // keep string_views onto the source text, so it must outlive this call; park it in
-    // owned_text alongside the parked document rather than in this local.
+    // Macro bodies defined in this include keep string_views onto the source text, so it is parked to outlive this call.
     ctx.owned_text.push_back(std::make_unique<std::string>(std::move(*text)));
     const std::string &parked = *ctx.owned_text.back();
     pugi::xml_document &doc = ctx.park();
@@ -99,8 +97,8 @@ bool splice(expand_ctx &ctx, pugi::xml_node in, located_include &found, const st
     return descend(ctx, doc, parked, key, found, out);
 }
 
-// A package:// filename resolves through the sources, where xacro joins it as a relative path, as the
-// recorded divergence states, so substituting its package text would widen that divergence.
+// A package:// filename resolves through the sources, a recorded divergence from xacro, which joins it as a relative
+// path; substituting its package text would widen that divergence.
 std::optional<include_target> package_target(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::path &document, std::string_view raw)
 {
     include_target target = split_target(raw);

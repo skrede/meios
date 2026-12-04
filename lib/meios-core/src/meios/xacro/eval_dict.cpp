@@ -44,8 +44,7 @@ value built_or_repeated(parser &p, std::vector<value::entry> entries)
 
 }
 
-// The one path an expression has to a mapping of its own, and it leaves what it builds unmarked:
-// an authored mapping has no document behind it, so it has no member path either, and every
+// Leaves what it builds unmarked: an authored mapping has no document behind it, so it has no member path either. Every
 // other argument shape refuses rather than being given a meaning that was never measured.
 value parse_dict(parser &p)
 {

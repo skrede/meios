@@ -76,11 +76,9 @@ value substring_of(parser &p, const value &needle, const std::string &haystack)
     return value{ haystack.find(*text) != std::string::npos };
 }
 
-// Python chains a membership test and a relational operator as one comparison — `a in b == c`
-// means `(a in b) and (b == c)` — where these sit at separate precedence levels here. That
-// cannot silently mean the other thing: either spelling puts a boolean on one side of a
-// membership test, and a boolean is neither a mapping key nor a substring, so a mixed run
-// always refuses.
+// Python chains a membership test and a relational operator as one comparison (`a in b == c` means
+// `(a in b) and (b == c)`), where they sit at separate precedence levels here. Either reading puts a boolean on one side
+// of a membership test, which is neither a mapping key nor a substring, so a mixed run always refuses.
 value contained_in(parser &p, const value &needle, const value &haystack)
 {
     if(haystack.kind() == value_kind::string)

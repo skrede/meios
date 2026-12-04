@@ -44,10 +44,9 @@ struct parser
     value fail_unsupported(const std::string &message);
     // A refusal whose record its source already logged, so only the kind travels on.
     value fail_reported(eval_failure_kind kind);
-    // Charges the two axes a recursive descent into the grammar grows, before it recurses:
-    // one evaluation step, and one more level of nesting above the spans the parser stands in,
-    // so a parser and the levels beneath it share one ceiling. The session reports and latches
-    // a crossed ceiling itself, so a refusal only records the category here.
+    // Charges one evaluation step and one nesting level above the spans the parser stands in, so a parser and the levels
+    // beneath it share one ceiling. The session reports and latches a crossed ceiling itself; a refusal here only records
+    // the category.
     bool enter_level();
     void leave_level() { --nesting; }
     bool refuse_exhausted();
@@ -67,10 +66,8 @@ struct parser
     eval_failure_kind failure;
 };
 
-// Every level of the descent enters through one of these, so the level a refused entry
-// abandons is released by the same unwind that abandons it. A manual decrement would have
-// to be repeated at each of a level's several early returns, and the one that was forgotten
-// is the leak.
+// The level a refused entry abandons is released by the same unwind that abandons it, rather than by a decrement
+// repeated at each of a level's early returns.
 struct level_guard
 {
     explicit level_guard(parser &owner) : p(owner), entered(owner.enter_level()) {}
@@ -91,10 +88,8 @@ inline bool is_int(const value &v)
     return v.kind() == value_kind::boolean || v.kind() == value_kind::integer;
 }
 
-// The largest representable integer is not itself representable as a double -- it rounds up
-// to 2^63 -- so comparing against it would admit a value one step too large. The bound is
-// the smallest excluded power of two, compared strictly; a not-a-number fails both
-// comparisons and is excluded with everything else out of range.
+// The largest 64-bit integer rounds up to 2^63 as a double, so comparing against it would admit a value one too large.
+// The bound is the smallest excluded power of two, compared strictly, which a not-a-number also fails.
 inline std::optional<std::int64_t> int_from_double(double number)
 {
     constexpr double excluded = 9223372036854775808.0;

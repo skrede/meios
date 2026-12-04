@@ -176,10 +176,8 @@ bool fail(expand_ctx &ctx, const source_location &loc, diagnostic_code code,
     return false;
 }
 
-// A typed xacro emit always anchors on the hosting node's real position; with no
-// origin on the stack, or a node pugixml never gave a buffer offset, fall back to the
-// insertion a block is walked again for, or else to the document path at 0:0 rather than
-// dropping to a code-less, locationless emit.
+// With no origin on the stack, or a node pugixml gave no buffer offset, falls back to the insertion a block is walked
+// again for, and else to the document at 0:0, never to a code-less, locationless record.
 source_location locate(const expand_ctx &ctx, pugi::xml_node in)
 {
     if(in.offset_debug() < 0 && ctx.insert_site)

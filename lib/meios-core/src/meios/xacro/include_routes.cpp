@@ -147,13 +147,14 @@ bool include_from_sources(expand_ctx &ctx, pugi::xml_node in, const std::string 
     return enter_include(ctx, in, located_include{ std::move(found->asset), named, keeps_record ? std::optional{ document } : std::nullopt }, out);
 }
 
-// A file beside the document is the one the spelling names, joined as written so a `..` resolves where the operating system resolves it, and no configured root's copy
-// stands in for it: a link out of the directory it was named in, the one it lives in and every configured root refuses unless outside links are followed.
-// [fs.op.weakly.canonical] decides existence through status(), which follows links, so with them unset a dangling link canonicalizes as an absent file beside the
-// document and falls through to the serving layer; followed, where a link on its way leads is the final answer.
+// Joined as written, so a `..` resolves where the operating system resolves it, and a link out of the directory it was
+// named in, the one it lives in and every configured root refuses unless outside links are followed.
+// [fs.op.weakly.canonical] decides existence through status(), which follows links, so with them unset a dangling link
+// reads as an absent file and falls through to the serving layer.
 bool include_beside(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::path &anchor, const std::string &normalized, const std::string &written, pugi::xml_node out)
 {
-    // A byte-served document has no links, so its sibling is the file named, and the layer answers alone: its scratch mirror holds one only once something made the layer write it.
+    // A byte-served document has no links, so its sibling is the file named; the layer answers alone, since its scratch
+    // mirror holds a file only once something made the layer write it.
     if(ctx.served && serves_bytes(ctx.sources, *ctx.served))
         return include_sibling(ctx, in, sibling_of(*ctx.served, normalized), false, written, out);
     const beside_probe probe = probe_anchor(ctx, anchor, written);

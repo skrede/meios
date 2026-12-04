@@ -106,10 +106,9 @@ bool landing_outside(expand_ctx &ctx, pugi::xml_node in, const include_target &t
 
 }
 
-// The filename is opened as written and admitted by where its canonical target lies, the rule a mesh
-// or a yaml file read beside its document already follows; a find-led one also inside the directory
-// its find located, and any one inside a package directory a source layer holds or anywhere under a
-// directory a source layer was configured with or found a package directory in.
+// Opened as written and admitted by where its canonical target lies, as a mesh or yaml file beside its document is:
+// inside a package directory a source layer holds, under a directory a source layer was configured with or found a
+// package directory in, or, led by a find, inside the directory the find located.
 bool include_landing(expand_ctx &ctx, pugi::xml_node in, const include_target &target, pugi::xml_node out)
 {
     const std::filesystem::path &landing = target.landing;

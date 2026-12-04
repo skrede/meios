@@ -63,11 +63,8 @@ value as_written(std::string_view text)
     return value{ std::string(text) };
 }
 
-// An exact ${...} binds the evaluated value with its type; anything else falls back to the
-// text path, so mixed text still renders. `spelled` is the view of raw asked whether it is one
-// span, so a nested refusal's offset still counts from the start of raw. A cleared ok is a
-// terminal failure; an absent value with ok still set is a span a lenient policy retained,
-// which binds as written.
+// `spelled` is the view of raw asked whether it is one span, so a nested refusal's offset counts from the start of raw.
+// An absent value with ok still set is a span a lenient policy retained, which binds as written.
 value substituted(expand_ctx &ctx, pugi::xml_node in, std::string_view raw, std::string_view spelled,
                   const std::filesystem::path &document, eval_policy policy, bool &ok,
                   std::optional<std::size_t> attr_index, value (&bind_text)(std::string_view))
@@ -108,11 +105,8 @@ value substitute_attr_value(expand_ctx &ctx, pugi::xml_node in, std::string_view
     return read_literal(substituted(ctx, in, raw, raw, document, ctx.mode, ok, attr_index, as_written));
 }
 
-// An argument is bound in the substitution domain, where a written literal stays the characters
-// that were written: what is stored is what text evaluation returns, which is the typed result
-// only when the whole attribute is one expression and the text itself otherwise. Classifying that
-// text here instead would make $(arg) of a boolean spelling render the Python casing into the
-// document, where xacro renders the spelling back.
+// An argument stores what text evaluation returns, typed only when the whole attribute is one expression. Classifying
+// the text here would make $(arg) of a boolean spelling render Python's casing, where xacro renders the spelling back.
 value substitute_arg_value(expand_ctx &ctx, pugi::xml_node in, std::string_view raw,
                            const std::filesystem::path &document, bool &ok,
                            std::optional<std::size_t> attr_index)
