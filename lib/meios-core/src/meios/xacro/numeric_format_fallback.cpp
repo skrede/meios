@@ -15,8 +15,7 @@ namespace meios::detail
 
 #if !MEIOS_HAS_FLOAT_CHARCONV
 
-// snprintf under an isolated "C" locale -- the format-side twin of strtod_c_locale --
-// so a comma-decimal global locale cannot leak a "," decimal separator.
+// An isolated "C" locale, as in strtod_c_locale, so a comma-decimal global locale cannot leak a "," separator.
 int snprintf_c_locale(char *buffer, std::size_t size, bool scientific, int precision, double number)
 {
     #if defined(_WIN32)
@@ -43,7 +42,6 @@ struct decimal_digits
     std::int32_t exponent;
 };
 
-// Strip trailing zeros (and a bare '.') from a "%e" mantissa.
 std::string trim_mantissa(const std::string &scientific, std::size_t e_pos)
 {
     std::string mantissa = scientific.substr(0, e_pos);
@@ -150,11 +148,8 @@ std::optional<std::string> neighbor_reading_back(const std::string &scientific, 
 
 }
 
-// Shortest round-trip double->string for toolchains (libc++) lacking float to_chars. At each
-// count of significant digits, fewest first, it tries the correctly rounded scientific form and
-// then that form's two neighbors, and spells the first that parses bit-exactly back through
-// strtod_c_locale in the chosen notation. "%.16e" always round-trips a finite double, so the
-// loop ends there. Only finite values reach here; the entry point holds the guard.
+// For toolchains lacking float to_chars: at each digit count, fewest first, the correctly rounded scientific form and
+// then its two neighbors are tried, and the first that reads back bit-exactly wins. "%.16e" always round-trips.
 std::string print_finite_shortest(double number)
 {
     std::array<char, 64> buffer{};

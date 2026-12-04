@@ -25,14 +25,9 @@ namespace meios::detail
 namespace
 {
 
-// The definition element is cloned and the clone evaluated before the wrapper is discarded, so
-// every parameter default is evaluated once per instantiation, in the invocation's own scope,
-// whether or not the caller supplied that parameter, and the result is thrown away. A default
-// naming an unbound property therefore refuses there even where the call supplied the parameter --
-// measured against xacro 2.1.1, which renders `^` and `^|text` unchanged in the same position, so
-// what runs here is the substitution of the authored text and not a second reading of the
-// inheritance arms. It runs before the definition's origin is pushed, so a refusal is located at
-// the call.
+// As in xacro 2.1.1, every default is substituted once per instantiation in the invocation's scope, supplied or not,
+// and discarded, so a default naming an unbound property refuses even where the call supplied the parameter; `^` and
+// `^|text` render unchanged. Running before the definition's origin is pushed locates a refusal at the call.
 bool substitute_defaults(expand_ctx &ctx, const macro_def &def, pugi::xml_node call,
                          const std::filesystem::path &document)
 {

@@ -17,13 +17,10 @@
 namespace meios::detail
 {
 
-// Buffers an evaluator's diagnostics so the policy layer can decide their fate: a
-// genuine error is replayed loud, an unsupported-under-leniency failure is dropped.
+// The policy layer decides each record's fate: an error is replayed loud, an unsupported one under leniency dropped.
 class capture_sink final : public log_sink
 {
-    // A record replays through the overload it arrived on: absence of a location or of a
-    // code is what the evaluator said, and inventing either on replay would put a position
-    // and a classification on a diagnostic that never carried one.
+    // A record replays through the overload it arrived on, so replay never invents a location or a code.
     struct buffered
     {
         level lvl;
@@ -87,14 +84,9 @@ private:
     }
 };
 
-// Anchors an unlocated diagnostic the injected backend emits at the hosting node, so one
-// escaping a message-only evaluator still leaves the layer with a real position; a location naming
-// no file is no location, so a coded record arriving without one is anchored too and keeps its code.
-// The position is known here and the classification is not, so only a message-only error is typed:
-// a terminal failure has to carry a code for the latch beneath to return it as the structured
-// cause, and reaching that latch is what an expression error means. A warning is anchored and
-// left uncoded, because claims_from clears a completeness bit per record code without regard
-// to level, so typing a warn would retract a claim on a load that succeeded.
+// A location naming no file is no location, so a coded record without one is anchored and keeps its code. Only a
+// message-only error is typed, so the latch beneath returns it as the cause; a warning stays uncoded, because
+// claims_from clears a completeness bit per record code regardless of level.
 class relocating_sink final : public log_sink
 {
 public:
@@ -141,11 +133,8 @@ private:
     }
 };
 
-// Forwards every record unchanged and keeps the first coded, located error as the
-// substitution's structured cause. Which failure an evaluation hit — an undefined name,
-// a rejected expression, a withheld capability — is known only to the layer that emitted
-// the diagnostic, so a refusal reports that code rather than the generic one the calling
-// site could name.
+// Only the emitting layer knows which failure an evaluation hit, so the first coded, located error becomes the
+// structured cause rather than the generic code the calling site could name.
 class latching_sink final : public log_sink
 {
 public:

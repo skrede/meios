@@ -43,8 +43,7 @@ std::optional<value> run_core(subst_ctx &ctx, std::string_view expr, log_sink &s
     return result;
 }
 
-// The policy shape eval_expr uses, kept over a value: leniency reaches an unsupported
-// construct alone, and anything else is replayed loud and stays terminal.
+// As in eval_expr, leniency reaches an unsupported construct alone; anything else is replayed loud and stays terminal.
 std::optional<value> eval_native(subst_ctx &ctx, std::string_view expr)
 {
     latching_sink loud(ctx);
@@ -62,20 +61,16 @@ std::optional<value> eval_native(subst_ctx &ctx, std::string_view expr)
     return std::nullopt;
 }
 
-// The inner text resolves before the expression runs, on the same terms and at the same cost
-// as a span the scanner reaches: an exact span is one span, and which caller found it must not
-// change what it means.
+// On the same terms and at the same cost as a span the scanner reaches: an exact span is one span, whichever caller
+// found it.
 bool scan_inner(subst_ctx &ctx, std::string_view expr, std::size_t base, std::string &out)
 {
     const span_level level(ctx, nested_scan_cost);
     return level.admitted() && scan(ctx, expr, out, base);
 }
 
-// Every text that crosses this boundary is reclassified, whether it came from a bound name or
-// from an expression, so an exact span and mixed text agree on what a numeric-looking or
-// boolean-looking text means; a collection crosses intact, having no text to reclassify. An
-// injected backend keeps the text path it has always had, which is what leaves its container
-// transport untouched.
+// Text from a bound name or an expression is reclassified alike, so an exact span and mixed text agree on what a
+// numeric- or boolean-looking text means. An injected backend keeps its text path and its container transport.
 value reclassified(const value &read)
 {
     return read.kind() == value_kind::string ? classify(*read.text()) : read;

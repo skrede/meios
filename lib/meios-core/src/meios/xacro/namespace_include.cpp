@@ -22,8 +22,7 @@ namespace meios::detail
 namespace
 {
 
-// A collection cannot key the two tables and refuses; a scalar keys them by its rendered text,
-// where xacro keys them by the evaluated value itself.
+// A scalar keys the tables by its rendered text, where xacro keys them by the evaluated value itself.
 std::optional<std::string> namespace_name(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::path &document, bool &ok)
 {
     const std::string authored = strip_authored_markers(in.attribute("ns").value());
@@ -39,8 +38,8 @@ std::optional<std::string> namespace_name(expand_ctx &ctx, pugi::xml_node in, co
 
 }
 
-// The attribute is tested as written, so an empty one reads the file into the including tables,
-// and a namespace is evaluated in the including table before the filename is read.
+// An empty attribute reads the file into the including tables, and a namespace is evaluated in the including table
+// before the filename is read.
 include_scope include_table(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::path &document, bool &ok)
 {
     const include_scope including{ chain_access::cursor(ctx.scope), ctx.macros.cursor() };

@@ -10,9 +10,8 @@
 namespace meios::detail
 {
 
-// The lists are comma-separated, as the derived construct record spells them, so a test can hold
-// every row to that record. An element that does not warn reads its other attributes as parameters
-// or content.
+// Comma-separated as the derived construct record spells them, so a test can hold every row to that record. An
+// element that does not warn reads its other attributes as parameters or content.
 struct attribute_row
 {
     std::string_view tag;
@@ -23,9 +22,8 @@ struct attribute_row
 
 std::span<const attribute_row> attribute_rows();
 
-// Refuses the first required attribute that is absent, in list order; an attribute present but
-// empty is not absent. Otherwise warns once per attribute the row does not list, in document
-// order, apart from an xmlns: declaration. An attribute a rename consumed is neither.
+// Refuses the first absent required attribute in list order, one present but empty not being absent; else warns once
+// per unlisted attribute in document order, apart from an xmlns: declaration and one a rename consumed.
 bool check_attributes(expand_ctx &ctx, const dispatch_view &view);
 
 }

@@ -48,9 +48,8 @@ std::optional<std::size_t> retry(std::string_view spec, std::vector<std::pair<st
     return std::nullopt;
 }
 
-// A run of quoted strings and bare characters ending at whitespace or the end, backtracked as a
-// regular expression would backtrack it: a quoted string may close at any later matching quote on
-// its line, the nearest tried first.
+// Backtracked as a regular expression would: a quoted string may close at any later matching quote on its line, the
+// nearest tried first.
 std::optional<std::size_t> run_end(std::string_view spec, std::size_t at)
 {
     std::vector<std::pair<std::size_t, std::size_t>> quoted;

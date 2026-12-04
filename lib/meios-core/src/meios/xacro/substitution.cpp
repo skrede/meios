@@ -26,8 +26,7 @@ namespace meios
 namespace
 {
 
-// A scan that failed without recording a cause is a refusal site that never wrote
-// one; the unspecified code and the empty location are what names it, rather than a
+// A scan that failed without recording a cause keeps the unspecified code and an empty location, rather than a
 // plausible-looking record synthesized here.
 unexpected<expansion_error> refuse(const detail::subst_ctx &ctx)
 {
@@ -36,8 +35,7 @@ unexpected<expansion_error> refuse(const detail::subst_ctx &ctx)
     return unexpected<expansion_error>(expansion_error{});
 }
 
-// A substitute() made outside a load has no session to charge, so it gets one that lives
-// exactly as long as the call.
+// A substitute() outside a load has no session to charge, so it gets one that lives exactly as long as the call.
 struct standalone_session
 {
     standalone_session() : ceilings(), session(ceilings) {}

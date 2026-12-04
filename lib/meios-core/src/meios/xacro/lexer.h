@@ -56,7 +56,7 @@ struct token
     std::string spelling;
 };
 
-// A name written outside ASCII is read under the NFKC spelling its token carries.
+// A non-ASCII name reads under its token's NFKC spelling.
 inline std::string_view name_of(const token &one)
 {
     return one.spelling.empty() ? one.text : std::string_view(one.spelling);

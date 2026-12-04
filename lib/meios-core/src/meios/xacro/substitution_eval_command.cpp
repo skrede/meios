@@ -23,9 +23,8 @@ namespace meios::detail
 namespace
 {
 
-// Resolved before an argument, beside the mathematics names (from xacro 2.1.1's
-// substitution_args._eval): the command's own helpers and four boolean spellings, so an argument
-// named like one of these is shadowed there.
+// As in xacro 2.1.1's substitution_args._eval, these resolve before an argument, beside the mathematics names, so an
+// argument named like one is shadowed.
 constexpr std::string_view command_names[] = {"arg", "dirname", "env", "optenv", "find", "true", "false", "True", "False"};
 
 void bind_reference_names(eval_scope &over)
@@ -44,7 +43,7 @@ std::optional<std::string> refuse(subst_ctx &ctx, const std::string &message)
     return std::nullopt;
 }
 
-// Empty when the name is bound, or names no argument the command reads; otherwise why it is not.
+// Empty when the name is bound or names no argument the command reads; otherwise why it is not.
 std::optional<std::string> bind_read(const eval_scope &scope, eval_scope &over, std::string_view name)
 {
     const std::optional<value> bound = scope.arguments().lookup(name);
@@ -63,8 +62,8 @@ std::optional<std::string> bind_read(const eval_scope &scope, eval_scope &over, 
 
 }
 
-// A blank body, or a double underscore anywhere in the body, refuses before anything is evaluated,
-// and the rest is evaluated over the argument table, with no property visible.
+// Evaluated over the argument table with no property visible; a blank body or a double underscore refuses before
+// anything is evaluated.
 std::optional<std::string> eval_command(subst_ctx &ctx, std::string_view body)
 {
     if(body.find_first_not_of(" \t\n\v\f\r") == std::string_view::npos)

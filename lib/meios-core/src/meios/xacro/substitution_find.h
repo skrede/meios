@@ -13,9 +13,8 @@ namespace meios::detail
 
 struct subst_ctx;
 
-// The directory is the text the find rendered and `located` the absolute directory the answering
-// layer named, at its rank in the expansion's stack; a byte-served package renders and locates none.
-// `in_span` marks a find that does not lead the filename, being nested in a span or written after text.
+// `directory` is the text the find rendered and `located` the absolute directory the answering layer named, at rank
+// `layer`; a byte-served package has neither. `in_span` marks a find that does not lead the filename.
 struct found_package
 {
     std::string package;

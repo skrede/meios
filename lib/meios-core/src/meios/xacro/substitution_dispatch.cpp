@@ -74,8 +74,7 @@ void note_env_read(subst_ctx &ctx, std::string_view name)
     ctx.log.log(level::info, "read of environment variable \"" + std::string(name) + '"');
 }
 
-// A collection has no text form, so the argument is reported unresolved rather than written into
-// the document as its own contents.
+// A collection has no text form, so the argument is reported unresolved rather than written as its own contents.
 std::optional<std::string> bound_arg(subst_ctx &ctx, std::string_view name, const value &bound)
 {
     std::optional<std::string> text = render_scalar(bound);

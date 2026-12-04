@@ -8,9 +8,8 @@
 namespace meios::detail
 {
 
-// A backslash is not an escape here: a backslash-bearing literal is a spelling the
-// expression lexer already refuses by name, so honoring the escape would only move
-// which layer says no.
+// A backslash is no escape: the expression lexer already refuses a backslash-bearing literal, so honoring the escape
+// would only move which layer says no.
 inline char step_quote(char open, char c)
 {
     if(open != '\0')
@@ -20,10 +19,8 @@ inline char step_quote(char open, char c)
     return open;
 }
 
-// A brace inside a string literal is that literal's text and so steers no span. The expression is
-// compiled where a '#' outside a literal comments out the rest of its line, so a quote or brace in
-// a comment opens nothing and its first brace closes the span. The scanner and the exact-span
-// predicate must agree on where a span ends, so both ask this.
+// A '#' outside a literal comments out the rest of its line, so a quote or brace in a comment opens nothing and its
+// first brace closes the span. The scanner and the exact-span predicate both ask this, so they agree on a span's end.
 inline std::size_t find_expr_close(std::string_view raw, std::size_t opener)
 {
     char open          = '\0';

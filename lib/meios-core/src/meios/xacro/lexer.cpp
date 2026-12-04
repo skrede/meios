@@ -59,17 +59,14 @@ token_kind one_char_kind(char c)
         case '.': return token_kind::dot;
         case '<': return token_kind::less;
         case '>': return token_kind::greater;
-        // The two-character probe in push_symbol runs before this table, which is what keeps
-        // "==" one token now that a bare "=" is one of its own.
+        // push_symbol's two-character probe runs before this table, which keeps "==" one token.
         case '=': return token_kind::assign;
     }
     return token_kind::error;
 }
 
-// Only the single-quoted spelling is measured against the pinned xacro, so the double-quoted
-// one and a backslash escape refuse as unsupported rather than being given an unmeasured
-// meaning; an unterminated literal is a lexical fault and refuses as an error. Every refusal
-// consumes the rest of the source, because there is no resynchronization point after one.
+// Only the single-quoted spelling is measured against the pinned xacro, so a double quote or a backslash escape
+// refuses as unsupported rather than take an unmeasured meaning. A refusal consumes the rest: nothing resynchronizes.
 std::size_t push_string(std::string_view src, std::size_t i, std::vector<token> &out)
 {
     if(src[i] == '"')
@@ -96,10 +93,8 @@ bool ascii_text(std::string_view text)
     return std::ranges::all_of(text, [](char c) { return static_cast<std::uint8_t>(c) < 0x80; });
 }
 
-// Python reports a character no identifier admits ahead of any syntax error, by tokenizing the
-// rest of the source once a parse fails, so the run replaces the stream unless an earlier lexical
-// fault stands. A constant spelling takes the same route, though Python raises it only where a
-// parse pass reaches the name, so behind some syntax errors Python reports the syntax error.
+// Python reports a character no identifier admits ahead of any syntax error, so the run replaces the stream unless an
+// earlier lexical fault stands. A constant spelling does too, though Python reports some syntax errors ahead of it.
 std::size_t push_fault(std::string_view src, std::string_view run, std::vector<token> &out)
 {
     if(std::ranges::none_of(out, [](const token &one) { return one.kind == token_kind::error; }))

@@ -25,9 +25,8 @@ struct param_spec
     bool writes_default;
 };
 
-// An empty default is no default, and a forward marker with nothing after it inherits or refuses.
-// The text is kept as written: single quotes go only after evaluation, when the bound value is read
-// as a literal, and double quotes stay part of the text.
+// The text is kept as written: single quotes go only when the bound value is read as a literal, and double quotes
+// stay part of the text.
 std::optional<std::string> written_default(std::string_view forward, std::string_view text)
 {
     if(forward.empty())
@@ -62,8 +61,8 @@ std::optional<param_spec> read_default(std::string_view spec, std::string_view n
     return std::nullopt;
 }
 
-// One spec at a time, as `re_macro_arg` and `parse_macro_arg` read it in xacro 2.1.1: a spec the
-// pattern does not match is its first whitespace-delimited token, a name with no default.
+// As xacro 2.1.1's `re_macro_arg` and `parse_macro_arg` read it: a spec the pattern does not match is its first
+// whitespace-delimited token, a name with no default.
 param_spec read_spec(std::string_view spec, std::size_t at)
 {
     std::size_t end = at;
