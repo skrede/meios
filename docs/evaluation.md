@@ -1179,10 +1179,25 @@ layer configured as `<t>/wslink`, a link to `<ws>`, both `<t>/wslink/linked.xacr
 are read, while `<t>/alias/linked.xacro` with `<t>/alias` a link to `<ws>`, or
 `<t>/other/p/urdf/linked.xacro` with `<t>/other/p` a link to `<ws>/p`, is spelled inside none of those
 directories and refuses with the option set. A spelling landing outside all of them refuses even then. A
-directory is compared as the caller spelled it with only `.` elements dropped, and one whose spelling holds
-a `..` by its target, so with `<t>/a/link` a link to `<t>/b/c`, a layer configured as `<t>/a/link/../ws`
-admits under `<t>/b/ws`, and the plain file `<t>/a/ws/secret.xacro` refuses with the option set, for the
-include, the mesh and the auxiliary document alike. An absolute or find-led auxiliary document
+spelling is judged as the platform walks it. On POSIX a parent step after a link is taken at the link's
+target: with `<t>/a/link` a link to `<t>/b/c` lying outside every admitting directory,
+`<t>/a/link/../ws/secret.xacro` is judged at `<t>/b/ws/secret.xacro` and refuses with the option set. A
+link inside an admitting directory admits a landing a parent step reaches through it only beneath the
+parent of its target: with `<ws>/l` a link to `<t>/b/c/d`, `<ws>/l/../near.xacro` reads
+`<t>/b/c/near.xacro` with the option set while `<ws>/l/../../../outside.xacro` refuses, and a link met
+beneath that parent admits nothing unless it lies inside an admitting directory itself, so
+`<ws>/l/../l2/../far.xacro`, with `<t>/b/c/l2` a link to a directory elsewhere, refuses. These hold for
+the include, the mesh and the auxiliary document under the document's directory, a directory layer and
+a package root alike. A root configured as a link is not inside itself, so with a layer configured as the
+link `<t>/top/alias`, `<t>/top/alias/../secret.xacro` refuses with the option set. Windows reduces
+`link/..` before the filesystem is asked and judges the reduced spelling. A directory is compared as the
+caller spelled it with only `.` elements dropped, and one whose spelling holds a `..` by its target. On
+POSIX, where the parent step is walked at the link's target, a layer configured as `<t>/a/link/../ws`
+admits under `<t>/b/ws`: the plain file `<t>/a/ws/secret.xacro` refuses with the option set, and the
+find-rendered `$(find p)/../linked.xacro`, a link in `<t>/b/ws`, is read with it, for the include, the
+mesh and the auxiliary document alike. Windows reduces `link/..` first, so the same layer admits under
+`<t>/a/ws` and reads `<t>/a/ws/secret.xacro`; the Windows readings are reasoned from the path
+interfaces and simulated on Linux, not measured on a Windows host. An absolute or find-led auxiliary document
 or mesh spelled through such a link in a layer's directories is followed the same way: with the option
 set, `<ws>/linked.yaml`, `<ws>/p/linked.yaml` and `$(find p)/../linked.yaml` read the file they lead to,
 the matching `.stl` spellings resolve to it, and a link directly in an ament prefix's `share` is followed

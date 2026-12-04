@@ -234,7 +234,16 @@ absolute or find-rendered mesh, or a relative one a package root leads, spelled 
 the document's directories, a package root, the find's directory or a directory a source layer admits,
 leading out of it, resolves where the link leads with the option set too, as an include of the same
 spelling does, so `<ws>/linked.stl` in a directory layer's root and `<R>/linked.stl` under a package root
-resolve to the file the link names. The
+resolve to the file the link names. A spelling is judged as the platform walks it. On POSIX a parent
+step after a link is taken at the link's target, so `<t>/a/link/../ws/secret.xacro`, with `<t>/a/link` a
+link to `<t>/b/c` lying outside every admitting directory, is judged at `<t>/b/ws/secret.xacro` and
+refuses with the option set. A link inside an admitting directory admits a landing a parent step
+reaches through it only beneath the parent of its target: with `<ws>/l` a link to `<t>/b/c/d`,
+`<ws>/l/../near.xacro` reads `<t>/b/c/near.xacro` while `<ws>/l/../../../outside.xacro` refuses, and a
+link met beneath that parent admits nothing unless it lies inside an admitting directory itself. The
+mesh and the auxiliary document of each spelling are judged the same way. Windows reduces `link/..`
+before the filesystem is asked and judges the reduced spelling; that reading is reasoned from the path
+interfaces and simulated on Linux, not measured on a Windows host. The
 option is off unless the calling program sets it, and it reaches an include and an auxiliary document
 the same way. A mesh link whose target is absent, a dangling one included, is a missing asset under the
 missing-asset policy in both option states, never a configured root's same-named copy.

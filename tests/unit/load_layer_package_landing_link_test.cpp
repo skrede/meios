@@ -1,11 +1,8 @@
 #include "xacro_include_tree.h"
-
-#include <meios/xacro.h>
+#include "load_layer_followed_fixture.h"
 
 #include <meios/io/source_stack.h>
-#include <meios/io/directory_source.h>
 
-#include <meios/diagnostic/log_sink.h>
 #include <meios/diagnostic/diagnostic_code.h>
 
 #include <catch2/catch_test_macros.hpp>
@@ -16,35 +13,18 @@
 #include <cstdint>
 #include <filesystem>
 #include <string_view>
-#include <system_error>
 
 namespace
 {
 
-using include_tree::expansion_result;
-
-enum class admitting
-{
-    document,
-    layer,
-    root
-};
-
-constexpr std::string_view kind_names[] = {"the document's directory", "a directory layer", "a package root"};
+using namespace layer_followed;
 
 expansion_result expand_as(const std::filesystem::path &document, admitting kind, const std::filesystem::path &ws, bool follow)
 {
-    meios::log_sink_f log{[](auto &&...) {}};
-    meios::source_stack sources;
     if(kind == admitting::layer)
-        sources.push_back(meios::source_handle(meios::directory_source{ws, log}));
-    std::vector<std::filesystem::path> roots;
-    if(kind == admitting::root)
-        roots.push_back(ws);
-    meios::include_options includes;
-    includes.follow_outside_links = follow;
-    meios::eval_scope scope;
-    return meios::expand(include_tree::read_file(document), scope, sources, document, meios::expansion_limits{}, meios::eval_policy::fail, {}, log, includes, roots);
+        return expand_following(document, ws, follow);
+    meios::source_stack sources;
+    return expand_with(document, sources, follow, kind == admitting::root ? std::vector<std::filesystem::path>{ws} : std::vector<std::filesystem::path>{});
 }
 
 // Where the platform takes a parent step lexically the landing names a file that is absent or outside, so only the refusal is asserted there.
@@ -54,15 +34,6 @@ bool refused(const expansion_result &out)
         return false;
     UNSCOPED_INFO(static_cast<std::int32_t>(out.error().code) << ": " << out.error().message);
     return include_tree::reduces_parent_lexically || out.error().code == meios::diagnostic_code::uncontained_asset;
-}
-
-bool directory_link(const std::filesystem::path &target, const std::filesystem::path &link)
-{
-    std::error_code error;
-    std::filesystem::create_directories(target, error);
-    std::filesystem::create_directories(link.parent_path(), error);
-    std::filesystem::create_directory_symlink(target, link, error);
-    return !error;
 }
 
 bool beside_tree(const include_tree::tree &held)
