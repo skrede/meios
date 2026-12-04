@@ -156,11 +156,17 @@ TEST_CASE("a mesh or an auxiliary document under the lexical form of a directory
     const std::filesystem::path mesh = beside_root_fixture::mesh_document(held, (top / "b" / "ws" / "linked.stl").generic_string());
     CHECK(refuses(load_with(mesh, root, following(false)), meios::diagnostic_code::uncontained_asset));
     CHECK(beside_root_fixture::resolves_to(shown(load_with(mesh, root, following(true))), top / "elsewhere" / "z.stl"));
+    const std::filesystem::path found_mesh = beside_root_fixture::mesh_document(held, "$(find p)/../linked.stl");
+    CHECK(refuses(load_with(found_mesh, root, following(false)), meios::diagnostic_code::uncontained_asset));
+    CHECK(beside_root_fixture::resolves_to(shown(load_with(found_mesh, root, following(true))), top / "elsewhere" / "z.stl"));
 #ifdef MEIOS_HAS_YAML
     const std::filesystem::path plain = beside_root_fixture::yaml_document(held, "doc/robot.xacro", (top / "a" / "ws" / "secret.yaml").generic_string());
     CHECK(refused_either_way(plain, root, meios::diagnostic_code::unresolved_asset));
     const std::filesystem::path yaml = beside_root_fixture::yaml_document(held, "doc/robot.xacro", (top / "b" / "ws" / "linked.yaml").generic_string());
     CHECK(refuses(load_with(yaml, root, following(false)), meios::diagnostic_code::unresolved_asset));
     CHECK(beside_root_fixture::loads_link(shown(load_with(yaml, root, following(true))), "elsewhere"));
+    const std::filesystem::path found_yaml = beside_root_fixture::yaml_document(held, "doc/robot.xacro", "$(find p)/../linked.yaml");
+    CHECK(refuses(load_with(found_yaml, root, following(false)), meios::diagnostic_code::unresolved_asset));
+    CHECK(beside_root_fixture::loads_link(shown(load_with(found_yaml, root, following(true))), "elsewhere"));
 #endif
 }

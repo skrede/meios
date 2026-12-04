@@ -37,9 +37,9 @@ struct parse_context
     // was named in and the one it really lives in are the only places an asset path may reach, unless
     // the caller follows outside links.
     std::vector<std::filesystem::path> package_roots;
-    // The options a caller set for this load: follow_outside_links lets a relative asset beside the
-    // document that is a link leading out of every place it may reach resolve where the link leads.
-    // Left out of an initializer, both stay off.
+    // The options a caller set for this load; with follow_outside_links an include, a mesh or an auxiliary
+    // document spelled through a link inside a directory that admits it resolves where the link leads.
+    // Left out of an initializer, all stay off.
     include_options includes;
 };
 

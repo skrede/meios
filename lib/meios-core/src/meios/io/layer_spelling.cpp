@@ -1,3 +1,4 @@
+#include "host_walk.h"
 #include "layer_package.h"
 
 #include "meios/io/source_stack.h"
@@ -38,6 +39,16 @@ std::optional<std::filesystem::path> spelled_root(source_handle &layer)
 {
     const std::optional<resolved_asset> hit = layer.locate("", "");
     return hit ? std::optional{hit->spelled().value_or(hit->named().value_or(hit->path()))} : std::nullopt;
+}
+
+// A directory holding `..` is judged by its target, and a path equal to the directory is not inside it.
+bool spelled_inside(std::filesystem::path directory, const std::filesystem::path &path)
+{
+    directory = compared_directory(directory);
+    if(!directory.has_filename())
+        directory = directory.parent_path();
+    const std::filesystem::path relative = path.lexically_relative(directory);
+    return !directory.empty() && !relative.empty() && relative != "." && *relative.begin() != std::filesystem::path("..");
 }
 
 bool spelled_as_stated_or_target(const std::filesystem::path &directory, const std::filesystem::path &normal)
@@ -91,27 +102,36 @@ bool spelled_in_held(source_stack &sources, const std::filesystem::path &normal)
     return false;
 }
 
+std::filesystem::path parent_resolved(const std::filesystem::path &link)
+{
+    std::error_code error;
+    const std::filesystem::path parent = std::filesystem::weakly_canonical(link.parent_path(), error);
+    return error ? link : parent / link.filename();
 }
 
-bool spelled_inside(std::filesystem::path directory, const std::filesystem::path &normal)
+template<typename Inside>
+bool walked_inside(const std::filesystem::path &landing, const Inside &inside)
 {
-    directory = compared_directory(directory);
-    if(!directory.has_filename())
-        directory = directory.parent_path();
-    const std::filesystem::path relative = normal.lexically_relative(directory);
-    return !directory.empty() && !relative.empty() && *relative.begin() != std::filesystem::path("..");
+    const walked_landing walked = walk_landing(landing);
+    std::error_code error;
+    const std::filesystem::path resolved = walked.links.empty() ? std::filesystem::path{} : std::filesystem::weakly_canonical(*walked.landing, error);
+    const auto admits                    = [&inside, &resolved](const climbed_link &link)
+    { return (inside(link.spelling) || inside(parent_resolved(link.spelling))) && spelled_inside(link.bound, resolved); };
+    return walked.landing && (inside(*walked.landing) || (!error && std::ranges::any_of(walked.links, admits)));
+}
+
 }
 
 bool spelled_in_layer(source_stack &sources, const std::filesystem::path &landing)
 {
-    const std::filesystem::path normal = landing.lexically_normal();
-    return spelled_in_stated(sources, normal) || spelled_in_held(sources, normal);
+    return walked_inside(landing, [&sources](const std::filesystem::path &path) { return spelled_in_stated(sources, path) || spelled_in_held(sources, path); });
 }
 
 bool spelled_in_admitting(const std::vector<std::filesystem::path> &roots, const std::filesystem::path &document, const std::filesystem::path &landing)
 {
-    const std::filesystem::path normal = landing.lexically_normal();
-    return std::ranges::any_of(admitting_directories(roots, document), [&normal](const std::filesystem::path &directory) { return spelled_inside(directory, normal); });
+    const std::vector<std::filesystem::path> directories = admitting_directories(roots, document);
+    return walked_inside(landing, [&directories](const std::filesystem::path &path)
+                         { return std::ranges::any_of(directories, [&path](const std::filesystem::path &directory) { return spelled_inside(directory, path); }); });
 }
 
 std::vector<std::filesystem::path> spelled_layer_roots(source_stack &sources)

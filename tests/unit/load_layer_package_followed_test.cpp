@@ -195,5 +195,5 @@ TEST_CASE("a link inside the target of a directory layer or package root spelled
     require_followed_only_when_asked(top, root);
     require_refused(expand_rooted(top, root, false), meios::diagnostic_code::uncontained_asset);
     CHECK(include_tree::renders_link(expand_rooted(top, root, true), "elsewhere"));
-    require_refused(expand_following(reading(held, "$(find p)/../linked.xacro"), root, true), meios::diagnostic_code::uncontained_asset);
+    require_followed_only_when_asked(reading(held, "$(find p)/../linked.xacro"), root);
 }

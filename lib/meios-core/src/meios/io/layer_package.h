@@ -36,17 +36,13 @@ link_rule layer_link_rule(const source_handle &layer);
 // through `locate`, which may log.
 contained_read_result admit_layer_package(source_stack &sources, const std::filesystem::path &landing);
 
-// Judged by spelling with only `.` elements dropped, so an alias of `directory` is not inside it; a directory still
-// holding `..` is judged by its resolved target, never by folding the `..`, and admits nothing where it cannot resolve.
-bool spelled_inside(std::filesystem::path directory, const std::filesystem::path &normal);
-
-// Answers the spelling alone, the landing's lexical form lying, by `spelled_inside`, under a package directory a
-// layer that names paths holds or a directory a layer was configured with or found one in, each as stated and as
-// its target is spelled, so it decides which link may be followed and never admits a file by itself.
+// Answers the spelling alone, as the platform walks it, lying under a package directory a layer that names paths holds or
+// a directory a layer was configured with or found one in, each as stated and as its target; a link a parent step climbs out
+// of admits only beneath its target's parent. It decides which link may be followed and never admits a file by itself.
 bool spelled_in_layer(source_stack &sources, const std::filesystem::path &landing);
 
-// Answers the spelling alone, the landing's lexical form lying, by `spelled_inside`, inside the document's directories or
-// a given root, so it decides which link may be followed and never admits a file by itself.
+// Answers the spelling alone, as the platform walks it, lying inside the document's directories or a given root; a link a
+// parent step climbs out of admits only beneath its target's parent. It decides which link may be followed and never admits a file by itself.
 bool spelled_in_admitting(const std::vector<std::filesystem::path> &roots, const std::filesystem::path &document, const std::filesystem::path &landing);
 
 // The roots the finds of the layers that name paths write before a package's directory: the root of a layer
