@@ -1,5 +1,6 @@
 #include "wide_text.h"
 #include "document_probe.h"
+#include "native_yaml_character.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -13,65 +14,11 @@ namespace
 {
 
 using namespace wide_text;
-
-std::string code_of(std::uint32_t point)
-{
-    constexpr std::string_view digits = "0123456789ABCDEF";
-    std::string code                  = "U+";
-    for(std::int32_t shift = 12; shift >= 0; shift -= 4)
-        code += digits[(point >> shift) & 0xFu];
-    return code;
-}
-
-std::string utf8_of(std::uint32_t point)
-{
-    if(point < 0x80u)
-        return std::string(1, static_cast<char>(point));
-    if(point < 0x800u)
-        return {static_cast<char>(0xC0u | (point >> 6)), static_cast<char>(0x80u | (point & 0x3Fu))};
-    return {static_cast<char>(0xE0u | (point >> 12)), static_cast<char>(0x80u | ((point >> 6) & 0x3Fu)), static_cast<char>(0x80u | (point & 0x3Fu))};
-}
-
-std::u32string holding(std::u32string_view before, std::uint32_t point, std::u32string_view after)
-{
-    std::u32string text(before);
-    text += static_cast<char32_t>(point);
-    return text += after;
-}
-
-bool holds(const std::string &message, std::string_view part)
-{
-    UNSCOPED_INFO("message [" << message << "], looking for [" << part << "]");
-    return message.find(part) != std::string::npos;
-}
-
-std::string message_of(std::string_view document)
-{
-    const document_probe::outcome out = document_probe::read(document);
-    return out.messages.empty() ? std::string() : out.messages.front();
-}
-
-bool refuses_naming(std::string_view document, std::uint32_t point, std::string_view where)
-{
-    const document_probe::outcome out = document_probe::read(document);
-    if(out.parsed || out.failure != meios::yaml_failure::refused || out.messages.size() != 1)
-        return false;
-    const std::string &message = out.messages.front();
-    return holds(message, "the auxiliary document does not parse") && holds(message, code_of(point)) && holds(message, "line " + std::string(where));
-}
-
-bool reads_alike(std::u32string_view text, std::string_view spelling, const encoding &as)
-{
-    const document_probe::outcome spelled = document_probe::read(spelling);
-    const document_probe::outcome out     = document_probe::read(encoded(text, as));
-    return spelled.parsed.has_value() && out.parsed.has_value() && *out.parsed == *spelled.parsed;
-}
+using namespace yaml_character;
 
 bool refuses_alike(std::u32string_view text, std::uint32_t point, std::string_view where)
 {
-    std::string spelling;
-    for(const char32_t one : text)
-        spelling += utf8_of(static_cast<std::uint32_t>(one));
+    const std::string spelling = spelled_in_utf8(text);
     if(!refuses_naming(spelling, point, where))
         return false;
     const document_probe::outcome spelled = document_probe::read(spelling);
@@ -149,9 +96,9 @@ TEST_CASE("an unmarked document whose second character is not narrow is read as 
     }
 }
 
-TEST_CASE("DEL, a C1 control other than next line and U+FFFE refuse as a document that does not parse, with the same message in every encoding, while next line reads", "[native][yaml]")
+TEST_CASE("DEL, a C1 control other than next line, U+FFFE and U+FFFF refuse as a document that does not parse, with the same message in every encoding", "[native][yaml]")
 {
-    for(const std::uint32_t point : {0x7Fu, 0x80u, 0x84u, 0x86u, 0x9Fu, 0xFFFEu})
+    for(const std::uint32_t point : {0x7Fu, 0x80u, 0x84u, 0x86u, 0x9Fu, 0xFFFEu, 0xFFFFu})
     {
         INFO("point " << code_of(point));
         CHECK(refuses_alike(holding(U"k: a", point, U"z\n"), point, "1, column 5"));
@@ -161,12 +108,7 @@ TEST_CASE("DEL, a C1 control other than next line and U+FFFE refuse as a documen
     CHECK(holds(message_of("k: a\x7Fz\n"), "it holds the control character U+007F at"));
     CHECK(holds(message_of("k: a\xC2\x9Fz\n"), "it holds the control character U+009F at"));
     CHECK(holds(message_of("k: a\xEF\xBF\xBEz\n"), "it holds the noncharacter U+FFFE at"));
-    for(const encoding &as : {utf16le, utf16be, utf32le, utf32be})
-    {
-        INFO("width " << as.width << ", little " << as.little);
-        CHECK(reads_alike(holding(U"k: \"a", 0x85u, U"z\"\n"), "k: \"a\xC2\x85z\"\n", as));
-        CHECK(reads_alike(holding(U"k: a", 0x85u, U"\n"), "k: a\xC2\x85\n", as));
-    }
+    CHECK(holds(message_of("k: a\xEF\xBF\xBFz\n"), "it holds the noncharacter U+FFFF at"));
 }
 
 #endif

@@ -146,4 +146,24 @@ std::string parser_input(std::string_view text)
     return "\xEF\xBB\xBF" + std::string(text);
 }
 
+// Next line is a line break in YAML 1.1 (section 5.4) but not in the YAML 1.2 the parser reads, so it is handed over
+// as a line feed; a carriage return before it is a break of its own and must not pair with that line feed.
+std::string line_breaks_read(std::string_view text)
+{
+    std::string out;
+    for(std::size_t at = 0; at < text.size(); ++at)
+    {
+        if(text.substr(at, 2) != "\xC2\x85")
+        {
+            out.push_back(text[at]);
+            continue;
+        }
+        for(auto back = out.rbegin(); back != out.rend() && *back == '\r'; ++back)
+            *back = '\n';
+        out.push_back('\n');
+        ++at;
+    }
+    return out;
+}
+
 }

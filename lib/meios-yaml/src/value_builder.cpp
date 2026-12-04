@@ -1,3 +1,4 @@
+#include "document_utf8.h"
 #include "value_builder.h"
 
 #include "meios/xacro/value.h"
@@ -57,9 +58,10 @@ void value_builder::OnScalar(const YAML::Mark &mark, const std::string &tag, YAM
                              const std::string &text)
 {
     charge_node();
+    const std::string held = escapes_encoded(text);
     if(expecting_key())
-        return take_key(text, tag, anchor, mark);
-    deliver(resolved(text, tag, mark), 1, anchor, mark);
+        return take_key(held, tag, anchor, mark);
+    deliver(resolved(held, tag, mark), 1, anchor, mark);
 }
 
 void value_builder::OnSequenceStart(const YAML::Mark &mark, const std::string &tag,

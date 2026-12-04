@@ -53,18 +53,18 @@ character character_at(std::string_view text, std::size_t at)
     return character{point, length};
 }
 
-// Next line (U+0085) is printable in YAML (1.2 section 5.1) and a line break in YAML 1.1, so a document holding it reads.
+// Next line falls in the C1 range yet never reaches this scan: it has been read as a line break before it.
 bool is_refused(std::uint32_t point)
 {
     const bool c0 = point < 0x20u && point != '\t' && point != '\n' && point != '\r';
-    const bool c1 = point >= 0x7Fu && point <= 0x9Fu && point != 0x85u;
-    return c0 || c1 || point == 0xFFFEu;
+    const bool c1 = point >= 0x7Fu && point <= 0x9Fu;
+    return c0 || c1 || point == 0xFFFEu || point == 0xFFFFu;
 }
 
 std::string refusal_named(std::uint32_t point, std::size_t line, std::size_t column)
 {
     constexpr std::string_view digits = "0123456789ABCDEF";
-    std::string held                  = point == 0xFFFEu ? "noncharacter U+" : "control character U+";
+    std::string held                  = point >= 0xFFFEu ? "noncharacter U+" : "control character U+";
     for(std::int32_t shift = 12; shift >= 0; shift -= 4)
         held += digits[(point >> shift) & 0xFu];
     return "the auxiliary document does not parse: it holds the " + held + " at line " + std::to_string(line) + ", column " + std::to_string(column);
@@ -104,7 +104,7 @@ yaml_outcome read_document(std::string_view bytes, const evaluator_limits &limit
     if(bytes.size() > limits.bytes - counters.bytes)
         return over_byte_ceiling(log, at);
     counters.bytes += bytes.size();
-    const std::string text = utf8_text(bytes);
+    const std::string text = line_breaks_read(utf8_text(bytes));
     if(const std::optional<std::string> why = character_refusal(text))
         return refused(log, at, *why);
     std::istringstream in{parser_input(text)};

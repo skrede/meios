@@ -1784,13 +1784,21 @@ leads nothing, is one subpart, so `F0 9F 99` before `z` reads one U+FFFD then `z
 surrogate spelled in UTF-8, reads three. Every encoding therefore yields well-formed UTF-8, and a document reads as its UTF-8 spelling
 would with U+FFFD in each ill-formed place. A C0 control character other than tab, line feed and
 carriage return, U+0000 to U+001F less those three, DEL (U+007F), a C1 control, U+0080 to U+009F other
-than U+0085, and the noncharacter U+FFFE refuse the document as one that does not parse, under
+than U+0085, and the noncharacters U+FFFE and U+FFFF refuse the document as one that does not parse, under
 `expression_error`, wherever they stand, in a value, a key or a comment; the message names the character
 as U+XXXX, in four hex digits, with its line and column, counted in characters, so `k: a`, U+0004, `z`
-names the control character U+0004 at line 1, column 5 in UTF-8, UTF-16 and UTF-32 alike, and U+FFFE in
-the same place is named as the noncharacter U+FFFE. Next line, U+0085, is the one C1 control that reads:
-YAML counts it printable, so a document holding it loads, and it is read as part of the text, not as a
-line break. U+FFFF is not refused. A value that needs a control character writes it as an escape in a
+names the control character U+0004 at line 1, column 5 in UTF-8, UTF-16 and UTF-32 alike, and U+FFFE or
+U+FFFF in the same place is named as the noncharacter U+FFFE or U+FFFF. Next line, U+0085, reads as a
+line break, as YAML 1.1 counts it, wherever a line feed would: `k: a` then U+0085 loads `k` = `a`,
+`a: 1`, U+0085, `b: 2` loads both keys, a comment ends at it, and inside a double-quoted scalar it folds
+as a line feed folds, so `k: "a`, U+0085, `z"` loads `a z`. A carriage return directly before it is a
+line break of its own, so `k: "a`, carriage return, U+0085, `z"` loads `a`, a line feed, `z`, and a
+character refused after it is named on the next line. The escapes `\N` and `\x85` in a double-quoted
+scalar still write U+0085 itself, as `\_` and `\xA0` write U+00A0. Line separator, U+2028, and paragraph
+separator, U+2029, are not line breaks here: `k: a` then U+2028 loads `a` followed by U+2028, a block
+scalar keeps the separator and the indentation after it, a double-quoted scalar keeps the separator, and
+`a: 1`, U+2028, `b: 2` is read as one line and refuses; write a line feed where a line break is meant.
+A value that needs a control character writes it as an escape in a
 double-quoted scalar, `"a\x04z"`, which reads. A UTF-8 document's first
 byte-order mark names its encoding, and a second one is part of its text: `EF BB BF EF BB BF` before
 `b: 1` reads a key of U+FEFF then `b`, and a zero byte right after the mark is read as UTF-8 content,
@@ -1803,9 +1811,11 @@ out-of-range unit reads as U+FFFD and keeps the unit after it, as its UTF-8 spel
 `native_yaml_empty_key.a second UTF-8 byte-order mark is read as the first key's text, so a value with
 no key after it refuses`, `native_yaml_empty_key.a C0 control character refuses as a document that does
 not parse, with the same message in every encoding`, `native_yaml_empty_key.DEL, a C1 control other
-than next line and U+FFFE refuse as a document that does not parse, with the same message in every
-encoding, while next line reads`, `native_yaml_empty_key.tab, line feed and carriage return read in
-every encoding`, `native_yaml_empty_key.an unmarked document whose second character is
+than next line, U+FFFE and U+FFFF refuse as a document that does not parse, with the same message in
+every encoding`, `native_yaml_empty_key.next line reads as a line break wherever a line feed reads, in
+every encoding`, `native_yaml_empty_key.the next line escapes write the character itself, as the
+no-break space escape does, and a refused character after a raw next line is named on the next line`,
+`native_yaml_empty_key.tab, line feed and carriage return read in every encoding`, `native_yaml_empty_key.an unmarked document whose second character is
 not narrow is read as UTF-8, so a zero byte in it refuses, while genuine unmarked UTF-16 and UTF-32
 documents read`, `native_yaml_empty_key.ill-formed UTF-8 reads as U+FFFD for each maximal subpart, as
 the same text in UTF-16 reads` and `native_yaml_empty_key.a final UTF-16 or UTF-32 unit cut short reads as

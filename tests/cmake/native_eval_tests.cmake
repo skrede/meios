@@ -110,6 +110,7 @@ if(TARGET native_yaml_empty_key_test)
     target_sources(native_yaml_empty_key_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_yaml_mark_test.cpp)
     target_sources(native_yaml_empty_key_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_yaml_control_test.cpp)
     target_sources(native_yaml_empty_key_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_yaml_utf8_test.cpp)
+    target_sources(native_yaml_empty_key_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_yaml_line_break_test.cpp)
 endif()
 
 # This stem alone reads the project's own listfiles, so the module directory reaches it and no

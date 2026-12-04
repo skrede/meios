@@ -83,4 +83,22 @@ std::string well_formed_utf8(std::string_view bytes)
     return out;
 }
 
+// The parser's escapes \N and \_ write next line and no-break space as one Latin-1 byte (0x85, 0xA0) where every
+// other escape writes UTF-8; in text otherwise well formed, such a byte is the one continuation byte no lead owns.
+std::string escapes_encoded(std::string_view text)
+{
+    std::string out;
+    std::size_t owed = 0;
+    for(const char one : text)
+    {
+        const std::uint8_t byte = static_cast<std::uint8_t>(one);
+        const bool continues    = byte >= 0x80u && byte < 0xC0u;
+        if(continues && owed == 0)
+            out.push_back('\xC2');
+        owed = continues ? (owed > 0 ? owed - 1 : 0) : byte >= 0xC0u ? lead_of(byte).extra : 0;
+        out.push_back(one);
+    }
+    return out;
+}
+
 }
