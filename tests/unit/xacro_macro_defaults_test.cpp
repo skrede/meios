@@ -17,8 +17,6 @@ namespace
 
 using expansion_result = meios::expected<meios::expansion, meios::expansion_error>;
 
-// One macro of one parameter, emitting that parameter: the two things every case here varies
-// are the parameter spelling and what the call supplies for it.
 expansion_result call_with(const std::string &spec, const std::string &call, meios::log_sink &log)
 {
     meios::source_stack sources{};
@@ -38,8 +36,7 @@ expansion_result expand_body(const std::string &body, meios::log_sink &log)
     return meios::expand(source, scope, sources, "inline.xacro", meios::expansion_limits{}, log);
 }
 
-// The minimized document a behavior was measured on against the pinned xacro, read from where the
-// differential left it once meios and xacro agreed and it named no divergence.
+// The minimized document a behavior was measured on against the pinned xacro.
 expansion_result expand_probe(const char *name, meios::log_sink &log)
 {
     std::ifstream in(std::filesystem::path{ MEIOS_XACRO_PROBE_DIR } / name, std::ios::binary);
@@ -71,9 +68,8 @@ TEST_CASE("an overridden default is discarded and the caller's value is what bin
     REQUIRE(out->document.find("from_default") == std::string::npos);
 }
 
-// An overridden default is substituted as its authored text, so neither inheritance arm is
-// interpreted and neither refuses: a bare caret carrying nothing to inherit renders, because the
-// pinned xacro renders that document.
+// An overridden default is substituted as its authored text, so neither inheritance arm is interpreted: a bare caret
+// with nothing to inherit renders, as it does under the pinned xacro.
 TEST_CASE("an overridden inheriting default is no error merely because it is evaluated",
           "[xacro][structural][macro]")
 {

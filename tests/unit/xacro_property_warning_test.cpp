@@ -150,8 +150,7 @@ TEST_CASE("an include namespace named after a built-in warns that it redefines a
     REQUIRE(warned_once(heard, "'math' shadows the built-in of that name"));
 }
 
-// A default written beside a scope binds, and meios does not warn about the scope, where xacro
-// does.
+// A default beside a scope binds, and meios does not warn about the scope where xacro does.
 TEST_CASE("a default beside a scope binds and raises no warning here", "[xacro][property][warning]")
 {
     std::vector<record> heard;
@@ -160,9 +159,8 @@ TEST_CASE("a default beside a scope binds and raises no warning here", "[xacro][
     REQUIRE(warnings(heard) == 0);
 }
 
-// A parent-scope property's value is evaluated before its target table is looked up, so at
-// document level a value that cannot evaluate refuses with its own cause, ahead of the missing
-// parent table.
+// A parent-scope property's value is evaluated before its target table is looked up, so at document level a value that
+// cannot evaluate refuses with its own cause ahead of the missing table.
 TEST_CASE("a parent-scope property at document level refuses with its value's own cause first", "[xacro][property][warning]")
 {
     std::vector<record> heard;

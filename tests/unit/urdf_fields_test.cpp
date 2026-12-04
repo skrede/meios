@@ -111,9 +111,8 @@ TEST_CASE("the calibration reader tells an absent attribute from an unreadable o
     REQUIRE_FALSE(loud.robot.joints.at(0).calib->rising.has_value());
 }
 
-// The guard the Universal Robots macro writes for a continuous joint names two of the four, and
-// the record names exactly what the element declared. The reader must keep such a guard rather
-// than drop it for incompleteness, or the record's row and the load disagree on its presence.
+// The Universal Robots macro's guard for a continuous joint names two of the four, and the record names what the
+// element declared, so the reader keeps such a guard rather than dropping it.
 TEST_CASE("a guard declaring some of its attributes is kept rather than dropped", "[urdf][fields]")
 {
     const outcome out = walk(one_joint("type=\"continuous\"",

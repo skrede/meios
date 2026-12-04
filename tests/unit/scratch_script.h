@@ -73,9 +73,8 @@ public:
         return m_script.stems[m_script.cursor++];
     }
 
-    // The injected code replaces a create that really succeeded, and the directory that
-    // create left behind is removed with it, so a case can place a real collision ahead of an
-    // injected permanent failure and see them in that order.
+    // The injected code replaces a create that really succeeded and removes the directory it left, so a case can place
+    // a real collision ahead of an injected permanent failure.
     meios::detail::scratch_step_result create_exclusive(const std::filesystem::path &path) const noexcept override
     {
         m_script.calls.emplace_back("create");
@@ -102,9 +101,8 @@ public:
         meios::detail::default_scratch_operations().remove_tree(path);
     }
 
-    // Write and publish inject ahead of the real verb rather than behind it: a publication that
-    // reported failure must not have moved the temporary onto the target, which is the very
-    // property a rollback case exists to check.
+    // Write and publish inject ahead of the real verb: a publication that reported failure must not have moved the
+    // temporary onto the target, which is what a rollback case checks.
     meios::detail::scratch_step_result write_bytes(const std::filesystem::path &path, std::string_view bytes) const noexcept override
     {
         m_script.calls.emplace_back("write");

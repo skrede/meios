@@ -108,9 +108,8 @@ TEST_CASE("a removal returns when the allocator throws outside the exception hie
     REQUIRE(std::filesystem::exists(root / "child"));
 }
 
-// The owner is held in an optional so its destructor can run inside the window: declaring the
-// window first would arm the construction instead, and declaring it second would close it before
-// the owner retires.
+// The owner is held in an optional so its destructor runs inside the window: declaring the window first would arm the
+// construction, and second would close it before the owner retires.
 TEST_CASE("a retiring scratch directory returns when the allocator throws outside the exception hierarchy", "[io][scratch][foreign]")
 {
     if(removing_allocations(populated_tree("scratch-foreign-owner-measured")) == 0)

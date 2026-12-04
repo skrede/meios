@@ -42,9 +42,8 @@ TEST_CASE("a failed scratch write refuses the load at every missing_asset settin
     meios::log_sink inner;
     meios::capturing_log_sink log{inner};
     meios::memory_source memory{log};
-    // An archive can legitimately hold both an entry named "meshes" and an entry named
-    // "meshes/x.stl", so writing the first as a regular file and then asking for the second
-    // is a real failure mode rather than a contrivance.
+    // An archive can hold both an entry named "meshes" and one named "meshes/x.stl", so writing the first as a file and
+    // then asking for the second is a real failure mode.
     memory.add("somepkg", "meshes", "not-a-directory\n");
     memory.add("somepkg", "meshes/x.stl", "solid\n");
     REQUIRE(memory.locate("somepkg", "meshes").has_value());

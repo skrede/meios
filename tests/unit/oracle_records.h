@@ -45,9 +45,8 @@ inline std::vector<row> rows_of(std::istream &in)
     return rows;
 }
 
-// A record that does not open, or opens empty, would otherwise become zero rows that every
-// downstream loop reads as nothing to assert. The header serves an out-of-tree program as well as
-// the test binaries, so the refusal is an exception rather than a test-framework macro.
+// A record that does not open, or opens empty, would otherwise become zero rows every loop reads as nothing to assert.
+// The header also serves an out-of-tree program, so the refusal is an exception rather than a test macro.
 inline std::vector<row> load_rows(std::string_view file)
 {
     const std::filesystem::path path =

@@ -76,8 +76,7 @@ TEST_CASE("a visual whose origin the reader refuses is dropped whole", "[urdf][p
     }
 }
 
-// The two permissive settings differ in what a consumer is told and in nothing else, which
-// is the property that keeps the removed coercions out of reach of any policy value.
+// Only the diagnostic may differ between the two settings, which keeps the removed coercions out of any policy's reach.
 TEST_CASE("the setting grades the diagnostic and never the enforcement",
           "[urdf][profile][permissive]")
 {
@@ -136,9 +135,8 @@ TEST_CASE("a document carries the same claims whether or not it is spoken about"
     REQUIRE(exercised >= 10);
 }
 
-// The claim answers for the document rather than for the log, so a row that still loads
-// once its diagnostic is silenced must answer exactly as it does when the diagnostic is
-// spoken. Nothing asserted a claim at this setting before, which is why it could drift.
+// The claim answers for the document rather than the log, so a row that still loads with its diagnostic silenced must
+// answer as it does with the diagnostic spoken.
 TEST_CASE("every row that survives the silent setting still answers for its parse claim",
           "[urdf][profile][permissive][claims]")
 {

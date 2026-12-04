@@ -45,9 +45,8 @@ TEST_CASE("a relative ament prefix resolves and authorizes against the same base
     require_authorized(hit, base);
 }
 
-// The index is seeded exactly where an unguarded reader would find it: an empty prefix joined
-// with "share" is a relative path, and a relative index path is listed against the process
-// working directory rather than against a root the caller named.
+// The index is seeded where an unguarded reader would find it: an empty prefix joined with "share" is relative, and a
+// relative index path is listed against the working directory.
 TEST_CASE("an empty ament prefix registers nothing from the working directory", "[ros]")
 {
     const meios::scratch_dir tree = make_tree();

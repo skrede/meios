@@ -12,9 +12,8 @@
 namespace syntax_probe
 {
 
-// A refusal abandons whatever the prefix had produced, so the null spelling standing where a
-// number or a boolean stood is what distinguishes a refusal from a value that reached the
-// document.
+// A refusal abandons whatever the prefix produced, so the null spelling standing where a number or boolean stood tells
+// a refusal from a value that reached the document.
 inline bool refused(const probe::outcome &ran)
 {
     return ran.failed && ran.rendered == "None";

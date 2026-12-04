@@ -84,9 +84,8 @@ TEST_CASE("an offer that names no file beneath its package is refused rather tha
     REQUIRE(refusals(standing.events, meios::diagnostic_code::duplicate_asset_entry, false) == 0);
 }
 
-// A relative half carrying a root replaces the package half outright rather than joining under
-// it, and the composed path it leaves is its own parent — so the fold has no component to drop
-// and the offer names no file the source could serve either way.
+// A relative half carrying a root replaces the package half rather than joining under it, and the path it leaves is its
+// own parent, so the fold has no component to drop.
 TEST_CASE("an offer whose relative half carries a root is refused rather than looped over", "[io][scratch][alias]")
 {
     const char *rooted[] = {"/", "//", "/foo/..", "/meshes/arm.dae"};
@@ -103,9 +102,8 @@ TEST_CASE("an offer whose relative half carries a root is refused rather than lo
     }
 }
 
-// The aliasing spellings above collide at the offer and are never resolved through; this one
-// resolves through the alias first, which is where a path derived from the authored text rather
-// than from the folded key puts a directory in the entry's place.
+// Unlike the colliding spellings above, this one resolves through the alias first, where a path derived from the
+// authored text rather than the folded key would put a directory in the entry's place.
 TEST_CASE("an entry resolved through a trailing separator materializes its file", "[io][scratch][alias]")
 {
     probe held{meios::update_behavior::reject};

@@ -25,7 +25,6 @@ using include_tree::expansion_result;
 
 using paths = std::vector<std::filesystem::path>;
 
-// Serves a package file from a second tree where the first lacks it, as an overlaid workspace does.
 struct overlaid
 {
     paths roots;

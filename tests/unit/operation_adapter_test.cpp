@@ -32,9 +32,8 @@ const meios::operation_failure native{meios::operation_kind::open, {41, acquisit
 
 constexpr std::string_view document = "<robot xmlns:xacro=\"http://ros.org/wiki/xacro\"><l>${x}</l></robot>";
 
-// Refuses every expression outright, first reporting through the sink the substitution
-// layer handed it, so the adapters between that sink and the caller's are exercised by
-// the production path rather than reproduced here.
+// Reports through the sink the substitution layer handed it, so the adapters between that sink and the caller's run on
+// the production path rather than being reproduced here.
 struct refusing_backend
 {
     bool with_cause;

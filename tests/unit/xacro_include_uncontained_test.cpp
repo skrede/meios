@@ -36,8 +36,7 @@ bool make_link(const std::filesystem::path &target, const std::filesystem::path 
     return !error;
 }
 
-// Answers the one include with the asset it was built with, as a layer whose path was swapped for a
-// link between its locate and the open would, and holds the package whatever it answers.
+// Stands in for a layer whose path was swapped for a link between its locate and its open.
 struct pinned_layer
 {
     std::optional<meios::resolved_asset> answer;

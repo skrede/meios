@@ -54,9 +54,8 @@ TEST_CASE("a default load writes nothing to cerr or cout", "[urdf][silent]")
 
 TEST_CASE("options nobody configured refuse a document naming an unresolvable asset", "[urdf][silent][asset]")
 {
-    // This case assigns no policy on purpose. Setting the asset policy here would test the
-    // enumerator rather than the default, and the case would keep passing if the default
-    // were put back to warning — which is the regression it exists to catch.
+    // No policy is assigned on purpose: setting one would test the enumerator rather than the default, and the case
+    // would keep passing if the default went back to warning.
     meios::load_options opts;
     const meios::expected<meios::load_result, meios::load_error> result = meios::load(fixture("profile/unresolved_asset.urdf"), opts);
 

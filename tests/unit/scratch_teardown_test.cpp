@@ -37,9 +37,8 @@ std::size_t removing_allocations(const std::filesystem::path &path)
 
 }
 
-// The owner is held in an optional so its destructor can run inside the window: declaring the
-// window first would arm the construction instead, and declaring it second would close it before
-// the owner retires.
+// The owner is held in an optional so its destructor runs inside the window: declaring the window first would arm the
+// construction, and second would close it before the owner retires.
 TEST_CASE("a scratch directory whose removal cannot obtain memory does not terminate", "[io][scratch][teardown]")
 {
     if(removing_allocations(populated_tree("scratch-teardown-measured")) == 0)
@@ -54,9 +53,8 @@ TEST_CASE("a scratch directory whose removal cannot obtain memory does not termi
         owner.reset();
     }
 
-    // A destructor is noexcept, so reaching this line at all is the assertion: an escaping throw
-    // would have terminated the process. Every use inside an armed window is followed by a throw,
-    // so a nonzero count says one was injected here rather than that the window never fired.
+    // A destructor is noexcept, so reaching this line is the assertion. Every use inside an armed window is followed by
+    // a throw, so a nonzero count says one was injected here.
     REQUIRE(window_uses > 0);
     REQUIRE(std::filesystem::exists(root / "child"));
 }

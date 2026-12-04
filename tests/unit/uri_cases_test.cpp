@@ -101,9 +101,7 @@ TEST_CASE("uri rows accepted", "[urdf][uri]")
     }
 }
 
-// The table declares no dropping row today, because every URI decision the contract makes
-// is a refusal or an acceptance. An empty loop would pass while asserting nothing, so the
-// emptiness says so out loud and the case becomes live the moment a dropping row appears.
+// No row drops today, since every URI decision the contract makes is a refusal or an acceptance.
 TEST_CASE("uri rows dropped", "[urdf][uri]")
 {
     std::size_t driven = 0;

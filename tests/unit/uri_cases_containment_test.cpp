@@ -52,9 +52,8 @@ struct driven_load
     std::vector<uri::captured> raised;
 };
 
-// A source layer has no document position, so a refusal it raises carries an empty location, which
-// uri::located would miss for that reason rather than for the reason under test. An absent level
-// counts a code at every level, which is what an absence claim needs to say.
+// A source layer has no document position, so its refusal carries an empty location that uri::located would miss for
+// the wrong reason. An absent level counts a code at every level, as an absence claim needs.
 std::size_t recorded(const std::vector<uri::captured> &diagnostics, const std::string &code, std::optional<meios::level> lvl = std::nullopt)
 {
     return static_cast<std::size_t>(
@@ -109,9 +108,8 @@ TEST_CASE("uri rows absolute inside a registered root", "[urdf][uri]")
     CHECK(uri::resolved_mesh_path(result.robot).has_value());
 }
 
-// The two absent codes are the ones a lookup and a containment decision would have produced, and
-// the missing-asset policy grades one of them, so their absence at every setting is what shows the
-// shape was decided before any of the three was consulted.
+// The two absent codes are what a lookup and a containment decision would produce, and the missing-asset policy grades
+// one, so their absence at every setting shows the shape was decided first.
 TEST_CASE("uri package empty segment refused by shape", "[urdf][uri]")
 {
     constexpr meios::missing_asset settings[] = {meios::missing_asset::skip, meios::missing_asset::warn, meios::missing_asset::fail};

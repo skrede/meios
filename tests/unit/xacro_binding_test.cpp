@@ -57,7 +57,6 @@ expansion_result expand_body(const std::string &body, meios::log_sink &log,
     return meios::expand(source, scope, sources, "inline.xacro", meios::expansion_limits{}, log);
 }
 
-// The truth of the bound value and its own spelling, read out of one emitted element.
 std::string bound_as(const std::string &spelling)
 {
     meios::log_sink silent;
@@ -137,9 +136,8 @@ TEST_CASE("an inherited default still reads the caller while a sibling argument 
     CHECK(out->document.find("name=\"outer_inner|kept\"") != std::string::npos);
 }
 
-// The vendor spelling: the whole attribute is one span, and inside it a command span names the
-// document. The span layer resolves the inner text first, so what stays is one span and the
-// mapping it yields crosses into the property with its kind.
+// The vendor spelling: the whole attribute is one span holding a command span. The span layer resolves the inner text
+// first, so one span stays and its mapping keeps its kind into the property.
 TEST_CASE("an attribute that is one span keeps its value's kind though the span carries another",
           "[xacro][binding]")
 {

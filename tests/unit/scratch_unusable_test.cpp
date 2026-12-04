@@ -13,10 +13,8 @@
 #include <optional>
 #include <filesystem>
 
-// Every case here runs with the temporary-directory environment pointed at a path the
-// build never creates, so a byte-backed source constructed in this binary can never
-// obtain a scratch root. That environment is process-wide, which is why this is a
-// target of its own rather than a case beside ones that need a real temporary directory.
+// The temporary-directory environment points at a path the build never creates, so no byte-backed source here obtains a
+// scratch root; the environment is process-wide, so this is a target of its own.
 
 namespace
 {

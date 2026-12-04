@@ -62,7 +62,6 @@ struct note_recorder
     void operator()(meios::level lvl, meios::diagnostic_code, const meios::source_location &, const meios::operation_failure &, const std::string &message) { keep(lvl, message); }
 };
 
-// Refuses every request through the sink it was built with, as the built-in layers refuse.
 struct refusing_layer
 {
     std::reference_wrapper<meios::log_sink> log;

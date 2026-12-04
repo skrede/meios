@@ -10,8 +10,6 @@
 namespace
 {
 
-// Terminal sink that records the (code, location) of the first error it receives on
-// the code-carrying overload, so a test can assert the code survives the relay chain.
 class capture_sink final : public meios::log_sink
 {
 public:

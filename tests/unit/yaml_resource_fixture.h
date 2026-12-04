@@ -76,8 +76,8 @@ inline std::filesystem::path fresh_dir()
     }
 }
 
-// pkg/ is the package a source layer serves; docs/ and other/ are two documents holding
-// same-named neighbours, and outside/ is the target a link must not be able to reach.
+// pkg/ is the package a source layer serves; docs/ and other/ are two documents holding same-named neighbors, and
+// outside/ is the target a link must not reach.
 inline std::filesystem::path seed_tree()
 {
     std::filesystem::path root = fresh_dir();

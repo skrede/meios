@@ -16,9 +16,8 @@
 namespace
 {
 
-// The relative form is measured against the input document's own directory, so a document
-// whose relative meshes resolve can only be driven from a tree the test built: the committed
-// fixture is copied next to the files it names.
+// The relative form is measured against the document's own directory, so the committed fixture is copied next to the
+// files it names in a tree the test built.
 std::filesystem::path seed_relative_tree()
 {
     const auto stamp                 = std::chrono::steady_clock::now().time_since_epoch().count();
@@ -42,9 +41,8 @@ meios::diagnostic_code refusal_code(const std::string &name, const meios::load_o
 
 TEST_CASE("options nobody configured refuse a document whose relative meshes do not resolve", "[urdf][silent][asset]")
 {
-    // This case assigns no policy on purpose. Setting the asset policy here would test the
-    // enumerator rather than the default, and the case would keep passing if the default
-    // were put back to warning — which is the regression it exists to catch.
+    // No policy is assigned on purpose: setting one would test the enumerator rather than the default, and the case
+    // would keep passing if the default went back to warning.
     meios::load_options opts;
     const meios::expected<meios::load_result, meios::load_error> result = meios::load(fixture("profile/relative_asset_absent.urdf"), opts);
 

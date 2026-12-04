@@ -76,8 +76,8 @@ TEST_CASE("out-of-subset forms loud-fail with an error diagnostic", "[xacro][uns
     }
 }
 
-// Two strings added are inside the subset now that the meaning is measured; a string beside any
-// other kind is still outside it, and refuses rather than being given an invented coercion.
+// String concatenation is measured and inside the subset; a string beside any other kind refuses rather than taking an
+// invented coercion.
 TEST_CASE("two strings concatenate where a string beside another kind still loud-fails",
           "[xacro][unsupported]")
 {
@@ -91,10 +91,8 @@ TEST_CASE("two strings concatenate where a string beside another kind still loud
     REQUIRE(mixed.worst == meios::level::error);
 }
 
-// The mapping constructor is the one Python constructor an expression here builds a value from,
-// and only in its keyword-argument spelling: that spelling is measured against the pinned xacro and
-// recorded, while every other argument shape and every other constructor name is refused rather
-// than given a meaning nothing measured.
+// The keyword-argument mapping constructor is the one constructor measured against the pinned xacro; every other
+// argument shape and constructor name refuses rather than taking an unmeasured meaning.
 TEST_CASE("a keyword-argument mapping constructor builds a value the evaluator can subscript",
           "[xacro][unsupported]")
 {

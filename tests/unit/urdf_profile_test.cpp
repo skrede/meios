@@ -82,10 +82,8 @@ TEST_CASE("every accepting row loads without an error diagnostic", "[urdf][profi
     }
 }
 
-// This one document carries many defects at once, which is the opposite shape to the rule
-// table's one-rule-per-row, and it is kept whole for exactly that reason: its point is that
-// a document this broken once reported success, and splitting it would destroy the
-// demonstration while weakening the table's property that a row proves one rule.
+// This document carries many defects at once, unlike the table's one rule per row, and stays whole because what it pins
+// is that a document this broken loaded clean.
 TEST_CASE("the document that once loaded clean is refused and names what it reached",
           "[urdf][profile]")
 {
@@ -103,9 +101,8 @@ TEST_CASE("the document that once loaded clean is refused and names what it reac
     REQUIRE(profile::located(softened.diagnostics, meios::level::error, "dangling_mimic"));
 }
 
-// A load stops at the first refusing class it reaches, so no single document can report
-// every defect it carries; each is bound here to the published rule that refuses it and
-// to the table row that proves that rule on a document of its own.
+// A load stops at the first refusing class it reaches, so no one document reports every defect it carries; each is
+// bound to its published rule and to the table row proving that rule alone.
 TEST_CASE("every defect the refused document carries answers to a published rule",
           "[urdf][profile]")
 {

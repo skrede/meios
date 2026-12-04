@@ -27,8 +27,7 @@ expansion_result expand_body(const std::string &body, meios::log_sink &log)
     return meios::expand(source, scope, sources, "inline.xacro", meios::expansion_limits{}, log);
 }
 
-// The minimized document a behavior was measured on against the pinned xacro, read from where the
-// differential left it once meios and xacro agreed and it named no divergence.
+// The minimized document a behavior was measured on against the pinned xacro.
 expansion_result expand_probe(const char *name, meios::log_sink &log)
 {
     std::ifstream in(std::filesystem::path{ MEIOS_XACRO_PROBE_DIR } / name, std::ios::binary);

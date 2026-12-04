@@ -94,9 +94,8 @@ TEST_CASE("the boundary moves with a ceiling a caller raises or lowers",
     CHECK(run(document, meios::expansion_limits{ 1'000'000, 100'000, 4'000 }).has_value());
 }
 
-// The evaluator's ceilings read a zero as a request for the default, so no spelling there means
-// unbounded. The expansion ceilings have never carried that rule -- a zero work ceiling refuses
-// the first node -- and the depth axis follows the two beside it rather than the other struct.
+// The evaluator's ceilings read zero as the default, but the expansion ceilings never did: a zero work ceiling refuses
+// the first node, and the depth ceiling follows its expansion neighbors.
 TEST_CASE("a zero expansion ceiling is a crossed ceiling rather than an absent one",
           "[xacro][budget][depth]")
 {

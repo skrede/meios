@@ -86,8 +86,8 @@ TEST_CASE("warn downgrades to a warning while skip stays silent", "[urdf][topolo
     REQUIRE(skipped.empty());
 }
 
-// The dangling link reference this loop used to carry left the graph layer: it is a
-// property of the document text, refused before a record exists and at every setting.
+// A dangling link reference is not a graph property: it belongs to the document text and is refused before a record
+// exists, at every setting.
 TEST_CASE("the graph policy governs each genuine graph property at each of its settings", "[urdf][topology]")
 {
     struct expectation

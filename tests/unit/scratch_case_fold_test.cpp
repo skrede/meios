@@ -14,9 +14,8 @@ using scratch_test::probe;
 using scratch_test::refusals;
 using scratch_test::read_file;
 
-// The volume the scratch root lives on is the one that decides this, and it need not be the one
-// the source tree sits on. Probing inside the root also keeps concurrent stems from colliding on
-// one another's probe file.
+// The scratch root's volume decides this, and it need not be the source tree's. Probing inside the root also keeps
+// concurrent stems off one another's probe file.
 bool folds_case(const std::filesystem::path &directory)
 {
     const std::filesystem::path probed = directory / "meios-case-probe";
@@ -29,9 +28,8 @@ bool folds_case(const std::filesystem::path &directory)
 
 }
 
-// Two differently-cased packages are two keys the normalization keeps apart and one file the
-// volume folds together. That is the shape the symlinked alias cases stand in for on a host where
-// no volume folds case; here it is the shape itself, on the platforms where it is the default.
+// Two differently-cased packages are two keys and, on a case-folding volume, one file: the shape the symlinked alias
+// cases stand in for where no volume folds case.
 TEST_CASE("a differently-cased package reaching one file is refused", "[io][scratch][case-fold]")
 {
     probe held{meios::update_behavior::reject};
