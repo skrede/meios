@@ -19,8 +19,8 @@ namespace meios::detail
 namespace
 {
 
-// The mark is the position inside the auxiliary document, which no source_location can carry:
-// the seam receives bytes and never learns the path they came from.
+// The seam receives bytes and never learns their path, so a position inside the auxiliary document
+// cannot travel as a source_location.
 std::string at_mark(const YAML::Mark &mark)
 {
     return " at line " + std::to_string(mark.line + 1) + ", column "
@@ -47,9 +47,8 @@ void value_builder::charge_node()
     ++m_counters.yaml_nodes;
 }
 
-// The charge is the count of nodes the alias denotes, not the one event that resolved it: the
-// node ceiling already charges events, and a document whose aliases denote hundreds of millions
-// of nodes produces only a few dozen of them.
+// Charges the nodes the alias denotes, not its one event: the node ceiling already charges events,
+// and aliases denoting hundreds of millions of nodes take only a few dozen of them.
 void value_builder::charge_alias(std::size_t denoted)
 {
     if(denoted > m_limits.alias_expansion - m_counters.alias_expansion)
@@ -57,17 +56,15 @@ void value_builder::charge_alias(std::size_t denoted)
     m_counters.alias_expansion += denoted;
 }
 
-// A key can carry an anchor as readily as a value can, so the table is filled from both paths;
-// what neither may do is fill it before the node is finished, since an anchor absent from the
-// table is exactly how an alias to an unfinished node is recognized.
+// A node's anchor enters the table only once the node is finished: an anchor absent from the table
+// is how an alias to an unfinished node is recognized.
 void value_builder::remember(YAML::anchor_t anchor, const value &held, std::size_t denoted)
 {
     if(anchor != YAML::NullAnchor)
         m_anchors.push_back(std::pair{ anchor, anchored{ held, denoted } });
 }
 
-// Absence is the incomplete-anchor case rather than an error of lookup: an alias to an anchor
-// the parser never saw defined does not reach this builder at all.
+// Null means an alias to an unfinished node; an alias to an undefined anchor never reaches here.
 const value_builder::anchored *value_builder::anchor_at(YAML::anchor_t anchor) const
 {
     for(const std::pair<YAML::anchor_t, anchored> &one : m_anchors)
@@ -78,8 +75,6 @@ const value_builder::anchored *value_builder::anchor_at(YAML::anchor_t anchor) c
     return nullptr;
 }
 
-// Depth is a high-water mark rather than a running total, the way the evaluator's own
-// session charges it.
 void value_builder::admit_depth(std::size_t depth)
 {
     if(depth > m_limits.yaml_depth)
@@ -88,12 +83,12 @@ void value_builder::admit_depth(std::size_t depth)
         m_counters.yaml_depth = depth;
 }
 
-// Every value this builder produces passes through here, so marking the origin at this one
-// seam marks the whole tree: a child later extracted out of a mapping or a sequence carries
-// the mark by construction rather than by an extraction site remembering to apply it.
+// Every value this builder produces passes through here, so a child later extracted from a mapping
+// or a sequence carries the YAML origin by construction.
 void value_builder::deliver(value produced, std::size_t denoted, YAML::anchor_t anchor,
                             const YAML::Mark &mark)
 {
+    refuse_held();
     value marked = produced.with_yaml_origin();
     remember(anchor, marked, denoted);
     if(m_frames.empty())
@@ -126,8 +121,8 @@ value value_builder::resolved(const std::string &text, const std::string &tag,
     const scalar_result made = resolve_scalar(text, tag);
     if(!made.resolved)
         throw stopped(made.refusal, mark, made.failure);
-    // The two non-specific tags are how a scalar says it carries no tag at all, so what is left
-    // here is the closed unit-tag table having converted the quantity.
+    // A scalar without a tag carries one of the two non-specific tags, so any other tag here is a
+    // unit tag the closed table converted.
     if(tag != "?" && tag != "!")
         exercised(evaluator_construct::unit_tag);
     return *made.resolved;

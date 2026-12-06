@@ -65,8 +65,6 @@ inline outcome read(std::string_view document)
     return read(document, defaults);
 }
 
-// The entries in source order, spelled the way the key type and the value type spell
-// themselves, so a case pins the key order and the resolved values in one comparison.
 inline std::string entries_of(const meios::value &one)
 {
     std::string out;
@@ -77,6 +75,13 @@ inline std::string entries_of(const meios::value &one)
         out += meios::render_scalar(*one.at(at)).value_or("<collection>");
     }
     return out;
+}
+
+inline bool refuses_keyless_at(std::string_view document, std::string_view where)
+{
+    const outcome out = read(document);
+    return !out.parsed && out.failure == meios::yaml_failure::refused && out.messages.size() == 1 &&
+            out.messages.front().find("a value with no key at " + std::string(where)) != std::string::npos;
 }
 
 #endif

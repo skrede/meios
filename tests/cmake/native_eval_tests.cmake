@@ -94,7 +94,7 @@ foreach(stem IN ITEMS native_value native_value_key native_value_scope native_re
 endforeach()
 
 foreach(stem IN ITEMS native_yaml native_yaml_ceiling native_yaml_resolver native_yaml_seam native_yaml_sweep
-                      native_yaml_alias native_yaml_merge native_load_yaml native_sequence
+                      native_yaml_alias native_yaml_merge native_yaml_empty_key native_load_yaml native_sequence
                       native_sequence_edge native_constructs)
     meios_add_native_test(${stem} yaml)
 endforeach()
@@ -102,6 +102,17 @@ endforeach()
 # The headroom cases meter the shapes the depth cases bound, so they build into the same stem.
 if(TARGET native_span_depth_test)
     target_sources(native_span_depth_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_span_headroom_test.cpp)
+endif()
+
+# The other encodings an auxiliary document may arrive in carry the same key-less cases.
+if(TARGET native_yaml_empty_key_test)
+    target_sources(native_yaml_empty_key_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_yaml_encoding_test.cpp)
+    target_sources(native_yaml_empty_key_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_yaml_mark_test.cpp)
+    target_sources(native_yaml_empty_key_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_yaml_control_test.cpp)
+    target_sources(native_yaml_empty_key_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_yaml_utf8_test.cpp)
+    target_sources(native_yaml_empty_key_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_yaml_line_break_test.cpp)
+    target_sources(native_yaml_empty_key_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_yaml_separator_test.cpp)
+    target_sources(native_yaml_empty_key_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_yaml_separator_block_test.cpp)
 endif()
 
 # This stem alone reads the project's own listfiles, so the module directory reaches it and no
