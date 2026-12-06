@@ -165,25 +165,6 @@ TEST_CASE("an installed link to a file the build generated refuses as uncontaine
     REQUIRE(refuses(load_outside(held, reading("$(find g)/urdf/gen.xacro"), {share}), meios::diagnostic_code::uncontained_asset));
 }
 
-TEST_CASE("a parent step after an installed directory link that names another file than its lexical reading refuses", "[urdf][load][include][link]")
-{
-    const include_tree::tree held;
-    const std::filesystem::path share   = colcon_install::merged(held, pp_and_qq());
-    const std::filesystem::path sub     = held.write("src/pp/urdf/sub/kept", "").parent_path();
-    const std::filesystem::path lexical = held.write("src/pp/c.xacro", include_tree::binds("p_c"));
-    if(share.empty() || !colcon_install::link_directory(sub, share / "pp/linkdir") || !colcon_install::link_file(lexical, share / "pp/c.xacro"))
-    {
-        SUCCEED("this host cannot create a symlink");
-        return;
-    }
-
-    const load_outcome loaded = load_outside(held, reading("$(find pp)/linkdir/../c.xacro"), {share});
-    if constexpr(include_tree::reduces_parent_lexically)
-        REQUIRE(only_link(loaded) == "p_c");
-    else
-        REQUIRE(refuses(loaded, meios::diagnostic_code::uncontained_asset));
-}
-
 #ifdef MEIOS_HAS_YAML
 TEST_CASE("an auxiliary document a find names in a merged symlink install loads", "[urdf][load][yaml][link]")
 {

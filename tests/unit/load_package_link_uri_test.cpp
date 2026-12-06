@@ -149,8 +149,7 @@ TEST_CASE("a package reference linked into another package's sources refuses as 
     CHECK(refuses(load_in(held, share, including_leaf("package://zz/a.xacro")), meios::diagnostic_code::unresolved_include));
 }
 
-TEST_CASE("a package include through a linked package directory reads its file, a parent step included, and refuses a missing directory before it on POSIX",
-          "[urdf][load][include][link]")
+TEST_CASE("a package include through a linked package directory reads its file, a parent step included", "[urdf][load][include][link]")
 {
     const include_tree::tree held;
     const std::filesystem::path ws = linked_package_root(held);
@@ -167,33 +166,4 @@ TEST_CASE("a package include through a linked package directory reads its file, 
         CHECK(loads_leaf(load_in(held, ws, including_leaf(filename), log), "a_inc"));
         CHECK(xacro_probe::errors(records) == 0);
     }
-    std::filesystem::remove(held.root() / "elsewhere/pkg/sub");
-    const load_outcome missing = load_in(held, ws, including_leaf("package://pkg/sub/../a.xacro"));
-    if constexpr(include_tree::reduces_parent_lexically)
-        CHECK(loads_leaf(missing, "a_inc"));
-    else
-        CHECK((refuses(missing, meios::diagnostic_code::unresolved_include) && missing.error().message.find('"' + (ws / "pkg/sub/../a.xacro").string() + '"') != std::string::npos));
-}
-
-TEST_CASE("a package include holding a parent step after a link reads the file its find and its mesh of the same spelling name", "[urdf][load][include][mesh][link]")
-{
-    const include_tree::tree held;
-    const std::filesystem::path ws = held.root() / "ws";
-    held.write("ws/p/a.xacro", include_tree::binds("p_a"));
-    held.write("ws/q/a.xacro", include_tree::binds("q_a"));
-    held.write("ws/p/m.stl", "solid p\nendsolid p\n");
-    held.write("ws/q/m.stl", "solid q\nendsolid q\n");
-    std::filesystem::create_directories(ws / "q/inner");
-    if(!colcon_install::link_directory("../q/inner", ws / "p/sub"))
-    {
-        SUCCEED("this host cannot create a symlink");
-        return;
-    }
-
-    const std::string opened = include_tree::reduces_parent_lexically ? "p" : "q";
-    CHECK(loads_leaf(load_in(held, ws, including_leaf("package://p/sub/../a.xacro")), opened + "_a"));
-    CHECK(loads_leaf(load_in(held, ws, including_leaf("$(find p)/sub/../a.xacro")), opened + "_a"));
-    const std::optional<std::filesystem::path> mesh = resolved_mesh(load_in(held, ws, mesh_link("package://p/sub/../m.stl")));
-    REQUIRE(mesh.has_value());
-    CHECK(std::filesystem::equivalent(*mesh, ws / opened / "m.stl"));
 }

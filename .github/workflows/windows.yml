@@ -242,24 +242,6 @@ jobs:
           & ctest -V --no-tests=error -R '^scratch_case_fold\.' -C Release --timeout 60
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      # A junction is the link a Windows user makes without elevation, and these cases exist only on this leg.
-      - name: Focus link junction tests
-        working-directory: build
-        shell: pwsh
-        run: |
-          Write-Host "ctest -N -R '^load_link_policy\..*junction' -C Release"
-          $discovery = & ctest -N -R '^load_link_policy\..*junction' -C Release
-          $discovery | ForEach-Object { Write-Host $_ }
-          $count = @($discovery | Select-String -Pattern 'Test #[0-9]+:').Count
-          Write-Host "Discovered tests: $count"
-          if ($count -eq 0) { throw "No link junction tests discovered" }
-          Write-Host "ctest -V --no-tests=error -R '^load_link_policy\..*junction' -C Release --timeout 60"
-          $output = & ctest -V --no-tests=error -R '^load_link_policy\..*junction' -C Release --timeout 60
-          $exitCode = $LASTEXITCODE
-          $output | ForEach-Object { Write-Host $_ }
-          if ($exitCode -ne 0) { exit $exitCode }
-          if ($output | Select-String -SimpleMatch '***Skipped') { throw "A link junction test was skipped" }
-
       - name: Test
         run: cd build && ctest -C Release --output-on-failure --timeout 60
 

@@ -1,14 +1,19 @@
 #include "xacro_include_tree.h"
 #include "load_beside_root_fixture.h"
-#include "load_layer_followed_fixture.h"
 
 #include <meios/urdf.h>
 
+#include <meios/io/source_stack.h>
+#include <meios/io/directory_source.h>
+
+#include <meios/diagnostic/log_sink.h>
 #include <meios/diagnostic/diagnostic_code.h>
+#include <meios/diagnostic/capturing_log_sink.h>
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
+#include <cstdint>
 #include <filesystem>
 #include <string_view>
 
@@ -30,6 +35,28 @@ struct trailing_row
 constexpr std::string_view beside = "ws/p/top.xacro";
 constexpr std::string_view below  = "ws/p/robot/top.xacro";
 
+load_outcome load_with(const std::filesystem::path &document, const std::filesystem::path &layer, const meios::include_options &includes)
+{
+    meios::log_sink silent;
+    meios::capturing_log_sink log{silent};
+    meios::source_stack sources{meios::directory_source{layer, log}};
+    meios::load_options options;
+    options.includes = includes;
+    return meios::load(document, options, sources, log);
+}
+
+const load_outcome &shown(const load_outcome &loaded)
+{
+    if(!loaded)
+        UNSCOPED_INFO(static_cast<std::int32_t>(loaded.error().code) << ": " << loaded.error().message);
+    return loaded;
+}
+
+bool refuses(const load_outcome &loaded, diagnostic_code code)
+{
+    return !shown(loaded) && loaded.error().code == code;
+}
+
 std::filesystem::path package_layer(const include_tree::tree &held)
 {
     held.write("ws/p/package.xml", "<package format=\"3\"><name>p</name></package>");
@@ -44,7 +71,7 @@ load_outcome load_body(std::string_view document, const std::string &body)
 {
     const include_tree::tree held;
     const std::filesystem::path layer = package_layer(held);
-    return layer_followed::load_with(held.write(std::string(document), body), layer, meios::include_options{});
+    return load_with(held.write(std::string(document), body), layer, meios::include_options{});
 }
 
 std::string mesh_body(std::string_view filename)
@@ -55,7 +82,7 @@ std::string mesh_body(std::string_view filename)
 void require_refused(const load_outcome &loaded, const trailing_row &row)
 {
     INFO("document: " << row.document << ", spelling: " << row.spelling);
-    REQUIRE(layer_followed::refuses(loaded, row.code));
+    REQUIRE(refuses(loaded, row.code));
     CHECK(loaded.error().message.find(row.message) != std::string::npos);
 }
 

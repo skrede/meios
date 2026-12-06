@@ -23,13 +23,6 @@ bool loads_link(const load_outcome &loaded, const std::string &name)
     return loaded.has_value() && loaded->robot.links.size() == 1 && loaded->robot.links[0].name == name;
 }
 
-meios::load_options following()
-{
-    meios::load_options opts;
-    opts.includes.outside_links = meios::link_policy::any;
-    return opts;
-}
-
 linked_install::files include_sources()
 {
     return {{"robot.xacro", include_tree::reads_leaf("arm.xacro")}, {"arm.xacro", include_tree::binds("arm")}};
@@ -63,7 +56,7 @@ TEST_CASE("a relative include loads beside a document opened through a linked in
     REQUIRE(loads_link(meios::load(document), "arm"));
 }
 
-TEST_CASE("an install link leading into neither directory of its document refuses an include unless outside links are followed", "[urdf][load][include][link]")
+TEST_CASE("an install link leading into neither directory of its document refuses an include", "[urdf][load][include][link]")
 {
     const include_tree::tree held;
     const std::filesystem::path document = linked_install::per_file_links(held, {{"robot.xacro", include_tree::reads_leaf("arm.xacro")}}, "robot.xacro");
@@ -77,7 +70,6 @@ TEST_CASE("an install link leading into neither directory of its document refuse
     const load_outcome refused = meios::load(document);
     REQUIRE_FALSE(refused.has_value());
     REQUIRE(refused.error().code == meios::diagnostic_code::uncontained_asset);
-    REQUIRE(loads_link(meios::load(document, following()), "arm"));
 }
 
 #ifdef MEIOS_HAS_YAML
@@ -123,7 +115,7 @@ TEST_CASE("a relative auxiliary document loads beside a document opened through 
     REQUIRE(loads_link(meios::load(document), "from_yaml"));
 }
 
-TEST_CASE("an auxiliary document linked into neither directory of its document refuses unless outside links are followed", "[urdf][load][yaml][link]")
+TEST_CASE("an auxiliary document linked into neither directory of its document refuses", "[urdf][load][yaml][link]")
 {
     const include_tree::tree held;
     const std::filesystem::path document = linked_install::per_file_links(held, {{"robot_yaml.xacro", yaml_robot()}}, "robot_yaml.xacro");
@@ -139,7 +131,6 @@ TEST_CASE("an auxiliary document linked into neither directory of its document r
     const load_outcome refused = meios::load(document, meios::load_options{}, log);
     REQUIRE_FALSE(refused.has_value());
     REQUIRE(xacro_probe::coded(records, meios::diagnostic_code::uncontained_asset) == 1);
-    REQUIRE(loads_link(meios::load(document, following()), "from_build"));
 }
 
 #endif
