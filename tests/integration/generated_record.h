@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <string_view>
+#include <system_error>
 
 namespace generated
 {
@@ -155,11 +156,22 @@ inline std::string document_of(const record &held, const generated_case &one)
     return out + layout.layout.substr(at);
 }
 
+// The path API can answer for an element the filesystem lacks only where it reduces `x/..` before asking.
+inline bool reduces_parent_here()
+{
+    std::error_code error;
+    return std::filesystem::exists(oracle_file("an_absent_element") / "..", error);
+}
+
 inline std::vector<oracle::row> reviewed_rows()
 {
     std::ifstream in(oracle_file("generated_divergences.cases"));
     REQUIRE(in);
-    return oracle::rows_of(in);
+    std::vector<oracle::row> rows = oracle::rows_of(in);
+    for(const oracle::row &row : rows)
+        REQUIRE((row.fields.size() == 4 || (row.fields.size() == 5 && row.fields[4] == "reduces_parent")));
+    std::erase_if(rows, [](const oracle::row &row) { return row.fields.size() == 5 && !reduces_parent_here(); });
+    return rows;
 }
 
 }

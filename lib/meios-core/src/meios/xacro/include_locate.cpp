@@ -1,6 +1,8 @@
 #include "include_locate.h"
 #include "include_target.h"
 
+#include "meios/io/host_walk.h"
+#include "meios/io/path_grammar.h"
 #include "meios/io/source_stack.h"
 #include "meios/io/source_handle.h"
 #include "meios/io/package_source.h"
@@ -11,6 +13,7 @@
 #include <cstddef>
 #include <utility>
 #include <optional>
+#include <algorithm>
 #include <filesystem>
 #include <functional>
 #include <string_view>
@@ -50,7 +53,7 @@ struct observed_layer
 beside_probe probe_status(const std::filesystem::path &candidate, resolved_asset found, bool in_named_directory)
 {
     std::error_code error;
-    const std::filesystem::file_status status = std::filesystem::status(candidate, error);
+    const std::filesystem::file_status status = status_as_kept(candidate, error);
     const bool absent = error == std::errc::no_such_file_or_directory || error == std::errc::not_a_directory;
     if(error && !absent)
         return { std::nullopt, operation_failure{ operation_kind::status, error }, false, false };
@@ -61,17 +64,26 @@ beside_probe probe_status(const std::filesystem::path &candidate, resolved_asset
 
 }
 
-// Logs nothing: a miss falls through to the configured sources, and a logged rejection would
-// latch as the terminal cause even when one of them then resolves the include.
-beside_probe probe_beside(const std::filesystem::path &document, const std::string &spelling, std::span<const std::filesystem::path> roots)
+beside_probe probe_contained(const contained_read_result &contained)
 {
-    const contained_read_result contained = contain_beside(document, spelling, roots);
     if(!contained)
         return { std::nullopt, contained.error(), false, false };
     if(!*contained)
         return { std::nullopt, std::nullopt, true, false };
     const contained_read &found = **contained;
     return probe_status(found.real, resolved_asset{ found.real, found.root, found.real.lexically_relative(found.root) }, found.in_named_directory);
+}
+
+// Logs nothing: a miss falls through to the layer that served the document, and a logged rejection
+// would latch as the terminal cause even when that layer then resolves the include.
+beside_probe probe_beside(const std::filesystem::path &document, const std::string &spelling, std::span<const std::filesystem::path> roots)
+{
+    return probe_contained(contain_beside(document, spelling, roots));
+}
+
+beside_probe probe_in_directory(const std::filesystem::path &directory, const std::string &spelling, std::span<const std::filesystem::path> roots)
+{
+    return probe_contained(contain_in_directory(directory, spelling, roots));
 }
 
 // A hit carries no source root, so it is read as the operating system opens the path.
@@ -90,6 +102,30 @@ std::optional<served_hit> locate_served(source_stack &sources, std::string_view 
     if(!hit)
         return std::nullopt;
     return served_hit{ std::move(*hit), *served };
+}
+
+bool declined_by_containment(source_stack &sources, std::string_view package, std::string_view relative)
+{
+    for(source_handle &layer : sources.layers())
+    {
+        if(!layer.names_paths() || !layer.answers(package, ""))
+            continue;
+        const std::optional<std::filesystem::path> directory = layer.path_of(package, "");
+        std::error_code error;
+        if(directory && std::filesystem::exists(status_as_kept(*directory / std::string(relative), error)))
+            return true;
+    }
+    return false;
+}
+
+bool spelled_without_parent(const std::string &written)
+{
+    return std::ranges::none_of(std::filesystem::path(written), [](const std::filesystem::path &element) { return element == ".."; });
+}
+
+std::string package_lookup(const std::string &normalized, const std::string &written)
+{
+    return spelled_without_parent(written) ? normalized : written.substr(root_length(written));
 }
 
 served_document sibling_of(const served_document &served, const std::string &normalized)

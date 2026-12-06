@@ -21,6 +21,11 @@ counted_refusal count_refusal(std::string_view expr, meios::eval_scope &scope, m
     return {declined, capture.records()};
 }
 
+std::string escaped_limits()
+{
+    return (std::filesystem::temp_directory_path() / ".." / "escaped-limits.yaml").generic_string();
+}
+
 std::size_t coded(const std::vector<meios::captured_diagnostic> &records, meios::diagnostic_code code)
 {
     return static_cast<std::size_t>(std::count_if(records.begin(), records.end(), [code](const meios::captured_diagnostic &d) { return d.code == code; }));
@@ -129,7 +134,7 @@ TEST_CASE("one refused yaml acquisition produces one record carrying the cause",
     meios::eval_scope scope;
     scope.install_text_loader(meios::detail::make_yaml_text_loader(sources, roots, capture));
 
-    const counted_refusal got = count_refusal("load_yaml('../escaped-limits.yaml')", scope, capture);
+    const counted_refusal got = count_refusal("load_yaml('" + escaped_limits() + "')", scope, capture);
 
     for(const meios::captured_diagnostic &record : got.records)
         UNSCOPED_INFO(meios::to_string(record.code) << " | " << record.message);
@@ -147,7 +152,7 @@ TEST_CASE("a spec named through a variable is still named by the surviving recor
     const std::vector<std::filesystem::path> roots{std::filesystem::temp_directory_path()};
     meios::eval_scope scope;
     scope.install_text_loader(meios::detail::make_yaml_text_loader(sources, roots, capture));
-    scope.set("limits_file", meios::value{std::string("../escaped-limits.yaml")});
+    scope.set("limits_file", meios::value{escaped_limits()});
 
     const counted_refusal got = count_refusal("xacro.load_yaml(limits_file)", scope, capture);
 

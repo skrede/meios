@@ -14,14 +14,9 @@
 namespace differential
 {
 
-// A minimized binding document both sides must render alike, under the caller arguments the
-// binding needs. The first three fields are spelled exactly as differential.py's own tuple spells
-// them, so an id names the same fixture and the same rendered file whichever side wrote it. A
-// probe both sides refuse names the code this side must give, and upstream's recorded cause must
-// map to that same code. The root, relative to the probe directory, is a configured source this
-// side is handed; upstream is handed the same root only where differential_probes.py lists the
-// probe as finding a package of its own. The include options are this side's alone, because
-// upstream always reads what they admit.
+// The first three fields match differential.py's tuple, so an id names the same fixture and render on both sides.
+// Roots are relative to the probe directory unless root_as_written; an in-stage probe runs there, named by @STAGE@.
+// Upstream gets the root only where differential_probes.py lists it; it always reads what the include options admit.
 struct agreement_probe
 {
     std::string_view id;
@@ -32,12 +27,18 @@ struct agreement_probe
     meios::include_options includes;
     // A construct the robot model does not carry is compared on the canonical expansion alone.
     bool expansion_only;
+    bool in_stage;
+    std::vector<std::string_view> further_roots;
+    std::string_view tree_document;
+    bool root_as_written;
+    // Entries relative to the probe directory, handed to a ROS layer that is then this side's only source.
+    std::vector<std::string_view> ros_package_path;
 };
 
 inline meios::include_options follows_outside_links()
 {
     meios::include_options options;
-    options.follow_outside_links = true;
+    options.outside_links = meios::link_policy::any;
     return options;
 }
 
@@ -151,6 +152,10 @@ inline const std::vector<agreement_probe> agreement_probes{
         agreement_probe{"arg_command_tab_before_name", "arg_command_tab_before_name", {}, meios::diagnostic_code::unknown_substitution},
         agreement_probe{"property_forward_reference", "property_forward_reference", {}},
         agreement_probe{"include_sole_block", "include_sole_block", {}, meios::diagnostic_code::xacro_structural_error},
+        agreement_probe{"include_absolute_path", "include_absolute_path", {{"probe_directory", "@STAGE@"}}},
+        agreement_probe{"include_find_climbs_out_of_package", "include_find_climbs_out_of_package", {}, std::nullopt, "include_find_climbs_out_of_package.d"},
+        agreement_probe{"find_relative_root", "find_relative_root", {}, std::nullopt, "find_relative_root.d", {}, false, false, {}, {}, true},
+        agreement_probe{"find_dotted_root", "find_dotted_root", {}, std::nullopt, "./find_dotted_root.d"},
 };
 
 }

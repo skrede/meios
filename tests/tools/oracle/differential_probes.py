@@ -1,12 +1,12 @@
 # The probe tables differential.py renders. Spelled exactly as the C++ comparator's own tables
 # spell them, so an id names the same fixture and the same rendered file whichever side wrote it.
 
-import os
-from pathlib import Path
-
 from recorder.corpus import REPO
-from grammar_probes import GRAMMAR_DOCUMENT_PROBES, GRAMMAR_PROBE_ARGUMENTS, GRAMMAR_PROBE_ROOTS
+from grammar_probes import GRAMMAR_DOCUMENT_PROBES
 from grammar_agreement_probes import GRAMMAR_AGREEMENT_PROBES
+from number_agreement_probes import NUMBER_AGREEMENT_PROBES
+from probe_roots import (RELATIVE_ROOT_PROBES, DOTTED_ROOT_PROBES, PACKAGE_ROOT_PROBES,  # noqa: F401
+                         probe_root, probe_mappings)
 
 # The known divergences, measured and deliberately not changed: an alias inside the node it names,
 # the two mapping-constructor argument shapes upstream accepts that are refused here, the four
@@ -36,59 +36,12 @@ DOCUMENT_PROBES = ("non_text_mapping_key",
                    "argument_without_default",
                    "argument_helper_call",
                    "include_parent_directory",
-                   "include_absolute_path",
                    "dirname_command",
                    "include_outside_link",
                    "include_package_filename",
-                   "find_relative_root",
-                   "find_dotted_root",
-                   "include_find_climbs_out_of_package",
                    "include_glob_filename",
                    "attribute_value_raw_less_than") + GRAMMAR_DOCUMENT_PROBES
 PROBE_DIR = REPO / "tests" / "fixtures" / "xacro" / "probes"
-
-# A committed fixture cannot spell a machine's absolute path, so these probes are handed the
-# directory they are staged in under this argument name.
-PROBE_DIRECTORY_ARGUMENT = "probe_directory"
-DIRECTORY_BOUND_PROBES = ("include_absolute_path",)
-
-# These probes are handed their package root as a caller hands one, from the directory they are
-# staged in: the relative root as written, and the dotted root joined under that directory, which a
-# committed fixture cannot spell. A relative root resolves against that working directory.
-RELATIVE_ROOT_PROBES = {"find_relative_root": "find_relative_root.d"}
-DOTTED_ROOT_PROBES = {"find_dotted_root": "./find_dotted_root.d"}
-
-# These probes find a package of their own: each is handed its own tree, joined under the directory
-# it is staged in, as its only package root, so nothing resolves against the corpus packages.
-PACKAGE_ROOT_PROBES = {one: one + ".d" for one in ("include_find_padded_package",
-                                                   "include_find_in_literal",
-                                                   "include_find_composed",
-                                                   "include_find_two_words",
-                                                   "find_command_second_word",
-                                                   "include_find_tab_before_package",
-                                                   "include_find_tab_after_package",
-                                                   "find_command_tab_before_package",
-                                                   "include_find_climbs_out_of_package",
-                                                   "include_glob_filename")}
-
-
-def probe_root(case_id, directory):
-    if case_id in GRAMMAR_PROBE_ROOTS:
-        return os.pathsep.join(os.path.join(str(directory), one) for one in GRAMMAR_PROBE_ROOTS[case_id])
-    if case_id in DOTTED_ROOT_PROBES:
-        return os.path.join(str(directory), DOTTED_ROOT_PROBES[case_id])
-    if case_id in PACKAGE_ROOT_PROBES:
-        return os.path.join(str(directory), PACKAGE_ROOT_PROBES[case_id])
-    return RELATIVE_ROOT_PROBES.get(case_id)
-
-
-def probe_mappings(case_id, directory):
-    if case_id in DIRECTORY_BOUND_PROBES:
-        return {PROBE_DIRECTORY_ARGUMENT: str(directory)}
-    if case_id not in GRAMMAR_PROBE_ARGUMENTS:
-        return None
-    stage = str(Path(directory).resolve())
-    return {name: value.replace("@STAGE@", stage) for name, value in GRAMMAR_PROBE_ARGUMENTS[case_id].items()}
 
 # Minimized binding documents both sides must render alike, compared whole: verdict id, fixture,
 # and the caller mapping where the binding needs one. A probe both sides refuse agrees only on the
@@ -195,4 +148,8 @@ AGREEMENT_PROBES = (("property_default_over_argument", "property_default_over_ar
                     ("find_command_tab_before_package", "find_command_tab_before_package", None),
                     ("arg_command_tab_before_name", "arg_command_tab_before_name", None),
                     ("property_forward_reference", "property_forward_reference", None),
-                    ("include_sole_block", "include_sole_block", None)) + GRAMMAR_AGREEMENT_PROBES
+                    ("include_sole_block", "include_sole_block", None),
+                    ("include_absolute_path", "include_absolute_path", {"probe_directory": "@STAGE@"}),
+                    ("include_find_climbs_out_of_package", "include_find_climbs_out_of_package", None),
+                    ("find_relative_root", "find_relative_root", None),
+                    ("find_dotted_root", "find_dotted_root", None)) + GRAMMAR_AGREEMENT_PROBES + NUMBER_AGREEMENT_PROBES

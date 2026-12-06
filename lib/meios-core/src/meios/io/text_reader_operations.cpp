@@ -1,4 +1,5 @@
 #include "meios/io/text_reader_operations.h"
+#include "meios/io/host_walk.h"
 #include "meios/io/text_reader_native.h"
 
 #include <cerrno>
@@ -21,6 +22,17 @@ text_read_failure failure(text_read_failure_kind kind, operation_kind operation,
 std::error_code crt_error() noexcept
 {
     return errno == 0 ? make_error_code(std::errc::io_error) : std::error_code{errno, std::generic_category()};
+}
+
+// Opened as named, a trimmed element would read the file its untrimmed name names.
+bool trimmed_by_host(const std::filesystem::path &path)
+{
+    return refuse_trimmed(path, element_trimmed_by_host()).has_value();
+}
+
+std::error_code missing() noexcept
+{
+    return make_error_code(std::errc::no_such_file_or_directory);
 }
 
 // An absent path is left to the open leg, which owns the native cause a caller reads for it.
@@ -103,7 +115,7 @@ public:
     text_status_result status(const std::filesystem::path &path) const noexcept override
     {
         std::error_code error;
-        const std::filesystem::file_status result = std::filesystem::status(path, error);
+        const std::filesystem::file_status result = status_as_kept(path, error);
         if(error && result.type() != std::filesystem::file_type::not_found)
             return unexpected<std::error_code>(error);
         return result;
@@ -111,6 +123,8 @@ public:
 
     text_file_result open(const std::filesystem::path &path) const noexcept override
     {
+        if(trimmed_by_host(path))
+            return unexpected<std::error_code>(missing());
         errno = 0;
 #if defined(_WIN32)
         std::FILE *file = _wfopen(path.c_str(), L"rb");
@@ -128,6 +142,8 @@ public:
     {
         if(const std::optional<text_read_failure> refused = status_refusal(status(path)))
             return unexpected<text_read_failure>(*refused);
+        if(trimmed_by_host(path))
+            return unexpected<text_read_failure>(failure(text_read_failure_kind::open, operation_kind::open, missing()));
         return wrap(native_open(path));
     }
 

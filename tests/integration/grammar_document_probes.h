@@ -11,39 +11,21 @@ namespace differential
 #ifdef MEIOS_TEST_HAS_YAML
 
 // Spelled exactly as grammar_probes.py spells them, at the same positions.
-inline const std::array<document_probe, 43> grammar_document_probes{
-        document_probe{
-                false, "include_find_answering_root_only", false, false, {}, false, {}, {"include_find_answering_root_only.d/r1", "include_find_answering_root_only.d/r2"}, false},
-        document_probe{false, "include_missing_element_before_parent"},
-        document_probe{false, "include_missing_element_before_parent_nested"},
-        document_probe{false, "include_find_missing_element_before_parent", false, false, {}, false, {}, {"include_find_missing_element_before_parent.d"}, false},
-        document_probe{false, "include_held_find_in_property", false, false, {}, false, {}, {"include_held_find_in_property.d"}, false},
-        document_probe{false, "include_held_find_in_argument", false, false, {}, false, {}, {"include_held_find_in_argument.d"}, false},
-        document_probe{false, "include_held_find_directory", false, false, {}, false, {}, {"include_held_find_directory.d"}, false},
-        document_probe{false, "include_find_composed_reads_neighbor", false, false, {}, false, {}, {"include_find_composed_reads_neighbor.d"}, false},
-        document_probe{false, "include_find_trailing_separator", false, false, {}, false, {}, {"include_find_trailing_separator.d"}, false},
-        document_probe{false, "cwd_command", false, false, {}, false, {{"here", "@STAGE@"}}, {}, true},
-        document_probe{false, "eval_command_padded"},
-        document_probe{false, "eval_command_empty"},
-        document_probe{false, "eval_command_blank"},
-        document_probe{false, "env_command_two_words"},
-        document_probe{false, "optenv_command_fallback_words"},
-        document_probe{false, "empty_command"},
-        document_probe{true, "yaml_empty_scalar_key"},
+inline const std::array<document_probe, 28> grammar_document_probes{
         document_probe{false, "property_infinity_spelling"},
         document_probe{false, "property_overflowing_real"},
         document_probe{false, "conditional_real_one"},
-        document_probe{false, "comment_kept_in_output", false, false, {}, false, {}, {}, false, true},
+        document_probe{false, "comment_kept_in_output", false, {}, false, {}, {}, false, true},
         document_probe{false, "attribute_under_conditional"},
         document_probe{false, "attribute_under_macro_body"},
         document_probe{false, "attribute_under_included_root"},
         document_probe{false, "attribute_under_block_wrapper"},
-        document_probe{false, "comment_evaluated_under_eval_comments", false, false, {}, false, {}, {}, false, true},
-        document_probe{false, "comment_before_xacro_element_removed", false, false, {}, false, {}, {}, false, true},
-        document_probe{false, "processing_instruction_kept", false, false, {}, false, {}, {}, false, true},
+        document_probe{false, "comment_evaluated_under_eval_comments", false, {}, false, {}, {}, false, true},
+        document_probe{false, "comment_before_xacro_element_removed", false, {}, false, {}, {}, false, true},
+        document_probe{false, "processing_instruction_kept", false, {}, false, {}, {}, false, true},
         document_probe{false, "include_glob_matching_nothing"},
         document_probe{false, "include_namespace_not_text"},
-        document_probe{false, "comment_evaluation_switched_off", false, false, {}, false, {}, {}, false, true},
+        document_probe{false, "comment_evaluation_switched_off", false, {}, false, {}, {}, false, true},
         document_probe{false, "find_without_package_index"},
         document_probe{false, "property_chain_deeper_than_depth_ceiling"},
         document_probe{false, "include_namespace_read_as_value"},
@@ -56,6 +38,8 @@ inline const std::array<document_probe, 43> grammar_document_probes{
         document_probe{false, "conditional_padded_expression"},
         document_probe{false, "element_name_boolean"},
         document_probe{false, "number_literal_imaginary"},
+        document_probe{false, "install_link_generated_file", false, {}, false, {}, {"install_link_generated_file.d/install/share"}, false, false, "install/share/g/urdf/top.xacro"},
+        document_probe{false, "include_find_relative_root_elsewhere", false, "include_find_relative_root_elsewhere.d", false, {}, {}, false, false, "doc/top.xacro"},
 };
 
 #endif

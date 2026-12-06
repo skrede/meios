@@ -18,11 +18,9 @@
 namespace meios
 {
 
-// Variadic front door that erases a pack of sources into an ordered vector.
-// Index 0 is the highest precedence; a lower-precedence layer that could also answer a query is
-// surfaced as an info shadow diagnostic, never silently hidden. A layer that models answers is asked
-// through it alone, so its own refusal cannot fail a lookup a higher one answered; a layer that does
-// not is asked through locate, with whatever that logs or writes.
+// Index 0 has the highest precedence; a lower layer that could also answer is reported as an info shadow diagnostic. A
+// layer modeling answers is asked through it alone, so its refusal cannot fail a lookup a higher layer answered; any
+// other through locate, with whatever that logs or writes.
 class source_stack
 {
 public:
@@ -85,6 +83,13 @@ public:
         return std::optional<resolved_asset>{};
     }
 
+    void note_shadows(std::string_view pkg, std::string_view rel, std::size_t from, log_sink &log)
+    {
+        for(std::size_t rank = from; rank < m_layers.size(); ++rank)
+            if(m_layers[rank].answers(pkg, rel))
+                log.log(level::info, shadow_message(pkg, rel, rank));
+    }
+
 private:
     std::vector<source_handle> m_layers;
 
@@ -100,13 +105,6 @@ private:
             return;
         hit = std::move(*found);
         failure.reset();
-    }
-
-    void note_shadows(std::string_view pkg, std::string_view rel, std::size_t from, log_sink &log)
-    {
-        for(std::size_t rank = from; rank < m_layers.size(); ++rank)
-            if(m_layers[rank].answers(pkg, rel))
-                log.log(level::info, shadow_message(pkg, rel, rank));
     }
 
     static std::string shadow_message(std::string_view pkg, std::string_view rel, std::size_t rank)

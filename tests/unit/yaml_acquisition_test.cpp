@@ -88,12 +88,10 @@ TEST_CASE("directory and memory sources carry checked-open authorization", "[yam
     REQUIRE(std::filesystem::exists(tree.path() / "sentinel"));
 }
 
-TEST_CASE("relative roots recover from absence and native failure", "[yaml][acquisition]")
+TEST_CASE("a relative spec with no document opens nothing under any configured root", "[yaml][acquisition]")
 {
     tree_guard tree;
     acquisition_test::reader_script script;
-    script.content         = "value: 7";
-    script.next_open_error = {31, acquisition_test::category};
     acquisition_test::scripted_operations operations{script};
     meios::log_sink silent;
     meios::capturing_log_sink capture{silent};
@@ -102,12 +100,13 @@ TEST_CASE("relative roots recover from absence and native failure", "[yaml][acqu
     delivery_probe delivery;
     auto loader = meios::detail::make_yaml_text_loader(sources, roots, capture, operations, delivery);
 
-    REQUIRE(loader("cfg.yaml", {}).value() == "value: 7");
-    REQUIRE(script.calls == std::vector<std::string>{"open_under", "open_under", "read", "error", "read", "error", "close"});
-    REQUIRE(capture.size() == 0);
+    REQUIRE_FALSE(loader("cfg.yaml", {}).has_value());
+    REQUIRE(script.calls.empty());
+    REQUIRE(capture.errors() == 1);
+    REQUIRE(capture.first()->code == meios::diagnostic_code::unresolved_asset);
 }
 
-TEST_CASE("relative terminal failures and semantic escapes stay distinct", "[yaml][acquisition]")
+TEST_CASE("terminal failures and semantic escapes under a root stay distinct", "[yaml][acquisition]")
 {
     tree_guard tree;
     acquisition_test::reader_script script;
@@ -119,13 +118,13 @@ TEST_CASE("relative terminal failures and semantic escapes stay distinct", "[yam
     const std::vector<std::filesystem::path> roots{tree.path() / "docs"};
     delivery_probe delivery;
     auto loader = meios::detail::make_yaml_text_loader(sources, roots, capture, operations, delivery);
-    REQUIRE_FALSE(loader("cfg.yaml", {}).has_value());
+    REQUIRE_FALSE(loader((tree.path() / "docs" / "cfg.yaml").string(), {}).has_value());
     REQUIRE(capture.first()->cause.has_value());
     REQUIRE(capture.first()->cause->operation == meios::operation_kind::open);
     REQUIRE(capture.first()->cause->native == script.open_error);
     meios::capturing_log_sink escape_capture{silent};
     auto escape_loader = meios::detail::make_yaml_text_loader(sources, roots, escape_capture, operations, delivery);
-    REQUIRE_FALSE(escape_loader("../pkg/cfg.yaml", {}).has_value());
+    REQUIRE_FALSE(escape_loader((tree.path() / "docs" / ".." / "pkg" / "cfg.yaml").string(), {}).has_value());
     REQUIRE(escape_capture.first()->code == meios::diagnostic_code::uncontained_asset);
     REQUIRE_FALSE(escape_capture.first()->cause.has_value());
 }

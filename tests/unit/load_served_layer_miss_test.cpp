@@ -116,7 +116,7 @@ TEST_CASE("a byte-served document's sibling spelled through a parent element res
     }
 }
 
-TEST_CASE("a byte-served document's miss names the package that served it and the configured sources", "[urdf][load][include][source]")
+TEST_CASE("a byte-served document's miss names the package that served it alone", "[urdf][load][include][source]")
 {
     const include_tree::tree held;
     meios::log_sink silent;
@@ -127,10 +127,10 @@ TEST_CASE("a byte-served document's miss names the package that served it and th
 
     const std::filesystem::path top = held.write("T/top.xacro", include_tree::reads_leaf("$(find p)/urdf/top.xacro"));
     CHECK(unresolved(meios::load(top, {}, sources, log))
-          == "xacro:include could not resolve \"missing.xacro\": looked for it in the package \"p\" that served the document that writes it, then in the configured sources");
+          == "xacro:include could not resolve \"missing.xacro\": looked for it in the package \"p\" that served the document that writes it");
 }
 
-TEST_CASE("a path-naming layer's served document names the beside lookup, the layer and the configured sources", "[urdf][load][include][source]")
+TEST_CASE("a path-naming layer's served document names the beside lookup and the layer", "[urdf][load][include][source]")
 {
     const include_tree::tree held;
     held.write("R/p/urdf/top.xacro", include_tree::robot(include_tree::include("missing.xacro")));
@@ -141,7 +141,7 @@ TEST_CASE("a path-naming layer's served document names the beside lookup, the la
     const std::filesystem::path top = held.write("T/top.xacro", include_tree::reads_leaf("$(find p)/urdf/top.xacro"));
     CHECK(unresolved(meios::load(top, {}, sources, log))
           == "xacro:include could not resolve \"missing.xacro\": looked for it beside the document that writes it, "
-             "then in the package \"p\" that served that document, then in the configured sources");
+             "then in the package \"p\" that served that document");
 }
 
 TEST_CASE("a document no layer served keeps its miss message", "[urdf][load][include]")
@@ -149,7 +149,7 @@ TEST_CASE("a document no layer served keeps its miss message", "[urdf][load][inc
     const include_tree::tree held;
     const std::filesystem::path top = held.write("T/top.xacro", include_tree::robot(include_tree::include("missing.xacro")));
     CHECK(unresolved(meios::load(top, {}))
-          == "xacro:include could not resolve \"missing.xacro\": looked for it beside the document that writes it or in the configured sources");
+          == "xacro:include could not resolve \"missing.xacro\": looked for it beside the document that writes it");
 }
 
 TEST_CASE("a beside hit a configured root admitted through a linked directory with nothing beside the named path refuses its sibling's miss on POSIX "

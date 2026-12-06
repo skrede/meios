@@ -36,7 +36,7 @@ linked_install::files mesh_sources()
 meios::load_options following()
 {
     meios::load_options opts;
-    opts.includes.follow_outside_links = true;
+    opts.includes.outside_links = meios::link_policy::any;
     return opts;
 }
 
@@ -143,7 +143,7 @@ TEST_CASE("a mesh linked into neither directory of its document refuses with the
     REQUIRE(refused.error().code == meios::diagnostic_code::uncontained_asset);
 }
 
-TEST_CASE("a dangling mesh link beside its document is a missing asset, never a root's copy, in both option states", "[urdf][load][mesh][link]")
+TEST_CASE("a dangling mesh link beside its document is a missing asset, never a root's copy, at every link level", "[urdf][load][mesh][link]")
 {
     const include_tree::tree held;
     held.write("root/m.stl", stl());
@@ -153,13 +153,12 @@ TEST_CASE("a dangling mesh link beside its document is a missing asset, never a 
         SUCCEED("this host cannot create a symlink");
         return;
     }
-    meios::load_options unset;
-    unset.package_roots          = {held.root() / "root"};
-    meios::load_options followed = following();
-    followed.package_roots       = unset.package_roots;
-
-    for(const load_outcome &refused : {meios::load(document, unset), meios::load(document, followed)})
+    meios::load_options options;
+    options.package_roots = {held.root() / "root"};
+    for(const meios::link_policy links : {meios::link_policy::contained, meios::link_policy::follow, meios::link_policy::any})
     {
+        options.includes.outside_links = links;
+        const load_outcome refused     = meios::load(document, options);
         REQUIRE_FALSE(resolves_to(refused, held.root() / "root" / "m.stl"));
         REQUIRE_FALSE(refused.has_value());
         REQUIRE(refused.error().code == meios::diagnostic_code::unresolved_asset);

@@ -72,6 +72,13 @@ TEST_CASE("an upstream cause maps to the code given here for it", "[refusal_caus
     REQUIRE(differential::mapped_cause("NoSuchError", "-", "x") == std::nullopt);
 }
 
+TEST_CASE("a missing auxiliary document and a missing include map to their own codes", "[refusal_causes]")
+{
+    REQUIRE(differential::mapped_cause("XacroException", "FileNotFoundError", "[Errno 2] No such file or directory: '/d/v.yaml'") == diagnostic_code::unresolved_asset);
+    REQUIRE(differential::mapped_cause("XacroException", "FileNotFoundError", "No such file or directory: /d/a.xacro [Errno 2] No such file or directory: '/d/a.xacro'") ==
+            diagnostic_code::unresolved_include);
+}
+
 TEST_CASE("the longest matching stem decides, and an empty stem matches any line", "[refusal_causes]")
 {
     constexpr differential::refusal_cause rows[]{

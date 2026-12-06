@@ -99,22 +99,24 @@ TEST_CASE("a climbing spelling with a package refuses with the climb admitted", 
 
 TEST_CASE("the include options default to refusing an outside link", "[urdf][xacro][include][options]")
 {
-    REQUIRE_FALSE(meios::include_options{}.follow_outside_links);
-    REQUIRE_FALSE(meios::load_options{}.includes.follow_outside_links);
+    REQUIRE(meios::include_options{}.outside_links == meios::link_policy::contained);
+    REQUIRE(meios::load_options{}.includes.outside_links == meios::link_policy::contained);
 }
 
-TEST_CASE("a climb that stays inside the document's directory takes the ordinary lookups with the climb admitted", "[urdf][xacro][include][options]")
+TEST_CASE("a climb that stays inside the document's directory takes the ordinary lookup with the climb admitted", "[urdf][xacro][include][options]")
 {
     const include_tree::tree held;
     held.write("root/x.xacro", include_tree::binds("from_root"));
+    held.write("doc/sub/other.xacro", include_tree::binds("other"));
     const std::filesystem::path top = held.write("doc/top.xacro", include_tree::reads_leaf("sub/../x.xacro"));
-    std::vector<xacro_probe::captured> records;
-    meios::log_sink_f log{ xacro_probe::recorder{ records } };
+    meios::log_sink log;
     meios::source_stack sources{ meios::directory_source{ held.root() / "root", log } };
 
-    REQUIRE(include_tree::renders_link(expand_with(top, sources, log, meios::include_options{}), "from_root"));
-    REQUIRE(include_tree::renders_link(expand_with(top, sources, log, climbing()), "from_root"));
-    REQUIRE(xacro_probe::errors(records) == 0);
+    for(const meios::include_options &options : { meios::include_options{}, climbing() })
+    {
+        const include_tree::expansion_result out = expand_with(top, sources, log, options);
+        REQUIRE((!out.has_value() && out.error().message == "xacro:include could not resolve \"sub/../x.xacro\": looked for it beside the document that writes it"));
+    }
 }
 
 TEST_CASE("a served document's climb that stays inside its directory resolves through its layer with the climb admitted", "[urdf][xacro][include][options]")

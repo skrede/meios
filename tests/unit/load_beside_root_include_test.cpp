@@ -84,7 +84,7 @@ TEST_CASE("an include linked beside its description into a configured root loads
         return;
     }
 
-    const load_outcome loaded = meios::load(held.root() / "doc" / "top.xacro", rooted(held, false));
+    const load_outcome loaded = meios::load(held.root() / "doc" / "top.xacro", rooted(held, meios::link_policy::contained));
     if(!loaded)
         UNSCOPED_INFO(static_cast<int>(loaded.error().code) << ": " << loaded.error().message);
     REQUIRE(loads_link(loaded, "from_root_link"));
@@ -106,7 +106,7 @@ TEST_CASE("an include spelled back through a linked directory into a configured 
         return;
     }
 
-    const load_outcome loaded = meios::load(document, rooted(held, false));
+    const load_outcome loaded = meios::load(document, rooted(held, meios::link_policy::contained));
     if(!loaded)
         UNSCOPED_INFO(static_cast<int>(loaded.error().code) << ": " << loaded.error().message);
     if constexpr(include_tree::reduces_parent_lexically)
@@ -130,7 +130,7 @@ TEST_CASE("an include spelled back through a linked directory into a configured 
         return;
     }
 
-    const load_outcome loaded = meios::load(document, rooted(held, false));
+    const load_outcome loaded = meios::load(document, rooted(held, meios::link_policy::contained));
     if constexpr(include_tree::reduces_parent_lexically)
         REQUIRE(refuses(loaded, meios::diagnostic_code::unresolved_include, "could not resolve \"sub/../x.xacro\""));
     else
@@ -143,10 +143,11 @@ TEST_CASE("an include's leading .. landing under a configured root meets the cli
     held.write("root/p/config/x.xacro", include_tree::binds("inc_cfg"));
     const std::filesystem::path document = held.write("root/p/urdf/robot.xacro", include_tree::reads_leaf("../config/x.xacro"));
 
-    REQUIRE(refuses(meios::load(document, rooted(held, false)), meios::diagnostic_code::xacro_structural_error, "climbs above the directory of the document that writes it"));
+    REQUIRE(refuses(meios::load(document, rooted(held, meios::link_policy::contained)), meios::diagnostic_code::xacro_structural_error,
+                    "climbs above the directory of the document that writes it"));
 }
 
-TEST_CASE("a miss through a link that stays inside the document's directory is final with outside links followed", "[urdf][load][include][link]")
+TEST_CASE("a miss through a link that stays inside the document's directory refuses, naming the link only with outside links followed", "[urdf][load][include][link]")
 {
     const include_tree::tree held;
     held.write("root/sub/leaf.xacro", include_tree::binds("root_copy"));
@@ -157,13 +158,14 @@ TEST_CASE("a miss through a link that stays inside the document's directory is f
         return;
     }
 
-    REQUIRE(loads_link(meios::load(top, rooted(held, false)), "root_copy"));
-    REQUIRE(refuses(meios::load(top, rooted(held, true)), meios::diagnostic_code::unresolved_include, "followed a link"));
+    REQUIRE(refuses(meios::load(top, rooted(held, meios::link_policy::contained)), meios::diagnostic_code::unresolved_include,
+                    "\"sub/leaf.xacro\": looked for it beside the document that writes it"));
+    REQUIRE(refuses(meios::load(top, rooted(held, meios::link_policy::any)), meios::diagnostic_code::unresolved_include, "followed a link"));
 }
 
 #ifdef MEIOS_HAS_YAML
 
-TEST_CASE("an auxiliary document's miss through a link that stays inside the document's directory is final with outside links followed", "[urdf][load][yaml][link]")
+TEST_CASE("an auxiliary document's miss through a link that stays inside the document's directory is final however outside links are set", "[urdf][load][yaml][link]")
 {
     const include_tree::tree held;
     held.write("root/sub/cfg.yaml", "name: root_copy_yaml\n");
@@ -174,10 +176,12 @@ TEST_CASE("an auxiliary document's miss through a link that stays inside the doc
         return;
     }
 
-    REQUIRE(loads_link(meios::load(document, rooted(held, false)), "root_copy_yaml"));
-    const load_outcome refused = meios::load(document, rooted(held, true));
-    REQUIRE_FALSE(refused.has_value());
-    REQUIRE(refused.error().code == meios::diagnostic_code::unresolved_asset);
+    for(const meios::link_policy links : {meios::link_policy::contained, meios::link_policy::follow, meios::link_policy::any})
+    {
+        const load_outcome refused = meios::load(document, rooted(held, links));
+        REQUIRE_FALSE(refused.has_value());
+        REQUIRE(refused.error().code == meios::diagnostic_code::unresolved_asset);
+    }
 }
 
 #endif

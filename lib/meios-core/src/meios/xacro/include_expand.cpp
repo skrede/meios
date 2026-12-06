@@ -2,6 +2,7 @@
 #include "include_routes.h"
 #include "include_target.h"
 #include "namespace_lift.h"
+#include "include_landing.h"
 #include "include_optional.h"
 #include "include_spelling.h"
 #include "structural_detail.h"
@@ -30,11 +31,12 @@ namespace
 {
 
 // meios::detail also declares two-argument readers of both these names, so an unqualified call
-// here would resolve to whichever declaration this translation unit happened to see first.
+// here would resolve to whichever declaration this translation unit happened to see first. A directory
+// layer reports a canonical relative and a byte-serving layer the written one, which has no link to resolve.
 text_read_result read_include(const resolved_asset &hit)
 {
     if(hit.source_root() && hit.source_relative())
-        return meios::read_text_file_under(*hit.source_root(), *hit.source_relative());
+        return meios::read_text_file_under(*hit.source_root(), hit.source_relative()->lexically_normal());
     return meios::read_text_file(hit.path());
 }
 
@@ -83,9 +85,7 @@ bool splice(expand_ctx &ctx, pugi::xml_node in, located_include &found, const st
     text_read_result text = read_include(found.asset);
     if(!text)
         return refuse_include(ctx, in, key, text.error());
-    // load_buffer copies into the document, but macro bodies defined in this include
-    // keep string_views onto the source text, so it must outlive this call; park it in
-    // owned_text alongside the parked document rather than in this local.
+    // Macro bodies defined in this include keep string_views onto the source text, so it is parked to outlive this call.
     ctx.owned_text.push_back(std::make_unique<std::string>(std::move(*text)));
     const std::string &parked = *ctx.owned_text.back();
     pugi::xml_document &doc = ctx.park();
@@ -97,11 +97,17 @@ bool splice(expand_ctx &ctx, pugi::xml_node in, located_include &found, const st
     return descend(ctx, doc, parked, key, found, out);
 }
 
-// A package:// filename resolves through the sources, where xacro joins it as a relative path, as the
-// recorded divergence states, so substituting its package text would widen that divergence.
+// A package:// filename resolves through the sources, a recorded divergence from xacro, which joins it as a relative
+// path; substituting its package text would widen that divergence.
 std::optional<include_target> package_target(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::path &document, std::string_view raw)
 {
     include_target target = split_target(raw);
+    if(const std::string_view fault = package_name_fault(target.package); !fault.empty())
+    {
+        fail(ctx, in, diagnostic_code::unresolved_include,
+             "xacro:include could not resolve \"" + std::string(raw) + "\": a package is named by its name alone, and " + std::string(fault));
+        return std::nullopt;
+    }
     bool ok = true;
     target.relative = substitute_attr(ctx, in, target.relative, document, ok);
     if(!ok)
@@ -117,6 +123,8 @@ std::optional<include_target> target_of(expand_ctx &ctx, pugi::xml_node in, cons
 
 bool route_include(expand_ctx &ctx, pugi::xml_node in, const include_target &target, pugi::xml_node out)
 {
+    if(!target.landing.empty())
+        return include_landing(ctx, in, target, out);
     const std::string &relative = target.relative;
     const std::filesystem::path anchor = beside_anchor(ctx, target.package, relative);
     bool escaped = false;
@@ -129,6 +137,9 @@ bool route_include(expand_ctx &ctx, pugi::xml_node in, const include_target &tar
                         + (anchor.empty() ? "\" escapes the source root" : "\" climbs above the directory of the document that writes it"));
     if(!anchor.empty())
         return include_beside(ctx, in, anchor, normalized, relative, out);
+    if(target.package.empty())
+        return missing_include(ctx, in, "xacro:include could not resolve \"" + relative
+                                            + "\": the document that writes it has no name and no directory was given for it, so nothing is beside it");
     return include_from_sources(ctx, in, target.package, normalized, relative, out);
 }
 

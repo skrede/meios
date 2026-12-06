@@ -1,3 +1,6 @@
+#include "xacro_include_tree.h"
+#include "colcon_install_tree.h"
+
 #include "meios/xacro/include_target.h"
 
 #include "meios/io/path_grammar.h"
@@ -18,6 +21,7 @@ using meios::detail::path_grammar;
 using meios::detail::posix_paths;
 using meios::detail::windows_paths;
 using meios::detail::directory_prefix;
+using meios::detail::link_before_parent;
 
 struct row
 {
@@ -118,4 +122,22 @@ TEST_CASE("the native grammar roots a spelling exactly where the standard librar
         CAPTURE(spelling);
         CHECK(meios::detail::rooted(spelling) == std::filesystem::path(spelling).has_root_path());
     }
+}
+
+TEST_CASE("a link before a parent step is named where the platform walks the step and not where it reduces the step before the filesystem is asked", "[xacro][include][target]")
+{
+    const include_tree::tree held;
+    held.write("elsewhere/inner/kept.xacro", "");
+    const std::filesystem::path pp = held.root() / "pp";
+    if(!colcon_install::link_directory(held.root() / "elsewhere/inner", pp / "linkdir"))
+    {
+        SUCCEED("this host cannot create a symlink");
+        return;
+    }
+
+    if constexpr(include_tree::reduces_parent_lexically)
+        CHECK_FALSE(link_before_parent(pp, "linkdir/../c.xacro"));
+    else
+        CHECK(link_before_parent(pp, "linkdir/../c.xacro") == std::optional<std::string>("linkdir"));
+    CHECK_FALSE(link_before_parent(pp, "missing/linkdir/../c.xacro"));
 }

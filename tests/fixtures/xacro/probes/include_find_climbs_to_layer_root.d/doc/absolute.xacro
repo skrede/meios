@@ -1,0 +1,4 @@
+<robot name="probe" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="probe_directory" default=""/>
+  <xacro:include filename="$(arg probe_directory)/include_find_climbs_to_layer_root.d/ws/loose.xacro"/>
+</robot>

@@ -64,14 +64,14 @@ struct fetched
     std::vector<record> records;
 };
 
-fetched fetch(const std::filesystem::path &root, std::string_view spec, bool follow)
+fetched fetch(const std::filesystem::path &root, std::string_view spec, meios::link_policy links)
 {
     std::vector<record> records;
     meios::log_sink_f sink{recorder{records}};
     meios::source_stack sources;
     const std::vector<std::filesystem::path> roots{root / "pkg"};
     meios::include_options includes;
-    includes.follow_outside_links            = follow;
+    includes.outside_links                   = links;
     const meios::text_resource_loader loader = meios::detail::make_yaml_text_loader(sources, roots, sink, meios::default_byte_ceiling, includes);
     meios::text_resource_result text         = loader(spec, root / "docs" / "robot.xacro");
     return fetched{std::move(text), std::move(records)};
@@ -124,8 +124,8 @@ TEST_CASE("a followed link to a directory lacking the spec ends the sweep where 
         SUCCEED("this host cannot create a symlink");
         return;
     }
-    const fetched unset     = fetch(root, "linked/cfg.yaml", false);
-    const fetched following = fetch(root, "linked/cfg.yaml", true);
+    const fetched unset     = fetch(root, "linked/cfg.yaml", meios::link_policy::contained);
+    const fetched following = fetch(root, "linked/cfg.yaml", meios::link_policy::any);
     std::filesystem::remove_all(root);
 
     REQUIRE_FALSE(unset.text.has_value());
@@ -143,8 +143,8 @@ TEST_CASE("a followed link naming a directory ends the sweep where a configured 
         SUCCEED("this host cannot create a symlink");
         return;
     }
-    const fetched unset     = fetch(root, "cfg2.yaml", false);
-    const fetched following = fetch(root, "cfg2.yaml", true);
+    const fetched unset     = fetch(root, "cfg2.yaml", meios::link_policy::contained);
+    const fetched following = fetch(root, "cfg2.yaml", meios::link_policy::any);
     std::filesystem::remove_all(root);
 
     REQUIRE_FALSE(unset.text.has_value());
@@ -161,13 +161,13 @@ TEST_CASE("a dangling link with outside links followed ends the sweep where a co
         SUCCEED("this host cannot create a symlink");
         return;
     }
-    const fetched following = fetch(root, "cfg3.yaml", true);
+    const fetched following = fetch(root, "cfg3.yaml", meios::link_policy::any);
     std::filesystem::remove_all(root);
 
     REQUIRE(ends_with_one(following, meios::diagnostic_code::unresolved_asset, "could not resolve resource"));
 }
 
-TEST_CASE("a dangling link with outside links unset falls through to a configured root", "[yaml][resource]")
+TEST_CASE("a dangling link with outside links unset refuses where a configured root holds the name", "[yaml][resource]")
 {
     const std::filesystem::path root = seed_tree();
     if(!seeded_with_root_copy(root, "cfg3.yaml", file_link(root / "outside" / "cfg3.yaml", root / "docs" / "cfg3.yaml")))
@@ -175,10 +175,8 @@ TEST_CASE("a dangling link with outside links unset falls through to a configure
         SUCCEED("this host cannot create a symlink");
         return;
     }
-    const fetched unset = fetch(root, "cfg3.yaml", false);
+    const fetched unset = fetch(root, "cfg3.yaml", meios::link_policy::contained);
     std::filesystem::remove_all(root);
 
-    REQUIRE(unset.text.has_value());
-    CHECK(*unset.text == "from: root-copy");
-    REQUIRE(errors_of(unset).empty());
+    REQUIRE(ends_with_one(unset, meios::diagnostic_code::unresolved_asset, "could not resolve resource"));
 }

@@ -26,44 +26,6 @@
 namespace differential
 {
 
-#ifdef MEIOS_TEST_HAS_YAML
-
-// A construct needing a macro, a conditional and a call site cannot be written as an expression
-// span, so its probe is a whole document read from a fixture both sides open by the same id --
-// the document itself is the text neither side repeats.
-struct document_probe
-{
-    bool reads_documents;
-    std::string_view id;
-    bool binds_directory;
-    bool serves_directory;
-    std::string_view relative_root;
-    bool root_under_directory;
-    std::map<std::string, std::string> args;
-    std::vector<std::string_view> roots;
-    bool in_stage;
-    bool keeps_comments;
-};
-
-inline std::filesystem::path probe_file(std::string_view id, const char *suffix)
-{
-    return std::filesystem::path{ MEIOS_XACRO_PROBE_DIR } / (std::string(id) + suffix);
-}
-
-// Upstream resolves an auxiliary document against the document that reads it, which for a probe
-// is the fixture directory; serving the same directory here keeps the pair self-contained.
-class probe_loader final : public meios::text_resource_loader::fetcher
-{
-public:
-    meios::text_resource_result fetch(std::string_view spec, const std::filesystem::path &) override
-    {
-        const std::filesystem::path named = std::filesystem::path{ MEIOS_XACRO_PROBE_DIR } / spec;
-        if(!std::filesystem::exists(named))
-            return meios::unexpected<meios::text_resource_failure>(meios::text_resource_failure::unreachable);
-        return slurp(named);
-    }
-};
-
 // @STAGE@ names the directory the probe is read from, resolved, as differential.py names the
 // directory it stages the probe in.
 inline std::string staged_value(std::string value)
@@ -73,22 +35,6 @@ inline std::string staged_value(std::string value)
     for(std::size_t at = value.find(marker); at != std::string::npos; at = value.find(marker, at + stage.size()))
         value.replace(at, marker.size(), stage);
     return value;
-}
-
-// A committed fixture cannot spell a machine's absolute path, so a directory-bound probe is handed
-// the directory this side reads it from, as differential.py hands upstream the one it stages it in.
-inline meios::eval_scope document_scope(const document_probe &one)
-{
-    meios::eval_scope scope;
-    if(one.binds_directory && !std::string_view{MEIOS_XACRO_PROBE_DIR}.empty())
-        scope.arguments().set("probe_directory", meios::value{std::string(MEIOS_XACRO_PROBE_DIR)});
-    for(const auto &[name, value] : one.args)
-        scope.arguments().set(name, meios::value{staged_value(value)});
-    if(!one.reads_documents)
-        return scope;
-    scope.install_text_loader(meios::text_resource_loader{ std::make_unique<probe_loader>() });
-    scope.install_yaml_parser(meios::make_yaml_parser());
-    return scope;
 }
 
 // A root is handed from the probe directory as differential.py hands upstream the same spelling: the
@@ -114,6 +60,62 @@ public:
 private:
     std::filesystem::path m_saved;
 };
+
+#ifdef MEIOS_TEST_HAS_YAML
+
+// A construct needing a macro, a conditional and a call site cannot be an expression span, so its probe is a whole
+// document read from a fixture both sides open by the same id.
+struct document_probe
+{
+    bool reads_documents;
+    std::string_view id;
+    bool serves_directory;
+    std::string_view relative_root;
+    bool root_under_directory;
+    std::map<std::string, std::string> args;
+    std::vector<std::string_view> roots;
+    bool in_stage;
+    bool keeps_comments;
+    std::string_view tree_document;
+};
+
+inline std::filesystem::path probe_file(std::string_view id, const char *suffix)
+{
+    return std::filesystem::path{ MEIOS_XACRO_PROBE_DIR } / (std::string(id) + suffix);
+}
+
+inline std::filesystem::path probe_document(const document_probe &one)
+{
+    if(one.tree_document.empty())
+        return probe_file(one.id, ".xacro");
+    return probe_file(one.id, ".d") / one.tree_document;
+}
+
+// Upstream resolves an auxiliary document against its reader, which for a probe is the fixture directory;
+// serving that directory keeps the pair self-contained.
+class probe_loader final : public meios::text_resource_loader::fetcher
+{
+public:
+    meios::text_resource_result fetch(std::string_view spec, const std::filesystem::path &) override
+    {
+        const std::filesystem::path named = std::filesystem::path{ MEIOS_XACRO_PROBE_DIR } / spec;
+        if(!std::filesystem::exists(named))
+            return meios::unexpected<meios::text_resource_failure>(meios::text_resource_failure::unreachable);
+        return slurp(named);
+    }
+};
+
+inline meios::eval_scope document_scope(const document_probe &one)
+{
+    meios::eval_scope scope;
+    for(const auto &[name, value] : one.args)
+        scope.arguments().set(name, meios::value{staged_value(value)});
+    if(!one.reads_documents)
+        return scope;
+    scope.install_text_loader(meios::text_resource_loader{ std::make_unique<probe_loader>() });
+    scope.install_yaml_parser(meios::make_yaml_parser());
+    return scope;
+}
 
 // The listed roots are pushed in their order, so the first that holds a package answers for it on
 // both sides.

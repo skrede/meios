@@ -144,6 +144,10 @@ if(TARGET meios_cli)
             ${CMAKE_CURRENT_SOURCE_DIR}/unit/cli_verbs_resolve_test.cpp)
     endif()
 
+    if(TARGET cli_package_path_test)
+        target_sources(cli_package_path_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/cli_package_path_mesh_test.cpp)
+    endif()
+
     # This stem alone reads the installed CMake modules and drives the built binary; the
     # other CLI stems have no use for either and would gain a coupling to a directory they
     # never open.
@@ -158,6 +162,7 @@ if(TARGET meios_cli)
 endif()
 
 include(cmake/enrichment_tests.cmake)
+include(cmake/alias_tests.cmake)
 include(cmake/eval_python_tests.cmake)
 include(cmake/eval_python_start_tests.cmake)
 include(cmake/property_tests.cmake)

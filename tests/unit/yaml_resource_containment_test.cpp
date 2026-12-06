@@ -50,18 +50,18 @@ TEST_CASE("a bare relative document name still reaches a resource beside it", "[
     REQUIRE(counts.errors == 0);
 }
 
-TEST_CASE("a bare spec with no document resolves only inside a configured root", "[yaml][resource]")
+TEST_CASE("a bare spec with no document refuses where a configured root holds the name", "[yaml][resource]")
 {
     const std::filesystem::path root = seed_tree();
     tally counts;
     meios::log_sink_f sink{std::ref(counts)};
     probe under(sink, root, {root});
 
-    REQUIRE(under.loader("loose.yaml", {}).value() == std::string("from: root"));
-    const meios::text_resource_result absent = under.loader("docs/absent.yaml", {});
-    REQUIRE_FALSE(absent.has_value());
-    CHECK(absent.error() == meios::text_resource_failure::unreachable);
+    const meios::text_resource_result loose = under.loader("loose.yaml", {});
+    REQUIRE_FALSE(loose.has_value());
+    CHECK(loose.error() == meios::text_resource_failure::unreachable);
     REQUIRE(counts.errors == 1);
+    REQUIRE(says(counts, "could not resolve resource"));
 
     std::filesystem::remove_all(root);
 }
@@ -141,7 +141,7 @@ TEST_CASE("a configured root reached through a link reads the resource it contai
     meios::log_sink_f sink{std::ref(counts)};
     probe under(sink, {}, {root / "docs-link"});
 
-    const meios::text_resource_result text = under.loader("cfg.yaml", {});
+    const meios::text_resource_result text = under.loader((root / "docs-link" / "cfg.yaml").string(), {});
     std::filesystem::remove_all(root);
 
     REQUIRE(text.value() == std::string("from: docs"));
@@ -181,7 +181,7 @@ TEST_CASE("a traversal spec stays refused with outside links followed", "[yaml][
     meios::source_stack sources;
     const std::vector<std::filesystem::path> roots{root};
     meios::include_options includes;
-    includes.follow_outside_links            = true;
+    includes.outside_links                   = meios::link_policy::any;
     const meios::text_resource_loader loader = meios::detail::make_yaml_text_loader(sources, roots, sink, meios::default_byte_ceiling, includes);
 
     const meios::text_resource_result escaped = loader("../../../etc/passwd", root / "docs" / "robot.xacro");

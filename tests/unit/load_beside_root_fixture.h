@@ -15,11 +15,11 @@ namespace beside_root_fixture
 
 using load_outcome = meios::expected<meios::load_result, meios::load_error>;
 
-inline meios::load_options rooted(const include_tree::tree &held, bool follow)
+inline meios::load_options rooted(const include_tree::tree &held, meios::link_policy links)
 {
     meios::load_options opts;
-    opts.package_roots                 = {held.root() / "root"};
-    opts.includes.follow_outside_links = follow;
+    opts.package_roots          = {held.root() / "root"};
+    opts.includes.outside_links = links;
     return opts;
 }
 

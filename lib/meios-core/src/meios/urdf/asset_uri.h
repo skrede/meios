@@ -21,29 +21,23 @@ enum class asset_uri_form
     foreign_scheme,
 };
 
-// Answers the scheme text before "://", or empty when the URI carries no scheme.
 std::optional<std::string_view> scheme_of(std::string_view uri);
 
 asset_uri_form classify_asset_uri(std::string_view uri);
 
-// Answers the authority a file:// URI carries, empty for the authority-less spelling and for
-// the lenient drive spelling, which is a path rather than a host.
+// Empty for the authority-less spelling and for the lenient drive spelling, which is a path rather than a host.
 std::string_view file_authority(std::string_view uri);
 
-// Strips the scheme and percent-decodes, so a file:// URI becomes the plain absolute path it
-// names and from there travels the identical code path a bare absolute path does.
+// Strips the scheme and percent-decodes, so a file:// URI then travels the code path a bare absolute path does.
 std::string file_uri_to_path(std::string_view uri);
 
-// A path no root contains is unreachable and a path a root contains but the filesystem does
-// not hold as a regular file is absent; only the second is the missing-asset policy's business.
-// The spelling is a relative reference as written, empty for every other form, so only a relative
-// reference beside its document can follow a link out when the caller follows outside links.
-std::optional<std::string> resolve_contained(const std::filesystem::path &candidate, const std::filesystem::path &spelling,
-                                             parse_context &ctx, const source_location &loc, const std::string &uri);
+// A path no admitting directory contains is unreachable, and one contained but not a regular file is absent; only the
+// latter is the missing-asset policy's. The absolute form is also admitted through the source layers. spelling is a
+// relative reference written beside the document, empty otherwise, and only it can follow a link out.
+std::optional<std::string> resolve_contained(const std::filesystem::path &candidate, const std::filesystem::path &spelling, asset_uri_form form, parse_context &ctx,
+                                             const source_location &loc, const std::string &uri);
 
-// Answers the path an asset URI names, or empty once it has said why there is none. Every
-// form a description can author reaches it, and none of them leaves without either a path
-// or a diagnostic.
+// Empty only once a diagnostic has said why: no form a description can author leaves without a path or a diagnostic.
 std::optional<std::string> resolve_asset_uri(const std::string &uri, parse_context &ctx,
                                              const source_location &loc);
 

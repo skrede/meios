@@ -1,5 +1,7 @@
 #include "asset_report.h"
 
+#include "meios/io/host_walk.h"
+
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/claims.h"
 #include "meios/diagnostic/log_sink.h"
@@ -17,7 +19,7 @@ namespace meios::detail
 std::optional<std::string> asset_or_missing(const std::filesystem::path &real, parse_context &ctx, const source_location &loc, const std::string &uri)
 {
     std::error_code ec;
-    if(std::filesystem::is_regular_file(real, ec))
+    if(std::filesystem::is_regular_file(status_as_kept(real, ec)))
         return real.string();
     report_missing(ctx, loc, uri);
     return std::nullopt;
@@ -40,9 +42,13 @@ std::optional<std::string> report_cause(parse_context &ctx, const source_locatio
     return std::nullopt;
 }
 
-void report_unreachable(parse_context &ctx, const source_location &loc, const std::string &uri)
+void report_unreachable(parse_context &ctx, const source_location &loc, const std::string &uri, bool through_layers)
 {
-    ctx.log.log(level::error, diagnostic_code::uncontained_asset, loc, "asset '" + uri + "' resolves outside every configured root");
+    const std::string admitting = through_layers ? "each configured package root, each package directory a source layer holds, and anywhere under each directory a source "
+                                                   "layer was configured with or found one in"
+                                                 : "and each configured package root";
+    ctx.log.log(level::error, diagnostic_code::uncontained_asset, loc,
+                "asset '" + uri + "' lands outside every directory that admits it: the one its input document was named in, the one that document lives in, " + admitting);
 }
 
 void report_foreign_scheme(parse_context &ctx, const source_location &loc, const std::string &uri, std::string_view scheme)

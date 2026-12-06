@@ -25,6 +25,8 @@ expansion_result expand_body(const std::string &body)
     held.write("root/p/urdf/c.xacro", include_tree::robot("<link name=\"p_urdf_c\"/>"));
     held.write("root/p/c.xacro", include_tree::robot("<link name=\"p_c\"/>"));
     held.write("root/q/a.xacro", include_tree::robot("<link name=\"q_a\"/>"));
+    held.write("root/loose.xacro", include_tree::robot("<link name=\"loose\"/>"));
+    held.write("outside.xacro", include_tree::robot("<link name=\"outside\"/>"));
     meios::source_stack sources{ meios::directory_source{ held.root() / "root", log } };
     const std::string text = include_tree::robot("<xacro:property name=\"sp\" value=\" p\"/>" + body);
     return include_tree::expand_text(text, held.root() / "doc" / "top.xacro", sources, log);
@@ -91,11 +93,14 @@ TEST_CASE("a tab beside a find's package is part of a word, so the find does not
     require_refused(expand_body("<link name=\"$(find&#9;p)\"/>"), meios::diagnostic_code::unknown_substitution, "unknown substitution command");
 }
 
-TEST_CASE("a path that climbs out of a find's package refuses", "[xacro][include][spelling]")
+TEST_CASE("a path that climbs out of a find's package reads in another package or in the root the layer holds and refuses as uncontained above that root",
+          "[xacro][include][spelling]")
 {
-    const expansion_result out = expand_including("$(find p)/../q/a.xacro");
-    CHECK_FALSE(include_tree::renders_link(out, "q_a"));
-    require_refused(out, meios::diagnostic_code::xacro_structural_error, "escapes the source root");
+    CHECK(include_tree::renders_link(expand_including("$(find p)/../q/a.xacro"), "q_a"));
+    CHECK(include_tree::renders_link(expand_including("$(find p)/../loose.xacro"), "loose"));
+    const expansion_result out = expand_including("$(find p)/../../outside.xacro");
+    CHECK_FALSE(include_tree::renders_link(out, "outside"));
+    require_refused(out, meios::diagnostic_code::uncontained_asset, "lands outside every directory that admits it");
 }
 
 TEST_CASE("an include filename refuses at its first refusing token, at an offset into the whole filename", "[xacro][include][spelling]")

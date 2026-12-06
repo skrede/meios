@@ -20,16 +20,13 @@ namespace differential
 
 // Spelled exactly as differential.py's own tuple spells them, so an id names the same fixture and
 // the same rendered file whichever side wrote it.
-inline const std::array<document_probe, 13> document_probes{
+inline const std::array<document_probe, 9> document_probes{
         document_probe{true, "non_text_mapping_key"},      document_probe{false, "argument_without_default"},
         document_probe{false, "argument_helper_call"},     document_probe{false, "include_parent_directory"},
-        document_probe{false, "include_absolute_path", true}, document_probe{false, "dirname_command"},
+        document_probe{false, "dirname_command"},
         document_probe{false, "include_outside_link"},
-        document_probe{false, "include_package_filename", false, true},
-        document_probe{false, "find_relative_root", false, false, "find_relative_root.d"},
-        document_probe{false, "find_dotted_root", false, false, "./find_dotted_root.d", true},
-        document_probe{false, "include_find_climbs_out_of_package", false, false, "include_find_climbs_out_of_package.d", true},
-        document_probe{false, "include_glob_filename", false, false, "include_glob_filename.d", true},
+        document_probe{false, "include_package_filename", true},
+        document_probe{false, "include_glob_filename", false, "include_glob_filename.d", true},
         document_probe{false, "attribute_value_raw_less_than"},
 };
 
@@ -70,8 +67,7 @@ inline std::string document_verdict(const document_probe &one, std::string_view 
     return verdict + (listed.empty() ? std::string(" comments:") : " comments: " + listed);
 }
 
-// The expansion entry the load path runs. It is named after the fixture, so a relative include in
-// it resolves beside the fixture as upstream's does.
+// Named after the document it reads, so a relative include resolves beside that document as upstream's does.
 inline meios::expected<meios::expansion, meios::expansion_error> expanded_probe(const document_probe &one)
 {
     meios::log_sink silent;
@@ -80,13 +76,11 @@ inline meios::expected<meios::expansion, meios::expansion_error> expanded_probe(
         here.emplace();
     meios::source_stack sources = probe_sources(one, silent);
     meios::eval_scope scope     = document_scope(one);
-    const std::filesystem::path fixture = probe_file(one.id, ".xacro");
+    const std::filesystem::path fixture = probe_document(one);
     const std::string source = slurp(fixture);
     return meios::expand(source, scope, sources, fixture, meios::expansion_limits{}, silent);
 }
 
-// This side's verdict for a whole document: what it rendered, reduced as upstream's render is, or
-// the refusal and its code, which a manifest column can hold.
 inline std::string observed_document(const document_probe &one)
 {
     const meios::expected<meios::expansion, meios::expansion_error> rendered = expanded_probe(one);

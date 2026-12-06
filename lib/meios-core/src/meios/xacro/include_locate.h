@@ -2,6 +2,7 @@
 #define HPP_GUARD_MEIOS_XACRO_INCLUDE_LOCATE_H
 
 #include "meios/io/resolved_asset.h"
+#include "meios/io/beside_containment.h"
 
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/operation_failure.h"
@@ -50,13 +51,27 @@ struct located_include
     std::optional<served_document> served;
 };
 
+beside_probe probe_contained(const contained_read_result &contained);
+
 beside_probe probe_beside(const std::filesystem::path &document, const std::string &spelling, std::span<const std::filesystem::path> roots);
+
+beside_probe probe_in_directory(const std::filesystem::path &directory, const std::string &spelling, std::span<const std::filesystem::path> roots);
 
 beside_probe probe_unbounded(const std::filesystem::path &candidate);
 
 // The stack asks its layers in rank order and keeps the first answer, so the first to answer served
 // it; each is asked once, since a layer reports through its own sink and a repeat repeats its records.
 std::optional<served_hit> locate_served(source_stack &sources, std::string_view package, std::string_view relative, log_sink &log);
+
+// Asked quietly after the stack missed: a layer that names paths declines a file its directory for the
+// package holds only by its containment. Existence follows links, as the read would.
+bool declined_by_containment(source_stack &sources, std::string_view package, std::string_view relative);
+
+// Through a `..` the operating system may resolve a link first, so the lexical fold may name a file other than the one opened.
+bool spelled_without_parent(const std::string &written);
+
+// A spelling holding `..` is looked up as written, so the layer resolves each `..` where the platform does; without one its fold names the same file.
+std::string package_lookup(const std::string &normalized, const std::string &written);
 
 served_document sibling_of(const served_document &served, const std::string &normalized);
 

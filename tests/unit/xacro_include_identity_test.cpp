@@ -70,10 +70,10 @@ TEST_CASE("a cycle through a package include and beside includes refuses at its 
 TEST_CASE("an include found through the sources expands the same from any working directory", "[xacro][structural][include][identity]")
 {
     const include_tree::tree held;
-    held.write("root/n.xacro", robot(include("package://cwd/k.xacro")));
+    held.write("root/p/n.xacro", robot(include("package://cwd/k.xacro")));
     held.write("root/cwd/k.xacro", robot(include("n.xacro")));
     held.write("root/cwd/n.xacro", binds("inner_n"));
-    const std::filesystem::path top = held.write("doc/top.xacro", reads_leaf("n.xacro"));
+    const std::filesystem::path top = held.write("doc/top.xacro", reads_leaf("package://p/n.xacro"));
     std::filesystem::create_directories(held.root() / "elsewhere");
     std::vector<xacro_probe::captured> records;
     meios::log_sink_f log{xacro_probe::recorder{records}};

@@ -3,7 +3,10 @@
 
 #include "agreement_probes.h"
 #include "differential_xml.h"
+#include "differential_ros_layer.h"
+#include "number_agreement_probes.h"
 #include "grammar_agreement_probes.h"
+#include "differential_probe_harness.h"
 
 #include "../corpus_record.h"
 #include "../refusal_causes.h"
@@ -16,11 +19,14 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <map>
+#include <array>
 #include <string>
 #include <vector>
 #include <sstream>
 #include <optional>
 #include <filesystem>
+#include <functional>
 
 #ifndef MEIOS_XACRO_PROBE_DIR
     #define MEIOS_XACRO_PROBE_DIR ""
@@ -29,11 +35,8 @@
 namespace differential
 {
 
-// Document-level agreement, on the project's own normalizer applied to both sides -- the same
-// normalizer, and the same structural comparison layered on its output, that the expression arm
-// already runs. Comparing unnormalized text would make attribute order and insignificant
-// whitespace a difference; comparing the model alone leaves every element the fact vocabulary has
-// no term for unasserted.
+// Both sides go through the project's normalizer and the expression arm's structural comparison: raw text would
+// make attribute order and whitespace a difference, and the model alone leaves unnamed elements unasserted.
 inline void require_same_document(const std::string &upstream_text, const std::string &rendered)
 {
     const std::string meios_canon    = meios::canonical_xml(rendered);
@@ -45,15 +48,19 @@ inline void require_same_document(const std::string &upstream_text, const std::s
 
 inline std::filesystem::path agreement_fixture(const agreement_probe &one)
 {
-    return std::filesystem::path{MEIOS_XACRO_PROBE_DIR} / (std::string(one.fixture) + ".xacro");
+    const std::filesystem::path probes{MEIOS_XACRO_PROBE_DIR};
+    if(!one.tree_document.empty())
+        return probes / (std::string(one.fixture) + ".d") / one.tree_document;
+    return probes / (std::string(one.fixture) + ".xacro");
 }
 
 inline std::filesystem::path agreement_root(const agreement_probe &one)
 {
-    return one.root.empty() ? std::filesystem::path{} : std::filesystem::path{MEIOS_XACRO_PROBE_DIR} / one.root;
+    if(one.root.empty() || one.root_as_written)
+        return std::filesystem::path{one.root};
+    return std::filesystem::path{MEIOS_XACRO_PROBE_DIR} / one.root;
 }
 
-// The model the load built, written back out by the serializer the command-line flatten uses.
 inline std::string loaded_document(const meios::load_result &loaded)
 {
     std::ostringstream out;
@@ -62,15 +69,21 @@ inline std::string loaded_document(const meios::load_result &loaded)
     return out.str();
 }
 
-inline corpus::document agreement_document(const agreement_probe &one)
+inline std::map<std::string, std::string> staged_args(const agreement_probe &one)
 {
-    return corpus::document{agreement_fixture(one), one.args, agreement_root(one), corpus::evaluator::native, {}};
+    std::map<std::string, std::string> staged;
+    for(const auto &[name, value] : one.args)
+        staged.emplace(name, staged_value(value));
+    return staged;
 }
 
-// A refusal agrees on its classification: the code this side gives against the code the cause
-// table maps upstream's recorded cause to, so a fixture gone from both tables, a malformed one, or
-// a refusal under an unrelated code cannot pass as agreement. Two refusals of different causes that map to the same code agree;
-// that is the comparison, so wording is never brought back to tell them apart.
+inline corpus::document agreement_document(const agreement_probe &one)
+{
+    return corpus::document{agreement_fixture(one), staged_args(one), agreement_root(one), corpus::evaluator::native, {}};
+}
+
+// Agreement is on the code upstream's recorded cause maps to through the cause table; two causes mapping to the
+// same code agree, and wording never tells them apart.
 inline void require_same_refusal(const agreement_probe &one, const std::string &upstream_text, meios::diagnostic_code code)
 {
     REQUIRE(one.refuses.has_value());
@@ -82,17 +95,19 @@ inline void require_same_refusal(const agreement_probe &one, const std::string &
     CHECK(mapped == one.refuses);
 }
 
-// The load a consumer runs is what is compared, under the caller arguments it would hand that
-// load, so a probe cannot agree by seeding a table the load path never writes. Answers whether the
-// load went far enough for its expansion to be compared too.
+// The consumer's load is compared, under the arguments it would get, so a probe cannot agree by seeding a table
+// the load never writes. Returns whether the load got far enough for its expansion to be compared too.
 inline bool require_same_load(const agreement_probe &one, const std::string &upstream_text)
 {
     meios::load_options opts;
-    opts.args     = one.args;
+    opts.args     = staged_args(one);
     opts.includes = one.includes;
     if(!one.root.empty())
         opts.package_roots.push_back(agreement_root(one));
-    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load(agreement_fixture(one), opts);
+    for(const std::string_view further : one.further_roots)
+        opts.package_roots.push_back(std::filesystem::path{MEIOS_XACRO_PROBE_DIR} / further);
+    const meios::expected<meios::load_result, meios::load_error> loaded =
+            one.ros_package_path.empty() ? meios::load(agreement_fixture(one), opts) : load_through_ros_layer(agreement_fixture(one), opts, one);
     REQUIRE(loaded.has_value() == !refused(upstream_text));
     if(!loaded)
     {
@@ -106,7 +121,9 @@ inline bool require_same_load(const agreement_probe &one, const std::string &ups
 
 inline void require_same_expansion(const agreement_probe &one, const std::string &upstream_text)
 {
-    const meios::expected<meios::expansion, meios::expansion_error> rendered = corpus::expansion_of(agreement_document(one), one.includes);
+    const corpus::document doc = agreement_document(one);
+    const meios::expected<meios::expansion, meios::expansion_error> rendered =
+            one.ros_package_path.empty() ? corpus::expansion_of(doc, one.includes) : expansion_through_ros_layer(doc, one);
     REQUIRE(rendered.has_value() == !refused(upstream_text));
     if(!rendered)
         return require_same_refusal(one, upstream_text, rendered.error().code);
@@ -123,6 +140,9 @@ inline void compare_agreement_probe(const agreement_probe &one, const std::strin
     REQUIRE(std::filesystem::exists(scratch));
     REQUIRE(std::filesystem::exists(agreement_fixture(one)));
     const std::string upstream_text = slurp(scratch);
+    std::optional<probe_working_directory> here;
+    if(one.in_stage || one.root_as_written)
+        here.emplace();
     if(one.expansion_only || require_same_load(one, upstream_text))
         require_same_expansion(one, upstream_text);
 }
@@ -131,6 +151,11 @@ inline void compare_agreement_table(const std::vector<agreement_probe> &table, c
 {
     for(const agreement_probe &one : table)
         compare_agreement_probe(one, renders_dir, seen);
+}
+
+inline std::array<std::reference_wrapper<const std::vector<agreement_probe>>, 3> agreement_tables()
+{
+    return {std::cref(agreement_probes), std::cref(grammar_agreement_probes), std::cref(number_agreement_probes)};
 }
 
 }

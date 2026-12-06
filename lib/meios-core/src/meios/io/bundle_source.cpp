@@ -4,7 +4,6 @@
 #include <optional>
 #include <filesystem>
 #include <string_view>
-#include <system_error>
 
 namespace meios
 {
@@ -22,21 +21,17 @@ capability_descriptor bundle_source::capabilities() const
 
 std::optional<resolved_asset> bundle_source::locate(std::string_view package, std::string_view relative)
 {
-    return detail::locate_contained(m_root, detail::package_candidate(m_root, package, relative), package, relative, m_log.get());
+    return detail::locate_contained(m_root, detail::package_candidate(m_root, package, relative), package, relative, detail::link_rule::none, m_log.get());
 }
 
 std::optional<std::filesystem::path> bundle_source::path_of(std::string_view package, std::string_view relative) const
 {
-    std::optional<std::filesystem::path> candidate = detail::contained_candidate(m_root, package, relative, m_log.get());
-    std::error_code ec;
-    if(!candidate || !std::filesystem::exists(*candidate, ec))
-        return std::nullopt;
-    return candidate;
+    return detail::contained_file(m_root, detail::package_candidate(m_root, package, relative), package, relative, detail::link_rule::none, m_log.get());
 }
 
 bool bundle_source::answers(std::string_view package, std::string_view relative) const
 {
-    return detail::answers_contained(m_root, detail::package_candidate(m_root, package, relative));
+    return detail::answers_contained(m_root, detail::package_candidate(m_root, package, relative), package, relative, detail::link_rule::none);
 }
 
 }

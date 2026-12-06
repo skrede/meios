@@ -1,24 +1,7 @@
 # The grammar record's document probes: constructs of xacro's own grammar measured against the
 # pinned reference, each recorded as a divergence until the two sides agree.
 
-GRAMMAR_DOCUMENT_PROBES = ("include_find_answering_root_only",
-                           "include_missing_element_before_parent",
-                           "include_missing_element_before_parent_nested",
-                           "include_find_missing_element_before_parent",
-                           "include_held_find_in_property",
-                           "include_held_find_in_argument",
-                           "include_held_find_directory",
-                           "include_find_composed_reads_neighbor",
-                           "include_find_trailing_separator",
-                           "cwd_command",
-                           "eval_command_padded",
-                           "eval_command_empty",
-                           "eval_command_blank",
-                           "env_command_two_words",
-                           "optenv_command_fallback_words",
-                           "empty_command",
-                           "yaml_empty_scalar_key",
-                           "property_infinity_spelling",
+GRAMMAR_DOCUMENT_PROBES = ("property_infinity_spelling",
                            "property_overflowing_real",
                            "conditional_real_one",
                            "comment_kept_in_output",
@@ -43,7 +26,9 @@ GRAMMAR_DOCUMENT_PROBES = ("include_find_answering_root_only",
                            "integer_intermediate_past_digit_ceiling",
                            "conditional_padded_expression",
                            "element_name_boolean",
-                           "number_literal_imaginary")
+                           "number_literal_imaginary",
+                           "install_link_generated_file",
+                           "include_find_relative_root_elsewhere")
 
 # Each root is joined under the directory the probe is staged in, in the listed order, and @STAGE@
 # in an argument value is that directory resolved.
@@ -55,4 +40,7 @@ GRAMMAR_PROBE_ROOTS = {"include_find_answering_root_only": ("include_find_answer
                                                          "include_held_find_in_argument",
                                                          "include_held_find_directory",
                                                          "include_find_composed_reads_neighbor",
-                                                         "include_find_trailing_separator")}}
+                                                         "include_find_trailing_separator",
+                                                         "find_package_name_with_separator",
+                                                         "find_package_name_only_dots",
+                                                         "auxiliary_document_not_beside")}}

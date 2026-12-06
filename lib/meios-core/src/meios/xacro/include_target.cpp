@@ -1,8 +1,11 @@
 #include "include_target.h"
 
+#include "meios/io/host_walk.h"
+
 #include <string>
 #include <vector>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <algorithm>
 #include <filesystem>
@@ -61,11 +64,56 @@ root_kind root_kind_of(std::string_view text, const path_grammar &grammar)
 std::string lookups_text(const include_lookups &asked)
 {
     if(!asked.served_package)
-        return asked.beside ? "beside the document that writes it or in the configured sources" : "in the configured sources";
+        return "beside the document that writes it";
     const std::string package = "in the package \"" + *asked.served_package + '"';
     if(!asked.beside)
-        return package + " that served the document that writes it, then in the configured sources";
-    return "beside the document that writes it, then " + package + " that served that document, then in the configured sources";
+        return package + " that served the document that writes it";
+    return "beside the document that writes it, then " + package + " that served that document";
+}
+
+std::optional<std::size_t> last_parent_step(const std::vector<element> &parts)
+{
+    for(std::size_t i = parts.size(); i-- > 0;)
+        if(parts[i].text == "..")
+            return i;
+    return std::nullopt;
+}
+
+bool climbs_out_of(const std::vector<element> &parts, std::size_t at)
+{
+    std::int32_t depth = 0;
+    for(std::size_t i = at + 1; i < parts.size(); ++i)
+        if((depth += parts[i].text == ".." ? -1 : 1) < 0)
+            return true;
+    return false;
+}
+
+std::optional<std::size_t> link_among(const std::filesystem::path &directory, const std::vector<element> &parts, std::size_t step)
+{
+    std::filesystem::path walked = directory;
+    for(std::size_t i = 0; i < step; ++i)
+    {
+        std::error_code error;
+        const std::filesystem::file_status status = std::filesystem::symlink_status(walked /= std::string(parts[i].text), error);
+        if(error)
+            return std::nullopt;
+        if(is_link(status) && parts[i].text != ".." && climbs_out_of(parts, i))
+            return i;
+    }
+    return std::nullopt;
+}
+
+std::string package_unresolved(const std::string &package, const std::string &normalized, const std::string &written, const std::optional<std::string> &link)
+{
+    const std::vector<element> parts      = elements(written, native_paths);
+    const std::optional<std::size_t> step = last_parent_step(parts);
+    if(!step)
+        return package + '/' + normalized + '"';
+    std::string uri = "package://" + package + '/' + written + '"';
+    if(!link)
+        return uri;
+    const std::string rest = written.substr(std::min(parts[*step].end + 1, written.size()));
+    return uri + ": the parent step after the link \"" + package + '/' + *link + "\" was taken at the link's target, and \"" + rest + "\" is missing where it led";
 }
 
 }
@@ -124,12 +172,24 @@ std::filesystem::path located_key(const std::filesystem::path &located)
     return canon_ec ? located : canonical;
 }
 
+std::optional<std::string> link_before_parent(const std::filesystem::path &directory, const std::string &relative)
+{
+    const std::vector<element> parts      = elements(relative, native_paths);
+    const std::optional<std::size_t> step = last_parent_step(parts);
+    if(parent_step_reduced_lexically() || !step || *step + 1 == parts.size())
+        return std::nullopt;
+    const std::optional<std::size_t> link = link_among(directory, parts, *step);
+    return link ? std::optional<std::string>(relative.substr(0, parts[*link].end)) : std::nullopt;
+}
+
 // A spelling with no package is named as the document wrote it, because its normalized form
-// joined onto an empty package reads as an absolute path nobody wrote.
-std::string unresolved_message(const std::string &package, const std::string &normalized, const std::string &written, const include_lookups &asked)
+// joined onto an empty package reads as an absolute path nobody wrote; one holding a parent step is
+// named as written, because the walk that missed took that step where the operating system resolved it.
+std::string unresolved_message(const std::string &package, const std::string &normalized, const std::string &written, const include_lookups &asked,
+                               const std::optional<std::string> &link)
 {
     if(!package.empty())
-        return "xacro:include could not resolve \"" + package + '/' + normalized + '"';
+        return "xacro:include could not resolve \"" + package_unresolved(package, normalized, written, link);
     return "xacro:include could not resolve \"" + written + "\": looked for it " + lookups_text(asked);
 }
 

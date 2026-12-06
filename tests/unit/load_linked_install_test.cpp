@@ -26,7 +26,7 @@ bool loads_link(const load_outcome &loaded, const std::string &name)
 meios::load_options following()
 {
     meios::load_options opts;
-    opts.includes.follow_outside_links = true;
+    opts.includes.outside_links = meios::link_policy::any;
     return opts;
 }
 

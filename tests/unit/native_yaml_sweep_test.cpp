@@ -32,8 +32,6 @@ std::filesystem::path root_key(const std::filesystem::path &root)
     return ec ? root.lexically_normal() : canonical;
 }
 
-// Serves an oversized document under one root, fails the open under another, and serves a short
-// document anywhere else, so what comes back shows which root the sweep stopped at.
 class rooted_operations final : public meios::detail::text_reader_operations
 {
 public:
@@ -74,27 +72,24 @@ struct two_roots
 {
     std::filesystem::path base;
     std::filesystem::path first;
-    std::filesystem::path second;
 };
 
 two_roots seed_roots()
 {
     const std::filesystem::path base = yaml_resource_test::fresh_dir();
-    const two_roots tree{base, base / "first", base / "second"};
+    const two_roots tree{base, base / "first"};
     std::filesystem::create_directories(tree.first);
-    std::filesystem::create_directories(tree.second);
     std::ofstream(tree.first / "cfg.yaml") << "from: first";
-    std::ofstream(tree.second / "cfg.yaml") << "from: second";
     return tree;
 }
 
 meios::text_resource_result sweep(const two_roots &tree, const meios::detail::text_reader_operations &operations, recording_sink &heard)
 {
     meios::source_stack sources;
-    const std::vector<std::filesystem::path> roots{tree.second};
+    const std::vector<std::filesystem::path> roots{tree.base};
     null_probe probe;
     const meios::text_resource_loader loader = meios::detail::make_yaml_text_loader(sources, roots, heard, operations, probe, read_ceiling);
-    return loader("cfg.yaml", tree.first / "robot.xacro");
+    return loader((tree.first / "cfg.yaml").string(), tree.first / "robot.xacro");
 }
 
 }
@@ -118,7 +113,7 @@ TEST_CASE("an oversized document in a later root outranks a native failure in an
 {
     const two_roots tree  = seed_roots();
     std::size_t delivered = 0;
-    const rooted_operations operations(tree.second, tree.first, delivered);
+    const rooted_operations operations(tree.base, tree.first, delivered);
     recording_sink heard;
 
     const meios::text_resource_result result = sweep(tree, operations, heard);

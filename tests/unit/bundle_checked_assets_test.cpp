@@ -73,8 +73,7 @@ TEST_CASE("a regular file is read verbatim and reports nothing", "[bundle][asset
     REQUIRE(probe.records.empty());
 }
 
-// An empty regular file is the control the scanner claims rest on: it reads as a value, not as a
-// failure, so a scanner branching on the error arm still reaches its parser for one.
+// The control the scanner claims rest on: a scanner branching on the error arm still reaches its parser for one.
 TEST_CASE("an empty regular file reads as an empty value, never as a failure", "[bundle][assets]")
 {
     const meios::scratch_dir tree = asset_probe::fresh_dir();
@@ -97,6 +96,21 @@ TEST_CASE("an asset carrying a source root is read through the root-relative reo
     REQUIRE(hit.has_value());
     REQUIRE(hit->source_root().has_value());
     REQUIRE(hit->source_relative().has_value());
+
+    const meios::text_read_result text = meios::read_asset_text(*hit, probe.log);
+
+    REQUIRE(text.has_value());
+    REQUIRE(*text == "mtllib base.mtl\n");
+    REQUIRE(probe.records.empty());
+}
+
+TEST_CASE("an asset a byte-serving layer located through a parent step after a missing directory reads the file it holds", "[bundle][assets]")
+{
+    asset_probe::read_probe probe;
+    meios::memory_source source{ probe.log };
+    source.add("pkg", "meshes/base.obj", "mtllib base.mtl\n");
+    const std::optional<meios::resolved_asset> hit = source.locate("pkg", "sub/../meshes/base.obj");
+    REQUIRE(hit.has_value());
 
     const meios::text_read_result text = meios::read_asset_text(*hit, probe.log);
 

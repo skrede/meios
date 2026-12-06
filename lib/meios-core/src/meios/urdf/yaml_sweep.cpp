@@ -1,6 +1,7 @@
 #include "yaml_sweep.h"
 #include "yaml_package_resource.h"
 
+#include "meios/io/host_walk.h"
 #include "meios/io/text_reader.h"
 #include "meios/io/directory_source.h"
 #include "meios/io/beside_containment.h"
@@ -29,7 +30,7 @@ void remember(sweep &seen, const text_read_failure &failure)
 bool present(const std::filesystem::path &path, sweep &seen)
 {
     std::error_code error;
-    const std::filesystem::file_status status = std::filesystem::status(path, error);
+    const std::filesystem::file_status status = status_as_kept(path, error);
     const bool absent                         = error == std::errc::no_such_file_or_directory || error == std::errc::not_a_directory;
     if(error && !absent)
         remember(seen, {text_read_failure_kind::status, {operation_kind::status, error}});
@@ -38,9 +39,8 @@ bool present(const std::filesystem::path &path, sweep &seen)
     return !error && std::filesystem::exists(status);
 }
 
-// A root holding the resource past the read ceiling ends the sweep: the copy it holds is the one
-// the spec names, so a later root's copy must not stand in for it, and the crossing outranks any
-// native failure an earlier root recovered from.
+// A root holding the resource past the read ceiling ends the sweep: its copy is the one the spec names, so no later
+// root's copy stands in, and the crossing outranks any native failure an earlier root recovered from.
 std::optional<text_resource_result> settle(text_read_result text, sweep &seen)
 {
     if(text)
@@ -62,15 +62,22 @@ std::optional<text_resource_result> read_contained(const contained_read_result &
     return std::nullopt;
 }
 
+// The admission folds a missing element a `..` follows, so the spelling is walked once the root admits it,
+// which leaves a spec escaping every root uncontained.
 std::optional<text_resource_result> from_root(std::string_view spec, const std::filesystem::path &root, sweep &seen)
 {
-    const std::filesystem::path base = absolute_base(root);
-    return read_contained(contain_under(base, base / std::filesystem::path(spec)), seen);
+    const std::filesystem::path base   = absolute_base(root);
+    const std::filesystem::path joined = base / std::filesystem::path(spec);
+    contained_read_result contained    = contain_under(base, joined);
+    if(contained && *contained)
+        if(const std::optional<operation_failure> refused = refuse_by_spelling(joined))
+            contained = unexpected<operation_failure>(*refused);
+    return read_contained(contained, seen);
 }
 
-bool passes_link(const std::filesystem::path &document, std::string_view spec, sweep &seen)
+bool passes_link(const std::filesystem::path &directory, std::string_view spec, sweep &seen)
 {
-    const expected<std::optional<std::filesystem::path>, operation_failure> walked = first_beside_link(document, std::filesystem::path(spec));
+    const expected<std::optional<std::filesystem::path>, operation_failure> walked = first_beside_link(directory, std::filesystem::path(spec));
     if(!walked)
         remember(seen, {text_read_failure_kind::status, walked.error()});
     return !walked || *walked;

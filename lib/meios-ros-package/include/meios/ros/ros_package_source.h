@@ -20,21 +20,23 @@ namespace meios
 namespace detail
 {
 
-// Crawls the ROS1 roots and reads the ROS2 ament indices into one
-// package-name -> package-base-directory map. Ament prefixes are consumed first
-// and a later duplicate never overwrites an earlier one, so within the map ROS2
-// wins over ROS1 and the first prefix/root wins on a collision.
-std::map<std::string, std::filesystem::path> discover_packages(
+// located is absolute, for lookup and containment; spelled is as configured under its prefix or root, for a find.
+struct package_base
+{
+    std::filesystem::path located;
+    std::filesystem::path spelled;
+};
+
+// Ament prefixes are read first and a later duplicate never overwrites, so ROS2 wins over ROS1 and the first prefix or
+// root wins a collision.
+std::map<std::string, package_base> discover_packages(
     const std::vector<std::filesystem::path> &ros1_roots,
     const std::vector<std::filesystem::path> &ament_prefixes, log_sink &log);
 
 }
 
-// Resolves package://<pkg>/<rel> across a ROS1 (ROS_PACKAGE_PATH / package.xml)
-// and a ROS2 (ament index) workspace with no dependency beyond pugixml. It reports
-// source_kind::directory: the frozen enum has no ros member and the resolution is
-// plain path-backed directory lookup, so no distinct kind is warranted. Candidate
-// paths route through the shared containment guard; an escaping rel is rejected.
+// Reports source_kind::directory: the kind enum is frozen and the resolution is plain path-backed lookup. An escaping
+// candidate is rejected.
 class ros_package_source
 {
 public:
@@ -55,9 +57,27 @@ public:
     std::vector<std::string> packages() const;
 
 private:
-    std::map<std::string, std::filesystem::path> m_bases;
+    std::map<std::string, detail::package_base> m_bases;
+    std::vector<std::filesystem::path> m_spelled_roots;
+    std::vector<std::filesystem::path> m_directories;
     std::reference_wrapper<log_sink> m_log;
+
+    friend struct detail::layer_traits<ros_package_source>;
 };
+
+namespace detail
+{
+
+// A file anywhere under a configured ROS_PACKAGE_PATH entry, an ament prefix's share, a directory a package directory
+// was found in under them, or a directory between such an entry and such a directory is admitted, each by its target
+// where it is a link; a package directory that is a link admits nothing beside its target.
+template<>
+struct layer_traits<ros_package_source>
+{
+    static layer_statement statement(const ros_package_source &source);
+};
+
+}
 
 }
 

@@ -82,7 +82,7 @@ TEST_CASE("every reviewed generated divergence still disagrees as recorded", "[g
     const generated::record held = generated::read_record();
     for(const oracle::row &row : generated::reviewed_rows())
     {
-        REQUIRE(row.fields.size() == 4);
+        REQUIRE(row.fields.size() >= 4);
         INFO("reviewed row " << row.fields[0]);
         const generated::generated_case *one = case_named(held, row.fields[0]);
         REQUIRE(one != nullptr);

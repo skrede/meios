@@ -14,9 +14,7 @@
 namespace meios
 {
 
-// Resolves a folder-bundle layout rooted at a single directory, returning a real
-// filesystem path (so it satisfies provides_path). Like directory_source it
-// contains resolution to the root and rejects any traversal escape.
+// Rejects any escape from the root, a link out of it included, since a bundle holds every file it serves.
 class bundle_source
 {
 public:

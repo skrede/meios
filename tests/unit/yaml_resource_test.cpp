@@ -27,7 +27,6 @@ namespace
 struct through_file_reads
 {
     meios::text_resource_result through;
-    meios::text_resource_result missed;
     tally counts;
 };
 
@@ -39,16 +38,14 @@ through_file_reads read_through_file(const char *spelling)
     std::ofstream(root / "docs" / "x.yaml") << "from: beside_through_file";
     std::ofstream(root / "other" / "x.yaml") << "from: root_copy";
     std::ofstream(root / "other" / "f.txt" / "x.yaml") << "from: root_nested_yaml";
-    std::ofstream(root / "other" / "y.yaml") << "from: genuine_miss";
     tally counts;
     meios::log_sink_f sink{std::ref(counts)};
     probe under(sink, root, {root / "other"});
     const std::filesystem::path document = root / "docs" / "robot.xacro";
 
     const meios::text_resource_result through = under.loader(spelling, document);
-    const meios::text_resource_result missed  = under.loader("y.yaml", document);
     std::filesystem::remove_all(root);
-    return {through, missed, counts};
+    return {through, counts};
 }
 
 void refuses_through_file(const through_file_reads &reads)
@@ -57,7 +54,6 @@ void refuses_through_file(const through_file_reads &reads)
     REQUIRE(reads.through.error() == meios::text_resource_failure::unreachable);
     REQUIRE(reads.counts.errors >= 1);
     REQUIRE(says(reads.counts, std::make_error_code(std::errc::not_a_directory).message()));
-    REQUIRE(reads.missed.value() == std::string("from: genuine_miss"));
 }
 
 }
@@ -191,7 +187,6 @@ TEST_CASE("a spelling back out of a file that is not a directory refuses on POSI
     const through_file_reads reads = read_through_file("f.txt/../x.yaml");
 #ifdef _WIN32
     REQUIRE(reads.through.value() == std::string("from: beside_through_file"));
-    REQUIRE(reads.missed.value() == std::string("from: genuine_miss"));
 #else
     refuses_through_file(reads);
 #endif

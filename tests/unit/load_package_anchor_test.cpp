@@ -130,13 +130,11 @@ TEST_CASE("the find command through a linked root renders the root as it was con
     CHECK(only_link(meios::load(document, rooted_at(held.root() / "Rl"))) == (held.root() / "Rl" / "p").generic_string());
 }
 
-TEST_CASE("a configured root's current-directory elements do not reach the find command's text", "[urdf][load][find]")
+TEST_CASE("a configured root's current-directory elements reach the find command's text", "[urdf][load][find]")
 {
     const include_tree::tree held;
     held.write("R/p/urdf/a.xacro", include_tree::robot(""));
     const std::filesystem::path document = held.write("doc/robot.xacro", include_tree::robot("<link name=\"$(find p)\"/>"));
 
-    const std::string rendered = only_link(meios::load(document, rooted_at(held.root() / "." / "R")));
-    CHECK(rendered.find("/./") == std::string::npos);
-    CHECK(rendered == (held.root() / "R" / "p").generic_string());
+    CHECK(only_link(meios::load(document, rooted_at(held.root() / "." / "R"))) == (held.root() / "." / "R" / "p").generic_string());
 }

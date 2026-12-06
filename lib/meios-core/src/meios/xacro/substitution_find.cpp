@@ -1,3 +1,4 @@
+#include "include_target.h"
 #include "substitution_lex.h"
 #include "substitution_find.h"
 #include "substitution_detail.h"
@@ -5,10 +6,12 @@
 #include "meios/io/source_stack.h"
 #include "meios/io/source_handle.h"
 #include "meios/io/resolved_asset.h"
+#include "meios/io/directory_source.h"
 
 #include "meios/diagnostic/diagnostic_code.h"
 
 #include <string>
+#include <cstddef>
 #include <optional>
 #include <algorithm>
 #include <string_view>
@@ -32,19 +35,20 @@ std::optional<std::string> unresolved(subst_ctx &ctx, std::string_view package)
 
 std::string named_text(const resolved_asset &hit)
 {
-    return hit.named().value_or(hit.path()).generic_string();
+    return hit.spelled().value_or(hit.named().value_or(hit.path())).generic_string();
 }
 
 // Each layer is asked quietly and only the one that answers locates, so the find adds no record
 // beyond those the include's own lookup makes.
-std::optional<std::string> path_named(source_stack &sources, std::string_view package)
+std::optional<found_package> path_named(source_stack &sources, std::string_view package, bool in_span)
 {
-    for(source_handle &layer : sources.layers())
+    for(std::size_t rank = 0; rank < sources.size(); ++rank)
     {
+        source_handle &layer = sources.layers()[rank];
         if(!layer.names_paths() || !layer.answers(package, ""))
             continue;
         if(const std::optional<resolved_asset> hit = layer.locate(package, ""))
-            return named_text(*hit);
+            return found_package{ std::string(package), named_text(*hit), false, in_span, rank, absolute_base(hit->named().value_or(hit->path())) };
     }
     return std::nullopt;
 }
@@ -56,16 +60,17 @@ bool configures_byte_layer(const source_stack &sources)
 
 std::optional<std::string> find_for_include(subst_ctx &ctx, include_record &record, std::string_view package)
 {
-    if(std::optional<std::string> directory = path_named(ctx.sources, package))
+    const bool in_span = record.span_offset != 0;
+    if(std::optional<found_package> found = path_named(ctx.sources, package, in_span))
     {
-        record.found.push_back(found_package{ std::string(package), *directory, false });
-        return directory;
+        record.found.push_back(*found);
+        return found->directory;
     }
     if(!configures_byte_layer(ctx.sources))
         return unresolved(ctx, package);
-    if(record.span_offset != 0)
+    if(in_span)
         return refuse(ctx, diagnostic_code::unresolved_include, names_no_directory(package));
-    record.found.push_back(found_package{ std::string(package), {}, true });
+    record.found.push_back(found_package{ std::string(package), {}, true, false, 0, {} });
     return std::string{};
 }
 
@@ -78,7 +83,6 @@ std::string names_no_directory(std::string_view package)
            + "\", and a layer that serves only bytes is asked for a file only through a leading " + find + " followed by a separator";
 }
 
-// A command is split on spaces, and a find refuses unless exactly one argument remains.
 std::optional<std::string> cmd_find(subst_ctx &ctx, std::string_view rest)
 {
     const std::string_view package = rest.substr(0, rest.find(' '));
@@ -88,6 +92,12 @@ std::optional<std::string> cmd_find(subst_ctx &ctx, std::string_view rest)
         return refuse(ctx, diagnostic_code::unresolved_find,
                       "$(find " + std::string(package) + ") takes exactly one package name, but was also given \""
                           + std::string(rest.substr(rest.find_first_not_of(' ', package.size()))) + '"');
+    if(only_dots(package))
+        return refuse(ctx, diagnostic_code::unresolved_find,
+                      "$(find " + std::string(package) + ") did not resolve: a package is named by its name alone, and this name is only dots");
+    if(std::ranges::any_of(package, is_separator))
+        return refuse(ctx, diagnostic_code::unresolved_find,
+                      "$(find " + std::string(package) + ") did not resolve: a package is named by its name alone, and this name holds a path separator");
     if(ctx.include)
         return find_for_include(ctx, *ctx.include, package);
     const std::optional<resolved_asset> hit = ctx.sources.locate(package, "", ctx.log);

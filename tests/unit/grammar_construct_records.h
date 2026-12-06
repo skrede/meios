@@ -13,6 +13,7 @@
 #include <iterator>
 #include <optional>
 #include <algorithm>
+#include <stdexcept>
 #include <filesystem>
 #include <functional>
 #include <string_view>
@@ -101,14 +102,27 @@ inline bool key_held(carrier by, std::string_view key)
     return false;
 }
 
-// What a recorded difference gives on this side, read from the row's third column; a key no
-// difference row holds gives nothing.
+// A generated set that agrees everywhere leaves its reviewed divergences with no row at all, so that
+// record alone is read without the refusal an empty record gets. A row held only where the path API
+// reduces `..` is that host's reading of a measurement taken elsewhere, not the construct's standing.
+inline std::vector<oracle::row> reviewed_divergences()
+{
+    const std::filesystem::path path = std::filesystem::path{MEIOS_GOLDEN_DIR} / "oracle" / "generated_divergences.cases";
+    std::ifstream in(path);
+    if(!in)
+        throw std::runtime_error("the record " + path.string() + " did not open");
+    std::vector<oracle::row> rows = oracle::rows_of(in);
+    std::erase_if(rows, [](const oracle::row &row) { return row.fields.size() > 4; });
+    return rows;
+}
+
 inline std::optional<std::string> this_side(carrier by, std::string_view key)
 {
+    static const std::vector<oracle::row> reviewed = reviewed_divergences();
     if(by == carrier::manifest || by == carrier::expression)
         return field_of(record("differential_divergences.cases"), key, 2);
     if(by == carrier::generated)
-        return field_of(record("generated_divergences.cases"), key, 2);
+        return field_of(reviewed, key, 2);
     return std::nullopt;
 }
 

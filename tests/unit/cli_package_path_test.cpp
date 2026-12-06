@@ -52,8 +52,8 @@ struct outcome
     std::string err;
 };
 
-// The command line's environment layer reads both variables, so a run holds them at the value it
-// names and leaves them empty, adding nothing to the next run's stack.
+// The command line's environment layer reads both variables, so a run sets them to its value and then empties
+// them, adding nothing to the next run's stack.
 outcome flatten(const std::filesystem::path &document, const std::vector<std::string> &roots, const std::string &ros_package_path = {})
 {
     meios::cli::verb_context ctx;
@@ -153,9 +153,8 @@ TEST_CASE("cli_package_path: the find command through a linked root renders the 
     const outcome dotted = flatten(document, {(held.root() / "." / "Rl").string()});
     const outcome direct = flatten(document, {(held.root() / "." / "R").string()});
     CHECK(contains(linked.out, (held.root() / "Rl" / "p").generic_string()));
-    CHECK(contains(dotted.out, (held.root() / "Rl" / "p").generic_string()));
-    CHECK(contains(direct.out, (held.root() / "R" / "p").generic_string()));
-    CHECK_FALSE(contains(dotted.out + direct.out, "/./"));
+    CHECK(contains(dotted.out, (held.root() / "." / "Rl" / "p").generic_string()));
+    CHECK(contains(direct.out, (held.root() / "." / "R" / "p").generic_string()));
 }
 
 TEST_CASE("cli_package_path: the find command through a linked ROS package path renders the crawled spelling")
@@ -179,20 +178,16 @@ TEST_CASE("cli_package_path: the find command through a linked ROS package path 
     CHECK(contains(ran.out, (held.root() / "Rl" / "p").generic_string()));
 }
 
-TEST_CASE("cli_package_path: a relative package path renders the find command's directory absolute")
+TEST_CASE("cli_package_path: a relative package path or ROS package path renders the find command's directory as it was configured")
 {
     const include_tree::tree held;
     const std::filesystem::path document = find_document(held);
-    outcome ran{};
-    std::filesystem::path expected;
-    {
-        const include_tree::working_directory here(held.root());
-        expected = std::filesystem::current_path() / "R" / "p";
-        ran      = flatten(document, {"R"});
-    }
+    const include_tree::working_directory here(held.root());
+    const outcome rooted  = flatten(document, {"R"});
+    const outcome crawled = flatten(document, {}, "R");
 
-    INFO(ran.err);
-    CHECK(ran.code == 0);
-    CHECK(expected.is_absolute());
-    CHECK(contains(ran.out, "name=\"" + expected.generic_string() + '"'));
+    INFO(rooted.err << crawled.err);
+    CHECK((rooted.code == 0 && contains(rooted.out, "name=\"R/p\"")));
+    if(meios::cli::ros_linked())
+        CHECK((crawled.code == 0 && contains(crawled.out, "name=\"R/p\"")));
 }

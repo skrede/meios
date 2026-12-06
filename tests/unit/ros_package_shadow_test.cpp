@@ -45,6 +45,33 @@ struct level_recorder final : public meios::log_sink
     }
 };
 
+level_recorder heard_reading(const std::string &filename)
+{
+    const include_tree::tree held;
+    const std::filesystem::path root = held.root() / "ws";
+    held.write("ws/p/package.xml", "<package><name>p</name></package>");
+    held.write("ws/p/urdf/a.xacro", include_tree::binds("in_package"));
+    level_recorder log;
+    meios::source_stack sources{meios::directory_source{root, log}, meios::ros_package_source({root}, {}, log)};
+    const include_tree::expansion_result out = include_tree::expand_text(include_tree::reads_leaf(filename), held.root() / "doc" / "robot.xacro", sources, log);
+    for(const auto &[lvl, message] : log.heard)
+        UNSCOPED_INFO(meios::to_string(lvl) << ": " << message);
+    CHECK(include_tree::renders_link(out, "in_package"));
+    return log;
+}
+
+}
+
+TEST_CASE("a find-led include notes once the lower layer that holds the same package path", "[ros][link]")
+{
+    const level_recorder log = heard_reading("$(find p)/urdf/a.xacro");
+    CHECK(log.count(meios::level::info, "\"p/urdf/a.xacro\" also resolved by lower-precedence layer 1") == 1);
+    CHECK(log.count(meios::level::info, "also resolved") == 1);
+}
+
+TEST_CASE("a find-led include whose rest climbs notes no lower layer", "[ros][link]")
+{
+    CHECK(heard_reading("$(find p)/urdf/../urdf/a.xacro").count(meios::level::info, "also resolved") == 0);
 }
 
 TEST_CASE("a lookup a directory layer answered is not refused by a ROS crawl of the same root that would reject it", "[ros][link]")
@@ -66,7 +93,9 @@ TEST_CASE("a lookup a directory layer answered is not refused by a ROS crawl of 
             level_recorder log;
             meios::source_stack sources{meios::directory_source{root, log}, meios::ros_package_source({root}, {}, log)};
             const std::string text = include_tree::robot(include_tree::include("package://p/plain.xacro") + include_tree::include(filename) + "<link name=\"${leaf}\"/>");
-            const include_tree::expansion_result out = include_tree::expand_text(text, held.root() / "doc" / "robot.xacro", sources, log);
+            meios::eval_scope scope;
+            const include_tree::expansion_result out = meios::expand(text, scope, sources, held.root() / "doc" / "robot.xacro", meios::expansion_limits{}, meios::eval_policy::fail, {}, log,
+                                                                     meios::include_options{}, {root});
             for(const auto &[lvl, message] : log.heard)
                 UNSCOPED_INFO(meios::to_string(lvl) << ": " << message);
             CHECK(include_tree::renders_link(out, "in_root"));

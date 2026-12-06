@@ -29,17 +29,10 @@ struct parse_context
     material_policy materials;
     strictness      strict;
     std::filesystem::path document;
-    // A policy set to skip suppresses the diagnostic, never the drop it reports. The claims
-    // are derived from the emitted diagnostics, so a suppressed one records what it would
-    // have withdrawn here instead and the derivation withdraws it all the same.
+    // A skip policy suppresses the diagnostic, never the drop it reports; a suppressed one records its claims here.
     completeness withheld;
-    // The directories a consumer granted authority over, which with the directory the input document
-    // was named in and the one it really lives in are the only places an asset path may reach, unless
-    // the caller follows outside links.
+    // With the input's named and real directories, the only places an asset path may reach unless links are followed.
     std::vector<std::filesystem::path> package_roots;
-    // The options a caller set for this load: follow_outside_links lets a relative asset beside the
-    // document that is a link leading out of every place it may reach resolve where the link leads.
-    // Left out of an initializer, both stay off.
     include_options includes;
 };
 

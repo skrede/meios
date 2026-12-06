@@ -37,7 +37,7 @@ TEST_CASE("a mesh spelled back through a linked directory into a configured root
         return;
     }
 
-    const load_outcome loaded = meios::load(document, rooted(held, false));
+    const load_outcome loaded = meios::load(document, rooted(held, meios::link_policy::contained));
     if constexpr(include_tree::reduces_parent_lexically)
         REQUIRE(resolves_to(loaded, beside));
     else
@@ -58,8 +58,8 @@ TEST_CASE("a mesh spelled back through a linked directory leading under no confi
         return;
     }
 
-    const load_outcome unset    = meios::load(document, rooted(held, false));
-    const load_outcome followed = meios::load(document, rooted(held, true));
+    const load_outcome unset    = meios::load(document, rooted(held, meios::link_policy::contained));
+    const load_outcome followed = meios::load(document, rooted(held, meios::link_policy::any));
     if constexpr(include_tree::reduces_parent_lexically)
     {
         REQUIRE(resolves_to(unset, beside));
@@ -87,7 +87,7 @@ TEST_CASE("a mesh spelled back through a linked directory leading under no confi
         return;
     }
 
-    const load_outcome refused = meios::load(document, rooted(held, false));
+    const load_outcome refused = meios::load(document, rooted(held, meios::link_policy::contained));
     REQUIRE_FALSE(refused.has_value());
     if constexpr(include_tree::reduces_parent_lexically)
         REQUIRE(refused.error().code == meios::diagnostic_code::unresolved_asset);
@@ -113,7 +113,7 @@ TEST_CASE("an auxiliary document spelled back through a linked directory into a 
         return;
     }
 
-    const load_outcome loaded = meios::load(document, rooted(held, false));
+    const load_outcome loaded = meios::load(document, rooted(held, meios::link_policy::contained));
     if(!loaded)
         UNSCOPED_INFO(static_cast<int>(loaded.error().code) << ": " << loaded.error().message);
     if constexpr(include_tree::reduces_parent_lexically)
@@ -139,8 +139,8 @@ TEST_CASE("an auxiliary document spelled back through a linked directory leading
 
     std::vector<xacro_probe::captured> records;
     meios::log_sink_f log{xacro_probe::recorder{records}};
-    const load_outcome unset    = meios::load(document, rooted(held, false), log);
-    const load_outcome followed = meios::load(document, rooted(held, true));
+    const load_outcome unset    = meios::load(document, rooted(held, meios::link_policy::contained), log);
+    const load_outcome followed = meios::load(document, rooted(held, meios::link_policy::any));
     if constexpr(include_tree::reduces_parent_lexically)
     {
         REQUIRE(loads_link(unset, "lexical"));
@@ -172,7 +172,7 @@ TEST_CASE("an auxiliary document spelled back through a linked directory leading
 
     std::vector<xacro_probe::captured> records;
     meios::log_sink_f log{xacro_probe::recorder{records}};
-    const load_outcome refused = meios::load(document, rooted(held, false), log);
+    const load_outcome refused = meios::load(document, rooted(held, meios::link_policy::contained), log);
     REQUIRE_FALSE(refused.has_value());
     REQUIRE(refused.error().code == meios::diagnostic_code::unresolved_asset);
     if constexpr(include_tree::reduces_parent_lexically)

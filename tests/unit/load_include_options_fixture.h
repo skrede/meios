@@ -33,7 +33,7 @@ inline meios::include_options climbing()
 inline meios::include_options following()
 {
     meios::include_options includes;
-    includes.follow_outside_links = true;
+    includes.outside_links = meios::link_policy::any;
     return includes;
 }
 

@@ -30,8 +30,8 @@
 namespace
 {
 
-// Populated only by the CI job that ran differential.py first; a plain MEIOS_FETCH_CORPUS
-// configure with no scratch renders still builds this target and skips its body cleanly.
+// Set only by the CI job that runs differential.py first; a corpus configure without renders
+// still builds this target and skips its body.
 bool renders_available()
 {
     return std::string_view(MEIOS_DIFFERENTIAL_RENDERS_DIR).size() > 0;
@@ -62,8 +62,6 @@ meios::load_options rendered_options(const corpus::document &doc)
     return opts;
 }
 
-// Both paths meet at the model: upstream's own render feeds through the same meios::load()
-// entry point, and is held to the same measured facts.
 void check_fresh_render(const corpus::document &doc, const std::filesystem::path &scratch,
                         const std::vector<oracle::row> &facts_record)
 {
@@ -73,8 +71,6 @@ void check_fresh_render(const corpus::document &doc, const std::filesystem::path
     facts::check_model(facts_record, fresh->robot, doc.package_root);
 }
 
-// A canonical disagreement is tolerable only where the manifest already records it, matched by
-// exact recorded text rather than by id alone.
 void require_reviewed_divergence(const std::vector<oracle::row> &manifest, const std::string &id,
                                  const std::string &upstream_text, const std::string &rendered)
 {
@@ -109,7 +105,6 @@ void compare_expression_case(const oracle::row &row, const std::vector<oracle::r
     require_reviewed_divergence(manifest, id, upstream_text, ran.rendered);
 }
 
-// Two refusals agree only on the same cause, upstream's mapped through the cause table.
 void require_same_cause(const std::string &upstream_text, const meios::load_error &error)
 {
     const differential::upstream_refusal cause         = differential::parse_refusal(upstream_text);
@@ -150,9 +145,8 @@ void compare_corpus_document(const corpus::document &doc, std::vector<std::strin
 
 }
 
-// One test case, not two, so the named expected-comparison inventory is checked once
-// against the union of every tier's verdicts -- a comparison this target owes but skips shows up
-// as a missing inventory entry, not as a false negative in whichever tier's own loop ran first.
+// One case, not two, so the inventory is checked once against every tier's verdicts: a comparison
+// this target owes but skips shows as a missing entry, not as a false negative in whichever loop ran first.
 TEST_CASE("fresh upstream renders agree with meios on category, structure and facts",
           "[native_differential]")
 {
@@ -166,16 +160,15 @@ TEST_CASE("fresh upstream renders agree with meios on category, structure and fa
         compare_expression_case(row, manifest, seen);
     for(const corpus::document &doc : corpus::documents(MEIOS_CORPUS_DOCUMENTS))
         compare_corpus_document(doc, seen);
-    differential::compare_agreement_table(differential::agreement_probes, MEIOS_DIFFERENTIAL_RENDERS_DIR, seen);
-    differential::compare_agreement_table(differential::grammar_agreement_probes, MEIOS_DIFFERENTIAL_RENDERS_DIR, seen);
+    for(const std::vector<differential::agreement_probe> &table : differential::agreement_tables())
+        differential::compare_agreement_table(table, MEIOS_DIFFERENTIAL_RENDERS_DIR, seen);
     const std::optional<std::string> missing = differential::first_missing_verdict(inventory, seen);
     if(missing)
         FAIL("no differential verdict was produced for inventory entry '" << *missing << "'");
 }
 
-// Registered only where the auxiliary-document module is built, because one of the probes reads
-// a document: a build with no reader could observe that divergence only by asserting it from the
-// manifest it is meant to police.
+// Registered only with the auxiliary-document module, because one probe reads a document: without
+// the reader that divergence could only be asserted from the manifest it polices.
 #ifdef MEIOS_TEST_HAS_YAML
 
 TEST_CASE("the divergence manifest matches the measured divergences and no others",

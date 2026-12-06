@@ -7,8 +7,6 @@
 
 import os
 import sys
-import shutil
-import contextlib
 import argparse
 import tempfile
 import subprocess
@@ -21,8 +19,10 @@ from recorder.rendering import render, escape, refusal_text, refusal_cause  # no
 from recorder.environment import bootstrap, package_roots  # noqa: E402
 from recorder.expressions import expression_cases, write_seed_documents  # noqa: E402
 from differential_probes import (DIVERGENCE_PROBES, RECURSIVE_YAML, DOCUMENT_PROBES,  # noqa: E402
-                                 PROBE_DIR, AGREEMENT_PROBES, probe_root, probe_mappings)
-from grammar_probe_staging import GRAMMAR_PROBES_IN_STAGE, probe_environment, without_package_index  # noqa: E402
+                                 AGREEMENT_PROBES, probe_mappings)
+from grammar_probe_staging import probe_environment, without_package_index  # noqa: E402
+from probe_roots import TREE_DOCUMENT_PROBES, staged_mappings  # noqa: E402
+from probe_staging import stage_probe, probe_package_root  # noqa: E402
 
 
 def sanitize(case_id):
@@ -61,52 +61,12 @@ def render_divergence_probe(tmp, out, case_id, expression):
         write_refusal(out, case_id, ".txt", failure)
 
 
-# Every file sharing the probe's stem travels with it, and so does a <stem>.d/ directory, links as
-# links, so a document opened through a link resolves its includes where upstream would resolve
-# them. Probes sharing a fixture stage the same entries, so one already staged is kept. A probe
-# with no fixture raises rather than rendering, so it can never be recorded as a refusal.
-def stage_probe(tmp, case_id):
-    document = PROBE_DIR / (case_id + ".xacro")
-    if not document.is_file():
-        raise FileNotFoundError("no probe fixture " + str(document))
-    for one in sorted(PROBE_DIR.glob(case_id + ".*")):
-        if os.path.lexists(tmp / one.name):
-            continue
-        if one.is_dir() and not one.is_symlink():
-            shutil.copytree(one, tmp / one.name, symlinks=True)
-        else:
-            shutil.copy(one, tmp / one.name, follow_symlinks=False)
-    return tmp / document.name
-
-
-# The package index reads its roots at call time, so a probe's own root and working directory hold
-# only while it renders; every other probe keeps the corpus roots and the worker's directory.
-@contextlib.contextmanager
-def probe_package_root(tmp, case_id):
-    root = probe_root(case_id, tmp)
-    if root is None and case_id not in GRAMMAR_PROBES_IN_STAGE:
-        yield
-        return
-    saved_directory, saved_roots = os.getcwd(), os.environ.get("ORACLE_PACKAGE_ROOTS")
-    try:
-        if root is not None:
-            os.environ["ORACLE_PACKAGE_ROOTS"] = root
-        os.chdir(tmp)
-        yield
-    finally:
-        os.chdir(saved_directory)
-        if saved_roots is None:
-            os.environ.pop("ORACLE_PACKAGE_ROOTS", None)
-        else:
-            os.environ["ORACLE_PACKAGE_ROOTS"] = saved_roots
-
-
 # Driven through process_file rather than render(), which wraps a body in its own <robot> and
 # would defeat the point of a document-level probe.
 def render_document_probe(tmp, out, case_id):
     import xacro
 
-    staged = stage_probe(tmp, case_id)
+    staged = stage_probe(tmp, case_id, TREE_DOCUMENT_PROBES.get(case_id))
     mappings = probe_mappings(case_id, tmp)
     try:
         with probe_package_root(tmp, case_id), without_package_index(case_id):
@@ -116,15 +76,13 @@ def render_document_probe(tmp, out, case_id):
         write_refusal(out, case_id, ".txt", failure)
 
 
-# Upstream writes every declared default into the mapping it is handed, so each render is handed
-# its own copy rather than the table's.
 def render_agreement_probe(tmp, out, case_id, fixture, mappings):
     import xacro
 
-    staged = stage_probe(tmp, fixture)
+    staged = stage_probe(tmp, fixture, TREE_DOCUMENT_PROBES.get(case_id))
     try:
         with probe_package_root(tmp, case_id):
-            rendered = xacro.process_file(str(staged), mappings=dict(mappings) if mappings else None)
+            rendered = xacro.process_file(str(staged), mappings=staged_mappings(mappings, tmp))
         write_text(out, case_id, ".xml", rendered.toxml())
     except Exception as failure:
         write_refusal(out, case_id, ".xml", failure)

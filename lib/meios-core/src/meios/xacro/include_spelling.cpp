@@ -6,6 +6,9 @@
 
 #include "meios/expected.h"
 
+#include "meios/io/source_stack.h"
+#include "meios/io/source_handle.h"
+
 #include "meios/diagnostic/expansion_error.h"
 #include "meios/diagnostic/diagnostic_code.h"
 
@@ -34,7 +37,7 @@ struct spelled
 
 struct package_hit
 {
-    std::string package;
+    found_package find;
     std::size_t end;
 };
 
@@ -55,6 +58,20 @@ std::string after_separator(std::string_view text)
     return std::string(text);
 }
 
+std::string after_separators(std::string_view text)
+{
+    while(!text.empty() && is_separator(text.front()))
+        text.remove_prefix(1);
+    return std::string(text);
+}
+
+include_target under_located(package_hit hit, std::string_view text)
+{
+    std::string rest = after_separators(text.substr(hit.end));
+    std::filesystem::path landing = hit.find.located / rest;
+    return include_target{ {}, std::move(rest), std::move(landing), std::move(hit.find) };
+}
+
 std::optional<package_hit> under_found(const std::vector<found_package> &found, std::string_view text)
 {
     std::optional<package_hit> longest;
@@ -62,9 +79,28 @@ std::optional<package_hit> under_found(const std::vector<found_package> &found, 
     {
         const std::optional<std::size_t> end = directory_prefix(text, each.directory);
         if(end && (!longest || *end > longest->end))
-            longest = package_hit{ each.package, *end };
+            longest = package_hit{ each, *end };
     }
     return longest;
+}
+
+// The find's text names the directory layer's copy while the bytes come from a layer above it; the
+// shadow note the stack writes for that copy states the disagreement. Only the spelling a byte layer
+// alone answers, a find leading the filename outside any span, takes the layer above.
+std::optional<include_target> overlaid(expand_ctx &ctx, const package_hit &hit, std::string_view text)
+{
+    if(hit.find.in_span)
+        return std::nullopt;
+    std::string rest = after_separators(text.substr(hit.end));
+    const std::filesystem::path elements(rest);
+    if(std::ranges::any_of(elements, [](const std::filesystem::path &element) { return element == ".."; }))
+        return std::nullopt;
+    bool escaped = false;
+    const std::string normalized = normalize_relative(rest, escaped);
+    for(source_handle &layer : ctx.sources.layers().first(hit.find.layer))
+        if(!layer.names_paths() && layer.answers(hit.find.package, normalized))
+            return include_target{ hit.find.package, std::move(rest), {}, std::nullopt };
+    return std::nullopt;
 }
 
 // A layer that serves only bytes names no directory, so only a leading find followed by a separator
@@ -72,21 +108,28 @@ std::optional<package_hit> under_found(const std::vector<found_package> &found, 
 std::optional<include_target> byte_served_route(expand_ctx &ctx, pugi::xml_node in, std::string_view raw, const spelled &whole, const found_package &served)
 {
     if(whole.found.size() == 1 && (whole.text.empty() || is_separator(whole.text.front())))
-        return include_target{ served.package, after_separator(whole.text) };
+        return include_target{ served.package, after_separator(whole.text), {}, std::nullopt };
     fail(ctx, in, diagnostic_code::unresolved_include, "xacro:include could not resolve \"" + std::string(raw) + "\": " + names_no_directory(served.package));
     return std::nullopt;
 }
 
-// A filename is resolved as a path, and a path under a directory a find rendered is asked of the
-// sources as that package's file, as the package route asked it.
+// A filename is resolved as a path read where it lands: one under a directory a find rendered lands
+// under the directory that find's own layer located, so no lower layer's copy of the package stands in.
 std::optional<include_target> route(expand_ctx &ctx, pugi::xml_node in, std::string_view raw, spelled whole)
 {
     const std::vector<found_package>::const_iterator served = std::ranges::find_if(whole.found, &found_package::byte_served);
     if(served != whole.found.end())
         return byte_served_route(ctx, in, raw, whole, *served);
-    if(const std::optional<package_hit> hit = under_found(whole.found, whole.text))
-        return include_target{ hit->package, after_separator(std::string_view(whole.text).substr(hit->end)) };
-    return include_target{ {}, std::move(whole.text) };
+    if(std::optional<package_hit> hit = under_found(whole.found, whole.text))
+    {
+        if(std::optional<include_target> above = overlaid(ctx, *hit, whole.text))
+            return above;
+        return under_located(std::move(*hit), whole.text);
+    }
+    std::filesystem::path landing(whole.text);
+    if(landing.has_root_path())
+        return include_target{ {}, {}, std::move(landing), std::nullopt };
+    return include_target{ {}, std::move(whole.text), {}, std::nullopt };
 }
 
 }

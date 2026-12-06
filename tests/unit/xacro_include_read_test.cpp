@@ -105,10 +105,8 @@ TEST_CASE("an absent xacro:include target classifies apart from a directory one"
     REQUIRE_FALSE(out.has_value());
     REQUIRE(xacro_probe::coded(records, meios::diagnostic_code::unresolved_include) == 1);
 
-    // The source layer refuses an absent target before any read, so the second classification
-    // is driven at the reader: it answers a different kind and a real native code for an absent
-    // path than for a directory, which is what proves the refusal reads the classification
-    // rather than hard-coding one failure.
+    // The source layer refuses an absent target before any read, so the reader is driven directly: an absent path
+    // answers its own kind and a real native code, so the refusal reads the classification.
     const meios::text_read_failure absent =
         meios::read_text_file(held.tree.path() / "absent.xacro").error();
     REQUIRE(absent.kind == meios::text_read_failure_kind::open);
@@ -170,9 +168,9 @@ TEST_CASE("a package include of a link pointing out of its configured root refus
 
     const expansion_result out = include_tree::expand_text(include_tree::reads_leaf("package://p/a.xacro"), held.root() / "doc" / "top.xacro", sources, log);
     REQUIRE_FALSE(out.has_value());
-    REQUIRE(out.error().code == meios::diagnostic_code::unresolved_include);
-    REQUIRE(out.error().message == "xacro:include could not resolve \"p/a.xacro\"");
-    REQUIRE(xacro_probe::coded(records, meios::diagnostic_code::uncontained_asset) == 1);
+    REQUIRE(out.error().code == meios::diagnostic_code::uncontained_asset);
+    REQUIRE(out.error().message == "xacro:include target \"package://p/a.xacro\" leads out of every directory its source admits");
+    REQUIRE(xacro_probe::coded(records, meios::diagnostic_code::uncontained_asset) == 2);
     REQUIRE(xacro_probe::errors(records) == 2);
 }
 

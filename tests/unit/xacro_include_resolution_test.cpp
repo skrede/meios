@@ -26,11 +26,11 @@ using include_tree::renders_link;
 namespace
 {
 
-include_tree::expansion_result expand_under(const std::filesystem::path &document, meios::source_stack &sources, meios::log_sink &log, bool climb, bool follow)
+include_tree::expansion_result expand_under(const std::filesystem::path &document, meios::source_stack &sources, meios::log_sink &log, bool climb, meios::link_policy links)
 {
     meios::include_options includes;
     includes.climb_above_document = climb;
-    includes.follow_outside_links = follow;
+    includes.outside_links        = links;
     meios::eval_scope scope;
     return meios::expand(include_tree::read_file(document), scope, sources, document, meios::expansion_limits{}, meios::eval_policy::fail, {}, log, includes);
 }
@@ -50,38 +50,22 @@ TEST_CASE("a relative include beside its document resolves with no configured so
     REQUIRE(xacro_probe::errors(records) == 0);
 }
 
-TEST_CASE("a relative include with nothing beside its document falls back to a configured source", "[xacro][structural][include][resolution]")
+TEST_CASE("a relative include with nothing beside its document refuses though a configured source holds that path", "[xacro][structural][include][resolution]")
 {
     const include_tree::tree held;
-    held.write("root/leaf.xacro", binds("from_root"));
-    const std::filesystem::path top = held.write("doc/top.xacro", reads_leaf("leaf.xacro"));
+    held.write("root/q/a.xacro", binds("from_root"));
+    const std::filesystem::path top = held.write("doc/top.xacro", reads_leaf("q/a.xacro"));
     std::vector<xacro_probe::captured> records;
     meios::log_sink_f log{xacro_probe::recorder{records}};
     meios::source_stack sources{meios::directory_source{held.root() / "root", log}};
 
-    REQUIRE(renders_link(expand_file(top, sources, log), "from_root"));
-    REQUIRE(xacro_probe::errors(records) == 0);
+    const include_tree::expansion_result out = expand_file(top, sources, log);
+    REQUIRE_FALSE(out.has_value());
+    REQUIRE(out.error().code == meios::diagnostic_code::unresolved_include);
+    REQUIRE(out.error().message == "xacro:include could not resolve \"q/a.xacro\": looked for it beside the document that writes it");
 }
 
-TEST_CASE("a document expanded under no name looks for nothing beside it", "[xacro][structural][include][resolution]")
-{
-    const include_tree::tree held;
-    held.write("cwd/leaf.xacro", binds("from_cwd"));
-    held.write("root/leaf.xacro", binds("from_root"));
-    std::vector<xacro_probe::captured> records;
-    meios::log_sink_f log{xacro_probe::recorder{records}};
-    meios::source_stack sources{meios::directory_source{held.root() / "root", log}};
-
-    const std::filesystem::path saved = std::filesystem::current_path();
-    std::filesystem::current_path(held.root() / "cwd");
-    const include_tree::expansion_result out = expand_text(reads_leaf("leaf.xacro"), {}, sources, log);
-    std::filesystem::current_path(saved);
-
-    REQUIRE(renders_link(out, "from_root"));
-    REQUIRE(xacro_probe::errors(records) == 0);
-}
-
-TEST_CASE("a relative include found nowhere names the spelling written and both places looked", "[xacro][structural][include][resolution]")
+TEST_CASE("a relative include found nowhere names the spelling written and the place looked", "[xacro][structural][include][resolution]")
 {
     const include_tree::tree held;
     const std::filesystem::path top = held.write("doc/top.xacro", reads_leaf("./leaf.xacro"));
@@ -92,10 +76,10 @@ TEST_CASE("a relative include found nowhere names the spelling written and both 
     const include_tree::expansion_result out = expand_file(top, sources, log);
     REQUIRE_FALSE(out.has_value());
     REQUIRE(out.error().code == meios::diagnostic_code::unresolved_include);
-    REQUIRE(out.error().message == "xacro:include could not resolve \"./leaf.xacro\": looked for it beside the document that writes it or in the configured sources");
+    REQUIRE(out.error().message == "xacro:include could not resolve \"./leaf.xacro\": looked for it beside the document that writes it");
 }
 
-TEST_CASE("an absolute include spelling is not looked for beside its document", "[xacro][structural][include][resolution]")
+TEST_CASE("an absolute include spelling is read where it lands, with no configured source", "[xacro][structural][include][resolution]")
 {
     const include_tree::tree held;
     const std::filesystem::path leaf = held.write("leaf.xacro", binds("beside"));
@@ -105,10 +89,8 @@ TEST_CASE("an absolute include spelling is not looked for beside its document", 
     meios::source_stack sources;
 
     const include_tree::expansion_result out = expand_file(top, sources, log);
-    REQUIRE_FALSE(out.has_value());
-    REQUIRE(out.error().code == meios::diagnostic_code::unresolved_include);
-    REQUIRE(out.error().message.find("beside") == std::string::npos);
-    REQUIRE(xacro_probe::coded(records, meios::diagnostic_code::unresolved_include) == 1);
+    REQUIRE(renders_link(out, "beside"));
+    REQUIRE(xacro_probe::coded(records, meios::diagnostic_code::unresolved_include) == 0);
 }
 
 TEST_CASE("a link beside the document that escapes it refuses without falling through", "[xacro][structural][include][resolution][containment]")
@@ -172,14 +154,14 @@ TEST_CASE("a backslash climb is a climb where the backslash separates a path", "
     meios::log_sink_f log{xacro_probe::recorder{records}};
     meios::source_stack sources;
 
-    for(bool follow : { false, true })
+    for(const meios::link_policy links : {meios::link_policy::contained, meios::link_policy::follow, meios::link_policy::any})
     {
-        const include_tree::expansion_result refused = expand_under(inner, sources, log, false, follow);
+        const include_tree::expansion_result refused = expand_under(inner, sources, log, false, links);
         REQUIRE_FALSE(refused.has_value());
         REQUIRE(refused.error().code == meios::diagnostic_code::xacro_structural_error);
         REQUIRE(refused.error().message.find("climbs above the directory of the document that writes it") != std::string::npos);
     }
-    REQUIRE(renders_link(expand_under(inner, sources, log, true, false), "parent"));
+    REQUIRE(renders_link(expand_under(inner, sources, log, true, meios::link_policy::contained), "parent"));
 }
 #else
 TEST_CASE("a backslash is part of a file name where only the slash separates a path", "[xacro][structural][include][resolution]")
@@ -191,8 +173,8 @@ TEST_CASE("a backslash is part of a file name where only the slash separates a p
     meios::log_sink_f log{xacro_probe::recorder{records}};
     meios::source_stack sources;
 
-    REQUIRE(renders_link(expand_under(top, sources, log, false, false), "named"));
-    REQUIRE(renders_link(expand_under(top, sources, log, false, true), "named"));
+    REQUIRE(renders_link(expand_under(top, sources, log, false, meios::link_policy::contained), "named"));
+    REQUIRE(renders_link(expand_under(top, sources, log, false, meios::link_policy::any), "named"));
     REQUIRE(xacro_probe::errors(records) == 0);
 }
 #endif

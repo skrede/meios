@@ -18,8 +18,6 @@ namespace meios
 namespace
 {
 
-// The one sanctioned platform branch, isolated in the backend: ROS search lists
-// join their entries with ';' on Windows and ':' everywhere else.
 constexpr char path_list_separator()
 {
 #ifdef _WIN32
@@ -87,19 +85,17 @@ bool is_ignored(const std::filesystem::path &dir)
 std::filesystem::recursive_directory_iterator crawl_iterator(
     const std::filesystem::path &root, std::error_code &ec)
 {
-    // follow_directory_symlink lets a colcon --symlink-install package dir (an
-    // in-root symlink to a source tree) be discovered; the visited-set below
-    // breaks the cycles that following links can otherwise loop on.
+    // Following links admits a colcon --symlink-install package, which links into a source tree.
     const std::filesystem::directory_options options =
         std::filesystem::directory_options::skip_permission_denied
         | std::filesystem::directory_options::follow_directory_symlink;
     return std::filesystem::recursive_directory_iterator(root, options, ec);
 }
 
-// A package is registered at the spelling it was crawled at, the path a ROS package lookup
-// reports, while the visited set stays canonical so a link cycle still terminates.
+// The root is walked as it was configured, so a package's spelled directory is the path a ROS
+// package lookup reports, while the visited set stays canonical so a link cycle still terminates.
 void crawl_ros1_root(const std::filesystem::path &root,
-                     std::map<std::string, std::filesystem::path> &out, log_sink &log)
+                     std::map<std::string, detail::package_base> &out, log_sink &log)
 {
     std::error_code ec;
     std::filesystem::recursive_directory_iterator it = crawl_iterator(root, ec);
@@ -119,7 +115,7 @@ void crawl_ros1_root(const std::filesystem::path &root,
             continue;
         std::string name = package_name(manifest, log);
         if(!name.empty())
-            out.emplace(std::move(name), it->path());
+            out.emplace(std::move(name), detail::package_base{detail::configured_root(it->path()), it->path()});
         it.disable_recursion_pending();
     }
 }
@@ -127,18 +123,22 @@ void crawl_ros1_root(const std::filesystem::path &root,
 // An empty prefix joined with "share" is a relative path, and a relative index path is listed
 // against the process working directory rather than against a root the caller named.
 void read_ament_prefix(const std::filesystem::path &prefix,
-                       std::map<std::string, std::filesystem::path> &out)
+                       std::map<std::string, detail::package_base> &out)
 {
-    if(prefix.empty())
+    const std::filesystem::path located = detail::configured_root(prefix);
+    if(located.empty())
         return;
     const std::filesystem::path index =
-        prefix / "share" / "ament_index" / "resource_index" / "packages";
+        located / "share" / "ament_index" / "resource_index" / "packages";
     std::error_code ec;
     std::filesystem::directory_iterator entries(index, ec);
     if(ec)
         return;
     for(const std::filesystem::directory_entry &entry : entries)
-        out.emplace(entry.path().filename().string(), prefix / "share" / entry.path().filename());
+    {
+        const std::filesystem::path name = entry.path().filename();
+        out.emplace(name.string(), detail::package_base{located / "share" / name, prefix / "share" / name});
+    }
 }
 
 std::vector<std::filesystem::path> env_search_path(const char *name, log_sink &log)
@@ -152,15 +152,15 @@ std::vector<std::filesystem::path> env_search_path(const char *name, log_sink &l
 
 }
 
-std::map<std::string, std::filesystem::path> detail::discover_packages(
+std::map<std::string, detail::package_base> detail::discover_packages(
     const std::vector<std::filesystem::path> &ros1_roots,
     const std::vector<std::filesystem::path> &ament_prefixes, log_sink &log)
 {
-    std::map<std::string, std::filesystem::path> bases;
+    std::map<std::string, package_base> bases;
     for(const std::filesystem::path &prefix : ament_prefixes)
-        read_ament_prefix(configured_root(prefix), bases);
+        read_ament_prefix(prefix, bases);
     for(const std::filesystem::path &root : ros1_roots)
-        crawl_ros1_root(configured_root(root), bases, log);
+        crawl_ros1_root(root, bases, log);
     return bases;
 }
 

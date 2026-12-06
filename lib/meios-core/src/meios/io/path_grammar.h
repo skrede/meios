@@ -36,6 +36,22 @@ inline bool rooted(std::string_view text, const path_grammar &grammar = native_p
     return root_length(text, grammar) != 0;
 }
 
+// A name of dots alone spells a configured root itself or a directory above it, never a package.
+inline bool only_dots(std::string_view name)
+{
+    return !name.empty() && name.find_first_not_of('.') == std::string_view::npos;
+}
+
+// A package is named by its name alone, so a separator of any platform in it would name a nested directory.
+inline std::string_view package_name_fault(std::string_view name)
+{
+    if(only_dots(name))
+        return "this name is only dots";
+    if(name.find_first_of(windows_paths.separators) != std::string_view::npos)
+        return "this name holds a path separator";
+    return {};
+}
+
 // A rooted package or relative part would replace the root it is joined onto rather than name a path
 // under it.
 inline std::optional<std::filesystem::path> join_under(const std::filesystem::path &root, std::string_view package, std::string_view relative,

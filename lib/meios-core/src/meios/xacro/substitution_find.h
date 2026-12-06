@@ -5,6 +5,7 @@
 #include <vector>
 #include <cstddef>
 #include <optional>
+#include <filesystem>
 #include <string_view>
 
 namespace meios::detail
@@ -12,12 +13,16 @@ namespace meios::detail
 
 struct subst_ctx;
 
-// A byte-served package renders no directory, so its directory is empty.
+// `directory` is the text the find rendered and `located` the absolute directory the answering layer named, at rank
+// `layer`; a byte-served package has neither. `in_span` marks a find that does not lead the filename.
 struct found_package
 {
     std::string package;
     std::string directory;
     bool byte_served;
+    bool in_span;
+    std::size_t layer;
+    std::filesystem::path located;
 };
 
 struct include_record
