@@ -1,3 +1,0 @@
-<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
-  <link name="src_loose"/>
-</robot>

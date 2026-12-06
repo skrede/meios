@@ -4,7 +4,6 @@
 #include <meios/urdf.h>
 
 #include <meios/diagnostic/log_sink.h>
-#include <meios/diagnostic/diagnostic_code.h>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -58,22 +57,9 @@ std::optional<std::filesystem::path> resolved_mesh(const load_outcome &loaded)
     return mesh != nullptr ? mesh->resolved_path : std::nullopt;
 }
 
-bool refuses(const load_outcome &loaded, meios::diagnostic_code code)
-{
-    if(loaded)
-        return false;
-    UNSCOPED_INFO(static_cast<std::int32_t>(loaded.error().code) << ": " << loaded.error().message);
-    return loaded.error().code == code;
-}
-
 std::string including_leaf(std::string_view filename)
 {
     return include_tree::include(filename) + "<link name=\"${leaf}\"/>";
-}
-
-std::string optionally(std::string_view filename)
-{
-    return "<xacro:include filename=\"" + std::string(filename) + "\" optional=\"true\"/><link name=\"base\"/>";
 }
 
 bool loads_leaf(const load_outcome &loaded, std::string_view leaf)
@@ -127,26 +113,6 @@ TEST_CASE("a package mesh of a merged symlink install resolves to the file its f
     REQUIRE(by_find.has_value());
     CHECK(std::filesystem::equivalent(*by_package, *by_find));
     CHECK(std::filesystem::equivalent(*by_package, colcon_install::sources(held, "pp") / "meshes/a.stl"));
-}
-
-TEST_CASE("a package reference linked into another package's sources refuses as uncontained, a mesh and an include alike, while a missing include stays unresolved",
-          "[urdf][load][include][mesh][link]")
-{
-    const include_tree::tree held;
-    const std::filesystem::path share = colcon_install::merged(held, pp_and_qq_meshes());
-    const std::filesystem::path qq    = colcon_install::sources(held, "qq");
-    if(share.empty() || !colcon_install::link_file(qq / "meshes/b.stl", share / "pp/meshes/b.stl") || !colcon_install::link_file(qq / "urdf/x.xacro", share / "pp/urdf/x.xacro"))
-    {
-        SUCCEED("this host cannot create a symlink");
-        return;
-    }
-
-    CHECK(refuses(load_in(held, share, mesh_link("package://pp/meshes/b.stl")), meios::diagnostic_code::uncontained_asset));
-    CHECK(refuses(load_in(held, share, including_leaf("package://pp/urdf/x.xacro")), meios::diagnostic_code::uncontained_asset));
-    CHECK(refuses(load_in(held, share, optionally("package://pp/urdf/x.xacro")), meios::diagnostic_code::uncontained_asset));
-    CHECK(refuses(load_in(held, share, including_leaf("package://pp/urdf/missing.xacro")), meios::diagnostic_code::unresolved_include));
-    CHECK(load_in(held, share, optionally("package://pp/urdf/missing.xacro")).has_value());
-    CHECK(refuses(load_in(held, share, including_leaf("package://zz/a.xacro")), meios::diagnostic_code::unresolved_include));
 }
 
 TEST_CASE("a package include through a linked package directory reads its file, a parent step included", "[urdf][load][include][link]")

@@ -129,7 +129,7 @@ TEST_CASE("a package mesh of an isolated symlink install resolves through the am
     CHECK(std::filesystem::equivalent(*mesh, colcon_install::sources(held, "pp") / "meshes/a.stl"));
 }
 
-TEST_CASE("the ROS layer says it holds a symlink-installed file and names it where its lookup reads it, and says no for a link out of the package's sources", "[ros][sources][link]")
+TEST_CASE("the ROS layer says it holds a symlink-installed file and names it where its lookup reads it, and says no for a link out of every package's sources", "[ros][sources][link]")
 {
     const include_tree::tree held;
     const std::filesystem::path install = colcon_install::isolated(held, {{"pp", {{"meshes/a.stl", "solid a\nendsolid a\n"}}}, {"qq", {{"meshes/b.stl", "solid b\nendsolid b\n"}}}});
@@ -148,11 +148,10 @@ TEST_CASE("the ROS layer says it holds a symlink-installed file and names it whe
     REQUIRE((read.has_value() && named.has_value()));
     CHECK(source.answers("pp", "meshes/a.stl"));
     CHECK(std::filesystem::equivalent(*named, read->path()));
-    for(const std::string_view outside : {"meshes/b.stl", "meshes/c.stl"})
-    {
-        CHECK_FALSE(source.answers("pp", outside));
-        CHECK_FALSE(source.path_of("pp", outside).has_value());
-    }
+    CHECK(source.answers("pp", "meshes/b.stl"));
+    CHECK(source.path_of("pp", "meshes/b.stl").has_value());
+    CHECK_FALSE(source.answers("pp", "meshes/c.stl"));
+    CHECK_FALSE(source.path_of("pp", "meshes/c.stl").has_value());
 }
 
 TEST_CASE("the find command through a relative or dotted ament prefix renders the prefix as it was configured", "[ros][load][find]")

@@ -72,20 +72,6 @@ TEST_CASE("a find include into another package of a merged symlink install loads
     REQUIRE(only_link(meios::load(share / "pp/urdf/top.xacro", rooted_at({share}))) == "q_a");
 }
 
-TEST_CASE("a find include linked into sources whose manifest names another package refuses as uncontained", "[urdf][load][include][link]")
-{
-    const include_tree::tree held;
-    const std::filesystem::path share = colcon_install::merged(held, pp_and_qq());
-    if(share.empty())
-    {
-        SUCCEED("this host cannot create a symlink");
-        return;
-    }
-    held.write("src/qq/package.xml", colcon_install::manifest("rr"));
-
-    REQUIRE(refuses(meios::load(share / "pp/urdf/top.xacro", rooted_at({share})), meios::diagnostic_code::uncontained_asset));
-}
-
 TEST_CASE("a held find names an included file of a merged symlink install that loads", "[urdf][load][include][link]")
 {
     const include_tree::tree held;
@@ -124,19 +110,6 @@ TEST_CASE("a find climbing out of its prefix of an isolated symlink install find
 
     const load_outcome loaded = load_outside(held, reading("$(find pp)/../qq/urdf/a.xacro"), {install / "pp/share", install / "qq/share"});
     REQUIRE(refuses(loaded, meios::diagnostic_code::unresolved_include));
-}
-
-TEST_CASE("an installed link into another package's sources refuses as uncontained", "[urdf][load][include][link]")
-{
-    const include_tree::tree held;
-    const std::filesystem::path share = colcon_install::merged(held, pp_and_qq());
-    if(share.empty() || !colcon_install::link_file(colcon_install::sources(held, "qq") / "urdf/a.xacro", share / "pp/urdf/evil.xacro"))
-    {
-        SUCCEED("this host cannot create a symlink");
-        return;
-    }
-
-    REQUIRE(refuses(load_outside(held, reading("$(find pp)/urdf/evil.xacro"), {share}), meios::diagnostic_code::uncontained_asset));
 }
 
 TEST_CASE("an installed link to a file under no package manifest refuses as uncontained", "[urdf][load][include][link]")

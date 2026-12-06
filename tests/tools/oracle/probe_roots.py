@@ -35,8 +35,7 @@ TREE_DOCUMENT_PROBES = {"install_link_find_include": "install/share/pp/urdf/top.
                         "include_absolute_at_layer_root": "doc/absolute.xacro",
                         "include_find_climbs_into_layer_subdirectory": "doc/top.xacro",
                         "include_absolute_in_layer_subdirectory": "doc/absolute.xacro",
-                        "include_package_parent_after_link": "doc/top.xacro",
-                        "include_absolute_in_linked_ros_between_directory": "doc/top.xacro"}
+                        "include_package_parent_after_link": "doc/top.xacro"}
 # Each of these probes is handed one root inside its fixture's tree, joined under its stage.
 TREE_ROOT_PROBES = {**{one: "install_link_find_include.d/install/share" for one in ("install_link_find_include",
                                                                                      "install_link_find_auxiliary",
@@ -50,8 +49,7 @@ TREE_ROOT_PROBES = {**{one: "install_link_find_include.d/install/share" for one 
 
 # These probes render with ROS_PACKAGE_PATH set to entries inside their fixture's tree, joined under
 # their stage; this side hands the same entries to a ROS layer and to no other source.
-ROS_PACKAGE_PATH_PROBES = {"include_absolute_in_linked_ros_between_directory":
-                           ("include_absolute_in_linked_ros_between_directory.d/ws",)}
+ROS_PACKAGE_PATH_PROBES = {}
 
 
 def probe_root(case_id, directory):

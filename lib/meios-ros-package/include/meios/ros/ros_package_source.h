@@ -68,9 +68,8 @@ private:
 namespace detail
 {
 
-// A file anywhere under a configured ROS_PACKAGE_PATH entry, an ament prefix's share, a directory a package directory
-// was found in under them, or a directory between such an entry and such a directory is admitted, each by its target
-// where it is a link; a package directory that is a link admits nothing beside its target.
+// A file anywhere under a configured ROS_PACKAGE_PATH entry, an ament prefix's share, or the directory a found package's
+// manifest really lies in, where a symlink install links the package's files, is admitted by its target.
 template<>
 struct layer_traits<ros_package_source>
 {

@@ -69,45 +69,6 @@ TEST_CASE("a ROS_PACKAGE_PATH entry given as a link admits a file anywhere under
     CHECK(renders(expand_from(held, link, (held.root() / "ws" / "sub" / "deep.xacro").generic_string()), "deep"));
 }
 
-TEST_CASE("a directory a package directory was found in that is a link admits a file anywhere under its target, and one beside that target refuses", "[ros][include][link][layer]")
-{
-    const include_tree::tree held;
-    held.write("x/group/pkg/package.xml", "<package><name>pkg</name></package>");
-    held.write("x/group/loose.xacro", include_tree::binds("group_loose"));
-    held.write("x/group/sub/deep.xacro", include_tree::binds("deep"));
-    const std::filesystem::path secret = held.write("x/secret.xacro", include_tree::binds("secret"));
-    const std::filesystem::path ws     = held.root() / "ws";
-    if(!linked_directory(held.root() / "x" / "group", ws / "src" / "group"))
-    {
-        SUCCEED("this host cannot create a symlink");
-        return;
-    }
-    CHECK(renders(expand_from(held, ws, (ws / "src" / "group" / "loose.xacro").generic_string()), "group_loose"));
-    CHECK(renders(expand_from(held, ws, (held.root() / "x" / "group" / "loose.xacro").generic_string()), "group_loose"));
-    CHECK(renders(expand_from(held, ws, (held.root() / "x" / "group" / "sub" / "deep.xacro").generic_string()), "deep"));
-    CHECK(refuses_uncontained(expand_from(held, ws, secret.generic_string())));
-}
-
-TEST_CASE("a linked directory between a ROS_PACKAGE_PATH entry and the directory a package directory was found in admits a file under its target, "
-          "and one beside that target refuses",
-          "[ros][include][link][layer]")
-{
-    const include_tree::tree held;
-    held.write("z/src/group/pkg/package.xml", "<package><name>pkg</name></package>");
-    held.write("z/src/loose.xacro", include_tree::binds("src_loose"));
-    const std::filesystem::path secret = held.write("z/secret.xacro", include_tree::binds("secret"));
-    const std::filesystem::path ws     = held.root() / "ws";
-    if(!linked_directory(held.root() / "z" / "src", ws / "src"))
-    {
-        SUCCEED("this host cannot create a symlink");
-        return;
-    }
-    CHECK(renders(expand_from(held, ws, (ws / "src" / "loose.xacro").generic_string()), "src_loose"));
-    CHECK(renders(expand_from(held, ws, (held.root() / "z" / "src" / "loose.xacro").generic_string()), "src_loose"));
-    CHECK(renders(expand_from(held, ws, "$(find pkg)/../../loose.xacro"), "src_loose"));
-    CHECK(refuses_uncontained(expand_from(held, ws, secret.generic_string())));
-}
-
 TEST_CASE("a link under a ROS_PACKAGE_PATH entry on no path to a package directory admits nothing at its target", "[ros][include][link][layer]")
 {
     const include_tree::tree held;

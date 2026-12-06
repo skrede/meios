@@ -1,4 +1,0 @@
-<robot name="probe" xmlns:xacro="http://www.ros.org/wiki/xacro">
-  <xacro:arg name="probe_directory" default=""/>
-  <xacro:include filename="$(arg probe_directory)/include_absolute_in_linked_ros_between_directory.d/ws/src/loose.xacro"/>
-</robot>

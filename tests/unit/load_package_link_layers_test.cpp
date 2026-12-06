@@ -145,7 +145,7 @@ TEST_CASE("a bundle says it does not hold a file linked out of its root and name
     CHECK(bundle.path_of("pp", "meshes/own.stl").has_value());
 }
 
-TEST_CASE("a directory layer says it holds a symlink-installed file and names it where its lookup reads it, and says no for a link out of the package's sources",
+TEST_CASE("a directory layer says it holds a symlink-installed file and names it where its lookup reads it, and says no for a link out of every package's sources",
           "[io][sources][directory][link]")
 {
     const include_tree::tree held;
@@ -163,12 +163,11 @@ TEST_CASE("a directory layer says it holds a symlink-installed file and names it
     REQUIRE((read.has_value() && named.has_value()));
     CHECK(directory.answers("pp", "meshes/a.stl"));
     CHECK(std::filesystem::equivalent(*named, read->path()));
-    for(const std::string_view outside : {"meshes/b.stl", "meshes/c.stl"})
-    {
-        CHECK_FALSE(directory.answers("pp", outside));
-        CHECK_FALSE(directory.path_of("pp", outside).has_value());
-        CHECK_FALSE(directory.locate("pp", outside).has_value());
-    }
+    CHECK(directory.answers("pp", "meshes/b.stl"));
+    CHECK(directory.path_of("pp", "meshes/b.stl").has_value());
+    CHECK_FALSE(directory.answers("pp", "meshes/c.stl"));
+    CHECK_FALSE(directory.path_of("pp", "meshes/c.stl").has_value());
+    CHECK_FALSE(directory.locate("pp", "meshes/c.stl").has_value());
 }
 
 TEST_CASE("a lower directory layer holding the same symlink-installed file is named in the shadow note", "[io][sources][stack][link]")

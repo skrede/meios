@@ -24,13 +24,9 @@ class source_handle;
 namespace meios::detail
 {
 
-// Only a layer that states the same-package link rule of itself, the directory and ROS layers, follows it;
-// a bundle and any source written outside the library keep what a find they answer reads inside their root.
-link_rule layer_link_rule(const source_handle &layer);
-
 // Admits a landing whose canonical target lies in a package directory a path-naming layer holds, or under a directory
-// such a layer states (its root, a ROS_PACKAGE_PATH entry, an ament prefix's share, or one packages were found under),
-// each compared by its target. One escaping its package directory needs the same-package link rule.
+// such a layer states (its root, a ROS_PACKAGE_PATH entry, an ament prefix's share, or a package's manifest directory),
+// each compared by its target.
 contained_read_result admit_layer_package(source_stack &sources, const std::filesystem::path &landing);
 
 // Judges the spelling alone, as the platform walks it, against each layer directory as stated and as its target, following

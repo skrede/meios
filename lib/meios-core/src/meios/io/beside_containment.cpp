@@ -1,5 +1,5 @@
 #include "host_walk.h"
-#include "package_link.h"
+#include "containment.h"
 #include "beside_containment.h"
 
 #include "meios/io/directory_source.h"
@@ -103,8 +103,8 @@ std::optional<contained_read> admit_root(const std::filesystem::path &root, cons
 {
     contained_read_result decided                  = contain_under(root, candidate);
     const std::optional<std::filesystem::path> own = decided && !*decided ? package_below(root, candidate) : std::nullopt;
-    if(own)
-        decided = admit_package_link(root / *own, own->string(), candidate);
+    if(const std::optional<std::filesystem::path> manifest = own ? manifest_directory(root / *own) : std::nullopt)
+        decided = contain(candidate, root_set{{admitted_root{*manifest, false}}, std::nullopt});
     if(decided)
         return std::move(*decided);
     if(!retained)

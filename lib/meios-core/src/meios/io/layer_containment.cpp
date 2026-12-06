@@ -1,5 +1,5 @@
 #include "host_walk.h"
-#include "package_link.h"
+#include "containment.h"
 #include "path_grammar.h"
 #include "beside_containment.h"
 
@@ -12,6 +12,7 @@
 #include "meios/diagnostic/source_location.h"
 #include "meios/diagnostic/operation_failure.h"
 
+#include <span>
 #include <string>
 #include <utility>
 #include <optional>
@@ -52,7 +53,7 @@ void log_refusal(log_sink &log, const detail::contained_read_result &decided, st
         log.log(level::error, diagnostic_code::uncontained_asset, source_location{}, decided.error(), undecided_message(package, relative, decided.error()));
 }
 
-resolved_asset admitted(const detail::contained_read &read, const std::filesystem::path &candidate)
+resolved_asset admitted_hit(const detail::contained_read &read, const std::filesystem::path &candidate)
 {
     return resolved_asset{read.real, read.root, read.real.lexically_relative(read.root), candidate};
 }
@@ -62,25 +63,20 @@ bool is_absent(const std::error_code &error)
     return error == std::errc::no_such_file_or_directory || error == std::errc::not_a_directory;
 }
 
-// A layer joins the package under its root or holds it at its own base, so either way the package's
-// directory is the candidate with its relative half removed.
-std::filesystem::path package_directory(std::filesystem::path candidate, std::string_view relative)
-{
-    const std::filesystem::path elements(relative);
-    for(auto element = elements.begin(); element != elements.end(); ++element)
-        candidate = candidate.parent_path();
-    return candidate;
-}
-
-detail::contained_read_result contain_by_rule(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::string_view package,
-                                              std::string_view relative, detail::link_rule rule)
+// The layer's root is judged alone first, so the directories it admits besides are canonicalized only for a
+// candidate that leaves it.
+detail::contained_read_result contain_in_layer(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::span<const std::filesystem::path> admitted)
 {
     if(!candidate)
         return detail::contained_read_result{std::nullopt};
-    detail::contained_read_result decided = detail::contain_under(root, *candidate);
-    if(rule == detail::link_rule::same_package && decided && !*decided)
-        decided = detail::admit_package_link(package_directory(*candidate, relative), package, *candidate);
-    return decided;
+    detail::root_set roots;
+    detail::admit(roots, root);
+    detail::contained_read_result decided = detail::contain(*candidate, roots);
+    if((decided && *decided) || admitted.empty())
+        return decided;
+    for(const std::filesystem::path &directory : admitted)
+        detail::admit(roots, directory);
+    return detail::contain(*candidate, roots);
 }
 
 bool exists_quietly(const std::filesystem::path &real)
@@ -109,7 +105,8 @@ detail::contained_path_result detail::try_contained_under(const std::filesystem:
 
 std::optional<std::filesystem::path> detail::contained_candidate(const std::filesystem::path &root, std::string_view package, std::string_view relative, log_sink &log)
 {
-    contained_read_result decided = contain_by_rule(root, package_candidate(root, package, relative), package, relative, link_rule::none);
+    const std::optional<std::filesystem::path> candidate = package_candidate(root, package, relative);
+    contained_read_result decided                        = candidate ? contain_under(root, *candidate) : contained_read_result{std::nullopt};
     if(decided && *decided)
         return std::move((*decided)->real);
     log_rejected(log, package, relative);
@@ -122,9 +119,9 @@ std::optional<std::filesystem::path> detail::package_candidate(const std::filesy
 }
 
 source_lookup_result detail::try_locate_contained(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::string_view package,
-                                                  std::string_view relative, link_rule rule, log_sink &log)
+                                                  std::string_view relative, std::span<const std::filesystem::path> admitted, log_sink &log)
 {
-    const contained_read_result decided = contain_by_rule(root, candidate, package, relative, rule);
+    const contained_read_result decided = contain_in_layer(root, candidate, admitted);
     if(!decided)
         return unexpected<operation_failure>(decided.error());
     if(!*decided)
@@ -140,30 +137,29 @@ source_lookup_result detail::try_locate_contained(const std::filesystem::path &r
         return unexpected<operation_failure>({operation_kind::status, error});
     if(!std::filesystem::exists(status))
         return std::optional<resolved_asset>{};
-    return std::optional{admitted(**decided, *candidate)};
+    return std::optional{admitted_hit(**decided, *candidate)};
 }
 
 std::optional<resolved_asset> detail::locate_contained(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::string_view package,
-                                                       std::string_view relative, link_rule rule, log_sink &log)
+                                                       std::string_view relative, std::span<const std::filesystem::path> admitted, log_sink &log)
 {
-    source_lookup_result decided = try_locate_contained(root, candidate, package, relative, rule, log);
+    source_lookup_result decided = try_locate_contained(root, candidate, package, relative, admitted, log);
     if(decided)
         return std::move(*decided);
     log.log(level::error, diagnostic_code::uncontained_asset, source_location{}, decided.error(), undecided_message(package, relative, decided.error()));
     return std::nullopt;
 }
 
-bool detail::answers_contained(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::string_view package, std::string_view relative,
-                               link_rule rule)
+bool detail::answers_contained(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::span<const std::filesystem::path> admitted)
 {
-    const contained_read_result decided = contain_by_rule(root, candidate, package, relative, rule);
+    const contained_read_result decided = contain_in_layer(root, candidate, admitted);
     return decided && *decided && exists_quietly((*decided)->real);
 }
 
 std::optional<std::filesystem::path> detail::contained_file(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::string_view package,
-                                                            std::string_view relative, link_rule rule, log_sink &log)
+                                                            std::string_view relative, std::span<const std::filesystem::path> admitted, log_sink &log)
 {
-    contained_read_result decided = contain_by_rule(root, candidate, package, relative, rule);
+    contained_read_result decided = contain_in_layer(root, candidate, admitted);
     if(!decided || !*decided)
     {
         log_refusal(log, decided, package, relative);

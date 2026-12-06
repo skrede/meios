@@ -53,13 +53,6 @@ std::filesystem::path reading_held(const include_tree::tree &held, const std::st
     return held.write("doc/top.xacro", include_tree::robot(body));
 }
 
-std::filesystem::path linked_source(const include_tree::tree &held, const std::string &manifest_of, const std::string &source, const std::string &link)
-{
-    held.write("src/" + manifest_of + "/package.xml", "<package format=\"3\"><name>" + manifest_of + "</name></package>");
-    const std::filesystem::path target = held.write("src/" + source, include_tree::binds("linked"));
-    return include_tree::linked(target, held.root() / "ws" / link) ? held.root() / "ws" : std::filesystem::path{};
-}
-
 #ifdef MEIOS_HAS_YAML
 std::string loaded_link(const include_tree::tree &held, const std::filesystem::path &layer, const std::string &spec)
 {
@@ -136,35 +129,6 @@ TEST_CASE("a link directly in a directory layer's root out of it refuses", "[xac
         return;
     }
     require_refused(expand_under(reading(held, (ws / "loose_link.xacro").generic_string()), ws), meios::diagnostic_code::uncontained_asset);
-}
-
-TEST_CASE("a link out of a layer's package directory is admitted only into that package's own sources", "[xacro][include][link][layer]")
-{
-    const include_tree::tree held;
-    workspace(held);
-    const std::filesystem::path ws = linked_source(held, "q", "q/x.xacro", "p/urdf/x.xacro");
-    if(ws.empty() || linked_source(held, "p", "p/urdf/y.xacro", "p/urdf/y.xacro").empty())
-    {
-        SUCCEED("this host cannot create a symlink");
-        return;
-    }
-    require_refused(expand_under(reading_held(held, "urdf/x.xacro"), ws), meios::diagnostic_code::uncontained_asset);
-    CHECK(include_tree::renders_link(expand_under(reading_held(held, "urdf/y.xacro"), ws), "linked"));
-}
-
-TEST_CASE("a find-led link out of the directory the find located is admitted only into the sources of the package the find named", "[xacro][include][find][link][layer]")
-{
-    const include_tree::tree held;
-    workspace(held);
-    const std::filesystem::path ws = linked_source(held, "urdf", "urdf/x.xacro", "p/urdf/x.xacro");
-    if(ws.empty() || linked_source(held, "p", "p/urdf/y.xacro", "p/urdf/y.xacro").empty() || linked_source(held, "q", "q/z.xacro", "p/urdf/z.xacro").empty())
-    {
-        SUCCEED("this host cannot create a symlink");
-        return;
-    }
-    require_refused(expand_under(reading(held, "$(find p)/urdf/x.xacro"), ws), meios::diagnostic_code::uncontained_asset);
-    CHECK(include_tree::renders_link(expand_under(reading(held, "$(find p)/urdf/y.xacro"), ws), "linked"));
-    require_refused(expand_under(reading(held, "$(find p)/urdf/z.xacro"), ws), meios::diagnostic_code::uncontained_asset);
 }
 
 #ifdef MEIOS_HAS_YAML

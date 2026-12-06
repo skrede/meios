@@ -10,6 +10,7 @@
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/operation_failure.h"
 
+#include <span>
 #include <vector>
 #include <functional>
 #include <optional>
@@ -24,14 +25,6 @@ namespace detail
 
 using contained_path_result = expected<std::optional<std::filesystem::path>, operation_failure>;
 
-// A colcon symlink install links each installed file into its package's sources, so a directory or ROS layer admits a
-// link out of its root into the looked-up package's sources; a bundle, the scratch mirror and the bundle writer do not.
-enum class link_rule
-{
-    none,
-    same_package
-};
-
 // std::filesystem::absolute answers an empty input with EINVAL on libstdc++ but with the working directory on libc++,
 // so the empty case is decided here: a root that names nothing keeps naming nothing.
 std::filesystem::path absolute_base(const std::filesystem::path &root);
@@ -43,6 +36,12 @@ std::filesystem::path configured_root(const std::filesystem::path &root);
 // The first relative root whose elements lead the path answers, `.` and empty elements dropped; a root of dots alone
 // leads a `.`-led path only where its leading elements reach a directory holding a `package.xml` or a `manifest.xml`.
 std::optional<std::filesystem::path> led_by_relative_root(const std::filesystem::path &relative, const std::vector<std::filesystem::path> &roots);
+
+// A symlink install links each installed file, the manifest included, into the package's sources, so the canonical
+// directory of the package's `package.xml` is where those files lie; the plural form asks each directory under a root.
+std::optional<std::filesystem::path> manifest_directory(const std::filesystem::path &package_directory);
+
+std::vector<std::filesystem::path> manifest_directories(const std::filesystem::path &root);
 
 contained_path_result try_contained_under(const std::filesystem::path &root, const std::filesystem::path &candidate);
 
@@ -59,19 +58,19 @@ std::optional<std::filesystem::path> contained_candidate(const std::filesystem::
 std::optional<std::filesystem::path> package_candidate(const std::filesystem::path &root, std::string_view package, std::string_view relative);
 
 // Both log an escape, an empty candidate counting as one; the typed form answers a failure on the error arm, the
-// logging form logs it. Under the same-package rule a link may lead into the candidate's package directory.
+// logging form logs it. The candidate is contained when its canonical path lies under the root or an admitted directory.
 source_lookup_result try_locate_contained(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::string_view package, std::string_view relative,
-                                          link_rule rule, log_sink &log);
+                                          std::span<const std::filesystem::path> admitted, log_sink &log);
 
 std::optional<resolved_asset> locate_contained(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::string_view package,
-                                               std::string_view relative, link_rule rule, log_sink &log);
+                                               std::string_view relative, std::span<const std::filesystem::path> admitted, log_sink &log);
 
-// Both decide containment as the lookup of the same rule does: the first answers whether the file exists, logging
-// nothing; the second names the file the lookup reads, logging an escape.
-bool answers_contained(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::string_view package, std::string_view relative, link_rule rule);
+// Both decide containment as the lookup does: the first answers whether the file exists, logging nothing; the second
+// names the file the lookup reads, logging an escape.
+bool answers_contained(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::span<const std::filesystem::path> admitted);
 
 std::optional<std::filesystem::path> contained_file(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::string_view package,
-                                                    std::string_view relative, link_rule rule, log_sink &log);
+                                                    std::string_view relative, std::span<const std::filesystem::path> admitted, log_sink &log);
 
 resolved_asset spelled_hit(const resolved_asset &hit, const std::optional<std::filesystem::path> &spelling);
 
@@ -79,8 +78,9 @@ resolved_asset spelled_hit(const resolved_asset &hit, const std::filesystem::pat
 
 }
 
-// A candidate escaping the root is rejected unless the same-package link rule admits it. A hit carries the canonical
-// root and target, which a reader following no link below the root opens, and the caller's spelling for a find.
+// A candidate escaping the root is rejected unless it lies in the directory holding a package's manifest, where a symlink
+// install links its files. A hit carries the canonical root and target, which a reader following no link below the root
+// opens, and the caller's spelling for a find.
 class directory_source
 {
 public:
@@ -100,6 +100,9 @@ private:
     std::filesystem::path m_root;
     std::filesystem::path m_spelled_root;
     std::reference_wrapper<log_sink> m_log;
+    std::vector<std::filesystem::path> m_manifest_directories;
+
+    friend struct detail::layer_traits<directory_source>;
 };
 
 namespace detail
@@ -108,9 +111,9 @@ namespace detail
 template<>
 struct layer_traits<directory_source>
 {
-    static layer_statement statement(const directory_source &)
+    static layer_statement statement(const directory_source &source)
     {
-        return {true, {}};
+        return {source.m_manifest_directories, {}};
     }
 };
 

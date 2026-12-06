@@ -74,15 +74,18 @@ TEST_CASE("a find-led include whose rest climbs notes no lower layer", "[ros][li
     CHECK(heard_reading("$(find p)/urdf/../urdf/a.xacro").count(meios::level::info, "also resolved") == 0);
 }
 
-TEST_CASE("a lookup a directory layer answered is not refused by a ROS crawl of the same root that would reject it", "[ros][link]")
+TEST_CASE("a lookup a directory layer answered is not refused by a lower ROS layer that would reject it", "[ros][link]")
 {
     const include_tree::tree held;
     const std::filesystem::path root   = held.root() / "ws";
+    const std::filesystem::path entry  = root / "ros";
     const std::filesystem::path target = held.write("ws/q/a.xacro", include_tree::binds("in_root"));
-    held.write("ws/p/package.xml", "<package><name>p</name></package>");
     held.write("ws/p/plain.xacro", include_tree::binds("plain"));
+    held.write("ws/ros/p/package.xml", "<package><name>p</name></package>");
+    held.write("ws/ros/p/plain.xacro", include_tree::binds("plain"));
     std::filesystem::create_directories(root / "p" / "urdf");
-    if(!include_tree::linked(target, root / "p" / "urdf" / "a.xacro"))
+    std::filesystem::create_directories(entry / "p" / "urdf");
+    if(!include_tree::linked(target, root / "p" / "urdf" / "a.xacro") || !include_tree::linked(target, entry / "p" / "urdf" / "a.xacro"))
     {
         SUCCEED("this host cannot create a symlink");
         return;
@@ -91,7 +94,7 @@ TEST_CASE("a lookup a directory layer answered is not refused by a ROS crawl of 
         DYNAMIC_SECTION(filename)
         {
             level_recorder log;
-            meios::source_stack sources{meios::directory_source{root, log}, meios::ros_package_source({root}, {}, log)};
+            meios::source_stack sources{meios::directory_source{root, log}, meios::ros_package_source({entry}, {}, log)};
             const std::string text = include_tree::robot(include_tree::include("package://p/plain.xacro") + include_tree::include(filename) + "<link name=\"${leaf}\"/>");
             meios::eval_scope scope;
             const include_tree::expansion_result out = meios::expand(text, scope, sources, held.root() / "doc" / "robot.xacro", meios::expansion_limits{}, meios::eval_policy::fail, {}, log,

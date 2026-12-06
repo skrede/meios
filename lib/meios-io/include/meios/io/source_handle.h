@@ -177,7 +177,7 @@ private:
             if constexpr(detail::states_itself<S>)
                 return detail::layer_traits<S>::statement(m_src);
             else
-                return {false, {}};
+                return {};
         }
 
         S m_src;

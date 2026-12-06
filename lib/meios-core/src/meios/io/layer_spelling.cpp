@@ -34,9 +34,9 @@ bool spelled_as_stated_or_target(const std::filesystem::path &directory, const s
 
 std::vector<std::filesystem::path> stated_directories(source_handle &layer)
 {
+    std::vector<std::filesystem::path> stated = statement_of(layer).directories;
     if(!layer.answers("", ""))
-        return statement_of(layer).directories;
-    std::vector<std::filesystem::path> stated;
+        return stated;
     if(const std::optional<std::filesystem::path> root = layer.path_of("", ""))
         stated.push_back(*root);
     if(const std::optional<std::filesystem::path> root = spelled_root(layer))

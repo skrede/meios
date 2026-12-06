@@ -1,0 +1,108 @@
+#include "host_walk.h"
+#include "containment.h"
+
+#include "meios/io/directory_source.h"
+
+#include <utility>
+#include <optional>
+#include <algorithm>
+#include <filesystem>
+#include <system_error>
+
+namespace meios::detail
+{
+
+namespace
+{
+
+struct judged_path
+{
+    std::filesystem::path judged;
+    std::filesystem::path real;
+};
+
+bool escapes(const std::filesystem::path &root, const std::filesystem::path &judged)
+{
+    const std::filesystem::path relative = judged.lexically_relative(root);
+    return relative.empty() || *relative.begin() == std::filesystem::path("..");
+}
+
+bool missing(const std::error_code &error)
+{
+    return error == std::errc::no_such_file_or_directory || error == std::errc::not_a_directory;
+}
+
+// A spelling through an element the host trims is never resolved, so the file the host would trim it to is not read.
+expected<judged_path, operation_failure> judge(const std::filesystem::path &candidate, bool trims)
+{
+    std::error_code error;
+    if(!refuse_trimmed(candidate, trims))
+    {
+        std::filesystem::path real = std::filesystem::canonical(candidate, error);
+        if(!error)
+            return judged_path{real, real};
+        if(!missing(error))
+            return unexpected<operation_failure>({operation_kind::canonicalize, error});
+    }
+    std::filesystem::path weak = weakly_canonical_as_kept(candidate, trims, error);
+    if(error)
+        return unexpected<operation_failure>({operation_kind::canonicalize, error});
+    return judged_path{std::move(weak), candidate};
+}
+
+}
+
+void admit(root_set &set, const std::filesystem::path &directory, bool named_directory)
+{
+    if(directory.empty())
+        return;
+    std::error_code error;
+    std::filesystem::path real = std::filesystem::weakly_canonical(absolute_base(directory), error);
+    if(!error)
+        set.roots.push_back({std::move(real), named_directory});
+    else if(!set.cause)
+        set.cause = operation_failure{operation_kind::canonicalize, error};
+}
+
+contained_read_result contain(const std::filesystem::path &candidate, const root_set &set, bool trims)
+{
+    if(!candidate.is_absolute())
+        return std::optional<contained_read>{};
+    const expected<judged_path, operation_failure> judged = judge(candidate, trims);
+    if(!judged)
+        return unexpected<operation_failure>(judged.error());
+    for(const admitted_root &root : set.roots)
+        if(!escapes(root.real, judged->judged))
+            return std::optional{contained_read{judged->real, root.real, root.named_directory}};
+    if(set.cause)
+        return unexpected<operation_failure>(*set.cause);
+    return std::optional<contained_read>{};
+}
+
+contained_read_result contain(const std::filesystem::path &candidate, const root_set &set)
+{
+    return contain(candidate, set, element_trimmed_by_host());
+}
+
+std::optional<std::filesystem::path> manifest_directory(const std::filesystem::path &package_directory)
+{
+    std::error_code error;
+    const std::filesystem::path manifest = std::filesystem::canonical(package_directory / "package.xml", error);
+    if(error)
+        return std::nullopt;
+    return manifest.parent_path();
+}
+
+std::vector<std::filesystem::path> manifest_directories(const std::filesystem::path &root)
+{
+    std::vector<std::filesystem::path> directories;
+    std::error_code error;
+    for(std::filesystem::directory_iterator entry(root, error), end; !error && entry != end; entry.increment(error))
+        if(const std::optional<std::filesystem::path> manifest = manifest_directory(entry->path()))
+            directories.push_back(*manifest);
+    std::ranges::sort(directories);
+    directories.erase(std::ranges::unique(directories).begin(), directories.end());
+    return directories;
+}
+
+}

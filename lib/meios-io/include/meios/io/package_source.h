@@ -70,11 +70,10 @@ concept enumerates_packages = package_source<S> && requires(const S s) {
 namespace detail
 {
 
-// Whether a link out of the root may lead into the looked-up package's sources, the configured directories admitting
-// any file beneath them by target, and the roots its finds write, as spelled; none for a source written elsewhere.
+// The directories admitting any file beneath them by target and the roots its finds write, as spelled; none for a
+// source written elsewhere.
 struct layer_statement
 {
-    bool same_package_links;
     std::vector<std::filesystem::path> directories;
     std::vector<std::filesystem::path> spelled_roots;
 };
