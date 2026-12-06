@@ -94,7 +94,6 @@ AGREEMENT_PROBES = (("property_default_over_argument", "property_default_over_ar
                     ("block_include_never_inserted", "block_include_never_inserted", None),
                     ("include_linked_document", "include_linked_document", None),
                     ("include_parent_directory_climbed", "include_parent_directory", None),
-                    ("include_outside_link_followed", "include_outside_link", None),
                     ("macro_call_undeclared_parameter", "macro_call_undeclared_parameter", None),
                     ("macro_call_namespace_attribute", "macro_call_namespace_attribute", None),
                     ("macro_call_block_named_attribute", "macro_call_block_named_attribute", None),

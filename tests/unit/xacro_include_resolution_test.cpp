@@ -15,7 +15,6 @@
 #include <vector>
 #include <filesystem>
 #include <system_error>
-#include <initializer_list>
 
 using include_tree::binds;
 using include_tree::reads_leaf;
@@ -26,11 +25,10 @@ using include_tree::renders_link;
 namespace
 {
 
-include_tree::expansion_result expand_under(const std::filesystem::path &document, meios::source_stack &sources, meios::log_sink &log, bool climb, meios::link_policy links)
+include_tree::expansion_result expand_under(const std::filesystem::path &document, meios::source_stack &sources, meios::log_sink &log, bool climb)
 {
     meios::include_options includes;
     includes.climb_above_document = climb;
-    includes.outside_links        = links;
     meios::eval_scope scope;
     return meios::expand(include_tree::read_file(document), scope, sources, document, meios::expansion_limits{}, meios::eval_policy::fail, {}, log, includes);
 }
@@ -154,14 +152,11 @@ TEST_CASE("a backslash climb is a climb where the backslash separates a path", "
     meios::log_sink_f log{xacro_probe::recorder{records}};
     meios::source_stack sources;
 
-    for(const meios::link_policy links : {meios::link_policy::contained, meios::link_policy::follow, meios::link_policy::any})
-    {
-        const include_tree::expansion_result refused = expand_under(inner, sources, log, false, links);
-        REQUIRE_FALSE(refused.has_value());
-        REQUIRE(refused.error().code == meios::diagnostic_code::xacro_structural_error);
-        REQUIRE(refused.error().message.find("climbs above the directory of the document that writes it") != std::string::npos);
-    }
-    REQUIRE(renders_link(expand_under(inner, sources, log, true, meios::link_policy::contained), "parent"));
+    const include_tree::expansion_result refused = expand_under(inner, sources, log, false);
+    REQUIRE_FALSE(refused.has_value());
+    REQUIRE(refused.error().code == meios::diagnostic_code::xacro_structural_error);
+    REQUIRE(refused.error().message.find("climbs above the directory of the document that writes it") != std::string::npos);
+    REQUIRE(renders_link(expand_under(inner, sources, log, true), "parent"));
 }
 #else
 TEST_CASE("a backslash is part of a file name where only the slash separates a path", "[xacro][structural][include][resolution]")
@@ -173,8 +168,7 @@ TEST_CASE("a backslash is part of a file name where only the slash separates a p
     meios::log_sink_f log{xacro_probe::recorder{records}};
     meios::source_stack sources;
 
-    REQUIRE(renders_link(expand_under(top, sources, log, false, meios::link_policy::contained), "named"));
-    REQUIRE(renders_link(expand_under(top, sources, log, false, meios::link_policy::any), "named"));
+    REQUIRE(renders_link(expand_under(top, sources, log, false), "named"));
     REQUIRE(xacro_probe::errors(records) == 0);
 }
 #endif
