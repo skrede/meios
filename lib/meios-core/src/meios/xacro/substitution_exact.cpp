@@ -43,8 +43,7 @@ std::optional<value> run_core(subst_ctx &ctx, std::string_view expr, log_sink &s
     return result;
 }
 
-// The policy shape eval_expr uses, kept over a value: leniency reaches an unsupported
-// construct alone, and anything else is replayed loud and stays terminal.
+// As in eval_expr, leniency reaches an unsupported construct alone; anything else is replayed loud and stays terminal.
 std::optional<value> eval_native(subst_ctx &ctx, std::string_view expr)
 {
     latching_sink loud(ctx);
@@ -62,29 +61,25 @@ std::optional<value> eval_native(subst_ctx &ctx, std::string_view expr)
     return std::nullopt;
 }
 
-// The inner text resolves before the expression runs, on the same terms and at the same cost
-// as a span the scanner reaches: an exact span is one span, and which caller found it must not
-// change what it means.
-bool scan_inner(subst_ctx &ctx, std::string_view expr, std::string &out)
+// On the same terms and at the same cost as a span the scanner reaches: an exact span is one span, whichever caller
+// found it.
+bool scan_inner(subst_ctx &ctx, std::string_view expr, std::size_t base, std::string &out)
 {
     const span_level level(ctx, nested_scan_cost);
-    return level.admitted() && scan(ctx, expr, out, 0);
+    return level.admitted() && scan(ctx, expr, out, base);
 }
 
-// Every text that crosses this boundary is reclassified, whether it came from a bound name or
-// from an expression, so an exact span and mixed text agree on what a numeric-looking or
-// boolean-looking text means; a collection crosses intact, having no text to reclassify. An
-// injected backend keeps the text path it has always had, which is what leaves its container
-// transport untouched.
+// Text from a bound name or an expression is reclassified alike, so an exact span and mixed text agree on what a
+// numeric- or boolean-looking text means. An injected backend keeps its text path and its container transport.
 value reclassified(const value &read)
 {
     return read.kind() == value_kind::string ? classify(*read.text()) : read;
 }
 
-std::optional<value> eval_scanned(subst_ctx &ctx, std::string_view expr)
+std::optional<value> eval_scanned(subst_ctx &ctx, std::string_view expr, std::size_t base)
 {
     std::string resolved;
-    if(!scan_inner(ctx, expr, resolved))
+    if(!scan_inner(ctx, expr, base, resolved))
         return std::nullopt;
     const std::string_view body = python_stripped(resolved);
     ctx.last_kind               = eval_failure_kind::none;
@@ -103,15 +98,14 @@ std::optional<value> eval_scanned(subst_ctx &ctx, std::string_view expr)
 
 std::optional<std::string_view> exact_expression(std::string_view raw)
 {
-    const std::string_view text = trim(raw);
-    if(text.size() < 3 || text.substr(0, 2) != "${")
+    if(raw.size() < 3 || raw.substr(0, 2) != "${")
         return std::nullopt;
-    if(find_expr_close(text, 1) != text.size() - 1)
+    if(find_expr_close(raw, 1) != raw.size() - 1)
         return std::nullopt;
-    return text.substr(2, text.size() - 3);
+    return raw.substr(2, raw.size() - 3);
 }
 
-std::optional<value> eval_exact(subst_ctx &ctx, std::string_view expr)
+std::optional<value> eval_exact(subst_ctx &ctx, std::string_view expr, std::size_t base)
 {
     ctx.last_kind = eval_failure_kind::none;
     const std::optional<std::string> name = read_spelling(python_stripped(expr));
@@ -124,11 +118,11 @@ std::optional<value> eval_exact(subst_ctx &ctx, std::string_view expr)
         if(bound.bound)
             return reclassified(*bound.bound);
     }
-    return eval_scanned(ctx, expr);
+    return eval_scanned(ctx, expr, base);
 }
 
 expected<std::optional<value>, expansion_error> substitute_exact(
-    std::string_view expr, const eval_scope &scope, source_stack &sources,
+    std::string_view expr, std::size_t base, const eval_scope &scope, source_stack &sources,
     const std::filesystem::path &document, eval_policy policy,
     const std::shared_ptr<evaluator_handle> &backend, eval_session &session, log_sink &log,
     const source_location &at)
@@ -136,7 +130,7 @@ expected<std::optional<value>, expansion_error> substitute_exact(
     subst_ctx ctx(log, sources, scope, document, policy, backend, session, at);
     latching_sink reader(ctx);
     const anchor_guard anchor(session, at, reader);
-    std::optional<value> bound = eval_exact(ctx, expr);
+    std::optional<value> bound = eval_exact(ctx, expr, base);
     const bool retained = !bound && ctx.last_kind == eval_failure_kind::unsupported
                        && (policy == eval_policy::warn || policy == eval_policy::skip);
     if(retained && policy == eval_policy::warn)

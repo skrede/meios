@@ -42,10 +42,8 @@ bool refuse_dollar_run(subst_ctx &ctx, std::string_view raw, std::size_t dollar,
 
 }
 
-// Upgrades ctx.at's column to the failing token at `decoded_offset` into the attribute
-// value, when the refinement inputs are present; line and file stay the node anchor's.
-// The forward-scan self-check degrades to the value-start or node-anchor column, so a
-// column ctx.at carries is always one the scan confirmed.
+// Line and file stay the node anchor's. The forward-scan self-check degrades to the value-start or node-anchor column,
+// so a column ctx.at carries is always one the scan confirmed.
 void refine_span_column(subst_ctx &ctx, std::size_t decoded_offset)
 {
     if(!ctx.attr_index || !ctx.host)
@@ -58,6 +56,11 @@ bool fail_unterminated(subst_ctx &ctx, char opener, std::size_t at)
 {
     return refuse_terminal(ctx, diagnostic_code::unterminated_substitution,
                            std::string("unterminated $") + opener + " substitution span at offset " + std::to_string(at));
+}
+
+bool names_evaluation(std::string_view text)
+{
+    return text.starts_with("eval ");
 }
 
 bool refuse_follower(subst_ctx &ctx, std::string_view raw, std::size_t at, std::size_t base)

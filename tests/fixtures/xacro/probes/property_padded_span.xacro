@@ -1,0 +1,16 @@
+<robot name="probe" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="q" default="  ${'a'}"/>
+  <xacro:property name="text" value="  ${'a'}"/>
+  <xacro:property name="truth" value=" ${1==1}"/>
+  <xacro:property name="eager" value="  ${'a'}" lazy_eval="false"/>
+  <xacro:property name="lead" value="  ${1}"/>
+  <xacro:property name="trail" value="${1}  "/>
+  <xacro:macro name="m" params="q"><link name="m[${q}]"/></xacro:macro>
+  <link name="a[${text}]"/>
+  <link name="b[${truth}]"/>
+  <link name="c[${eager}]"/>
+  <link name="d${lead}|${lead+1}"/>
+  <link name="e${trail}|${trail+1}"/>
+  <link name="f[$(arg q)]"/>
+  <xacro:m q="  ${'a'}"/>
+</robot>

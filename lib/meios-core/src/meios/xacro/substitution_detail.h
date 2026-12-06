@@ -43,10 +43,7 @@ inline std::string_view trim(std::string_view text)
     return text.substr(begin, text.find_last_not_of(" \t") - begin + 1);
 }
 
-// The always-on backend: it renders an expression through the core evaluator and,
-// on a failure, reports whether the core simply lacks the feature (unsupported) or
-// hit a genuine fault (error). eval-python provides a text_evaluator of the same
-// shape, so the injection seam and the default path are one interface.
+// eval-python's text_evaluator has the same shape, so the injected and the always-on backend share one interface.
 class core_text_evaluator
 {
 public:
@@ -78,17 +75,14 @@ struct subst_ctx
     core_text_evaluator core;
     const std::filesystem::path &document;
     source_location at;
-    // The immutable node-anchored floor: `at`'s column may be refined to a failing
-    // token, but a degrade always falls back to this, never to a prior span's column.
+    // `at`'s column may be refined to a failing token; a degrade falls back to this, never to a prior span's column.
     source_location node_anchor;
     eval_policy mode;
     std::shared_ptr<evaluator_handle> backend;
     eval_failure_kind last_kind;
-    // The first terminal failure, kept so one refusal reports one structured cause; a
-    // later refusal neither replaces it nor emits a second error-level diagnostic.
+    // Only the first terminal failure is kept: a later refusal neither replaces it nor emits a second error.
     std::optional<expansion_error> terminal;
-    // Optional forward-scan refinement inputs, empty for the public substitute() path:
-    // the hosting element, its raw document text, and the attribute's DOM index.
+    // Forward-scan refinement inputs, empty on the public substitute() path.
     pugi::xml_node host{};
     std::string_view host_text{};
     std::optional<std::size_t> attr_index{};
@@ -113,8 +107,7 @@ bool refuse_recorded(subst_ctx &ctx, const expansion_error &cause);
 // headroom on a 512 KiB thread that the grammar's own nesting keeps.
 inline constexpr std::size_t nested_scan_cost = 4;
 
-// One level of span nesting, released by the same unwind that abandons it. A crossed ceiling is
-// reported by the session against the real sink, so its cause is copied here for the caller.
+// A crossed ceiling is reported by the session against the real sink, so its cause is copied here for the caller.
 struct span_level
 {
     span_level(subst_ctx &owner, std::size_t weight)
@@ -145,35 +138,30 @@ std::optional<std::string> eval_command(subst_ctx &ctx, std::string_view body);
 
 std::optional<std::string> dispatch(subst_ctx &ctx, std::string_view inner);
 
-// An exact substitution keeps the evaluated value's type; mixed text renders it. The two
-// paths must agree on what "exact" means, so this predicate is the single place that
-// decides it: the trimmed text is one ${...} span, closed where the scanner closes it.
+// The one place that decides an exact substitution, whose value keeps its type: one ${...} span with nothing beside
+// it, closed where the scanner closes it.
 std::optional<std::string_view> exact_expression(std::string_view raw);
 
-// Answers with the value an exact span evaluates to, or nothing when the span failed or a
-// lenient policy retained it verbatim; ctx.last_kind distinguishes the two.
-std::optional<value> eval_exact(subst_ctx &ctx, std::string_view expr);
+// Nothing means the span failed or a lenient policy kept it verbatim, which ctx.last_kind tells apart. `base` is the
+// expression's offset into the whole value, so a nested refusal names its real column.
+std::optional<value> eval_exact(subst_ctx &ctx, std::string_view expr, std::size_t base);
 
-// The error arm is a terminal failure; an empty value arm is a span a lenient policy
-// retained verbatim, which the caller binds as the text the author wrote.
+// An empty value arm is a span a lenient policy retained verbatim, which the caller binds as the text the author wrote.
 expected<std::optional<value>, expansion_error> substitute_exact(
-    std::string_view expr, const eval_scope &scope, source_stack &sources,
+    std::string_view expr, std::size_t base, const eval_scope &scope, source_stack &sources,
     const std::filesystem::path &document, eval_policy policy,
     const std::shared_ptr<evaluator_handle> &backend, eval_session &session, log_sink &log,
     const source_location &at);
 
-// The scanner and the span machinery are mutually recursive: a command span resolves
-// its own inner text before dispatching, so `base` accumulates the enclosing span's
-// offset and a nested token still maps back to its real column.
+// Mutually recursive with the span machinery: a command span resolves its inner text before dispatching, so `base`
+// accumulates the enclosing span's offset and a nested token maps back to its real column.
 bool scan(subst_ctx &ctx, std::string_view raw, std::string &out, std::size_t base);
 
 bool expand_span(subst_ctx &ctx, std::string_view raw, std::size_t dollar, std::string &out,
                  std::size_t &cursor, std::size_t base);
 
-// Internal substitute that charges the load's own session and carries the forward-scan
-// refinement inputs so an attribute-hosted failing token's column can refine the node
-// anchor. The public substitute() overloads keep the node anchor, do not widen for this,
-// and charge a session of their own that lives exactly as long as the call.
+// Charges the load's own session and lets an attribute-hosted failing token refine the node anchor's column; the public
+// substitute() keeps the node anchor and charges a session that lives only as long as the call.
 expected<substitution, expansion_error> substitute_refined(
     std::string_view raw, const eval_scope &scope, source_stack &sources,
     const std::filesystem::path &document, eval_policy policy,

@@ -6,6 +6,8 @@
 #include "meios/xacro/eval_scope.h"
 #include "meios/xacro/value_render.h"
 
+#include "meios/io/directory_source.h"
+
 #include "meios/detail/article.h"
 
 #include "meios/diagnostic/level.h"
@@ -18,6 +20,7 @@
 #include <optional>
 #include <filesystem>
 #include <string_view>
+#include <system_error>
 
 namespace meios
 {
@@ -46,6 +49,20 @@ std::pair<std::string_view, std::string_view> split_first(std::string_view text)
     return { text.substr(0, space), strip_spaces(text.substr(space)) };
 }
 
+std::string joined_words(std::string_view text)
+{
+    std::string joined;
+    std::pair<std::string_view, std::string_view> parts = split_first(strip_spaces(text));
+    while(!parts.first.empty())
+    {
+        if(!joined.empty())
+            joined += ' ';
+        joined += parts.first;
+        parts = split_first(parts.second);
+    }
+    return joined;
+}
+
 std::optional<std::string> fail(subst_ctx &ctx, diagnostic_code code, const std::string &message)
 {
     refuse_terminal(ctx, code, message);
@@ -57,8 +74,7 @@ void note_env_read(subst_ctx &ctx, std::string_view name)
     ctx.log.log(level::info, "read of environment variable \"" + std::string(name) + '"');
 }
 
-// A collection has no text form, so the argument is reported unresolved rather than written into
-// the document as its own contents.
+// A collection has no text form, so the argument is reported unresolved rather than written as its own contents.
 std::optional<std::string> bound_arg(subst_ctx &ctx, std::string_view name, const value &bound)
 {
     std::optional<std::string> text = render_scalar(bound);
@@ -85,14 +101,16 @@ std::optional<std::string> cmd_arg(subst_ctx &ctx, std::string_view rest)
 
 std::optional<std::string> cmd_env(subst_ctx &ctx, std::string_view rest)
 {
-    std::string_view name = split_first(rest).first;
-    if(name.empty())
+    std::pair<std::string_view, std::string_view> parts = split_first(rest);
+    if(parts.first.empty())
         return fail(ctx, diagnostic_code::unresolved_env, "$(env) requires a variable name");
-    note_env_read(ctx, name);
-    const char *value = std::getenv(std::string(name).c_str());
+    if(!parts.second.empty())
+        return fail(ctx, diagnostic_code::unresolved_env, "$(env " + std::string(parts.first) + ") takes one variable name, but was also given \"" + std::string(parts.second) + '"');
+    note_env_read(ctx, parts.first);
+    const char *value = std::getenv(std::string(parts.first).c_str());
     if(value == nullptr)
         return fail(ctx, diagnostic_code::unresolved_env,
-                    "$(env " + std::string(name) + ") is not set in the environment");
+                    "$(env " + std::string(parts.first) + ") is not set in the environment");
     return std::string(value);
 }
 
@@ -105,23 +123,66 @@ std::optional<std::string> cmd_optenv(subst_ctx &ctx, std::string_view rest)
     const char *value = std::getenv(std::string(parts.first).c_str());
     if(value != nullptr)
         return std::string(value);
-    return std::string(parts.second);
+    return joined_words(parts.second);
+}
+
+std::optional<std::string> as_written(subst_ctx &, std::string_view)
+{
+    return std::string("$()");
+}
+
+// The working directory is process state, so its read is logged as an environment read is.
+std::optional<std::string> cmd_cwd(subst_ctx &ctx, std::string_view)
+{
+    ctx.log.log(level::info, "read of the working directory");
+    std::error_code ec;
+    const std::filesystem::path here = std::filesystem::current_path(ec);
+    if(ec)
+        return fail(ctx, diagnostic_code::unresolved_env, "$(cwd) cannot read the working directory: " + ec.message());
+    return here.generic_string();
+}
+
+std::optional<std::string> cmd_dirname(subst_ctx &ctx)
+{
+    if(ctx.document.empty())
+        return fail(ctx, diagnostic_code::unknown_substitution, "$(dirname) has no directory to name: the document was expanded without a file name");
+    return absolute_base(ctx.document).lexically_normal().parent_path().generic_string();
+}
+
+std::optional<std::string> cmd_eval(subst_ctx &ctx, std::string_view inner)
+{
+    return eval_command(ctx, inner.substr(5));
+}
+
+using exact_command = std::optional<std::string> (*)(subst_ctx &, std::string_view);
+
+// These forms are matched on the text as written, before the word split strips its spaces, so any
+// other spelling of these commands reaches the split and refuses as an unknown command.
+exact_command exact_form(std::string_view inner)
+{
+    if(inner.empty())
+        return as_written;
+    if(inner == "cwd")
+        return cmd_cwd;
+    if(names_evaluation(inner))
+        return cmd_eval;
+    return nullptr;
 }
 
 }
 
 std::optional<std::string> dispatch(subst_ctx &ctx, std::string_view inner)
 {
+    if(const exact_command exact = exact_form(inner))
+        return exact(ctx, inner);
     std::pair<std::string_view, std::string_view> parts = split_first(strip_spaces(inner));
     std::string_view cmd = parts.first;
     if(cmd == "find")
         return cmd_find(ctx, parts.second);
     if(cmd == "arg")
         return cmd_arg(ctx, parts.second);
-    if(cmd == "eval")
-        return eval_command(ctx, parts.second);
     if(cmd == "dirname")
-        return ctx.document.parent_path().generic_string();
+        return cmd_dirname(ctx);
     if(cmd == "env")
         return cmd_env(ctx, parts.second);
     if(cmd == "optenv")

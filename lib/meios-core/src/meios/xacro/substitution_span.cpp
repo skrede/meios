@@ -17,15 +17,6 @@ namespace meios::detail
 namespace
 {
 
-std::string_view leading_command(std::string_view inner)
-{
-    const std::size_t start = inner.find_first_not_of(' ');
-    if(start == std::string_view::npos)
-        return {};
-    const std::size_t end = inner.find(' ', start);
-    return inner.substr(start, end - start);
-}
-
 bool refuse_held(subst_ctx &ctx, std::string_view held)
 {
     refuse_terminal(ctx, diagnostic_code::unterminated_substitution,
@@ -41,21 +32,18 @@ bool refuse_command_text(subst_ctx &ctx, std::string_view text, std::string_view
     return at != std::string_view::npos && refuse_held(ctx, text.substr(at, 1));
 }
 
-// A command written inside another ends the outer one at its own ')', which leaves the inner
-// opener with no close, so it is refused at the outer span before the inner scan would report the
-// inner span as unterminated.
+// The inner command ends the outer at its own ')', leaving the inner opener unclosed, so this refuses before the inner
+// scan would report an unterminated span.
 bool refuse_nested_command(subst_ctx &ctx, std::string_view inner, std::size_t span_offset)
 {
-    if(leading_command(inner) == "eval" || inner.find("$(") == std::string_view::npos)
+    if(names_evaluation(inner) || inner.find("$(") == std::string_view::npos)
         return false;
     refine_span_column(ctx, span_offset);
     return refuse_held(ctx, "$(");
 }
 
-// Under warn/skip a construct the core cannot evaluate is left verbatim in the
-// output — never fabricated, never blanked — so the resolved text visibly carries
-// the unevaluated expression. A genuine error still fails; a conditional is resolved
-// with fail policy elsewhere, so leniency reaches text/attribute spans only.
+// Never fabricated or blanked, so the output visibly carries the unevaluated expression. A condition resolves under
+// the fail policy elsewhere, so leniency reaches text and attribute spans only.
 bool leave_verbatim(subst_ctx &ctx, std::string_view span, std::size_t span_offset, std::string &out)
 {
     if(ctx.last_kind != eval_failure_kind::unsupported
@@ -76,17 +64,9 @@ bool scan_nested(subst_ctx &ctx, std::string_view inner, std::string &out, std::
     return level.admitted() && scan(ctx, inner, out, base);
 }
 
-// A substitution resolves as the evaluation of its expanded body: a span's inner text is
-// expanded first and the string that produces is what is then evaluated or dispatched, so a
-// package-locating command written inside a quoted literal has already become a path by the time
-// the expression runs, and an argument command counts the words its spans produced. Both openers
-// therefore take the same inner scan. The evaluation command's body is handed to an evaluator
-// rather than to the command scanner, so it alone may hold a '$' or a '('. A failed inner scan
-// yields nullopt so the caller's verbatim/leniency handling governs the outcome rather than a
-// mis-dispatch. `span_offset` is the failing span's `$` byte as an offset into the whole decoded
-// attribute value; nested scans accumulate it so a token in `$(find ${x})` still maps back to
-// the real column. After a nested scan clobbers ctx.at, the outer span is re-anchored to its own
-// offset before it can emit.
+// The inner text is expanded before it is evaluated or dispatched, so a package-locating command inside a quoted
+// literal is already a path when the expression runs; only the evaluation command's body may hold a '$' or a '('.
+// `span_offset` accumulates over nested scans, and the outer span is re-anchored after a nested scan clobbers ctx.at.
 std::optional<std::string> resolve_span(subst_ctx &ctx, char opener, std::string_view inner,
                                         std::size_t span_offset)
 {
@@ -99,7 +79,7 @@ std::optional<std::string> resolve_span(subst_ctx &ctx, char opener, std::string
     ctx.last_kind = eval_failure_kind::none;
     if(opener == '{')
         return eval_stripped(ctx, resolved);
-    if(leading_command(resolved) != "eval" && refuse_command_text(ctx, resolved, "$("))
+    if(!names_evaluation(resolved) && refuse_command_text(ctx, resolved, "$("))
         return std::nullopt;
     if(ctx.include)
         ctx.include->span_offset = span_offset;

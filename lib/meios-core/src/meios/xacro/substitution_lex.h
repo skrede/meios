@@ -16,6 +16,9 @@ bool refuse_terminal(subst_ctx &ctx, diagnostic_code code, const std::string &me
 
 bool fail_unterminated(subst_ctx &ctx, char opener, std::size_t at);
 
+// The evaluation command is recognized on the unstripped text alone: the word eval and one space.
+bool names_evaluation(std::string_view text);
+
 // The lexer reads one token ahead, so a token after a span that does not lex refuses before the span is evaluated.
 bool refuse_follower(subst_ctx &ctx, std::string_view raw, std::size_t at, std::size_t base);
 

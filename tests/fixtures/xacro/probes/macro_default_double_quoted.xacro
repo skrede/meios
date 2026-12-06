@@ -1,0 +1,11 @@
+<robot name="probe" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="x" value="1"/>
+  <xacro:macro name="m" params="words:=&quot;a b&quot; token:=&quot;world&quot; fallback:=^|&quot;a b&quot; number:=&quot;1&quot; span:='${x}'">
+    <link name="a[${words}]"/>
+    <link name="b[${token}]"/>
+    <link name="c[${fallback}]"/>
+    <link name="d[${number}]"/>
+    <link name="e[${span}]"/>
+  </xacro:macro>
+  <xacro:m/>
+</robot>

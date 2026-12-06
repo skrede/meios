@@ -103,13 +103,13 @@ TEST_CASE("a single-quoted multi-word macro default binds its components as one 
     REQUIRE(out->document.find("name=\"a\"") != std::string::npos);
 }
 
-TEST_CASE("a double-quoted multi-word macro default binds exactly as the single-quoted spelling",
+TEST_CASE("a double-quoted macro default keeps its quotes as text",
           "[xacro][structural][macro]")
 {
     meios::log_sink silent;
     const expansion_result out = expand_source(double_quoted_multiword, silent);
     REQUIRE(out.has_value());
-    REQUIRE(out->document.find("xyz=\"0 0 0\"") != std::string::npos);
+    REQUIRE(out->document.find("xyz=\"&quot;0 0 0&quot;\"") != std::string::npos);
     REQUIRE(out->document.find("name=\"a\"") != std::string::npos);
 }
 
