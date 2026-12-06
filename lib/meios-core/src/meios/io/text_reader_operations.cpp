@@ -1,5 +1,5 @@
 #include "meios/io/text_reader_operations.h"
-#include "meios/io/host_walk.h"
+#include "meios/io/trimmed_element.h"
 #include "meios/io/text_reader_native.h"
 
 #include <cerrno>

@@ -1,5 +1,5 @@
-#include "host_walk.h"
 #include "containment.h"
+#include "trimmed_element.h"
 
 #include "meios/io/directory_source.h"
 
@@ -82,6 +82,24 @@ contained_read_result contain(const std::filesystem::path &candidate, const root
 contained_read_result contain(const std::filesystem::path &candidate, const root_set &set)
 {
     return contain(candidate, set, element_trimmed_by_host());
+}
+
+// Containment is only meaningful between absolute paths: canonicalizing a path with no existing prefix leaves it
+// relative, and the escape test would then measure it against the working directory.
+contained_read_result contain_under(const std::filesystem::path &root, const std::filesystem::path &candidate)
+{
+    if(!root.is_absolute() || !candidate.is_absolute())
+        return std::optional<contained_read>{};
+    std::error_code error;
+    const std::filesystem::path base = std::filesystem::weakly_canonical(root, error);
+    if(error)
+        return unexpected<operation_failure>({operation_kind::canonicalize, error});
+    const std::filesystem::path real = weakly_canonical_as_kept(candidate, error);
+    if(error)
+        return unexpected<operation_failure>({operation_kind::canonicalize, error});
+    if(escapes(base, real))
+        return std::optional<contained_read>{};
+    return std::optional{contained_read{real, base, false}};
 }
 
 std::optional<std::filesystem::path> manifest_directory(const std::filesystem::path &package_directory)

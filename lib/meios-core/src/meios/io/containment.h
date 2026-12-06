@@ -46,6 +46,8 @@ contained_read_result contain(const std::filesystem::path &candidate, const root
 
 contained_read_result contain(const std::filesystem::path &candidate, const root_set &set);
 
+contained_read_result contain_under(const std::filesystem::path &root, const std::filesystem::path &candidate);
+
 }
 
 #endif

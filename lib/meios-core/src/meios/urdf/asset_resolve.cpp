@@ -4,8 +4,8 @@
 
 #include "meios/io/path_grammar.h"
 #include "meios/io/source_stack.h"
-#include "meios/io/layer_package.h"
 #include "meios/io/source_lookup.h"
+#include "meios/io/admitted_roots.h"
 #include "meios/io/resolved_asset.h"
 #include "meios/io/directory_source.h"
 

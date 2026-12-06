@@ -13,7 +13,7 @@ set(meios_module_test_stems
         xacro_corpus
         forward_scan
         yaml_resource yaml_resource_containment yaml_resource_unnamed yaml_resource_relative yaml_grammar yaml_verdict io_concept
-        io_source_stack io_sources io_package_join io_host_walk)
+        io_source_stack io_sources io_package_join io_trimmed_element)
 foreach(stem IN LISTS meios_module_test_stems)
     set(module_test_src ${CMAKE_CURRENT_SOURCE_DIR}/unit/${stem}_test.cpp)
     if(EXISTS ${module_test_src})
@@ -38,7 +38,7 @@ foreach(stem IN LISTS meios_module_test_stems)
         # xacro attribute table and the exact-span predicate are core-private, so these stems alone
         # reach into meios-core/src; only forward-scan's helper, the attribute check and the span
         # predicate take pugixml handles, so only they link pugixml directly.
-        if(stem STREQUAL "forward_scan" OR stem STREQUAL "xacro_include_target" OR stem STREQUAL "io_package_join" OR stem STREQUAL "io_host_walk"
+        if(stem STREQUAL "forward_scan" OR stem STREQUAL "xacro_include_target" OR stem STREQUAL "io_package_join" OR stem STREQUAL "io_trimmed_element"
                 OR stem STREQUAL "xacro_attribute_table" OR stem STREQUAL "xacro_span_comment"
                 OR stem STREQUAL "yaml_resource" OR stem STREQUAL "yaml_resource_containment" OR stem STREQUAL "yaml_resource_unnamed"
                 OR stem STREQUAL "yaml_resource_relative"

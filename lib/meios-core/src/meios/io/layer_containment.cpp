@@ -1,7 +1,6 @@
-#include "host_walk.h"
 #include "containment.h"
 #include "path_grammar.h"
-#include "beside_containment.h"
+#include "trimmed_element.h"
 
 #include "meios/io/directory_source.h"
 

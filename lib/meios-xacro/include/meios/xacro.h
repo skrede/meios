@@ -7,7 +7,6 @@
 #include "meios/xacro/eval_scope.h"
 #include "meios/xacro/structural.h"
 #include "meios/xacro/eval_policy.h"
-#include "meios/xacro/link_policy.h"
 #include "meios/xacro/substitution.h"
 #include "meios/xacro/value_render.h"
 #include "meios/xacro/core_evaluator.h"

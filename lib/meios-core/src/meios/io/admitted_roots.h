@@ -29,6 +29,10 @@ root_set joined(root_set first, const root_set &second);
 // statement lists.
 std::vector<std::filesystem::path> stated_directories(source_handle &layer);
 
+// The roots a path-naming layer's find writes before a package's directory, so a mesh text such a find wrote begins
+// with one. A source with no quiet `answers` is asked through `locate`, which may log.
+std::vector<std::filesystem::path> spelled_layer_roots(source_stack &sources);
+
 }
 
 #endif

@@ -1,6 +1,6 @@
 #include "asset_report.h"
 
-#include "meios/io/host_walk.h"
+#include "meios/io/trimmed_element.h"
 
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/claims.h"

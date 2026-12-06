@@ -1,13 +1,13 @@
 #include "include_locate.h"
 #include "include_target.h"
 
-#include "meios/io/host_walk.h"
 #include "meios/io/containment.h"
 #include "meios/io/path_grammar.h"
 #include "meios/io/source_stack.h"
 #include "meios/io/source_handle.h"
 #include "meios/io/admitted_roots.h"
 #include "meios/io/package_source.h"
+#include "meios/io/trimmed_element.h"
 
 #include <string>
 #include <cstddef>

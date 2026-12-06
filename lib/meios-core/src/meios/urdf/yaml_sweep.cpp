@@ -1,8 +1,8 @@
 #include "yaml_sweep.h"
 #include "yaml_package_resource.h"
 
-#include "meios/io/host_walk.h"
 #include "meios/io/text_reader.h"
+#include "meios/io/trimmed_element.h"
 
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
