@@ -134,7 +134,7 @@ std::filesystem::path located_key(const std::filesystem::path &located)
 
 // A spelling with no package is named as the document wrote it, because its normalized form
 // joined onto an empty package reads as an absolute path nobody wrote; one holding a parent step is
-// named as written, because the walk that missed took that step where the operating system resolved it.
+// named as written, because the operating system resolves that step, not its normalized form.
 std::string unresolved_message(const std::string &package, const std::string &normalized, const std::string &written, const include_lookups &asked)
 {
     if(!package.empty())

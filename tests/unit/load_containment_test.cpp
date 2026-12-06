@@ -5,10 +5,12 @@
 
 #include <meios/urdf.h>
 
+#include <meios/io/source_stack.h>
 #include <meios/io/directory_source.h>
 
 #include <meios/diagnostic/log_sink.h>
 #include <meios/diagnostic/diagnostic_code.h>
+#include <meios/diagnostic/capturing_log_sink.h>
 #include <meios/diagnostic/captured_diagnostic.h>
 
 #include <catch2/catch_test_macros.hpp>
@@ -54,6 +56,23 @@ TEST_CASE("a package mesh of a merged symlink install resolves into its package'
     }
 
     const load_outcome loaded = meios::load(beside_root_fixture::mesh_document(held, "package://a/meshes/a.stl"), rooted_at(share));
+    REQUIRE(beside_root_fixture::resolves_to(loaded, colcon_install::sources(held, "a") / "meshes/a.stl"));
+}
+
+TEST_CASE("an absolute mesh of a merged symlink install under a configured package root resolves into its package's sources under a caller's own source stack",
+          "[urdf][load][mesh][link]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path share = colcon_install::merged(held, {{"a", {{"meshes/a.stl", stl()}}}});
+    if(share.empty())
+        SKIP("this host cannot create a symlink");
+
+    meios::log_sink silent;
+    meios::capturing_log_sink log{silent};
+    meios::source_stack sources;
+    const std::filesystem::path document = beside_root_fixture::mesh_document(held, (share / "a/meshes/a.stl").generic_string());
+    const load_outcome loaded            = meios::load(document, rooted_at(share), sources, log);
+    INFO((loaded ? std::string{} : loaded.error().message));
     REQUIRE(beside_root_fixture::resolves_to(loaded, colcon_install::sources(held, "a") / "meshes/a.stl"));
 }
 

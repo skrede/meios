@@ -15,7 +15,8 @@ namespace
 {
 
 // Most meshes lie beside their document or under a package root, so the source layers' directories, which a ROS
-// install lists by the hundred, are canonicalized only for a candidate those do not hold.
+// install lists by the hundred, and the package roots' manifest directories are canonicalized only for a candidate
+// those do not hold.
 contained_read_result first_container(const std::filesystem::path &candidate, const parse_context &ctx)
 {
     root_set roots;
@@ -24,6 +25,7 @@ contained_read_result first_container(const std::filesystem::path &candidate, co
     contained_read_result near = contain(candidate, roots);
     if(near && *near)
         return near;
+    admit_package_roots(roots, ctx.package_roots, true);
     admit_layers(roots, ctx.sources);
     return contain(candidate, roots);
 }

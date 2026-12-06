@@ -12,8 +12,8 @@
 namespace meios::detail
 {
 
-// The root is canonical and the request is the canonical target relative to it, so a reader that
-// follows no link below its root opens exactly the file the decision admitted.
+// The root is canonical and the request its canonical target, so a reader following no link below its root opens
+// exactly the file the decision admitted; a candidate the operating system cannot resolve is kept as spelled.
 struct contained_read
 {
     std::filesystem::path real;

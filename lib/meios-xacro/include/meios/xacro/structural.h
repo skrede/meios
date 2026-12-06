@@ -32,7 +32,7 @@ struct expansion
 };
 
 // An include resolves beside the document that writes it, else through the package of the layer that served it; an
-// absolute one must lie in a directory the document, a package or a layer admits, unless includes lifts that boundary.
+// absolute one must lie in a directory the document, a package or a layer admits.
 // A failure is reported once through log and returned on the error arm.
 expected<expansion, expansion_error> expand(std::string_view source, eval_scope &scope,
                                             source_stack &sources,

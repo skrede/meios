@@ -4,7 +4,6 @@
 #include "meios/io/source_handle.h"
 #include "meios/io/directory_source.h"
 
-#include <utility>
 #include <filesystem>
 #include <system_error>
 
