@@ -18,18 +18,6 @@
 namespace include_options_fixture
 {
 
-inline std::filesystem::path parent_directory_probe()
-{
-    return std::filesystem::path{ MEIOS_XACRO_PROBE_DIR } / "include_parent_directory.xacro";
-}
-
-inline meios::include_options climbing()
-{
-    meios::include_options includes;
-    includes.climb_above_document = true;
-    return includes;
-}
-
 inline meios::memory_source served_climb(meios::log_sink &log, std::string_view spelling, std::string package, std::string relative, std::string_view leaf)
 {
     meios::memory_source held{ log };

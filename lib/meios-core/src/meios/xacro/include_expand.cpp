@@ -129,12 +129,8 @@ bool route_include(expand_ctx &ctx, pugi::xml_node in, const include_target &tar
     const std::filesystem::path anchor = beside_anchor(ctx, target.package, relative);
     bool escaped = false;
     std::string normalized = normalize_relative(relative, escaped);
-    if(escaped && !anchor.empty() && ctx.includes.climb_above_document)
-        return include_climbing(ctx, in, anchor, relative, out);
-    if(escaped)
-        return fail(ctx, in, diagnostic_code::xacro_structural_error,
-                    "xacro:include target \"" + relative
-                        + (anchor.empty() ? "\" escapes the source root" : "\" climbs above the directory of the document that writes it"));
+    if(escaped && anchor.empty())
+        return fail(ctx, in, diagnostic_code::xacro_structural_error, "xacro:include target \"" + relative + "\" escapes the source root");
     if(!anchor.empty())
         return include_beside(ctx, in, anchor, normalized, relative, out);
     if(target.package.empty())

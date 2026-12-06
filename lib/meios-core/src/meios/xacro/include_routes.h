@@ -26,8 +26,6 @@ bool include_from_sources(expand_ctx &ctx, pugi::xml_node in, const std::string 
 
 bool include_beside(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::path &anchor, const std::string &normalized, const std::string &written, pugi::xml_node out);
 
-bool include_climbing(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::path &anchor, const std::string &written, pugi::xml_node out);
-
 }
 
 #endif

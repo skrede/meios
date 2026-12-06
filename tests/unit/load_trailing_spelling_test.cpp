@@ -94,7 +94,7 @@ TEST_CASE("an include through an element ending in a dot or a space reads nothin
             {below, "$(find p)./urdf/c.xacro", diagnostic_code::unresolved_include, "could not resolve"},
             {below, "$(find p) /urdf/c.xacro", diagnostic_code::unresolved_include, "could not resolve"},
             {below, "package://p./urdf/c.xacro", diagnostic_code::unresolved_include, "could not resolve"},
-            {below, "../urdf./c.xacro", diagnostic_code::xacro_structural_error, "climbs above"},
+            {below, "../urdf./c.xacro", diagnostic_code::unresolved_include, "could not resolve"},
             {beside, "urdf./c.xacro", diagnostic_code::unresolved_include, "could not resolve"},
             {beside, "urdf /c.xacro", diagnostic_code::unresolved_include, "could not resolve"},
     };

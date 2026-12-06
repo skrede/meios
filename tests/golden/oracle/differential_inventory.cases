@@ -197,7 +197,7 @@ include_beside_over_root	agreement
 include_in_macro_body	agreement
 block_include_never_inserted	agreement
 include_linked_document	agreement
-include_parent_directory_climbed	agreement
+include_parent_directory	agreement
 macro_call_undeclared_parameter	agreement
 macro_call_namespace_attribute	agreement
 macro_call_block_named_attribute	agreement

@@ -87,7 +87,7 @@ TEST_CASE("an include the given directory's file writes is read beside that file
     REQUIRE(renders_link(expand_unnamed(top, {held.root() / "given", {}}, sources, log), "from_sub"));
 }
 
-TEST_CASE("a relative include climbing above the given directory refuses", "[xacro][structural][include][unnamed]")
+TEST_CASE("a relative include climbing above the given directory reads under a configured root and refuses as uncontained outside every root", "[xacro][structural][include][unnamed]")
 {
     const include_tree::tree held;
     held.write("leaf.xacro", binds("above"));
@@ -96,10 +96,10 @@ TEST_CASE("a relative include climbing above the given directory refuses", "[xac
     meios::log_sink_f log{xacro_probe::recorder{records}};
     meios::source_stack sources;
 
+    REQUIRE(renders_link(expand_unnamed(reads_leaf("../leaf.xacro"), {held.root() / "given", {held.root()}}, sources, log), "above"));
     const include_tree::expansion_result out = expand_unnamed(reads_leaf("../leaf.xacro"), {held.root() / "given", {}}, sources, log);
     REQUIRE_FALSE(out.has_value());
-    REQUIRE(out.error().code == meios::diagnostic_code::xacro_structural_error);
-    REQUIRE(out.error().message.find("climbs above") != std::string::npos);
+    REQUIRE(out.error().code == meios::diagnostic_code::uncontained_asset);
 }
 
 TEST_CASE("a link in the given directory that leads out of every admitting directory refuses as uncontained", "[xacro][structural][include][unnamed]")

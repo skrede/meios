@@ -156,3 +156,31 @@ TEST_CASE("an optional package include whose missing target leaves its package t
 
     refuses(expand_top(held, optional_include("package://p/linked/missing.xacro"), records), records, meios::diagnostic_code::unresolved_include);
 }
+
+TEST_CASE("an include whose parent step lands under a configured package root or a layer's root reads", "[urdf][xacro][include][containment]")
+{
+    const include_tree::tree held;
+    held.write("pkgs/common.xacro", include_tree::binds("from_root"));
+    held.write("root/loose.xacro", include_tree::binds("layer_loose"));
+    const std::filesystem::path document = held.write("doc/top.xacro", include_tree::reads_leaf("../pkgs/common.xacro"));
+    std::vector<heard> records;
+
+    REQUIRE(include_tree::renders_link(expand_with_roots(document, {held.root() / "pkgs"}), "from_root"));
+    REQUIRE(include_tree::renders_link(expand_top(held, reads("../root/loose.xacro"), records), "layer_loose"));
+}
+
+TEST_CASE("an include whose parent step lands on a file outside every root refuses as uncontained at its line, and on nothing is a missing include", "[urdf][xacro][include][containment][optional]")
+{
+    const include_tree::tree held;
+    held.write("outside/secret.xacro", include_tree::binds("secret"));
+    std::vector<heard> records;
+
+    const include_tree::expansion_result out = expand_top(held, "\n" + reads("../outside/secret.xacro"), records);
+    refuses(out, records, meios::diagnostic_code::uncontained_asset);
+    CHECK(out.error().loc.file.filename() == "top.xacro");
+    CHECK(out.error().loc.line == 2);
+    records.clear();
+    skipped(expand_top(held, optional_include("../outside/missing.xacro"), records), records);
+    records.clear();
+    refuses(expand_top(held, include_tree::include("../outside/missing.xacro"), records), records, meios::diagnostic_code::unresolved_include);
+}

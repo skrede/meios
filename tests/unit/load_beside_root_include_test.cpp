@@ -90,14 +90,13 @@ TEST_CASE("an include linked beside its description into a configured root loads
     REQUIRE(loads_link(loaded, "from_root_link"));
 }
 
-TEST_CASE("an include's leading .. landing under a configured root meets the climb gate", "[urdf][load][include]")
+TEST_CASE("an include's leading .. landing under a configured root reads", "[urdf][load][include]")
 {
     const include_tree::tree held;
     held.write("root/p/config/x.xacro", include_tree::binds("inc_cfg"));
     const std::filesystem::path document = held.write("root/p/urdf/robot.xacro", include_tree::reads_leaf("../config/x.xacro"));
 
-    REQUIRE(refuses(meios::load(document, rooted(held)), meios::diagnostic_code::xacro_structural_error,
-                    "climbs above the directory of the document that writes it"));
+    REQUIRE(loads_link(meios::load(document, rooted(held)), "inc_cfg"));
 }
 
 TEST_CASE("a miss through a link that stays inside the document's directory refuses as a miss beside the document", "[urdf][load][include][link]")

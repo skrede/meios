@@ -119,7 +119,8 @@ bool include_beside(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::p
     // A byte-served document has no links, so its sibling is the file named; the layer answers alone, since its scratch
     // mirror holds a file only once something made the layer write it.
     if(ctx.served && serves_bytes(ctx.sources, *ctx.served))
-        return include_sibling(ctx, in, sibling_of(*ctx.served, normalized), false, written, out);
+        return spelled_without_parent(written) ? include_sibling(ctx, in, sibling_of(*ctx.served, normalized), false, written, out)
+                                               : include_served_climb(ctx, in, *ctx.served, written, out);
     const beside_probe probe = probe_anchor(ctx, anchor, written);
     if(probe.cause)
         return refuse_probe(ctx, in, written, anchor / written, *probe.cause);
@@ -131,21 +132,6 @@ bool include_beside(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::p
     if(probe.hit)
         return enter_include(ctx, in, located_include{ *probe.hit, anchor / written, probe.in_named_directory ? sibling : std::nullopt }, out);
     return include_sibling(ctx, in, sibling, true, written, out);
-}
-
-// The spelling is opened joined as written, so `..` resolves against the real directories it passes
-// through, and a miss is looked for nowhere else.
-bool include_climbing(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::path &anchor, const std::string &written, pugi::xml_node out)
-{
-    if(ctx.served && serves_bytes(ctx.sources, *ctx.served))
-        return include_served_climb(ctx, in, *ctx.served, written, out);
-    const std::filesystem::path joined = anchor / written;
-    const beside_probe probe = probe_unbounded(joined);
-    if(probe.cause)
-        return refuse_probe(ctx, in, written, joined, *probe.cause);
-    if(!probe.hit)
-        return missing_include(ctx, in, "xacro:include could not resolve \"" + written + "\": looked for it at \"" + joined.string() + '"');
-    return enter_include(ctx, in, located_include{ *probe.hit, joined, std::nullopt }, out);
 }
 
 }

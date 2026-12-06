@@ -20,11 +20,10 @@ namespace served_layer_fixture
 
 using load_outcome = meios::expected<meios::load_result, meios::load_error>;
 
-inline meios::load_options under(std::vector<std::filesystem::path> roots, bool climbing = false)
+inline meios::load_options under(std::vector<std::filesystem::path> roots)
 {
     meios::load_options opts;
-    opts.package_roots                 = std::move(roots);
-    opts.includes.climb_above_document = climbing;
+    opts.package_roots = std::move(roots);
     return opts;
 }
 

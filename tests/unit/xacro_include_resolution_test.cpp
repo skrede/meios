@@ -22,19 +22,6 @@ using include_tree::expand_file;
 using include_tree::expand_text;
 using include_tree::renders_link;
 
-namespace
-{
-
-include_tree::expansion_result expand_under(const std::filesystem::path &document, meios::source_stack &sources, meios::log_sink &log, bool climb)
-{
-    meios::include_options includes;
-    includes.climb_above_document = climb;
-    meios::eval_scope scope;
-    return meios::expand(include_tree::read_file(document), scope, sources, document, meios::expansion_limits{}, meios::eval_policy::fail, {}, log, includes);
-}
-
-}
-
 TEST_CASE("a relative include beside its document resolves with no configured source", "[xacro][structural][include][resolution]")
 {
     const include_tree::tree held;
@@ -115,18 +102,15 @@ TEST_CASE("a link beside the document that escapes it refuses without falling th
     REQUIRE(xacro_probe::errors(records) == 1);
 }
 
-TEST_CASE("a relative include climbing above its document's directory refuses as escaping", "[xacro][structural][include][resolution]")
+TEST_CASE("a relative include climbing above a nested document's directory into the top-level document's directory reads", "[xacro][structural][include][resolution]")
 {
     const std::filesystem::path top = std::filesystem::path{MEIOS_XACRO_PROBE_DIR} / "include_parent_directory.xacro";
     std::vector<xacro_probe::captured> records;
     meios::log_sink_f log{xacro_probe::recorder{records}};
     meios::source_stack sources;
 
-    const include_tree::expansion_result out = expand_file(top, sources, log);
-    REQUIRE_FALSE(out.has_value());
-    REQUIRE(out.error().code == meios::diagnostic_code::xacro_structural_error);
-    REQUIRE(out.error().message.find("climbs above the directory of the document that writes it") != std::string::npos);
-    REQUIRE(xacro_probe::errors(records) == 1);
+    REQUIRE(renders_link(expand_file(top, sources, log), "parent_leaf"));
+    REQUIRE(xacro_probe::errors(records) == 0);
 }
 
 TEST_CASE("a document named by a relative path anchors its relative includes at the working directory", "[xacro][structural][include][resolution]")
@@ -152,11 +136,9 @@ TEST_CASE("a backslash climb is a climb where the backslash separates a path", "
     meios::log_sink_f log{xacro_probe::recorder{records}};
     meios::source_stack sources;
 
-    const include_tree::expansion_result refused = expand_under(inner, sources, log, false);
+    const include_tree::expansion_result refused = expand_file(inner, sources, log);
     REQUIRE_FALSE(refused.has_value());
-    REQUIRE(refused.error().code == meios::diagnostic_code::xacro_structural_error);
-    REQUIRE(refused.error().message.find("climbs above the directory of the document that writes it") != std::string::npos);
-    REQUIRE(renders_link(expand_under(inner, sources, log, true), "parent"));
+    REQUIRE(refused.error().code == meios::diagnostic_code::uncontained_asset);
 }
 #else
 TEST_CASE("a backslash is part of a file name where only the slash separates a path", "[xacro][structural][include][resolution]")
@@ -168,7 +150,7 @@ TEST_CASE("a backslash is part of a file name where only the slash separates a p
     meios::log_sink_f log{xacro_probe::recorder{records}};
     meios::source_stack sources;
 
-    REQUIRE(renders_link(expand_under(top, sources, log, false), "named"));
+    REQUIRE(renders_link(expand_file(top, sources, log), "named"));
     REQUIRE(xacro_probe::errors(records) == 0);
 }
 #endif

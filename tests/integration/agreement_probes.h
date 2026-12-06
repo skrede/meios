@@ -35,13 +35,6 @@ struct agreement_probe
     std::vector<std::string_view> ros_package_path;
 };
 
-inline meios::include_options climbs_above_document()
-{
-    meios::include_options options;
-    options.climb_above_document = true;
-    return options;
-}
-
 inline const std::vector<agreement_probe> agreement_probes{
         agreement_probe{"property_default_over_argument", "property_default_over_argument", {}},
         agreement_probe{"property_default_over_caller_argument", "property_default_over_argument", {{"p", "C"}}},
@@ -89,7 +82,7 @@ inline const std::vector<agreement_probe> agreement_probes{
         agreement_probe{"include_in_macro_body", "include_in_macro_body", {}},
         agreement_probe{"block_include_never_inserted", "block_include_never_inserted", {}},
         agreement_probe{"include_linked_document", "include_linked_document", {}},
-        agreement_probe{"include_parent_directory_climbed", "include_parent_directory", {}, std::nullopt, {}, climbs_above_document()},
+        agreement_probe{"include_parent_directory", "include_parent_directory", {}},
         agreement_probe{"macro_call_undeclared_parameter", "macro_call_undeclared_parameter", {}, meios::diagnostic_code::xacro_structural_error},
         agreement_probe{"macro_call_namespace_attribute", "macro_call_namespace_attribute", {}, meios::diagnostic_code::xacro_structural_error},
         agreement_probe{"macro_call_block_named_attribute", "macro_call_block_named_attribute", {}, meios::diagnostic_code::xacro_structural_error},

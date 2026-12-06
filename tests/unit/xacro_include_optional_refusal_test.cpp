@@ -24,13 +24,11 @@ meios::memory_source served_optional_climb(meios::log_sink &log)
     return held;
 }
 
-include_tree::expansion_result expand_climbing(meios::source_stack &sources, meios::log_sink &log)
+include_tree::expansion_result expand_served(meios::source_stack &sources, meios::log_sink &log)
 {
-    meios::include_options includes;
-    includes.climb_above_document = true;
     meios::eval_scope scope;
     const std::string text = include_tree::robot(include_tree::include("package://pkg/urdf/a.xacro") + "<link name=\"${leaf}\"/>");
-    return meios::expand(text, scope, sources, std::filesystem::path{}, meios::expansion_limits{}, meios::eval_policy::fail, {}, log, includes);
+    return meios::expand(text, scope, sources, std::filesystem::path{}, meios::expansion_limits{}, meios::eval_policy::fail, {}, log, meios::include_options{});
 }
 
 }
@@ -57,12 +55,12 @@ TEST_CASE("an optional package include of a link out of its source root refuses"
     refuses(expand_top(held, optional_include("package://p/a.xacro"), records), records, meios::diagnostic_code::uncontained_asset);
 }
 
-TEST_CASE("an optional include climbing above its document's directory refuses", "[xacro][include][optional]")
+TEST_CASE("an optional include climbing above its document's directory onto a file outside every root refuses as uncontained", "[xacro][include][optional]")
 {
     const include_tree::tree held;
     held.write("a.xacro", include_tree::binds("leaf"));
     std::vector<heard> records;
-    refuses(expand_top(held, optional_include("../a.xacro"), records), records, meios::diagnostic_code::xacro_structural_error);
+    refuses(expand_top(held, optional_include("../a.xacro"), records), records, meios::diagnostic_code::uncontained_asset);
 }
 
 TEST_CASE("an optional include of a package no source holds refuses", "[xacro][include][optional]")
@@ -100,12 +98,12 @@ TEST_CASE("an optional include re-entering the file that writes it refuses as a 
     REQUIRE(out.error().message.find("cycle") != std::string::npos);
 }
 
-TEST_CASE("an optional include a served document writes, climbing out of its package, refuses with the climb admitted", "[xacro][include][optional]")
+TEST_CASE("an optional include a served document writes, climbing out of its package, refuses", "[xacro][include][optional]")
 {
     std::vector<heard> records;
     meios::log_sink_f log{listener{records}};
     meios::source_stack sources{served_optional_climb(log)};
-    const include_tree::expansion_result out = expand_climbing(sources, log);
+    const include_tree::expansion_result out = expand_served(sources, log);
     refuses(out, records, meios::diagnostic_code::xacro_structural_error);
     REQUIRE(out.error().message.find("\"../../other/x.xacro\"") != std::string::npos);
     REQUIRE(out.error().message.find("\"pkg\"") != std::string::npos);

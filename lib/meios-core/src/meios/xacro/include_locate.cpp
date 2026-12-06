@@ -102,12 +102,6 @@ beside_probe probe_in_directory(const std::filesystem::path &directory, const st
     return probe_joined(directory / spelling, joined(std::move(beside), roots));
 }
 
-// A hit carries no source root, so it is read as the operating system opens the path.
-beside_probe probe_unbounded(const std::filesystem::path &candidate)
-{
-    return probe_status(candidate, resolved_asset{ candidate }, false);
-}
-
 std::optional<served_hit> locate_served(source_stack &sources, std::string_view package, std::string_view relative, log_sink &log)
 {
     std::optional<std::size_t> served;

@@ -98,7 +98,7 @@ TEST_CASE("a beside link into a second configured root climbs from its named pat
 
     std::vector<xacro_probe::captured> records;
     meios::log_sink_f log{xacro_probe::recorder{records}};
-    const load_outcome loaded = meios::load(top_reading_package(held), under({held.root() / "R1", held.root() / "R2"}, true), log);
+    const load_outcome loaded = meios::load(top_reading_package(held), under({held.root() / "R1", held.root() / "R2"}), log);
     CHECK(only_link(loaded) == "via_r1");
     CHECK(xacro_probe::errors(records) == 0);
 }
@@ -117,7 +117,7 @@ TEST_CASE("a sibling of a document served through an in-root link refuses where 
         return;
     }
 
-    refuses_unresolved(meios::load(top_reading_package(held), under({held.root() / "R"}, true)), "b.xacro");
+    refuses_unresolved(meios::load(top_reading_package(held), under({held.root() / "R"})), "b.xacro");
 }
 
 TEST_CASE("a sibling spelled without a parent element keeps the served record, so the serving layer answers its miss", "[urdf][load][include][source]")
