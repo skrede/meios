@@ -9,9 +9,7 @@
 
 #include <string>
 #include <variant>
-#include <algorithm>
 #include <filesystem>
-#include <system_error>
 
 namespace
 {
@@ -41,11 +39,6 @@ bool resolves_to(const load_outcome &loaded, const std::filesystem::path &expect
     return mesh != nullptr && mesh->resolved_path && std::filesystem::equivalent(*mesh->resolved_path, expected);
 }
 
-bool unresolved_through_non_directory(const meios::captured_diagnostic &record)
-{
-    return record.code == meios::diagnostic_code::unresolved_asset && record.cause && record.cause->native == std::errc::not_a_directory;
-}
-
 load_outcome load_through_file(const include_tree::tree &held, const std::string &spelling)
 {
     held.write("doc/f.txt", "plain");
@@ -58,7 +51,6 @@ void refuses_through_file(const include_tree::tree &held, const load_outcome &re
     REQUIRE_FALSE(resolves_to(refused, held.root() / "doc" / "m.stl"));
     REQUIRE_FALSE(refused.has_value());
     REQUIRE(refused.error().code == meios::diagnostic_code::unresolved_asset);
-    REQUIRE(std::ranges::any_of(refused.error().diagnostics, unresolved_through_non_directory));
 }
 
 }
@@ -126,7 +118,7 @@ TEST_CASE("a dangling mesh link beside its document is a missing asset, never a 
     REQUIRE(refused.error().code == meios::diagnostic_code::unresolved_asset);
 }
 
-TEST_CASE("a mesh spelled through a file that is not a directory with no parent element does not resolve, and its record names why", "[urdf][load][mesh]")
+TEST_CASE("a mesh spelled through a file that is not a directory with no parent element is a missing asset", "[urdf][load][mesh]")
 {
     const include_tree::tree held;
     refuses_through_file(held, load_through_file(held, "f.txt/m.stl"));

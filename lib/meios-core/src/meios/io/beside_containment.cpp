@@ -186,9 +186,4 @@ std::optional<operation_failure> refuse_by_spelling(const std::filesystem::path 
     return refuse_by_spelling(joined, element_trimmed_by_host());
 }
 
-bool refused_by_spelling(const operation_failure &failure)
-{
-    return failure.operation == operation_kind::status && (failure.native == std::errc::not_a_directory || failure.native == std::errc::no_such_file_or_directory);
-}
-
 }

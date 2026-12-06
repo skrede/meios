@@ -36,14 +36,15 @@ protected:
     yaml_text_delivery_probe &operator=(yaml_text_delivery_probe &&)      = default;
 };
 
-// The loader captures all three references, which outlive the evaluation scope it is installed on. It captures no
-// document, since a relative spec's file changes as expansion descends into an include. maximum bounds one read, where
-// an auxiliary document is allocated.
+// The loader captures all three references, which outlive the evaluation scope it is installed on. The document a
+// relative spec is read beside changes as expansion descends into an include; top_level is the document the expansion
+// began at, whose directories stay admitted throughout. maximum bounds one read, where an auxiliary document is allocated.
 text_resource_loader make_yaml_text_loader(source_stack &sources, const std::vector<std::filesystem::path> &roots, log_sink &log, std::size_t maximum = default_byte_ceiling,
-                                           const include_options &includes = include_options());
+                                           const include_options &includes = include_options(), const std::filesystem::path &top_level = {});
 
 text_resource_loader make_yaml_text_loader(source_stack &sources, const std::vector<std::filesystem::path> &roots, log_sink &log, const text_reader_operations &operations,
-                                           yaml_text_delivery_probe &probe, std::size_t maximum = default_byte_ceiling, const include_options &includes = include_options());
+                                           yaml_text_delivery_probe &probe, std::size_t maximum = default_byte_ceiling, const include_options &includes = include_options(),
+                                           const std::filesystem::path &top_level = {});
 
 }
 

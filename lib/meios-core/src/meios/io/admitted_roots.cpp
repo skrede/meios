@@ -1,0 +1,55 @@
+#include "admitted_roots.h"
+
+#include "meios/io/source_stack.h"
+#include "meios/io/source_handle.h"
+#include "meios/io/directory_source.h"
+
+#include <utility>
+#include <filesystem>
+#include <system_error>
+
+namespace meios::detail
+{
+
+void admit_document(root_set &set, const std::filesystem::path &document)
+{
+    if(document.empty())
+        return;
+    const std::filesystem::path named = absolute_base(document);
+    admit(set, named.parent_path(), true);
+    std::error_code error;
+    const std::filesystem::path real = std::filesystem::weakly_canonical(named, error);
+    if(!error)
+        admit(set, real.parent_path());
+    else if(!set.cause)
+        set.cause = operation_failure{operation_kind::canonicalize, error};
+}
+
+void admit_package_roots(root_set &set, const std::vector<std::filesystem::path> &roots, bool with_manifests)
+{
+    for(const std::filesystem::path &root : roots)
+    {
+        admit(set, root);
+        if(with_manifests && !root.empty())
+            for(const std::filesystem::path &manifest : manifest_directories(absolute_base(root)))
+                admit(set, manifest);
+    }
+}
+
+void admit_layers(root_set &set, source_stack &sources)
+{
+    for(source_handle &layer : sources.layers())
+        if(layer.names_paths())
+            for(const std::filesystem::path &directory : stated_directories(layer))
+                admit(set, directory);
+}
+
+root_set joined(root_set first, const root_set &second)
+{
+    first.roots.insert(first.roots.end(), second.roots.begin(), second.roots.end());
+    if(!first.cause)
+        first.cause = second.cause;
+    return first;
+}
+
+}

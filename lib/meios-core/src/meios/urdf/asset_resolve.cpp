@@ -16,7 +16,6 @@
 
 #include <string>
 #include <cstddef>
-#include <utility>
 #include <optional>
 #include <algorithm>
 #include <filesystem>
@@ -62,12 +61,7 @@ std::optional<std::string> resolve_package(const std::string &uri, parse_context
         return refuse_malformed(uri, "", ctx, loc);
     if(const std::string_view fault = package_name_fault(rest.substr(0, slash)); !fault.empty())
         return refuse_malformed(uri, ": a package is named by its name alone, and " + std::string(fault), ctx, loc);
-    const std::string_view relative                = rest.substr(slash + 1);
-    source_lookup_result hit                       = ctx.sources.try_locate(rest.substr(0, slash), relative, ctx.log);
-    const std::optional<operation_failure> refused = hit && *hit ? refuse_written_join(relative, **hit) : std::nullopt;
-    if(refused)
-        return report_cause(ctx, loc, uri, *refused);
-    return package_result(uri, std::move(hit), ctx, loc);
+    return package_result(uri, ctx.sources.try_locate(rest.substr(0, slash), rest.substr(slash + 1), ctx.log), ctx, loc);
 }
 
 char ascii_lower(char c)
@@ -112,7 +106,7 @@ std::optional<std::string> resolve_absolute(const std::string &uri, bool file_sc
         ctx.log.log(level::error, diagnostic_code::malformed_asset_uri, loc, "asset '" + uri + "' does not normalize to an absolute path");
         return std::nullopt;
     }
-    return resolve_contained(candidate, std::filesystem::path{}, asset_uri_form::absolute, ctx, loc, uri);
+    return resolve_contained(candidate, ctx, loc, uri);
 }
 
 // A link to nothing and a status the filesystem could not answer both count as something there.
@@ -122,21 +116,13 @@ bool nothing_at(const std::filesystem::path &candidate)
     return std::filesystem::symlink_status(candidate, error).type() == std::filesystem::file_type::not_found;
 }
 
-struct led_mesh
-{
-    std::filesystem::path candidate;
-    asset_uri_form form;
-};
-
 // A layer's root leads only a text that begins with it as the caller spelled it, which is what a find of that
-// layer writes, and the layers then admit the candidate as they admit an absolute mesh.
-std::optional<led_mesh> led_candidate(const std::string &uri, parse_context &ctx)
+// layer writes.
+std::optional<std::filesystem::path> led_candidate(const std::string &uri, parse_context &ctx)
 {
     if(std::optional<std::filesystem::path> led = led_by_relative_root(uri, ctx.package_roots))
-        return led_mesh{std::move(*led), asset_uri_form::relative};
-    if(std::optional<std::filesystem::path> led = led_by_relative_root(uri, spelled_layer_roots(ctx.sources)))
-        return led_mesh{std::move(*led), asset_uri_form::absolute};
-    return std::nullopt;
+        return led;
+    return led_by_relative_root(uri, spelled_layer_roots(ctx.sources));
 }
 
 // The written form must not change what a path may reach, so a relative path is joined to the top-level document's
@@ -146,9 +132,9 @@ std::optional<std::string> resolve_relative(const std::string &uri, parse_contex
 {
     const std::filesystem::path base = document_base(ctx);
     if(base.empty() || nothing_at(base / uri))
-        if(const std::optional<led_mesh> led = led_candidate(uri, ctx))
-            return resolve_contained(led->candidate, std::filesystem::path{}, led->form, ctx, loc, uri);
-    return resolve_contained(base / uri, uri, asset_uri_form::relative, ctx, loc, uri);
+        if(const std::optional<std::filesystem::path> led = led_candidate(uri, ctx))
+            return resolve_contained(*led, ctx, loc, uri);
+    return resolve_contained(base / uri, ctx, loc, uri);
 }
 
 // The scheme is resolved once and carried into the arms, so no arm dereferences a scheme it did not check.

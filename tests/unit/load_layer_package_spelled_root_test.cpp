@@ -12,7 +12,6 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <string>
 #include <cstdint>
 #include <filesystem>
 
@@ -65,19 +64,11 @@ bool refused_with(const load_outcome &loaded, meios::diagnostic_code code)
     return loaded.error().code == code;
 }
 
-bool lists_document_and_roots_only(const load_outcome &loaded)
-{
-    if(loaded.has_value())
-        return false;
-    const std::string &message = loaded.error().message;
-    UNSCOPED_INFO(message);
-    return message.find("lands outside every directory that admits it") != std::string::npos && message.find("each configured package root") != std::string::npos &&
-            message.find("source layer") == std::string::npos;
 }
 
-}
-
-TEST_CASE("a find-led mesh through a directory layer configured with a relative or dotted root resolves the layer's file, as its include reads", "[urdf][load][mesh][layer]")
+TEST_CASE("a find-led mesh through a directory layer configured with a relative or dotted root resolves the layer's file, as its include reads, and so does a "
+          "relative climb landing under the root",
+          "[urdf][load][mesh][layer]")
 {
     const include_tree::tree held;
     const std::filesystem::path mesh     = spelled_workspace(held);
@@ -90,9 +81,7 @@ TEST_CASE("a find-led mesh through a directory layer configured with a relative 
         CHECK(resolves_to(load_under(held, meshed, root), mesh));
         CHECK(loads_link(load_under(held, included, root), "from_c"));
     }
-    const load_outcome unled = load_under(held, mesh_document(held, "../ws/p/meshes/a.stl"), "ws");
-    CHECK(refused_with(unled, meios::diagnostic_code::uncontained_asset));
-    CHECK(lists_document_and_roots_only(unled));
+    CHECK(resolves_to(load_under(held, mesh_document(held, "../ws/p/meshes/a.stl"), "ws"), mesh));
 }
 
 TEST_CASE("a find-led mesh through a directory layer or a package root spelled as the working directory resolves the file its include reads, "
@@ -117,12 +106,12 @@ TEST_CASE("a find-led mesh through a directory layer or a package root spelled a
     }
 }
 
-TEST_CASE("a relative mesh text without a leading dot is not led by a root spelled as the working directory", "[urdf][load][mesh][layer]")
+TEST_CASE("a relative mesh text without a leading dot is not led by a root spelled as the working directory, and a climb landing under that root resolves", "[urdf][load][mesh][layer]")
 {
     const include_tree::tree held;
-    held.write("q/meshes/a.stl", "solid q\nendsolid q\n");
+    const std::filesystem::path climbed = held.write("q/meshes/a.stl", "solid q\nendsolid q\n");
     held.write("meshes/a.stl", "solid m\nendsolid m\n");
-    CHECK(refused_with(load_under(held, mesh_document(held, "../q/meshes/a.stl"), "."), meios::diagnostic_code::uncontained_asset));
+    CHECK(resolves_to(load_under(held, mesh_document(held, "../q/meshes/a.stl"), "."), climbed));
     CHECK(refused_with(load_under(held, mesh_document(held, "meshes/a.stl"), "."), meios::diagnostic_code::unresolved_asset));
 }
 

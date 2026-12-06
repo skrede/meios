@@ -6,7 +6,6 @@
 #include "meios/io/text_reader.h"
 #include "meios/io/path_grammar.h"
 #include "meios/io/source_stack.h"
-#include "meios/io/layer_package.h"
 #include "meios/io/source_lookup.h"
 #include "meios/io/resolved_asset.h"
 #include "meios/io/text_reader_operations.h"
@@ -113,11 +112,6 @@ inline std::optional<resolved_asset> locate(std::string_view spec, const package
     if(!*hit)
     {
         log.log(level::error, diagnostic_code::unresolved_asset, source_location{}, "could not resolve resource \"" + std::string(spec) + '"');
-        return std::nullopt;
-    }
-    if(const std::optional<operation_failure> refused = refuse_written_join(ref.relative, **hit))
-    {
-        report_failure(spec, *refused, log);
         return std::nullopt;
     }
     return std::move(**hit);

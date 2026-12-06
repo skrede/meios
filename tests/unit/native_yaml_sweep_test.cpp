@@ -108,33 +108,3 @@ TEST_CASE("an oversized document in an earlier root ends the sweep instead of yi
     CHECK(result.error() == meios::text_resource_failure::exhausted);
     CHECK(heard.messages.empty());
 }
-
-TEST_CASE("an oversized document in a later root outranks a native failure in an earlier one", "[native][yaml]")
-{
-    const two_roots tree  = seed_roots();
-    std::size_t delivered = 0;
-    const rooted_operations operations(tree.base, tree.first, delivered);
-    recording_sink heard;
-
-    const meios::text_resource_result result = sweep(tree, operations, heard);
-    std::filesystem::remove_all(tree.base);
-
-    REQUIRE_FALSE(result.has_value());
-    CHECK(result.error() == meios::text_resource_failure::exhausted);
-    CHECK(heard.messages.empty());
-}
-
-TEST_CASE("a native failure in an earlier root still recovers at a later root holding the document", "[native][yaml]")
-{
-    const two_roots tree  = seed_roots();
-    std::size_t delivered = 0;
-    const rooted_operations operations(tree.base / "none", tree.first, delivered);
-    recording_sink heard;
-
-    const meios::text_resource_result result = sweep(tree, operations, heard);
-    std::filesystem::remove_all(tree.base);
-
-    REQUIRE(result.has_value());
-    CHECK(result->size() == short_size);
-    CHECK(heard.messages.empty());
-}

@@ -1,15 +1,12 @@
 #include "asset_uri.h"
 #include "asset_report.h"
 
-#include "meios/io/link_follow.h"
-#include "meios/io/layer_package.h"
-#include "meios/io/directory_source.h"
-#include "meios/io/beside_containment.h"
+#include "meios/io/containment.h"
+#include "meios/io/admitted_roots.h"
 
 #include <string>
 #include <optional>
 #include <filesystem>
-#include <system_error>
 
 namespace meios::detail
 {
@@ -17,59 +14,30 @@ namespace meios::detail
 namespace
 {
 
-bool asks_layers(asset_uri_form form)
+// Most meshes lie beside their document or under a package root, so the source layers' directories, which a ROS
+// install lists by the hundred, are canonicalized only for a candidate those do not hold.
+contained_read_result first_container(const std::filesystem::path &candidate, const parse_context &ctx)
 {
-    return form == asset_uri_form::absolute;
+    root_set roots;
+    admit_document(roots, ctx.document);
+    admit_package_roots(roots, ctx.package_roots, false);
+    contained_read_result near = contain(candidate, roots);
+    if(near && *near)
+        return near;
+    admit_layers(roots, ctx.sources);
+    return contain(candidate, roots);
 }
 
-contained_path_result first_container(const std::filesystem::path &candidate, asset_uri_form form, const parse_context &ctx)
+}
+
+std::optional<std::string> resolve_contained(const std::filesystem::path &candidate, parse_context &ctx, const source_location &loc, const std::string &uri)
 {
-    contained_read_result contained = contain_beside(absolute_base(ctx.document), candidate, ctx.package_roots);
-    if(contained && !*contained && asks_layers(form))
-        contained = admit_layer_package(ctx.sources, candidate);
+    const contained_read_result contained = first_container(candidate, ctx);
     if(!contained)
-        return unexpected<operation_failure>(contained.error());
-    if(!*contained)
-        return std::optional<std::filesystem::path>{};
-    return std::optional{(*contained)->real};
-}
-
-// A candidate other than a relative reference written beside the document follows a link the include of its spelling
-// would follow; such a reference keeps its own follow of a link beside the document.
-std::optional<std::filesystem::path> followed_link(const std::filesystem::path &candidate, const std::filesystem::path &spelling, parse_context &ctx)
-{
-    const link_policy links = ctx.includes.outside_links;
-    if(links == link_policy::contained)
-        return std::nullopt;
-    if(!spelling.empty())
-        return ctx.document.empty() ? std::nullopt : followed_beside(absolute_base(ctx.document).parent_path(), spelling, links);
-    if(spelled_in_layer(ctx.sources, candidate, links) || spelled_in_admitting(ctx.package_roots, absolute_base(ctx.document), candidate, links))
-        return candidate;
-    return std::nullopt;
-}
-
-std::optional<std::string> resolve_followed(const std::filesystem::path &link, parse_context &ctx, const source_location &loc, const std::string &uri)
-{
-    std::error_code error;
-    const std::filesystem::path target = std::filesystem::weakly_canonical(link, error);
-    if(error)
-        return report_cause(ctx, loc, uri, operation_failure{operation_kind::canonicalize, error});
-    return asset_or_missing(target, ctx, loc, uri);
-}
-
-}
-
-std::optional<std::string> resolve_contained(const std::filesystem::path &candidate, const std::filesystem::path &spelling, asset_uri_form form, parse_context &ctx,
-                                             const source_location &loc, const std::string &uri)
-{
-    const contained_path_result real = first_container(candidate, form, ctx);
-    if(!real)
-        return report_cause(ctx, loc, uri, real.error());
-    if(*real)
-        return asset_or_missing(**real, ctx, loc, uri);
-    if(const std::optional<std::filesystem::path> link = followed_link(candidate, spelling, ctx))
-        return resolve_followed(*link, ctx, loc, uri);
-    report_unreachable(ctx, loc, uri, asks_layers(form));
+        return report_cause(ctx, loc, uri, contained.error());
+    if(*contained)
+        return asset_or_missing((*contained)->real, ctx, loc, uri);
+    report_unreachable(ctx, loc, uri);
     return std::nullopt;
 }
 

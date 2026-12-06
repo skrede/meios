@@ -112,7 +112,7 @@ TEST_CASE("a link whose real target escapes the document directory is refused", 
 
     tally counts;
     meios::log_sink_f sink{std::ref(counts)};
-    probe under(sink, root, {});
+    probe under(sink, {}, {});
 
     const meios::text_resource_result escaped = under.loader("link.yaml", root / "docs" / "robot.xacro");
     REQUIRE_FALSE(escaped.has_value());
@@ -160,7 +160,7 @@ TEST_CASE("an escaping link beside the document refuses even where a configured 
 
     tally counts;
     meios::log_sink_f sink{std::ref(counts)};
-    probe under(sink, root, {root / "pkg"});
+    probe under(sink, {}, {root / "pkg"});
 
     const meios::text_resource_result escaped = under.loader("link.yaml", root / "docs" / "robot.xacro");
     std::filesystem::remove_all(root);

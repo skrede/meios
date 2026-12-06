@@ -1,5 +1,6 @@
 #include "link_follow.h"
 #include "layer_package.h"
+#include "admitted_roots.h"
 
 #include "meios/io/source_stack.h"
 #include "meios/io/source_handle.h"
@@ -30,18 +31,6 @@ bool spelled_as_stated_or_target(const std::filesystem::path &directory, const s
 {
     std::error_code error;
     return spelled_inside(directory, normal) || spelled_inside(std::filesystem::weakly_canonical(directory, error), normal);
-}
-
-std::vector<std::filesystem::path> stated_directories(source_handle &layer)
-{
-    std::vector<std::filesystem::path> stated = statement_of(layer).directories;
-    if(!layer.answers("", ""))
-        return stated;
-    if(const std::optional<std::filesystem::path> root = layer.path_of("", ""))
-        stated.push_back(*root);
-    if(const std::optional<std::filesystem::path> root = spelled_root(layer))
-        stated.push_back(absolute_base(*root));
-    return stated;
 }
 
 std::vector<std::filesystem::path> admitting_directories(const std::vector<std::filesystem::path> &roots, const std::filesystem::path &document)
@@ -77,6 +66,18 @@ bool spelled_in_held(source_stack &sources, const std::filesystem::path &normal)
     return false;
 }
 
+}
+
+std::vector<std::filesystem::path> stated_directories(source_handle &layer)
+{
+    std::vector<std::filesystem::path> stated = statement_of(layer).directories;
+    if(!layer.answers("", ""))
+        return stated;
+    if(const std::optional<std::filesystem::path> root = layer.path_of("", ""))
+        stated.push_back(*root);
+    if(const std::optional<std::filesystem::path> root = spelled_root(layer))
+        stated.push_back(absolute_base(*root));
+    return stated;
 }
 
 bool spelled_in_layer(source_stack &sources, const std::filesystem::path &landing, link_policy links)

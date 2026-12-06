@@ -53,7 +53,7 @@ void refuses_through_file(const through_file_reads &reads)
     REQUIRE_FALSE(reads.through.has_value());
     REQUIRE(reads.through.error() == meios::text_resource_failure::unreachable);
     REQUIRE(reads.counts.errors >= 1);
-    REQUIRE(says(reads.counts, std::make_error_code(std::errc::not_a_directory).message()));
+    REQUIRE(says(reads.counts, "could not resolve resource"));
 }
 
 }
@@ -177,17 +177,7 @@ TEST_CASE("a package-form spec naming a link inside its root is read through the
     REQUIRE(counts.errors == 0);
 }
 
-TEST_CASE("a spelling through a file that is not a directory with no parent element refuses, and no configured root's copy stands in", "[yaml][resource]")
+TEST_CASE("a spelling through a file that is not a directory with no parent element is a missing resource, and no configured root's copy stands in", "[yaml][resource]")
 {
     refuses_through_file(read_through_file("f.txt/x.yaml"));
-}
-
-TEST_CASE("a spelling back out of a file that is not a directory refuses on POSIX and reads the file beside the document on Windows, and no configured root's copy stands in", "[yaml][resource]")
-{
-    const through_file_reads reads = read_through_file("f.txt/../x.yaml");
-#ifdef _WIN32
-    REQUIRE(reads.through.value() == std::string("from: beside_through_file"));
-#else
-    refuses_through_file(reads);
-#endif
 }

@@ -109,7 +109,7 @@ TEST_CASE("a mesh through an element ending in a dot or a space resolves nothing
             {below, "$(find p)./meshes/m.stl", diagnostic_code::unresolved_asset, "could not resolve asset"},
             {below, "package://p./meshes/m.stl", diagnostic_code::unresolved_asset, "could not resolve asset"},
             {below, "package://p/meshes./m.stl", diagnostic_code::unresolved_asset, "could not resolve asset"},
-            {below, "../meshes./m.stl", diagnostic_code::uncontained_asset, "lands outside"},
+            {below, "../meshes./m.stl", diagnostic_code::unresolved_asset, "could not resolve asset"},
             {beside, "meshes./m.stl", diagnostic_code::unresolved_asset, "could not resolve asset"},
     };
     for(const trailing_row &row : rows)

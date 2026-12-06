@@ -29,9 +29,6 @@ std::optional<operation_failure> refuse_by_spelling(const std::filesystem::path 
 // The trimmed-element rule is given rather than asked of the host, so it can be exercised on any host.
 std::optional<operation_failure> refuse_by_spelling(const std::filesystem::path &joined, bool trims);
 
-// A refusal made from the spelling alone, which no configured root's copy may stand in for.
-bool refused_by_spelling(const operation_failure &failure);
-
 // Names the join only where the spelling stays inside the directory it was named in, so an escape found for it can only
 // have been made by a link; an empty directory names none.
 std::optional<std::filesystem::path> beside_link(const std::filesystem::path &directory, const std::filesystem::path &spec);

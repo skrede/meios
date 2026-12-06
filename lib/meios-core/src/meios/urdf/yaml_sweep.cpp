@@ -3,8 +3,6 @@
 
 #include "meios/io/host_walk.h"
 #include "meios/io/text_reader.h"
-#include "meios/io/directory_source.h"
-#include "meios/io/beside_containment.h"
 
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
@@ -39,8 +37,6 @@ bool present(const std::filesystem::path &path, sweep &seen)
     return !error && std::filesystem::exists(status);
 }
 
-// A root holding the resource past the read ceiling ends the sweep: its copy is the one the spec names, so no later
-// root's copy stands in, and the crossing outranks any native failure an earlier root recovered from.
 std::optional<text_resource_result> settle(text_read_result text, sweep &seen)
 {
     if(text)
@@ -62,35 +58,12 @@ std::optional<text_resource_result> read_contained(const contained_read_result &
     return std::nullopt;
 }
 
-// The admission folds a missing element a `..` follows, so the spelling is walked once the root admits it,
-// which leaves a spec escaping every root uncontained.
-std::optional<text_resource_result> from_root(std::string_view spec, const std::filesystem::path &root, sweep &seen)
-{
-    const std::filesystem::path base   = absolute_base(root);
-    const std::filesystem::path joined = base / std::filesystem::path(spec);
-    contained_read_result contained    = contain_under(base, joined);
-    if(contained && *contained)
-        if(const std::optional<operation_failure> refused = refuse_by_spelling(joined))
-            contained = unexpected<operation_failure>(*refused);
-    return read_contained(contained, seen);
-}
-
-bool passes_link(const std::filesystem::path &directory, std::string_view spec, sweep &seen)
-{
-    const expected<std::optional<std::filesystem::path>, operation_failure> walked = first_beside_link(directory, std::filesystem::path(spec));
-    if(!walked)
-        remember(seen, {text_read_failure_kind::status, walked.error()});
-    return !walked || *walked;
-}
-
 text_resource_result refuse_uncontained(std::string_view spec, log_sink &log)
 {
     log.log(level::error, diagnostic_code::uncontained_asset, source_location{}, "refused resource \"" + std::string(spec) + "\" outside containment roots");
     return unexpected<text_resource_failure>(text_resource_failure::uncontained);
 }
 
-// A determined native cause outranks both verdicts; between the two, absence wins, because a root
-// that holds the place for the resource has answered the containment question the other one raised.
 text_resource_result conclude_sweep(std::string_view spec, const sweep &seen, log_sink &log)
 {
     if(seen.first_failure)

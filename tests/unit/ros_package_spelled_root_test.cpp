@@ -99,11 +99,11 @@ TEST_CASE("a find-led mesh through a ROS layer whose ament prefix is relative re
     CHECK(loads_link(load_through(held.root(), include_document(held), {}, {"install"}), "from_c"));
 }
 
-TEST_CASE("a relative mesh text a relative ROS package path entry does not lead is not read under the entry", "[ros][load][mesh][layer]")
+TEST_CASE("a relative mesh text a relative ROS package path entry does not lead is not read under the entry, and a climb landing under the entry resolves", "[ros][load][mesh][layer]")
 {
     const include_tree::tree held;
-    entry_package(held);
-    CHECK(refused_with(load_through(held.root(), mesh_document(held, "../ws/src/grp/p/meshes/a.stl"), {"ws/src"}, {}), meios::diagnostic_code::uncontained_asset));
+    const std::filesystem::path mesh = entry_package(held);
+    CHECK(resolves_to(load_through(held.root(), mesh_document(held, "../ws/src/grp/p/meshes/a.stl"), {"ws/src"}, {}), mesh));
     CHECK(refused_with(load_through(held.root(), mesh_document(held, "src/grp/p/meshes/a.stl"), {"ws/src"}, {}), meios::diagnostic_code::unresolved_asset));
 }
 
