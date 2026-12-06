@@ -22,8 +22,6 @@ namespace
 
 using expansion_result = meios::expected<meios::expansion, meios::expansion_error>;
 
-// Records "<document>|<spec>" for every request, so a case observes which document the
-// scope hands the loader without the scope exposing an accessor for it.
 struct recording_fetch final : meios::text_resource_loader::fetcher
 {
     recording_fetch(std::vector<std::string> &seen, meios::text_resource_result reply)
@@ -48,8 +46,6 @@ meios::text_resource_loader recorder(std::vector<std::string> &seen, meios::text
         std::make_unique<recording_fetch>(seen, std::move(reply)) };
 }
 
-// Routes every expression through the scope's loader, which is what lets an expansion
-// case observe the active document moving with the include stack.
 struct loading_backend
 {
     meios::text_outcome eval_to_text(std::string_view expr, const meios::eval_scope &scope,

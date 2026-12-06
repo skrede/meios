@@ -9,10 +9,8 @@
 namespace meios::detail
 {
 
-// Where a conditional begins, where a group ends and where a boolean operand ends, answered
-// for every position by one right-to-left pass. A precedence level that scanned forward at its
-// own entry would answer the same question quadratically — parse_ternary alone is re-entered
-// from five sites, so a nested expression would rescan the same tokens once per level.
+// Answered for every position by one right-to-left pass: a precedence level scanning forward at its own entry would be
+// quadratic, since parse_ternary alone is re-entered from five sites.
 struct token_spans
 {
     struct row

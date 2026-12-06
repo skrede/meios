@@ -40,8 +40,6 @@ std::string lazily_forwarded(const std::string &digits)
     return R"(<xacro:property name="b" value=")" + digits + R"("/><xacro:property name="c" value="${b}"/>)";
 }
 
-// Each way a value reaches c through one exact span: a lazy property, an eager one, a macro
-// argument and a macro default, the body placed where c is bound.
 const std::array<std::pair<const char *, const char *>, 4> forwarders{ {
         {R"(<xacro:property name="c" value="${b}"/>)", ""},
         {R"(<xacro:property name="c" value="${b}" lazy_eval="false"/>)", ""},

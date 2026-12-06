@@ -48,9 +48,8 @@ struct block_entry
 
 using scope_entry = std::variant<value, deferred_text, failed_read, namespace_entry, block_entry>;
 
-// A read's four answers: a value, absence (nothing bound, failure none), a refusal of kind failure
-// whose record a deferred evaluation already logged, or an include namespace, which has no value.
-// A block has no value either, and reads as absent.
+// A value, absence (nothing bound, failure none), a refusal whose record a deferred evaluation already logged, or an
+// include namespace, which has no value; a block reads as absent.
 struct name_read
 {
     std::optional<value> bound;

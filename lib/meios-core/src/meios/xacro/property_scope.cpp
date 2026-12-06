@@ -27,9 +27,8 @@ namespace meios::detail
 namespace
 {
 
-// Namespaces are skipped only when the current table is not one, which is a macro call's, so a
-// macro a namespace holds writes into its caller's table, while a namespaced file's own top level
-// writes into the including table.
+// Namespaces are skipped only from a macro call's table, so a macro a namespace holds writes into its caller's table,
+// while a namespaced file's own top level writes into the including table.
 std::optional<std::size_t> parent_table(const eval_scope &scope, std::size_t current)
 {
     std::optional<std::size_t> target = chain_access::parent(scope, current);
@@ -68,10 +67,8 @@ std::optional<std::string> property_name(expand_ctx &ctx, pugi::xml_node in, con
     return name;
 }
 
-// The scope attribute alone picks the table a property is stored in: the document's for "global",
-// the caller's for "parent", and the current one for any other value, an unknown one included. The
-// document table's parent is the table of built-ins, which cannot store a name, so a document-level
-// "parent" has no table.
+// An unknown scope value picks the current table. The document table's parent is the table of built-ins, which cannot
+// store a name, so a document-level "parent" has no table.
 std::optional<std::size_t> property_target(const expand_ctx &ctx, std::string_view scope_attr)
 {
     const std::size_t current = chain_access::cursor(ctx.scope);
@@ -98,9 +95,7 @@ bool remove_property(expand_ctx &ctx, pugi::xml_node in, std::string_view name)
     return true;
 }
 
-// Every store of a built-in's name warns, into whichever table, and the stored name then shadows
-// the built-in. A warning stays uncoded, so it does not retract a completeness claim the load still
-// earns.
+// The warning stays uncoded, so it does not retract a completeness claim the load still earns.
 void warn_global_symbol(expand_ctx &ctx, pugi::xml_node in, std::string_view name)
 {
     if(listed(root_symbols, name))

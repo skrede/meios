@@ -90,9 +90,8 @@ verdict refuse_of(std::string_view expr, const meios::eval_scope &scope)
     return {declined, std::move(counts.messages)};
 }
 
-// The acquisition layer states the terminal cause and names the resolved spec; the expression layer
-// states only that the expression was refused and under which rule. A fragment may land in either,
-// so it is looked for across every record rather than in the first one.
+// The acquisition layer names the terminal cause and the resolved spec while the expression layer names only the rule,
+// so a fragment is looked for in every record.
 bool names(const verdict &got, std::string_view fragment)
 {
     for(const std::string &message : got.messages)

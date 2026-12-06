@@ -20,9 +20,8 @@ struct expand_ctx;
 // carried nesting; so charged, every deferred chain keeps ninefold headroom on a 512 KiB thread.
 inline constexpr std::size_t deferred_read_cost = 19;
 
-// Where a deferred text was written: the property element, the attribute that holds the text, and
-// the file the element came from, so its evaluation reports a refusal inside that text. The name is
-// the one the name attribute evaluated to, the name the table holds.
+// Lets an evaluation report a refusal inside the text where it was written. The name is the one the name attribute
+// evaluated to, as the table holds it.
 struct deferred_origin
 {
     pugi::xml_node host;

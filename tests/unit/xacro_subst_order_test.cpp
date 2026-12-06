@@ -11,8 +11,7 @@ struct scanned_span
     const char *subject;
 };
 
-// The span spellings whose inner text carries no span opener at all: the scan copies them
-// byte for byte, so each must render exactly what it rendered before the inner scan existed.
+// Their inner text holds no span opener, so the inner scan copies them byte for byte, leaving each render unchanged.
 const scanned_span untouched_spans[] = {
     { "${1 + 2}", "3" },
     { "${'a' + 'b'}", "ab" },

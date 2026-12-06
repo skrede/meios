@@ -176,7 +176,6 @@ TEST_CASE("a sequence nests inside a sequence and inside a mapping value", "[nat
     CHECK(held.rendered == "5");
 }
 
-// The spellings are read from the record, so each refuses here because upstream refused it, for the same cause.
 TEST_CASE("each recorded subscript refusal refuses here for the cause upstream recorded", "[native][sequence]")
 {
     const std::vector<oracle::row> rows = oracle::load_rows("expressions.cases");

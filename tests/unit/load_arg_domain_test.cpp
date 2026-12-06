@@ -13,8 +13,7 @@ namespace
 
 using load_outcome = meios::expected<meios::load_result, meios::load_error>;
 
-// The entry point a consumer reaches, driven with the caller argument a consumer would hand it,
-// rather than a scope seeded in the test: the caller seed is only reachable this way.
+// Driven through the consumer's entry point with a caller argument, since the caller seed is reachable no other way.
 load_outcome loaded(const std::map<std::string, std::string> &args)
 {
     meios::load_options opts;

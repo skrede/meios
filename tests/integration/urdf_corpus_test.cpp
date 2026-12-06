@@ -149,8 +149,7 @@ TEST_CASE("every named top-level corpus document loads with no error-level diagn
     {
         INFO("document: " << doc.path.string());
         REQUIRE(std::filesystem::exists(doc.path));
-        // The only skippable document is one wanting an absent optional backend. Nothing about
-        // the built-in evaluator is optional, so a document classified for it is never skipped.
+        // Only a document wanting an absent optional backend is skippable; nothing about the built-in evaluator is.
         if(doc.backend == corpus::evaluator::python && !eval_python_linked)
         {
             ++skipped;
@@ -170,8 +169,7 @@ TEST_CASE("every named top-level corpus document loads with no error-level diagn
         ++loaded;
     }
 
-    // Reported unconditionally: a leg that covers less than it appears to must say so
-    // in its own output rather than pass quietly.
+    // Reported unconditionally, so a leg covering less than it appears to says so rather than passing quietly.
     WARN("corpus documents: " << loaded << " loaded, " << skipped
                               << " skipped for want of the optional backend");
     REQUIRE(loaded + skipped == docs.size());

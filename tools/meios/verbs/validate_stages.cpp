@@ -54,9 +54,8 @@ int exit_code(const validation_report &report)
 namespace
 {
 
-// The document type routes the pipeline (a plain URDF skips the expansion stage);
-// this reads the source's namespace declaration, never a diagnostic, so class
-// attribution stays a function of which pass raised an error.
+// Reads the namespace declaration, never a diagnostic, so class attribution stays a function of which pass
+// raised an error.
 bool declares_xacro(std::string_view bytes)
 {
     return bytes.find("xmlns:xacro") != std::string_view::npos;
@@ -123,9 +122,8 @@ validation_report assemble_report(bool xacro, bool expand_ok, const topology_res
                                   recording_sink &topology)
 {
     validation_report report;
-    // Class 1 covers a document that (or whose immediate asset references) cannot be
-    // loaded, not only XML malformedness: the same well-formedness sink records both
-    // strictness errors and a source's containment rejection of a root-escaping ref.
+    // Class 1 covers a document, or an immediate asset reference, that cannot be loaded: the one sink records
+    // both strictness errors and a source's containment rejection of a root-escaping reference.
     if(well_formed.had_error() && (!xacro || expand_ok))
         add(report, 1, "malformed", well_formed.messages());
     if(xacro && !expand_ok)

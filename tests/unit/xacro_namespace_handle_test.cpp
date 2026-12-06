@@ -52,8 +52,6 @@ expansion_result expand_with(const include_tree::tree &held, std::string_view bo
     return meios::expand(include_tree::read_file(document), scope, sources, document, meios::expansion_limits{}, meios::eval_policy::fail, handle, log);
 }
 
-// Reads `name`, `(name)` or `space.name` through the lookups that report a refused read, and reports
-// a name nothing binds itself, as a custom evaluator would.
 struct reporting_backend
 {
     meios::text_outcome eval_to_text(std::string_view expr, const meios::eval_scope &scope, meios::log_sink &log) const
@@ -79,8 +77,6 @@ struct reporting_backend
     }
 };
 
-// `keep n` keeps the handle of namespace n, `kept w` reads w through the kept handle, and `n.w`
-// reads w through the namespace bound now.
 struct keeping_backend
 {
     std::shared_ptr<std::optional<meios::scope_namespace>> kept;

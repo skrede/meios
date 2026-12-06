@@ -23,10 +23,7 @@ namespace meios
 namespace
 {
 
-// bundle_impl is anon-namespace-locked in core, so its rewrite planner is
-// duplicated here rather than shared: it feeds every accumulated reference into
-// the shared builder, drives the transitive scanner closure, then hands back the
-// original->rewritten table.
+// The core's planner is internal to its translation unit, so it is duplicated here rather than shared.
 class manifest_planner : public reference_planner::planner
 {
 public:

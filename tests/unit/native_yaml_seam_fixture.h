@@ -35,8 +35,7 @@ namespace yaml_seam_test
 constexpr std::size_t generated_size = std::size_t{ 1 } << 20;
 constexpr std::size_t read_ceiling   = std::size_t{ 4 } << 10;
 
-// A file with no bytes behind it: it manufactures a fixed count on demand, so what the reader
-// accepts can be measured without a second copy of it existing anywhere.
+// No bytes back this file, so what the reader accepts is measured without a second copy existing anywhere.
 class generated_file final : public meios::detail::text_file
 {
 public:
@@ -147,8 +146,7 @@ private:
     std::string m_text;
 };
 
-// The whole path a description takes, so a classification is judged by what the caller's chosen
-// policy did with it. Nothing back means the load was terminal; text means the span survived.
+// Nothing back means the load was terminal under the caller's policy; text means the span survived.
 inline std::optional<std::string> substitute(std::string_view document, meios::eval_policy policy)
 {
     meios::eval_scope scope;

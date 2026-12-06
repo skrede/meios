@@ -12,9 +12,8 @@
 namespace
 {
 
-// A vendor extension block and a material the document never declares are both ordinary content of
-// shipped robot descriptions, and both are reported under the default policies; nothing here is
-// loosened to provoke them.
+// A vendor extension block and an undeclared material are ordinary content of shipped robot descriptions,
+// and the default policies report both.
 std::filesystem::path write_description()
 {
     const std::filesystem::path path =

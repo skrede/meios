@@ -32,9 +32,8 @@ value key_into(parser &p, const value &container, const value &key)
     return *found;
 }
 
-// A negative index counts back from the end, so -1 is the last element. A real is refused rather
-// than truncated to a position: xacro reads it as a type error, and an index this evaluator invented
-// would give the spelling a meaning xacro does not.
+// A negative index counts back from the end. A real is refused rather than truncated, since xacro reads it as a type
+// error.
 value position_into(parser &p, const value &container, const value &key)
 {
     if(const std::optional<wide_integer> wide = key.wide())

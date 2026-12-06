@@ -121,9 +121,8 @@ TEST_CASE("a write that cannot reach its temporary is reported as a write", "[io
     REQUIRE(entry_count(target.parent_path()) == 1);
 }
 
-// The occupied path is the staging file, not the target: the publication opens a stream only on
-// the staging file and reaches the target through a rename, so occupying the target would fail the
-// rename instead and report publish.
+// The occupied path is the staging file: the publication opens a stream only there and reaches the target by rename, so
+// occupying the target would fail the rename and report publish.
 TEST_CASE("a stream that cannot open its staging path is reported as an open", "[io][scratch][publish]")
 {
     const std::filesystem::path root   = fresh_dir("scratch-publish-open");
@@ -140,9 +139,8 @@ TEST_CASE("a stream that cannot open its staging path is reported as an open", "
     REQUIRE(static_cast<bool>(result.error().native.default_error_condition()));
 }
 
-// Whether a rename over a destination somebody still holds open succeeds is a platform fact this
-// project has measured on POSIX only, so the case asserts whichever branch the host takes and
-// records the native value it saw. No retry bound is derived from it here.
+// Whether a rename over a destination still held open succeeds is measured on POSIX only, so the case asserts whichever
+// branch the host takes and records the native value it saw.
 TEST_CASE("a replacement with the destination held open is measured, not assumed", "[io][scratch][publish]")
 {
     const std::filesystem::path root   = fresh_dir("scratch-publish-contention");

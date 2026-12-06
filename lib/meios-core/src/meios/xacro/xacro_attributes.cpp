@@ -65,8 +65,7 @@ bool known(const attribute_row &row, std::string_view name, const dispatch_view 
     return consumed(view, name) || name.starts_with("xmlns:") || listed(row.required, name) || listed(row.optional, name);
 }
 
-// A macro definition evaluates its other attributes on each call, so a failing one refuses though
-// its value reaches nothing; one in the xacro namespace is skipped unread there as everywhere.
+// A definition evaluates its other attributes on each call, so a failing one refuses though its value reaches nothing.
 std::string unused_attribute(const dispatch_view &view, std::string_view name)
 {
     const bool evaluated        = view.name == "xacro:macro" && !xacro_namespace_attribute(name);

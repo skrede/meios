@@ -28,9 +28,8 @@ std::string failure_message(const std::filesystem::path &path, const text_read_f
 
 }
 
-// The returned error is where the refusal lives: logging it here as well would give one
-// acquisition failure two owners, and every caller that relays a returned load_error would
-// then print it a second time. The record is placed in the error's own audit list instead.
+// The returned error owns the refusal: logging it here too would make every caller that relays a load_error print it
+// twice, so the record goes to the error's audit list.
 expected<std::string, load_error> acquire_load_text(const std::filesystem::path &path, capture_window &window, const text_reader_operations &operations)
 {
     text_read_result result = detail::read_text_file(path, operations);

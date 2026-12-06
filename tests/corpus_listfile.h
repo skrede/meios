@@ -14,9 +14,8 @@
 namespace corpus
 {
 
-// A listfile that does not open, or opens empty, would otherwise become zero records that every
-// downstream loop reads as nothing to assert, so the refusal is an exception rather than a
-// test-framework macro -- the same rule the record reader states.
+// An unopened or empty listfile would read as zero records, which every loop takes as nothing to assert,
+// so it throws rather than using a test-framework macro.
 inline std::string listfile_text(const std::string &name)
 {
     const std::filesystem::path path = std::filesystem::path{ MEIOS_CMAKE_MODULE_DIR } / name;

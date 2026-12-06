@@ -47,7 +47,6 @@ expansion_result expand_top(const include_tree::tree &held, std::string_view bod
     return expand_in(scope, held, body);
 }
 
-// Reads `space.member` through the public namespace query alone, as a custom evaluator would.
 struct dotted_backend
 {
     meios::text_outcome eval_to_text(std::string_view expr, const meios::eval_scope &scope, meios::log_sink &) const

@@ -38,11 +38,8 @@ class evaluator_handle;
 namespace meios::detail
 {
 
-// Forwards every record unchanged and keeps the first coded, located error as a
-// structured cause. A layer beneath expansion names the specific failure — an undefined
-// name, an unresolvable package, a rejected asset — while the walk above it knows only
-// the structural site it stopped at, so the first such record is the cause worth
-// returning. A message-only error carries neither code nor position and is not one.
+// Forwards every record and keeps the first coded, located error as the cause: a layer beneath expansion names the
+// specific failure, while the walk knows only the site it stopped at. A message-only error has neither and is not kept.
 class terminal_latch final : public log_sink
 {
 public:
@@ -67,8 +64,7 @@ private:
                const std::string &message, std::optional<operation_failure> cause);
 };
 
-// The element whose output the walk is filling: an emitted element, or a call's arguments being
-// bound into a parked root, which never reaches the output itself.
+// `binding` marks a call's arguments being bound into a parked root, which never reaches the output.
 struct emission
 {
     pugi::xml_node in;
@@ -76,8 +72,8 @@ struct emission
     bool binding;
 };
 
-// An attribute set on an element parked as a call's argument. Where it lands is decided when the
-// argument is inserted, since an insertion of only the element's content discards the element.
+// Where an attribute set on an element parked as a call's argument lands is decided when the argument is inserted,
+// since an insertion of only the element's content discards the element.
 struct placed_attribute
 {
     pugi::xml_node element;
@@ -87,9 +83,7 @@ struct placed_attribute
     bool forwarded;
 };
 
-// Threads the whole expansion: name scope, package sources, both budget counters,
-// the macro tables, the include cycle stack and the blocks the calls bound. Parsed include
-// documents are parked in owned so macro bodies stay live across files.
+// Parsed include documents are parked in `owned` so macro bodies stay live across files.
 struct expand_ctx
 {
     expand_ctx(eval_scope &s, source_stack &src, const expansion_limits &lim, const include_options &inc,
@@ -101,8 +95,7 @@ struct expand_ctx
     const expansion_limits &limits;
     const include_options &includes;
     const std::vector<std::filesystem::path> &package_roots;
-    // One load, one set of evaluator ceilings and counters: nothing a caller may share
-    // between two loads reaches them.
+    // Owned per load, so nothing a caller may share between two loads reaches the evaluator's ceilings and counters.
     evaluator_limits eval_limits;
     eval_session session;
     terminal_latch observer;
@@ -110,18 +103,15 @@ struct expand_ctx
     eval_policy mode;
     std::shared_ptr<evaluator_handle> backend;
     expansion_counters counters;
-    // How many recursive entries into the walk are live; the counter beside it keeps the
-    // high-water mark. It is carried here rather than passed down because the walk's arms
-    // are mutually recursive across four files, and a depth threaded through their
-    // parameters is one any of them may forget to pass on.
+    // Carried here rather than passed down because the walk's arms recurse into each other across four files, and a
+    // depth threaded through their parameters is one any of them may forget to pass on.
     std::size_t depth;
     macro_chain macros;
-    // The blocks every call bound; a block entry indexes this list.
+    // A block entry indexes this list.
     std::vector<parked_block> blocks;
     std::vector<std::filesystem::path> include_stack;
-    // The layer that served the active document, if one did, and the request it answered.
     std::optional<served_document> served;
-    // Whether the include being routed may be skipped when its own file cannot be read.
+    // The include being routed may be skipped when its own file cannot be read.
     bool optional_include;
     // The element a namespace declaration lifted out of an included root or a macro definition lands on.
     pugi::xml_node lift_onto;
@@ -130,13 +120,12 @@ struct expand_ctx
     std::vector<std::unique_ptr<pugi::xml_document>> owned;
     std::vector<std::unique_ptr<std::string>> owned_text;
     std::vector<emit_origin> origins;
-    // Where the block being walked again was inserted: a node the call's first walk produced has no
-    // offset of its own, so a refusal on it is located here.
+    // Where the block being walked again was inserted: a node the call's first walk produced has no offset of its own, so
+    // a refusal on it is located here.
     std::optional<source_location> insert_site;
-    // Where each deferred text the scope holds was written; a deferred entry indexes this list.
+    // A deferred entry in the scope indexes this list.
     std::vector<deferred_origin> deferred;
-    // The first terminal failure, kept so the walk reports one structured cause; a later
-    // failure neither replaces it nor emits a second error-level diagnostic.
+    // The first terminal failure: a later one neither replaces it nor emits a second error-level diagnostic.
     std::optional<expansion_error> terminal;
     bool ok;
 
@@ -147,9 +136,8 @@ struct expand_ctx
     pugi::xml_document &park();
 };
 
-// Charges one recursive entry into the walk for as long as it lives. Every arm of the walk
-// answers bool on several paths, so the matching leave is tied to a scope rather than written
-// out at each of them, where one would eventually be missed and the depth would never unwind.
+// Every arm of the walk returns on several paths, so the matching leave is tied to a scope rather than written out at
+// each, where one would eventually be missed and the depth would never unwind.
 class depth_guard
 {
 public:
@@ -174,12 +162,11 @@ bool fail(expand_ctx &ctx, const source_location &loc, diagnostic_code code,
 void record_terminal(expand_ctx &ctx, const source_location &loc, diagnostic_code code,
                      const std::string &message);
 
-// A cause a lower contract already composed — a substitution's own terminal — reaches
-// the walk's record whole, so the two report the same code and the same location.
+// A cause a lower layer already composed, such as a substitution's own terminal, is recorded whole, so both report the
+// same code and location.
 void record_terminal(expand_ctx &ctx, const expansion_error &cause);
 
-// The cause a terminal failure reports: the first coded error any layer emitted, falling
-// back to the site the walk recorded and, failing both, to the document itself.
+// The first coded error any layer emitted, falling back to the site the walk recorded and, failing both, to the document.
 expansion_error terminal_of(const expand_ctx &ctx, const std::filesystem::path &document);
 
 source_location locate(const expand_ctx &ctx, pugi::xml_node in);

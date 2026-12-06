@@ -114,9 +114,8 @@ TEST_CASE("upstream leaves a wrist joint without position limits its effort and 
     CHECK(limit.find("effort=") != std::string::npos);
 }
 
-// The safety branch of the Universal Robots document exists to produce these elements. Until the
-// fact vocabulary carried a term for them its record was byte-identical to the plain branch's, so
-// the branch cost a build and proved nothing on every platform the live comparison does not run on.
+// The safety branch of the Universal Robots document exists to produce these elements, so without a fact for them its
+// record would match the plain branch's byte for byte.
 TEST_CASE("the guarded elements tell the safety branch's record from the plain one", "[oracle]")
 {
     CHECK(facts::rows_under(oracle::load_rows("ur5e_facts.cases"), "joint.safety.") == 0);

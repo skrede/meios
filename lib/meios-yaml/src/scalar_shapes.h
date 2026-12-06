@@ -9,8 +9,6 @@
 namespace meios::detail
 {
 
-// The base an integer spelling is read in, with the offset of its first digit so a caller
-// can skip a base prefix the conversion does not accept.
 struct integer_shape
 {
     std::int32_t base;

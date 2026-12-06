@@ -13,14 +13,8 @@
 namespace meios
 {
 
-// The same backend as python_evaluator without the expression guard: an expression in a
-// description evaluates with the process's own authority, so this is for descriptions a
-// consumer would be willing to run as a script. Resource resolution and containment are
-// the restricted evaluator's own — the same URI forms resolve and the same escapes are
-// refused — so it is a wider expression surface, not a way past the filesystem rules. The
-// interpreter is the same process-lifetime lazy singleton holding the interpreter lock.
-// Selecting it means naming this header and constructing this class, which no
-// command-line surface does.
+// An expression evaluates with the process's own authority, so this is for descriptions a consumer would run as a
+// script. Resolution and containment stay the restricted evaluator's; only expressions widen.
 class unrestricted_python_evaluator
 {
 public:

@@ -28,7 +28,6 @@ struct flag_spec
     std::string token;
     std::string description;
     flag_kind kind;
-    // Whether the flag's argument is enumerated live rather than a fixed set.
     bool dynamic;
 };
 
@@ -41,9 +40,7 @@ struct command_spec
     std::vector<positional_spec> positionals;
 };
 
-// The single source of truth for every verb, flag, and description. The CLI11
-// parser and the completion emitters both derive from this one table so neither
-// can drift from the other.
+// The CLI11 parser and the completion emitters both derive from this one table, so neither can drift from the other.
 const std::vector<command_spec> &cli_table();
 
 }

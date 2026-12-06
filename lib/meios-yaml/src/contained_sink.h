@@ -12,11 +12,8 @@
 namespace meios::detail
 {
 
-// The sink a caller installs is code this module does not own, and it runs inside the
-// third-party parser's own recursion. Wrapping it once at the module's entry keeps a sink that
-// raises from turning a documented refusal into a throw across a returned-value contract; a
-// record the sink itself refuses is lost, which is the only outcome left once the one channel
-// for saying so is the thing that failed.
+// A caller's sink that throws inside the parser's recursion would turn a refusal into a throw across a
+// returned-value contract; a record the sink itself refuses is lost, as the failing sink was its only channel.
 class contained_sink final : public log_sink
 {
 public:

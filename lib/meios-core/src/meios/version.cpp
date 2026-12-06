@@ -5,9 +5,8 @@
 namespace meios::detail
 {
 
-// Anchors a real pugixml link edge in the core archive so the hidden PRIVATE
-// dependency, and its exported $<LINK_ONLY:> reference, is exercised by a genuine
-// symbol rather than shipped untested.
+// Anchors a real pugixml link edge in the core archive, so the hidden PRIVATE dependency and its exported $<LINK_ONLY:>
+// reference are exercised by a genuine symbol.
 bool xml_engine_ready() noexcept
 {
     pugi::xml_document document;

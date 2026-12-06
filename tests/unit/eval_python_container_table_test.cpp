@@ -21,8 +21,6 @@ std::string reported(const container::reading &got)
     return joined;
 }
 
-// The subscript spelling of a trailing key, rewritten as the dotted spelling of the same key on
-// the same mapping, which is how the shadowing pair's two halves are recognized as a pair.
 std::optional<std::string> dotted_twin(const std::string &expr)
 {
     const std::size_t open = expr.rfind("['");

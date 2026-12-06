@@ -38,9 +38,8 @@ inline std::optional<yaml_line> yaml_pair(std::string_view line, std::size_t sta
 
 inline std::optional<yaml_line> yaml_row(std::string_view line)
 {
-    // YAML 1.2 (§5.4) counts CRLF as a single line break. Left in place, the carriage
-    // return is trailing value text, so a key introducing a nested block reads as a
-    // scalar and the whole nesting below it is lost.
+    // YAML 1.2 (§5.4) counts CRLF as one line break; a carriage return left in place is value text, so a nesting key
+    // reads as a scalar.
     if(line.ends_with('\r'))
         line.remove_suffix(1);
     const std::size_t start = line.find_first_not_of(' ');
@@ -111,9 +110,8 @@ inline meios::value yaml_mapping(const std::vector<yaml_line> &rows, std::size_t
     return meios::value::make_mapping(std::move(entries)).with_yaml_origin();
 }
 
-// A deliberately small block reader: mappings and sequences nested by indentation, one plain
-// scalar per leaf, and no other YAML construct. It exists so the expression grammar is provable
-// with no third-party dependency and no optional module built — it is a fake, not a parser.
+// A deliberately small block reader (indented mappings and sequences, one plain scalar per leaf) so the expression
+// grammar is testable with no third-party dependency; it is a fake, not a parser.
 class yaml_parser final : public meios::yaml_parser_handle::parser
 {
 public:

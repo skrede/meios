@@ -29,11 +29,8 @@ inline std::vector<std::string> tokens(const std::string &text)
     return out;
 }
 
-// A recorded value either gives one number per key ("effort=9.0 velocity=6.28") or opens a key
-// several numbers belong to ("xyz=0.0 0.0 0.138"), so a token carrying no '=' extends the key
-// the last one opened. Numbers are compared as numbers rather than as text: the record holds the
-// text upstream renders, which for a document that evaluates nothing is the author's own spelling
-// and need not match any renderer's.
+// A token without '=' extends the key the last one opened ("xyz=0.0 0.0 0.138"). Numbers compare as numbers:
+// the record holds upstream's text, which for a document that evaluates nothing is the author's spelling.
 inline std::map<std::string, std::vector<double>> keyed_numbers(const std::string &text)
 {
     std::map<std::string, std::vector<double>> out;
@@ -53,10 +50,8 @@ inline std::map<std::string, std::vector<double>> keyed_numbers(const std::strin
     return out;
 }
 
-// Exactly, not within a tolerance: the record holds what upstream rendered, and a value this
-// project rounded or reformatted on the way in is a divergence rather than a near miss. Only the
-// keys the row carries are compared, so an element declaring some of its attributes is held to
-// the ones it declared rather than to defaults for the rest.
+// Exact, not within a tolerance: a value rounded or reformatted on the way in is a divergence. Only the row's
+// keys are compared, so an element is held to the attributes it declared, not to defaults.
 inline void check_numbers(const std::string &owner, const std::string &what,
                           const std::string &recorded,
                           const std::map<std::string, double> &loaded)

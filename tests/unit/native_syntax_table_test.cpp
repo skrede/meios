@@ -48,11 +48,8 @@ TEST_CASE("every well-formed member of the enumeration evaluates", "[native][syn
         }
 }
 
-// The two carriers of a pair differ only in which way the decision goes, so a verdict that
-// differs between them is a verdict taken at run time rather than read off the text. The
-// refusal category is compared alongside the boolean because the category is the field an
-// evaluation policy reads. No fragment here spells a brace or a square-bracketed literal, so
-// this case measures nothing about the constructs the scan leaves to the parser; those are
+// A pair's two carriers differ only in which way the decision goes, so a verdict that differs between them is taken at
+// run time. The refusal category is compared too because an evaluation policy reads it; brace and bracket literals are
 // measured in the syntax stem.
 TEST_CASE("a verdict does not depend on which way the decision goes", "[native][syntax]")
 {

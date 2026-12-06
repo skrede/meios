@@ -26,10 +26,8 @@ bool starts_value(token_kind kind)
                           token_kind::kw_true, token_kind::kw_false });
 }
 
-// None of these can begin an operand, so meeting one is only well formed once an operand has
-// been produced. The argument separator belongs here for the same reason an operator does: it
-// closes an argument, and an argument still owing its operand is as malformed as a stream that
-// ends owing one.
+// None of these can begin an operand. The argument separator belongs here too: an argument still owing its operand is as
+// malformed as a stream that ends owing one.
 bool follows_operand(token_kind kind)
 {
     return one_of(kind, { token_kind::star, token_kind::slash, token_kind::slash_slash,
@@ -55,10 +53,8 @@ bool closes_group(token_kind kind)
     return kind == token_kind::rparen || kind == token_kind::rbracket;
 }
 
-// A closing bracket is the one token whose legality turns on where it stands, so the verdict is
-// read off the token before it: against an owed operand it is accepted only closing an empty
-// argument list or trailing an argument separator. A bracket depth cannot decide this, since in
-// `f(1 + )` and in `f()` the bracket stands at the same depth.
+// Against an owed operand a closing bracket is accepted only closing an empty argument list or trailing an argument
+// separator. A bracket depth cannot decide this, since in `f(1 + )` and in `f()` the bracket stands at the same depth.
 bool admits_close(const std::vector<token> &tokens, std::size_t i)
 {
     if(i == 0) return false;
@@ -67,10 +63,8 @@ bool admits_close(const std::vector<token> &tokens, std::size_t i)
     return tokens[i - 1].kind == token_kind::comma || tokens[i - 1].kind == opener;
 }
 
-// Alternation of operands and operators, in one left-to-right walk over the whole stream. Only
-// the cells that cannot be anything but malformed report here; an opening bracket, a dot, a
-// lexical failure and an empty stream all defer, because the parser reaches each of them with a
-// more specific message than this walk could give.
+// Only what cannot be anything but malformed reports here; an opening bracket, a dot, a lexical failure and an empty
+// stream defer to the parser, which reaches each with a more specific message.
 std::optional<std::size_t> first_malformed(const std::vector<token> &tokens)
 {
     bool operand_expected = true;

@@ -6,10 +6,8 @@
 #include <optional>
 #include <filesystem>
 
-// The temporary-directory environment is process-wide, and this target points it at a symbolic
-// link rather than at a plain directory — the shape a system temporary directory reached through
-// one has. That is why this is a target of its own rather than a case beside ones that need an
-// ordinary temporary directory.
+// The temporary-directory environment is process-wide, and this target points it at a symbolic link, as a system
+// temporary directory reached through one is, so it is a target of its own.
 
 namespace
 {

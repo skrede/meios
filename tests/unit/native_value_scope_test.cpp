@@ -45,8 +45,6 @@ struct tally
     }
 };
 
-// Every route a value can travel into a scope binding: a property, a macro default, a call-site
-// argument, and a property a macro body defines locally before republishing it.
 std::string carried_through_every_route()
 {
     return document("<xacro:property name=\"copy\" value=\"${x}\" lazy_eval=\"false\"/>"

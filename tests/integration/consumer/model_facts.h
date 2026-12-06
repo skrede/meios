@@ -1,9 +1,8 @@
 #ifndef HPP_GUARD_CONSUMER_MODEL_FACTS_H
 #define HPP_GUARD_CONSUMER_MODEL_FACTS_H
 
-// The committed record is the one authority on what a correct model is, and it is read here
-// through the very loader the in-tree case reads it with. A copy of either inside this program
-// would be a second definition of a correct model, free to drift from the first.
+// The committed record is the one authority on a correct model, read through the in-tree loader; a copy here
+// would be a second definition, free to drift.
 #include "unit/oracle_records.h"
 
 #include <meios/model.h>
@@ -25,8 +24,6 @@ int check_structure(const meios::model<double> &robot, const std::vector<oracle:
 int check_limits(const meios::model<double> &robot, const std::vector<oracle::row> &rows);
 int check_assets(const meios::model<double> &robot, const std::vector<oracle::row> &rows);
 
-// Every probe owes the record all three groups, so the triple is spelled once here rather than
-// per probe, where one could quietly go missing.
 inline int check_all_facts(const meios::model<double> &robot,
                            const std::vector<oracle::row> &rows)
 {
@@ -37,10 +34,8 @@ inline int check_all_facts(const meios::model<double> &robot,
     return check_assets(robot, rows);
 }
 
-// Exactly, not within a tolerance. The record holds the decimal text upstream renders, and
-// round-tripping that text through strtod reproduces the same double, so two correct sides
-// compare equal bit for bit; admitting a tolerance here would make this program's definition of a
-// correct model looser than the one the record already serves.
+// Exactly, not within a tolerance: strtod reproduces the double from upstream's decimal text, so two correct
+// sides compare equal bit for bit, and a tolerance would loosen the record's definition of correct.
 inline bool same_number(double recorded, double loaded) { return recorded == loaded; }
 
 inline std::string text_of(double value)
@@ -78,9 +73,7 @@ inline int check_text(const std::vector<oracle::row> &rows, const std::string &k
     return found->fields[1] == loaded ? 0 : refuse_fact(key, found->fields[1], loaded);
 }
 
-// A recorded value either gives one number per key ("effort=9.0 velocity=6.28") or opens a key
-// several numbers belong to ("xyz=0.0 0.0 0.138"), so a token carrying no '=' extends the key the
-// last one opened.
+// A token without '=' extends the key the last one opened ("xyz=0.0 0.0 0.138").
 inline std::map<std::string, std::vector<double>> keyed_numbers(const std::string &text)
 {
     std::map<std::string, std::vector<double>> out;

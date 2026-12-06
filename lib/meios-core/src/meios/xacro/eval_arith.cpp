@@ -71,8 +71,6 @@ std::string lexical_message(std::string_view text)
     return "unrecognized character in expression: '" + std::string(text) + "'";
 }
 
-// The lexeme the walk stopped on is what a description author needs; only the end of the
-// stream has none to name.
 std::string unsupported_message(std::string_view text)
 {
     if(text.empty())

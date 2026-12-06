@@ -40,8 +40,7 @@ using text_read_result = expected<std::string, text_read_failure>;
 namespace detail
 {
 
-// A refusal by kind carries no native code, so naming the classification is what keeps the
-// message from reporting a failure whose stated reason is that nothing went wrong.
+// A refusal by kind carries no native code, so the message names the classification, not a cause that says success.
 inline std::string read_failure_reason(const text_read_failure &failure)
 {
     if(failure.kind == text_read_failure_kind::non_regular)
@@ -56,9 +55,7 @@ inline std::string read_failure_reason(const text_read_failure &failure)
 }
 
 text_read_result read_text_file(const std::filesystem::path &path);
-// A read that stops at a ceiling rather than growing to the file: the maximum bounds what the
-// reader accumulates, so peak allocation follows the caller's budget and not the size an author
-// chose. A file past it refuses without ever being held whole.
+// Peak allocation follows maximum, not the file's size; a file past it refuses without ever being held whole.
 text_read_result read_text_file(const std::filesystem::path &path, std::size_t maximum);
 text_read_result read_text_file_under(const std::filesystem::path &root, const std::filesystem::path &relative);
 

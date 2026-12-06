@@ -28,9 +28,7 @@ namespace meios::detail
 namespace
 {
 
-// remove and lazy_eval are read from what evaluating their text returns, so an attribute that is
-// one exact expression is read by its type and any other by its text; an empty one reads as the
-// attribute's own fallback.
+// Read from what evaluating the text returns: one exact expression by its type, anything else by its text.
 std::optional<bool> flag_attribute(expand_ctx &ctx, pugi::xml_node in, const char *attribute, bool fallback,
                                    const std::filesystem::path &document)
 {
@@ -71,8 +69,7 @@ bool define_eager(expand_ctx &ctx, pugi::xml_node in, const char *attribute,
     return true;
 }
 
-// The property element itself is stored under the block key `**name`, which no read and no
-// built-in shares, and its children are inserted wherever insert_block names it.
+// The block key `**name` is one no read and no built-in shares.
 bool define_block_property(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::path &document,
                            std::string_view name)
 {
@@ -93,9 +90,8 @@ bool deferrable(pugi::xml_node in)
     return scope != "global" && scope != "parent";
 }
 
-// A lazy text is read as a literal, and only what stays a string is deferred, with its enclosing
-// quotes already removed. A string with no '$' is read a second time instead of being deferred,
-// since evaluating it gives the same text and a resolved value is read as a literal too.
+// Only what stays a string after the literal reading is deferred, its enclosing quotes already removed. A string with
+// no '$' is read a second time instead, since evaluating it gives the same text.
 void define_lazy(expand_ctx &ctx, pugi::xml_node in, const char *attribute,
                  const std::filesystem::path &document, std::string_view name)
 {
@@ -128,11 +124,9 @@ bool store(expand_ctx &ctx, pugi::xml_node in, const char *attribute, const std:
 
 }
 
-// In this order: the name is evaluated and checked first, remove is read before the three
-// attributes are held exclusive, a removal acts only on a defined name, and a fallback binds only
-// where the name is not defined, a built-in counting as defined and an argument of the same name not
-// counting. A property carrying neither value nor default is a block, a removal of a name no table
-// holds included.
+// The name is checked first and remove is read before the three attributes are held exclusive. A removal acts only on
+// a defined name, and a fallback binds only on an undefined one, a built-in counting as defined and a same-named
+// argument not; a property with neither value nor default is a block, even a removal of an undefined name.
 bool define_property(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::path &document)
 {
     const std::optional<std::string> name = property_name(ctx, in, document);

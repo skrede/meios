@@ -28,11 +28,8 @@ struct reference_record
     bool is_texture;
 };
 
-// Move-only type-erased rewrite hook: a unique_ptr to an implementor rather than a
-// stored callable, because std::move_only_function is C++23. It maps the
-// accumulated reference set to an old-URI->new-URI table, so the buffered rewrite is
-// deferred to finish() once the full asset set is known; its signature names no
-// pugixml type, preserving the single PRIVATE edge.
+// A unique_ptr to an implementor, since std::move_only_function is C++23. The rewrite is deferred to finish(), once the
+// full asset set is known, and names no pugixml type, keeping that edge private.
 class reference_planner
 {
 public:
@@ -69,8 +66,7 @@ private:
     std::unique_ptr<planner> m_impl;
 };
 
-// Shared record-driven emitter: flatten drives it with an identity rewrite; bundle
-// supplies a required package name and the planner hook, buffering until finish().
+// flatten drives it with an identity rewrite; bundle supplies a package name and the planner, buffering until finish().
 class urdf_writer
 {
     struct document;

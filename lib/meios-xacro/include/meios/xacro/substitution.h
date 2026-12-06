@@ -26,14 +26,8 @@ struct substitution
     std::string text;
 };
 
-// Resolves every ${} expression and $() command span in raw against the scope and the
-// package sources; the document path seeds $(dirname) and diagnostics. eval_policy and
-// an optional injected backend govern how an unsupported construct is resolved; the
-// delegating overloads supply the document's own anchor, then fail policy and the core
-// evaluator. A terminal failure is reported once through the supplied sink and returned
-// on the error arm; a successful result carries the substituted text and nothing else.
-// A span the active policy declines to resolve is left verbatim on the value arm rather
-// than becoming an error.
+// A terminal failure is reported once through log and returned on the error arm; a span the policy declines stays
+// verbatim on the value arm. The delegating overloads add the document's anchor, fail policy and the core evaluator.
 expected<substitution, expansion_error> substitute(std::string_view raw, const eval_scope &scope,
                                                    source_stack &sources,
                                                    const std::filesystem::path &document,

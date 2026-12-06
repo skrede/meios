@@ -26,7 +26,6 @@ struct outcome
     std::string rendered;
 };
 
-// The seeded expression-case scope -- every expressions.cases id is evaluated under it.
 inline outcome evaluate_seeded(std::string_view expression)
 {
     meios::log_sink silent;
@@ -46,9 +45,8 @@ inline outcome evaluate_bare(std::string_view expression)
     return { evaluator.failed(), evaluator.failed() ? std::string() : rendered_as(result) };
 }
 
-// A span-area difference is about which text the scanner hands the evaluator, so its probe is
-// driven through the whole substitution rather than through the grammar alone; the body arrives
-// wrapped exactly as differential.py wraps it on the other side.
+// A span-area difference is about which text the scanner hands the evaluator, so it runs through the whole
+// substitution, the body wrapped exactly as differential.py wraps it.
 inline outcome evaluate_span(std::string_view body)
 {
     meios::eval_scope scope;
@@ -87,8 +85,6 @@ inline outcome evaluate_read(std::string_view expression)
     return { evaluator.failed(), evaluator.failed() ? std::string() : rendered_as(result) };
 }
 
-// Which of this side's three entry points a probe is driven through: the grammar alone, a
-// grammar reading a document, or the whole substitution including the span scan.
 enum class driven { grammar, document, span };
 
 // Spelled exactly as differential.py's own table spells them, so an id names the same rendered

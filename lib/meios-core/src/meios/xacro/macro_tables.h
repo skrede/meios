@@ -46,7 +46,6 @@ struct macro_namespace
     std::size_t table;
 };
 
-// A macro and an include namespace are kept under one name in a single table.
 using macro_entry = std::variant<macro_def, macro_namespace>;
 
 struct macro_table
@@ -55,9 +54,8 @@ struct macro_table
     std::map<std::string, macro_entry, std::less<>> macros;
 };
 
-// A copy of the definition, held by the call for its duration: it is cloned before the call's own
-// children run, so a redefinition of the running macro does not reach the call. The two tables are
-// the parents of the call's own, the caller's for a plain name and the namespace's for a dotted one.
+// Copied before the call's children run, so a redefinition of the running macro does not reach the call. `macros` and
+// `symbols` index the parents of the call's own tables.
 struct resolved_macro
 {
     macro_def def;
@@ -65,9 +63,8 @@ struct resolved_macro
     std::size_t symbols;
 };
 
-// Macro tables chain the way symbol tables do: a macro call opens one whose parent is the caller's,
-// so a macro its body defines is dropped with the call while every macro the caller could name
-// stays reachable. Index 0 is the document table and is never dropped.
+// A macro its body defines is dropped with the call while every macro the caller could name stays reachable. Index 0
+// is the document table and is never dropped.
 class macro_chain
 {
 public:
@@ -80,8 +77,8 @@ public:
     std::size_t enter(std::size_t table);
     void define(std::string name, macro_def def);
 
-    // The namespace's table has no parent, so a macro its file defines cannot call one of the
-    // including file. It is bound in the current table, and the cursor stays where it was.
+    // The table has no parent, so a macro its file defines cannot call one of the including file. It is bound in the
+    // current table, and the cursor stays where it was.
     std::size_t open_namespace(std::string name);
 
     const macro_entry *find(std::size_t from, std::string_view name) const;
@@ -91,9 +88,8 @@ private:
     std::vector<std::unique_ptr<macro_table>> m_tables;
 };
 
-// The name is tried as written first and only then split at its dots, walking each namespace
-// through the macro chain and the symbol chain together; a head bound as a namespace in only one of
-// them names no macro.
+// The name is tried as written before it is split at its dots; a head bound as a namespace in only one of the macro
+// and symbol chains names no macro.
 std::optional<resolved_macro> resolve_macro(const macro_chain &macros, const eval_scope &scope, std::string_view name);
 
 }

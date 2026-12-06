@@ -116,8 +116,8 @@ TEST_CASE("cli_tree: --dot matches the golden with movable and fixed styled dist
 TEST_CASE("cli_tree: a loop-closure edge is styled distinctly")
 {
     model<double> robot;
-    // Qualify to disambiguate from POSIX ::link (unistd.h) under `using namespace
-    // meios;` on gcc/Linux, where an unqualified `link` is ambiguous.
+    // Qualified: under `using namespace meios;` an unqualified `link` is ambiguous with POSIX ::link (unistd.h)
+    // on gcc/Linux.
     robot.links.push_back(meios::link<double>{"a", {}, {}, {}, {}, {}});
     robot.links.push_back(meios::link<double>{"b", {}, {}, {}, {}, {}});
     joint<double> loop{};
@@ -135,9 +135,8 @@ TEST_CASE("cli_tree: a loop-closure edge is styled distinctly")
 
 TEST_CASE("cli_tree: tree exits nonzero and prints each failure's typed code exactly once")
 {
-    // No topology-error row: run_tree loads under topology_policy::warn, so a cyclic
-    // URDF loads and exits zero by design. Asserting exit != 0 there would fail
-    // against correct code.
+    // No topology-error row: run_tree loads under topology_policy::warn, so a cyclic URDF loads and exits zero
+    // by design.
     struct row
     {
         std::string file;

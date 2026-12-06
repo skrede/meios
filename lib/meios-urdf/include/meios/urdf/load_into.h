@@ -42,9 +42,7 @@ void emit_model(const model<double> &staged, Sink &sink)
     sink.finish();
 }
 
-// The sink is reached only on the success arm: that ordering is the whole of the
-// atomicity guarantee and the reason a consumer needs no rollback path. Moving the
-// emission above the check would withdraw a published guarantee silently.
+// The sink is reached only on the success arm, the whole atomicity guarantee: a consumer needs no rollback.
 template <typename Sink>
     requires model_sink<Sink>
 load_summary emit_on_success(expected<load_result, load_error> loaded, Sink &sink)

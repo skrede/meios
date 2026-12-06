@@ -39,9 +39,6 @@ std::string document_text(const std::filesystem::path &path)
     return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
 }
 
-// The whole carrying path in one call: the project-owned auxiliary document is reached through
-// the same containment seam a description uses, read by the installed parser, and the scope the
-// expansion leaves behind is what the assertions read.
 meios::eval_scope expand_arm(meios::log_sink &log)
 {
     const std::filesystem::path document = fixture("arm.xacro");

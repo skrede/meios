@@ -121,8 +121,8 @@ inline std::string joined(const meios::value &one)
     return out;
 }
 
-// A chain of additions charged against one session, which is what bounds how much text one
-// expression may produce until a production ceiling of its own exists.
+// A chain of additions charged against one session: the session's budget, not a ceiling of its own, is what bounds the
+// text one expression may produce.
 inline bool chain_survives(std::size_t links, std::size_t token_ceiling, std::size_t step_ceiling)
 {
     std::string expression = "'xxxxxxxx'";

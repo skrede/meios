@@ -21,8 +21,6 @@
 namespace
 {
 
-// A path-backed fake source: it answers locate for the "pkg/rel" keys it was seeded
-// with, so the closure and the texture path can be driven without touching disk.
 struct fake_source
 {
     std::map<std::string, std::filesystem::path> table;
@@ -41,8 +39,7 @@ struct fake_source
     }
 };
 
-// The closure applies the regular-file rule to a discovered child, so a seeded answer must
-// name a file that exists rather than a spelling nothing stands behind.
+// The closure applies the regular-file rule to a discovered child, so a seeded answer must name an existing file.
 struct seeded_tree
 {
     seeded_tree()

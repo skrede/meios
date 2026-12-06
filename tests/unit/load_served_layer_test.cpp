@@ -44,7 +44,6 @@ struct bytes_only
     }
 };
 
-// Serves a package file from a second tree where the first lacks it, as an overlaid workspace does.
 struct overlaid
 {
     std::vector<std::filesystem::path> roots;

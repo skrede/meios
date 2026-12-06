@@ -7,9 +7,8 @@
 namespace meios::cli
 {
 
-// One registered subcommand as seen by the parser, named without any CLI11 type so
-// the drift test can compare the parser surface to the completion surface without
-// linking CLI11 (which stays PRIVATE to the tool).
+// Free of CLI11 types, so the drift test compares the parser surface to the completion surface without linking
+// CLI11, which stays private to the tool.
 struct parser_surface_entry
 {
     std::string name;

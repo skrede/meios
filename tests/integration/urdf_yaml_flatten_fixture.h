@@ -39,9 +39,8 @@ inline const meios::joint<double> *find_joint(const meios::model<double> &robot,
     return nullptr;
 }
 
-// Builds the options in a frame that has returned by the time load() runs: the backend
-// is owned by the options, so no caller has to keep storage alive alongside them. A
-// description names its own auxiliary resources, so nothing is seeded here.
+// The backend is owned by the options, so they can be built in a frame that has returned before load() runs.
+// Nothing is seeded: a description names its own auxiliary resources.
 inline meios::load_options python_options()
 {
     meios::load_options opts;

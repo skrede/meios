@@ -53,10 +53,8 @@ bool diagonal_nonnegative(const inertia<double> &t, double eps)
     return t.ixx >= -eps && t.iyy >= -eps && t.izz >= -eps;
 }
 
-// Sylvester's criterion for positive semi-definiteness, which tests every principal minor
-// rather than only the leading ones: the leading-minor form decides strict definiteness,
-// and a rigid body may have a singular tensor, so it would refuse real links. The three
-// minors of order one are the diagonal components, tested separately above.
+// Sylvester's criterion over every principal minor, not only the leading ones: the leading-minor form decides strict
+// definiteness and would refuse a rigid body's singular tensor. The order-one minors are tested above.
 bool minors_nonnegative(const inertia<double> &t, double scale, double eps)
 {
     const double order2 = -eps * scale;
@@ -105,9 +103,7 @@ std::optional<violation> tensor_fault(const inertia<double> &t)
 
 bool check_inertia(const inertial<double> &body, parse_context &ctx, const source_location &loc)
 {
-    // Finiteness is decided before any product is formed: components near the double
-    // maximum overflow to an infinity inside the determinant, and the answer would then
-    // be the overflow's rather than the document's.
+    // Finiteness is decided first: components near the double maximum would overflow inside the determinant.
     std::optional<violation> fault = mass_fault(body.mass);
     if(!fault && !wholly_zero(body))
         fault = tensor_fault(body.tensor);

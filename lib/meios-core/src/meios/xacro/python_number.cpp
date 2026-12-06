@@ -29,7 +29,6 @@ constexpr char32_t digit_zeros[] = {0x30,    0x660,   0x6F0,   0x7C0,   0x966,  
                                     0x116C0, 0x116D0, 0x116DA, 0x11730, 0x118E0, 0x11950, 0x11BF0, 0x11C50, 0x11D50, 0x11DA0, 0x11F50, 0x16130, 0x16A60, 0x16AC0, 0x16B50, 0x16D70,
                                     0x1CCF0, 0x1D7CE, 0x1D7D8, 0x1D7E2, 0x1D7EC, 0x1D7F6, 0x1E140, 0x1E2F0, 0x1E4F0, 0x1E5F1, 0x1E950, 0x1FBF0};
 
-// Appends the digit at the offset in its ASCII spelling and answers the offset after it.
 std::size_t take_digit(std::string_view text, std::size_t at, std::string &out)
 {
     if(at >= text.size())
@@ -86,7 +85,6 @@ std::optional<double> named_real(std::string_view text)
     return std::nullopt;
 }
 
-// Digits with an optional fraction, or a fraction alone, then an optional exponent, in ASCII.
 std::size_t decimal(std::string_view text, std::size_t at, std::string &out)
 {
     const std::size_t whole = digit_run(text, at, out);

@@ -20,8 +20,7 @@ using meios::cli::verb_context;
 namespace
 {
 
-// Removes a seeded tree even when a REQUIRE aborts the case, so one failing row cannot
-// leave the next run resolving against a directory it did not create.
+// Removed even when a REQUIRE aborts, so a failing row cannot leave the next run resolving against a stale tree.
 class scoped_tree
 {
 public:
@@ -145,10 +144,8 @@ TEST_CASE("cli_verbs: resolve names the argument it is missing rather than resol
     REQUIRE(reported.find("could not resolve asset ''") == std::string::npos);
 }
 
-// A bare relative target carries no base of its own, and the verb takes the same model
-// positional every other verb does, so the base is the document's directory exactly as it is
-// for a reference written inside that document. No package root is configured here, so the
-// document's own directory is the only thing that can contain the asset.
+// A bare relative target has no base of its own, so it is measured against the model document's directory, as a
+// reference inside that document is; with no package root configured, only that directory can contain the asset.
 TEST_CASE("cli_verbs: resolve measures a relative target against the model document's directory")
 {
     const scoped_tree tree(seed_resolve_tree("meios_cli_resolve_relative"));

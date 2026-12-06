@@ -8,8 +8,6 @@
 namespace meios
 {
 
-// Each emitter serializes the same shell-neutral model into one shell's completion
-// script. Adding a shell is one new function here; the model and table are untouched.
 std::string emit_bash(const completion_model &model);
 
 std::string emit_zsh(const completion_model &model);

@@ -1,6 +1,5 @@
-// The negative assertion next door names a core-private header, and a case that cannot find its
-// header fails to compile for the wrong reason while still satisfying WILL_FAIL. This control
-// compiles the same header in ALL, so a broken include path turns the build red instead.
+// The negative case next door names a core-private header, and a missing header would satisfy its WILL_FAIL
+// for the wrong reason; this control compiles the same header in ALL, so a broken include path turns red.
 #include "meios/xacro/eval_session.h"
 
 int main()

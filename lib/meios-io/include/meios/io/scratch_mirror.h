@@ -17,8 +17,7 @@
 namespace meios::detail
 {
 
-// Owns the tree for its lifetime and remembers the path each key materialized at, so a
-// replacement publishes over the path a resolution already handed out rather than beside it.
+// Remembers the path each key materialized at, so a replacement publishes over a path already handed out.
 class scratch_mirror
 {
 public:
@@ -75,15 +74,9 @@ private:
     std::optional<operation_failure> m_setup;
     std::map<scratch_key, std::filesystem::path> m_paths;
 
-    // Publishing n entries costs a scan each, and that quadratic cost is accepted: a byte-backed
-    // source holds the handful an application names, and the linear alternative — a second map
-    // keyed by the materialized path — is the second identity whose drift this refuses.
-    // equivalent() reports every error as "not equivalent", and a recorded file that went away is
-    // an error — the very state rematerialization exists to serve. The lexical arm answers that
-    // case: candidates are canonicalized, so an aliasing target reaches the recorded spelling
-    // exactly, while two entries genuinely naming different files never do. A pair that is one
-    // file under two spellings a canonicalization keeps distinct, as a case-folding volume
-    // produces, stays unanswerable while the recorded file is absent.
+    // Quadratic by design: a byte-backed source holds a handful of entries, and a second map keyed by path is the
+    // drifting identity this refuses. equivalent() reports a vanished file as an error, so the lexical arm answers it;
+    // one file under two case-folded spellings stays unanswerable while absent.
     std::optional<operation_failure> held_by_other(const scratch_key &wanted, const std::filesystem::path &target) const
     {
         for(const std::pair<const scratch_key, std::filesystem::path> &recorded : m_paths)
@@ -97,10 +90,8 @@ private:
         return std::nullopt;
     }
 
-    // The parent is resolved once here rather than at each resolution: this root is reported
-    // verbatim beside paths that were themselves resolved, so the two are lexically related only if
-    // it is too. Resolved weakly rather than strictly, so a temporary directory that survives the
-    // status step still refuses at the creation step rather than at a third one.
+    // Resolved once, since this root is reported beside resolved paths and must relate to them lexically; weakly, so a
+    // temporary directory that survives the status step refuses at the creation step.
     static expected<std::filesystem::path, operation_failure> open_root()
     {
         std::error_code ec;

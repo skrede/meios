@@ -44,8 +44,7 @@ inline std::filesystem::path render_path(const std::string &renders_dir, const s
 
 inline bool refused(const std::string &text) { return text.rfind("REFUSED", 0) == 0; }
 
-// The attribute value a tiny <e v="..."/> fragment carries, read back for the divergence
-// manifest's exact-text match -- the manifest compares plain values, never XML shape.
+// The divergence manifest's exact-text match compares plain values, never XML shape.
 inline std::string attribute_v(const std::string &xml_text)
 {
     pugi::xml_document doc;
@@ -73,8 +72,7 @@ inline bool numeric_text(const std::string &text, double &value)
     return end != text.c_str() && *end == '\0';
 }
 
-// Exactly, not within a tolerance, mirroring model_facts.h's same_number(): attribute values are
-// read as numbers where the text reads as a number, as text otherwise.
+// Exactly, not within a tolerance: values compare as numbers where the text reads as a number, as text otherwise.
 inline bool same_scalar(const std::string &a, const std::string &b)
 {
     double na = 0.0;
@@ -140,9 +138,6 @@ inline bool same_children(pugi::xml_node a, pugi::xml_node b, std::string &detai
     return true;
 }
 
-// Layered on canonical_xml()'s own output rather than being a second normalizer: two
-// canonical_xml() strings in, structurally compared with attribute values read as numbers
-// where the text reads as a number.
 inline bool canonical_matches(const std::string &upstream_canon, const std::string &meios_canon,
                               std::string &detail)
 {

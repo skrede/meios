@@ -8,58 +8,29 @@
 namespace meios
 {
 
-// Eleven independent axes because no single number separates a deep auxiliary document from a
-// wide one, or a long expression from a long-running one or a deeply nested one; each
-// ceiling bounds a different way author-supplied input grows. A ceiling given as zero is
-// refused and takes its default instead, so there is no spelling that means unbounded.
+// Each ceiling bounds a different way author-supplied input grows. A ceiling given as zero takes its default, so no
+// spelling means unbounded.
 inline constexpr std::size_t default_yaml_node_ceiling = 100'000;
 inline constexpr std::size_t default_yaml_depth_ceiling = 64;
 inline constexpr std::size_t default_byte_ceiling = 8'000'000;
 inline constexpr std::size_t default_token_ceiling = 1'000'000;
 inline constexpr std::size_t default_step_ceiling = 10'000'000;
-// One recursive entry into the expression grammar is one stack frame, and a balanced
-// parenthesis pair costs twelve of them. This admits fourteen bracket levels, against a
-// deepest measured expression of twenty-six entries, and leaves the deepest of every nested
-// shape ninefold stack headroom on a 512 KiB thread in unoptimized gcc and clang builds.
+// One grammar entry is one stack frame and a parenthesis pair costs twelve, so this admits fourteen bracket levels and
+// leaves every nested shape ninefold stack headroom on a 512 KiB thread in unoptimized gcc and clang builds.
 inline constexpr std::size_t default_expression_depth_ceiling = 188;
-// An alias denotes a whole anchored subtree, and nesting anchors multiplies that: measured with
-// PyYAML at a fan-out of nine and one anchor per level, five levels fit in 258 input bytes and
-// denote 2 790 063 expanded characters, six fit in 304 and denote 25 110 585. Charging denoted
-// nodes, five levels cost 672 588 and six cost 6 053 427, so this admits five and refuses six.
-// The auxiliary-node ceiling charges events, of which those two documents raise 45 and 54, and
-// is therefore blind to the growth this bounds.
+// Charges denoted nodes, since nested anchors multiply what an alias denotes: at a fan-out of nine, five levels
+// (672 588) pass and six (6 053 427) are refused. The auxiliary-node ceiling charges events and is blind to this.
 inline constexpr std::size_t default_alias_expansion_ceiling = 1'000'000;
-// Bounds the magnitude of an exponentiation's real operands, a real base or a real exponent, before
-// the work rather than its result after it; a power of integers is bounded instead by the 4300
-// digits of its result, estimated before any multiplication runs. The number is chosen rather than
-// measured, at ten times the 99 999 999 999 that is the largest magnitude any recorded expression
-// drives through exponentiation. A magnitude past it is a refusal where xacro would answer, which
-// is why it sits so far above the surface.
+// Bounds a real base or exponent before the work; an integer power is bounded instead by the 4300 digits of its result.
+// Past it is a refusal where xacro would answer, so it sits far above the largest recorded magnitude, 99 999 999 999.
 inline constexpr std::size_t default_numeric_magnitude_ceiling = 1'000'000'000'000;
-// The per-expression token count, which is the axis a tree-shaped evaluator would size by its
-// tree. This evaluator builds no tree -- every precedence level computes its result immediately --
-// so the one per-expression allocation is the token span index, one fixed-size row per token, and
-// bounding the count bounds it directly. It is not the cumulative token ceiling in smaller
-// clothing -- a session of many short expressions crosses that one without any single expression
-// being wide, and one wide expression crosses this one without the session being long. The number
-// is chosen rather than measured, against a longest measured expression of 29 tokens.
+// Bounds the token span index, the one per-expression allocation, since the evaluator builds no tree. It is independent
+// of the cumulative token ceiling: many short expressions cross that one, one wide expression crosses this one.
 inline constexpr std::size_t default_expression_token_ceiling = 10'000;
-// Any single string the evaluator produces, counted in bytes rather than code points. Defensive
-// too: this evaluator renders no collection to text, so until concatenation and the named split
-// there was no long-string producer at all. Concatenation is linear in an expression the token
-// ceilings already bound; the named split is not, being linear in the separator count of its
-// input, and the element ceiling below is what bounds that rather than this one. The cumulative
-// byte ceiling counts the same productions summed over a load, so a load that never builds one
-// oversized string is still bounded in what it builds altogether. The number is chosen rather
-// than measured, against a longest measured produced string of under a hundred bytes.
+// Any single produced string, in bytes rather than code points; the byte ceiling sums the same productions over a load.
 inline constexpr std::size_t default_string_length_ceiling = 1'000'000;
-// The elements of a collection the evaluator itself builds. A loaded collection is bounded by the
-// auxiliary-node ceiling, one charge per event, but a produced one was bounded by nothing: the
-// byte and string-length axes charge a field's contents, and a field between two adjacent
-// separators is empty, so it costs zero on both while still occupying a value. The number is
-// chosen rather than measured, at the auxiliary-node ceiling so a produced collection cannot
-// outgrow a loaded one, against a longest measured produced collection of six entries -- a
-// mapping constructor's -- and a longest measured produced sequence of three.
+// The elements of a produced collection: a field between adjacent separators costs nothing on the byte axes yet still
+// occupies an element.
 inline constexpr std::size_t default_element_ceiling = 100'000;
 
 struct evaluator_limits
@@ -108,10 +79,7 @@ private:
     }
 };
 
-// The eleven axes a load charges against the ceilings above, and beside them the set of constructs
-// that load exercised. The set is not a twelfth axis: nothing is charged against it and no
-// ceiling bounds it. It rides here because it is per load for the same reason the counters are,
-// and because both layers that mark a construct already hold this one reference.
+// The construct set is per load like the counters, but nothing is charged against it and no ceiling bounds it.
 struct evaluator_counters
 {
     evaluator_counters()

@@ -15,9 +15,8 @@ namespace meios::detail
 
 #if !MEIOS_HAS_FLOAT_CHARCONV
 
-// Fallback for toolchains (historically libc++) lacking float from_chars/to_chars.
-// strtod/snprintf run under an explicit "C" locale so a comma-decimal global
-// locale cannot corrupt URDF "."-decimals; charconv is already locale-free.
+// For toolchains (historically libc++) lacking float from_chars: strtod runs under an explicit "C" locale so a
+// comma-decimal global locale cannot corrupt "." decimals.
 double strtod_c_locale(const char *first, char **last)
 {
     #if defined(_WIN32)
@@ -90,8 +89,7 @@ std::int64_t parse_int(std::string_view text, bool &ok)
 std::string print_double(double number)
 {
     std::string text = print_double_shortest(number);
-    // Python str(1.0)=="1.0" but to_chars(1.0)=="1"; append ".0" to an integral
-    // form so the printed value matches xacro's output.
+    // Python's str(1.0) is "1.0" where to_chars(1.0) is "1".
     if(text.find_first_of(".eEnN") == std::string::npos)
         text += ".0";
     return text;

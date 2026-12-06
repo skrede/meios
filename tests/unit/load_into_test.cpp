@@ -16,8 +16,6 @@ std::filesystem::path fixture(const std::string &name)
     return std::filesystem::path{ MEIOS_URDF_FIXTURE_DIR } / name;
 }
 
-// A sink whose every observation is inspectable, so the failure path can assert that
-// none of them moved rather than only that the completion callback stayed away.
 struct counting_sink
 {
     int robots = 0;

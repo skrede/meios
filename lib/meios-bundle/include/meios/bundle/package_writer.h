@@ -17,13 +17,8 @@
 namespace meios
 {
 
-// Writes a self-contained package rooted at a single directory: the inverse of
-// bundle_source, creating dirs and copying assets into the root rather than
-// resolving out of it. std::filesystem only, no new dependency. Every write
-// destination is confined to the root through the shared containment guard; a
-// destination that escapes is rejected with a located diagnostic and no write.
-// Under dry_run it performs no create_directories/copy_file/URDF write and only
-// tallies what a real write would touch.
+// Every destination is confined to the root; one that escapes is rejected with a located diagnostic and nothing is
+// written. Under dry_run it writes nothing and only tallies what a write would touch.
 class package_writer
 {
 public:
@@ -41,9 +36,7 @@ private:
     bool write_urdf(std::string_view urdf_name, std::string_view urdf_text, bool dry_run);
 };
 
-// Caller-supplied bundle name is required (never derived); dry_run threads the
-// same orchestration with the writer's disk mutations suppressed, so deps/assets
-// reports exactly what a real bundle would touch.
+// The bundle name is required, never derived; dry_run suppresses the disk mutations, so deps and assets still report.
 struct folder_request
 {
     std::filesystem::path root;
@@ -52,10 +45,7 @@ struct folder_request
     bool dry_run;
 };
 
-// The library-level folder-bundle entry: drives the shared emitter with a
-// bundle-mode planner that wraps the rewrite/collision/closure layer, then hands
-// the emitted URDF and the accumulated manifest to package_writer. Returns the
-// would-be manifest (entries + unresolved list); out carries the status/counts.
+// Returns the would-be manifest, entries and unresolved list; out carries the status and counts.
 asset_manifest bundle_to_folder(const tree<double> &robot, source_stack &sources,
                                 scanner_registry &registry, const folder_request &request,
                                 emit_result &out, log_sink &log);

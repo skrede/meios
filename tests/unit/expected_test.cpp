@@ -63,9 +63,8 @@ TEST_CASE("expected<void, E> default-constructs as a value and carries an error"
     REQUIRE(bad.error() == 3);
 }
 
-// A converting constructor plus parenthesized aggregate initialization can make a bare
-// return mean different things on the two branches of the vocabulary, so the expansion
-// contract is exercised on whichever branch this translation unit was built against.
+// A converting constructor plus parenthesized aggregate initialization can make a bare return mean different things on
+// the vocabulary's two branches, so the contract is exercised on whichever this unit built against.
 TEST_CASE("an expansion success arm carries the expanded document and nothing else", "[model][expected]")
 {
     const meios::expansion produced{std::string("<robot/>")};

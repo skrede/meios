@@ -45,9 +45,8 @@ TEST_CASE("an alias yields the value its anchor holds, whatever kind that is", "
     }
 }
 
-// Sharing rather than copying is what makes an aliased document cheap to build, and the
-// auxiliary-node counter is where that shows: nine alias events charge nine nodes between them,
-// not nine copies of the ten-node sequence they each denote.
+// Sharing rather than copying keeps an aliased document cheap, and the auxiliary-node counter shows it: nine alias
+// events charge nine nodes, not nine copies of the ten-node sequence they denote.
 TEST_CASE("an anchor aliased many times costs one node per alias", "[native][yaml]")
 {
     const document_probe::outcome out = document_probe::read(amplified(1));
@@ -101,8 +100,6 @@ TEST_CASE("an alias to an anchor that is not yet complete refuses by name", "[na
     }
 }
 
-// An anchor a document writes on a key is an anchor like any other, so the table is filled from
-// the key path too rather than only from the value path.
 TEST_CASE("a key carries an anchor an alias can name", "[native][yaml]")
 {
     const document_probe::outcome out = document_probe::read("? &k a\n: 1\nb: *k\n");

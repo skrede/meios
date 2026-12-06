@@ -57,8 +57,7 @@ eval_policy eval_policy_of(const verb_context &ctx)
     return eval_policy::fail;
 }
 
-// Binds a python-backed handle when --eval python is asked for; a request with the
-// backend unlinked fails loudly rather than downgrading to the core evaluator.
+// A --eval python request with the backend unlinked fails loudly rather than downgrading to the core evaluator.
 bool select_backend(const verb_context &ctx, load_options &opts, log_sink &log)
 {
     const auto eval = ctx.value_flags.find("--eval");
@@ -78,9 +77,6 @@ bool select_backend(const verb_context &ctx, load_options &opts, log_sink &log)
     return true;
 }
 
-// The one place a finished load becomes a terminal record: the returned primary failure, or
-// else the first error the sink withheld while the load itself succeeded. The load's own
-// diagnostic vector is audit data for the caller and is never replayed here.
 bool reported(const expected<load_result, load_error> &loaded, const deferred_error_sink &sink, log_sink &out)
 {
     if(!loaded)

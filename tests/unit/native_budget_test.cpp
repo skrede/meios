@@ -85,11 +85,9 @@ std::string prefix_run(std::size_t length)
     return std::string(length, '-') + "1";
 }
 
-// The shapes are sized from the measurement rather than from the ceiling: each is far past
-// the ceiling and, at under five thousand recursive entries, far short of the 38 088 that
-// exhaust the main stack these cases run on, so a regression fails the case instead of
-// killing the runner. That the byte ceiling is nowhere near reached is what makes the
-// refusal the nesting axis's own.
+// Each shape is far past the ceiling yet, at under five thousand recursive entries, far short of the 38 088 that
+// exhaust the main stack, so a regression fails the case instead of killing the runner. The byte ceiling stays far off,
+// so the refusal is the nesting axis's own.
 void refuses_on_nesting(const std::string &text)
 {
     const run refused = substitute(text, meios::eval_policy::fail);
@@ -176,12 +174,9 @@ TEST_CASE("counters start each load at zero over one shared configuration", "[na
     CHECK(first.counters.expression_depth == second.counters.expression_depth);
 }
 
-// A parenthesis pair is the most expensive spelling per character there is: it re-enters the
-// whole precedence descent, and no expression of a given length can nest deeper than half its
-// characters. A balanced nest as long as the longest measured expression therefore bounds the
-// step cost of every recorded row from above -- at twelve recursive entries per level, which
-// is a nesting no recorded row comes near, so the nesting axis is lifted to let the step axis
-// be read alone. The nesting headroom over what the rows really contain is asserted apart.
+// A parenthesis pair is the costliest spelling per character, so a balanced nest as long as the longest measured
+// expression bounds every recorded row's step cost from above. Its nesting axis is lifted so the step axis is read
+// alone; the nesting headroom is asserted apart.
 TEST_CASE("the default step ceiling admits the measured expression surface with headroom",
           "[native][budget]")
 {

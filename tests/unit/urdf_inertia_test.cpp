@@ -138,9 +138,8 @@ TEST_CASE("the same relative margin decides at either end of the scale range", "
     }
 }
 
-// An infinite diagonal entry makes the scale infinite, and every tolerance derived from it
-// infinite too, so every comparison downstream succeeds; deciding finiteness first is what
-// keeps such a tensor from being accepted rather than refused.
+// An infinite diagonal entry makes the scale and every tolerance derived from it infinite, so every later comparison
+// succeeds; finiteness is decided first so such a tensor is refused.
 TEST_CASE("a non-finite value is refused before any product is formed", "[urdf][inertia]")
 {
     checker check;

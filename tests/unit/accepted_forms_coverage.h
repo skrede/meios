@@ -11,9 +11,8 @@
 namespace accepted
 {
 
-// What measures each accepted form: the record, and the keys in it whose rows drive that form.
-// A form no committed row can measure carries the reason instead, and a row carrying neither is
-// an empty cell rather than a claim, which the assertion below refuses.
+// A form no committed row can measure carries the reason instead; one carrying neither is an empty cell, not a
+// claim, which the assertion below refuses.
 struct coverage
 {
     form named;
@@ -119,8 +118,6 @@ constexpr bool form_coverage_is_paired()
     return true;
 }
 
-// A form states either what measures it or why nothing can. Both filled is two answers, neither
-// filled is none, and neither is a claim about coverage.
 constexpr bool form_coverage_is_answered()
 {
     for(const coverage &one : form_coverage)

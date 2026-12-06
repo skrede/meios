@@ -8,8 +8,8 @@
 namespace meios::detail
 {
 
-// A params attribute separates its specs at every character str.isspace() holds, read whole from
-// its UTF-8 encoding, so a byte inside a multi-byte character never separates.
+// Specs separate at every character str.isspace() holds, read whole from UTF-8, so a byte inside a multi-byte
+// character never separates.
 bool breaks_at(std::string_view spec, std::size_t at);
 
 std::size_t skip_space(std::string_view spec, std::size_t at);

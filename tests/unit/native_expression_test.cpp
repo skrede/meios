@@ -169,9 +169,8 @@ TEST_CASE("membership tests a mapping's keys and refuses every other right-hand 
     CHECK(scalar.failed);
     CHECK(scalar.messages.front().find("membership") != std::string::npos);
 
-    // Either order of a mixed run puts a boolean beside the membership test, and a boolean
-    // is never a mapping key, so neither can quietly mean what Python's single comparison
-    // level would have made of it.
+    // Either order of a mixed run puts a boolean beside the membership test, and a boolean is never a mapping key, so
+    // neither can quietly mean what Python's single comparison level makes of it.
     CHECK(evaluate("type in sec_mesh_files[name] == True").failed);
     CHECK(evaluate("type == 'visual' in sec_mesh_files").failed);
 }

@@ -43,8 +43,7 @@ std::span<const combining_run> combining_runs();
 
 std::span<const composition> compositions();
 
-// The full compatibility decompositions of the code points that continue an identifier, Hangul
-// aside, each a slice of the pool.
+// The full compatibility decompositions of identifier-continuing code points, Hangul aside, each a slice of the pool.
 std::span<const decomposition> decompositions();
 
 std::span<const char32_t> decomposition_pool();

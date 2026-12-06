@@ -44,8 +44,7 @@ expansion_result expand_calling_include(const std::string &body, meios::log_sink
                          meios::expansion_limits{}, log);
 }
 
-// The minimized document the divergence was measured on, read from where the differential left
-// it once the two sides stopped differing and the row came out of the manifest.
+// The minimized document a divergence was measured on against the pinned xacro.
 expansion_result expand_probe(const char *name, meios::log_sink &log)
 {
     std::ifstream in(std::filesystem::path{ MEIOS_XACRO_PROBE_DIR } / name, std::ios::binary);

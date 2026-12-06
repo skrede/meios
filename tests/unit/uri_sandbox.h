@@ -40,10 +40,8 @@ inline std::string slurp(const std::filesystem::path &path)
     return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
 }
 
-// A uri fixture is a template rather than a document, because a row about an absolute path
-// cannot name one that exists on every machine: it names @ROOT@ for a directory this type
-// registers as a package root and writes the document into, and @OUTSIDE@ for one registered
-// nowhere, and the tree lives only as long as the object.
+// A fixture is a template because a row about an absolute path cannot name one that exists on every machine: @ROOT@
+// names the package root this type registers and writes the document into, @OUTSIDE@ a directory registered nowhere.
 class sandbox
 {
 public:
@@ -71,9 +69,8 @@ public:
 
     const std::filesystem::path &root() const { return m_root; }
 
-    // RFC 8089 appendix E.2 spells a drive path with a leading separator, so a row that has to
-    // put something ahead of the root — an authority — needs the root as a URI path component
-    // rather than as a native one, or the two run together on a drive-letter host.
+    // RFC 8089 appendix E.2 spells a drive path with a leading separator, so a row putting an authority ahead of the
+    // root needs the root as a URI path component, or the two run together on a drive-letter host.
     std::string root_uri_path() const
     {
         const std::string text = m_root.generic_string();

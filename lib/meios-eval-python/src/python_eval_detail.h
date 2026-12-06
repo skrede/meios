@@ -58,9 +58,7 @@ inline std::string argument_hint(bool unbound, std::string_view raised, const ev
     return " — '" + name + "' is an argument; read it with $(arg " + name + ")";
 }
 
-// Interpreter readiness, the interpreter lock and the failure classification are one
-// implementation for both evaluators; the body is the only thing that differs between them. A
-// raised error is only read inside its handler, so nothing the message is built from can throw there.
+// A raised error is read only inside its handler, so nothing its message is built from can throw there.
 template<typename Body>
 text_outcome under_interpreter(std::string_view expr, const eval_scope &scope, log_sink &log, Body body)
 {

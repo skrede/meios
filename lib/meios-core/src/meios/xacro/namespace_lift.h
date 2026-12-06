@@ -13,16 +13,14 @@
 namespace meios::detail
 {
 
-// An attribute in the xacro namespace never reaches the output and is never evaluated.
+// An attribute in the xacro namespace is neither evaluated nor written.
 bool xacro_namespace_attribute(std::string_view name);
 
-// The declaration of the xacro namespace is evaluated like any attribute of the element holding it,
-// so a failing one refuses, but it is never written to the output nor lifted.
+// Evaluated like any attribute of its element, so a failing one refuses, but never written nor lifted.
 bool xacro_namespace_declaration(std::string_view name);
 
-// Makes onto the element that declarations lifted out of an included root or a macro definition
-// land on, and the enclosing one current again on whichever path the walk returns. An empty handle
-// drops them: a conditional and a block inserted by its content leave no element of their own.
+// An empty handle drops lifted declarations: a conditional and a block inserted by its content leave no element of
+// their own.
 class lift_target
 {
 public:
@@ -36,16 +34,12 @@ private:
     pugi::xml_node m_enclosing;
 };
 
-// Reads the attributes of an included root or a macro definition, an element the output drops: each
-// one, in document order, is evaluated and its result discarded, except one in the xacro namespace
-// and the one named evaluated_elsewhere (a definition's params, whose defaults every call evaluates
-// already). Each namespace declaration other than the xacro one is then set on the current lift
-// target; a prefix the target already binds to another value keeps that value, and the conflict is
-// logged as a warning located at from. False where an attribute refused to evaluate.
+// Each attribute is evaluated in document order and discarded, except an xacro one and `evaluated_elsewhere` (a
+// definition's params, whose defaults every call evaluates). Other namespace declarations then go to the lift target;
+// a prefix it already binds to another value keeps that value, with a warning at `from`.
 bool read_wrapper_attributes(expand_ctx &ctx, pugi::xml_node from, const std::filesystem::path &document, std::string_view evaluated_elsewhere = {});
 
-// The evaluated target namespace written on the top document's root, absent where the attribute is
-// absent or written empty. It is read before anything under the root, as the root's own attributes are.
+// Absent where the attribute is absent or empty; read before anything under the root, as the root's own attributes are.
 std::optional<std::string> target_namespace(expand_ctx &ctx, pugi::xml_node root, pugi::xml_attribute written, const std::filesystem::path &document, bool &ok);
 
 void declare_default_namespace(pugi::xml_node root, const std::string &uri);

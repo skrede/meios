@@ -1,6 +1,3 @@
-// The resource spec grammar is a second grammar and has to refuse what the asset grammar refuses.
-// Every refusal here is asserted by diagnostic code, and the source stack counts what it was asked,
-// so a refusal decided ahead of the lookup is observable rather than merely plausible.
 #include "yaml_acquisition_fixture.h"
 #include "meios/urdf/yaml_resource.h"
 #include "meios/urdf/yaml_package_resource.h"

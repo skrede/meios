@@ -33,9 +33,8 @@ std::string shape_text(std::size_t links, std::size_t joints)
     return "links=" + std::to_string(links) + " joints=" + std::to_string(joints);
 }
 
-// The construct set comes from the expansion, which is where the evaluation happens; the shape
-// comes from the load proper, so the recorded native result is a model rather than a count taken
-// off the flattened text.
+// The construct set comes from the expansion, where evaluation happens; the shape comes from the load proper,
+// so the recorded native result is a model, not a count taken off the flattened text.
 observation observe(const corpus::document &doc)
 {
     const std::optional<meios::expansion> out = corpus::expanded(doc);

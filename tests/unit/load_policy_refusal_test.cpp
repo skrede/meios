@@ -84,9 +84,8 @@ TEST_CASE("a warn missing-asset policy still returns a populated model", "[urdf]
 TEST_CASE("an over-long include path becomes a typed error, never a filesystem_error abort",
           "[urdf][load_failure]")
 {
-    // A single include component past the OS name limit makes the throwing
-    // filesystem overloads raise ENAMETOOLONG; the load must fail closed with a
-    // typed diagnostic instead of terminating the process.
+    // An include component past the OS name limit makes the throwing filesystem overloads raise ENAMETOOLONG, which the
+    // load must turn into a typed diagnostic rather than terminate.
     meios::load_options opts;
     opts.eval = meios::eval_policy::fail;
     meios::expected<meios::load_result, meios::load_error> result =

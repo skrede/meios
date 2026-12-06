@@ -23,8 +23,6 @@ namespace load_yaml
 constexpr std::string_view catalogue = "name: parts\nempty:\nitems:\n  - a\n  - b\n";
 constexpr std::string_view arm = "arm:\n  length: 0.12\n";
 
-// Records the specification of every document the scope was asked for, so what the loading call
-// reached is read off the calls themselves rather than asserted about them.
 class recording_loader final : public meios::text_resource_loader::fetcher
 {
 public:

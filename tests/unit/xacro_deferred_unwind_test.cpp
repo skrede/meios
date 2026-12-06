@@ -48,9 +48,7 @@ expansion_result expand_with(const include_tree::tree &held, std::string_view bo
     return meios::expand(include_tree::read_file(document), scope, sources, document, meios::expansion_limits{}, meios::eval_policy::fail, handle, log);
 }
 
-// `throw now` throws, `catch n` reads n and answers `caught` when that read throws, as a backend
-// that turns a C++ exception into one of its own and handles it would, and anything else is read
-// as a name, reported when nothing binds it.
+// `catch n` stands in for a backend that turns a C++ exception into one of its own and handles it.
 struct throwing_backend
 {
     meios::text_outcome eval_to_text(std::string_view expr, const meios::eval_scope &scope, meios::log_sink &log) const

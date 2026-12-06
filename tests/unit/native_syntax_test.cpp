@@ -127,9 +127,8 @@ TEST_CASE("an unsupported construct ahead of a malformed literal leaves the span
     }
 }
 
-// This evaluator reads neither a mapping literal nor a sequence literal, so the scan leaves both
-// to the parser, and only the branch actually taken is parsed -- so their verdict is still
-// decided at run time. Settling it in the scan would mean re-encoding a grammar the parser owns.
+// This evaluator reads no mapping or sequence literal, so the scan leaves both to the parser, which parses only the
+// branch taken; settling their verdict in the scan would re-encode the parser's grammar.
 TEST_CASE("a construct the parser owns keeps its own verdict whichever way the decision goes", "[native][syntax]")
 {
     CHECK(probe::evaluate("1 if True else {1: 2}").rendered == "1");

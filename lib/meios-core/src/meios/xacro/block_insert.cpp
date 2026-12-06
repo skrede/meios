@@ -59,7 +59,7 @@ bool walk_block(expand_ctx &ctx, const parked_block &block, pugi::xml_node out,
     {
         if(!emit_element(ctx, block.node, block.node.name(), out, document))
             return false;
-        // emit_element appends that one element to out.
+        // emit_element appends exactly one element to out, so its last child is the one just emitted.
         if(!ctx.emitting.empty() && ctx.emitting.back().binding)
             forward_placed(ctx, block.node, out.last_child());
         else

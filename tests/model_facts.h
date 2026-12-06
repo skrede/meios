@@ -46,8 +46,7 @@ inline void check_names(const std::vector<oracle::row> &rows, const std::string 
     }
 }
 
-// Presence is paired in both directions here and below, which is what makes a description
-// declaring none of these elements assert their absence rather than skip past it.
+// Presence is paired both ways here and below, so a description declaring none of these asserts their absence.
 inline void check_limit(const std::vector<oracle::row> &rows, const meios::joint<double> &one)
 {
     const std::optional<oracle::row> found = oracle::lookup(rows, "joint.limit." + one.name);
@@ -111,10 +110,8 @@ inline std::vector<std::string> mesh_references(const meios::model<double> &robo
     return seen;
 }
 
-// force_abs_paths renders a mesh URI as file://$(find <package>)/..., which bakes this run's own
-// resolved package root into the text. Normalized to the same portable file://<package-root>/...
-// spelling the record was written in, so the comparison holds regardless of where either run's
-// package root actually sits on disk.
+// force_abs_paths bakes this run's package root into file://$(find <package>)/...; normalizing to the record's
+// file://<package-root>/... spelling makes the comparison independent of where either root sits.
 inline std::string portable_mesh_uri(const std::string &filename,
                                      const std::filesystem::path &package_root)
 {
@@ -145,8 +142,8 @@ inline void check_triple(const std::map<std::string, std::vector<double>> &decla
         CHECK(loaded[at] == found->second[at]);
 }
 
-// A part the description places by nothing carries no recorded row, so an absent key is not a
-// failure here; check_origins counts what was compared and holds the record to it.
+// A part placed by nothing has no recorded row, so an absent key is no failure; check_origins holds the
+// record to the count compared.
 inline std::size_t check_origin(const std::vector<oracle::row> &rows, const std::string &key,
                                 const meios::transform<double> &placed)
 {

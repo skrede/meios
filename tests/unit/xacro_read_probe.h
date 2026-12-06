@@ -1,9 +1,7 @@
 #ifndef HPP_GUARD_MEIOS_UNIT_XACRO_READ_PROBE_H
 #define HPP_GUARD_MEIOS_UNIT_XACRO_READ_PROBE_H
 
-// An expansion stem needs a sink that keeps the code and the cause it is given rather than
-// counting them, and a read failure it can create without privileges: a directory named as an
-// include target behaves the same way on every platform.
+// A directory named as an include target is a read failure every platform produces alike and without privileges.
 
 #include <meios/io/scratch_dir.h>
 

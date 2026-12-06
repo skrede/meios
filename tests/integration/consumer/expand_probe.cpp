@@ -22,8 +22,7 @@ int refuse(const char *what)
     return 1;
 }
 
-// The source stack outlives every read of what the expansion produced: it is constructed
-// here and destroyed only once the probes below have finished with their results.
+// The source stack outlives every read of the expansion's results: it is destroyed only after the probes below.
 int run_expansion(meios::source_stack &sources, const std::filesystem::path &document)
 {
     const char *good = "<robot name=\"probe\" xmlns:xacro=\"http://www.ros.org/wiki/xacro\">"

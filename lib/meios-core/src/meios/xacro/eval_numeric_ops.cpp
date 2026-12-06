@@ -20,10 +20,8 @@ namespace meios::detail
 namespace
 {
 
-// Concatenation is the one arithmetic meaning a string carries here; repetition by an integer is
-// the meaning that stays outside the measured surface, so a string reaching any other operator
-// refuses as unsupported and a lenient policy may still retain the span. Every other kind reaching
-// here has no arithmetic meaning in Python, which makes it a genuine fault.
+// Concatenation is a string's one arithmetic meaning here and repetition stays outside the measured surface, so a string
+// reaching another operator refuses as unsupported, which a lenient policy may retain. Any other kind is a genuine fault.
 value refuse_kind(parser &p, const value &v)
 {
     const std::string message = with_article(kind_name(v.kind())) + " operand has no arithmetic meaning here";

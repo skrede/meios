@@ -92,9 +92,8 @@ TEST_CASE("every rendering parses back to the double that produced it", "[render
     }
 }
 
-// Asserted against the rule itself rather than only through a rendering, because just one
-// of the two toolchain spellings of the shortest round-trip is compiled on any one
-// machine while the rule they share has to hold on both.
+// Asserted against the rule itself, because only one of the two toolchain spellings of the shortest round-trip is
+// compiled on any machine while the rule has to hold for both.
 TEST_CASE("upstream picks notation by decimal exponent, not by the shorter spelling", "[render]")
 {
     const std::vector<oracle::row> rows = recorded_renderings();

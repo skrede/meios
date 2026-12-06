@@ -7,8 +7,7 @@
 namespace meios::detail
 {
 
-// The wiki states a default for the mimic offset and none for the multiplier; the profile
-// keeps one on its own authority and records the reasoning where a reader can find it.
+// The wiki states a default for the mimic offset and none for the multiplier; the profile supplies one itself.
 std::optional<mimic> read_mimic(pugi::xml_node node, parse_context &ctx,
                                 const source_location &loc)
 {
@@ -56,8 +55,7 @@ std::optional<safety_controller<double>> read_safety(pugi::xml_node node, parse_
     return out;
 }
 
-// rising and falling are optional with no stated default, so each answers for itself: an
-// absent one leaves no value and is not a violation, an unreadable one is said out loud.
+// rising and falling have no stated default: an absent one is no violation, an unreadable one is reported.
 std::optional<calibration<double>> read_calibration(pugi::xml_node node, parse_context &ctx,
                                                     const source_location &loc)
 {

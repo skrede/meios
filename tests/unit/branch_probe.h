@@ -24,8 +24,7 @@ namespace probe
 inline constexpr std::string_view bare_document = "length: 0.12\n";
 inline constexpr std::string_view full_document = "radius: 0.06\nlength: 0.12\n";
 
-// Counts what it was asked for, so a branch that is never taken can be shown to have reached
-// no auxiliary document at all rather than merely to have discarded what it read.
+// Counts requests, so a branch never taken can be shown to reach no auxiliary document rather than discard one.
 class counting_loader final : public meios::text_resource_loader::fetcher
 {
 public:
@@ -130,9 +129,8 @@ inline std::string expanded(std::string_view source, meios::log_sink &log)
     return out ? out->document : std::string();
 }
 
-// The nests these numbers were measured over are far deeper than any description contains --
-// a hundred bracket levels is twelve hundred recursive entries -- so the nesting ceiling is
-// lifted here and the counts stay a reading of the step axis alone.
+// The measured nests are far deeper than any description (a hundred bracket levels is twelve hundred recursive
+// entries), so the nesting ceiling is lifted and the counts read the step axis alone.
 inline std::size_t steps_for(std::string_view expression)
 {
     const meios::evaluator_limits ceilings{ 0, 0, 0, 0, 0, 4096 };

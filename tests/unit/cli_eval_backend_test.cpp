@@ -20,13 +20,13 @@ using meios::cli::verb_context;
 namespace
 {
 
-// The name attribute carries a python-only list literal the core evaluator declines:
-// a fail policy aborts, lenient policies leave it verbatim, the python backend renders it.
+// A python-only list literal the core evaluator declines: fail aborts, lenient policies leave it verbatim, and
+// the python backend renders it.
 constexpr std::string_view python_span_doc = "<robot name=\"probe_${['x']}\" xmlns:xacro=\"http://www.ros.org/wiki/xacro\">"
                                              "<link name=\"base_link\"/></robot>";
 
-// The name attribute reaches the process's own authority: the restricted evaluator refuses
-// it, and an unguarded one would interpolate the working directory into the emitted document.
+// Reaches the process's own authority: the restricted evaluator refuses it, and an unguarded one would emit
+// the working directory.
 constexpr std::string_view reaching_span_doc = "<robot name=\"probe_${__import__('os').getcwd()}\" xmlns:xacro=\"http://www.ros.org/wiki/xacro\">"
                                                "<link name=\"base_link\"/></robot>";
 

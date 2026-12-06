@@ -26,15 +26,9 @@ enum class standing
     deliberate,
 };
 
-// Paired both ways against the derived record by the stem beside this header, so a construct with
-// no pairing and a pairing with no construct both fail. Keys are separated by spaces, except that a
-// unit key is one whole test name, spaces and all; a boundary pairing's key is the scope it leaves
-// unmeasured, and its standing is open because nothing here measures it. A unit case pins only this
-// side, so a unit pairing claims agrees: upstream warns where this side does not, on a document both
-// render alike. A manifest key may name a document upstream never reaches the construct in, where
-// this side reaching it is the recorded difference. A deliberate pairing names a manifest row meios
-// keeps by decision: a documented extension, the meaning a construct evidently has where the pinned
-// reference does otherwise, or a bound of meios's own; it holds wherever the manifest holds the key.
+// Paired both ways against the derived record, so either half missing fails. Keys are space-separated, except that a
+// unit key is one whole test name and a boundary key names the scope left unmeasured. A unit pairing claims agrees,
+// since only upstream warns; a deliberate one names a manifest row kept by decision.
 struct pairing
 {
     std::string_view construct;
@@ -43,8 +37,6 @@ struct pairing
     standing now;
 };
 
-// A grammar site of the record no document reaches under the pinned install. Its carrier is the
-// evidence, and its standing stays open because nothing measures it.
 struct unreached_site
 {
     std::string_view construct;

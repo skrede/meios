@@ -29,8 +29,6 @@ namespace
 {
 using meios::cli::verb_context;
 
-// Redirects one standard stream for the scope of a verb call so a case can assert on the
-// bytes that verb wrote, restoring the stream on destruction.
 class stream_capture
 {
 public:
@@ -60,8 +58,7 @@ private:
     std::streambuf *m_saved;
 };
 
-// Removes a seeded tree even when a REQUIRE aborts the case, so one failing row cannot
-// leave the next run resolving against a directory it did not create.
+// Removed even when a REQUIRE aborts, so a failing row cannot leave the next run resolving against a stale tree.
 class scoped_tree
 {
 public:

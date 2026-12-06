@@ -78,9 +78,8 @@ int main()
     const bool on_disk = resolved_to_a_real_file(source.locate("arm_description", "urdf/arm.urdf"));
     const std::size_t missed = errors_from(source, "urdf/gripper.urdf", log, "an entry the package does not hold");
 
-    // A source configured with no root contains nothing, so an ordinary reference is refused rather
-    // than merely missed. Both hand back an empty asset; what tells them apart is that one of them
-    // said why.
+    // A source given no root contains nothing, so it refuses an ordinary reference rather than missing it:
+    // both hand back an empty asset, and only the refusal says why.
     meios::directory_source unrooted(std::filesystem::path{}, log);
     const std::size_t refused = errors_from(unrooted, "urdf/arm.urdf", log, "the same entry through a source given no root");
     std::cout << "the miss was reported " << missed << " time(s), the refusal " << refused << " time(s)\n";

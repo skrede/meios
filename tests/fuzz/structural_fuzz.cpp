@@ -8,8 +8,7 @@
 #include <cstdint>
 #include <string_view>
 
-// The budget and cycle guard guarantee expansion terminates for any input bytes;
-// libFuzzer reports a hang or crash if that invariant is ever broken.
+// The budget and cycle guard make expansion terminate for any input; libFuzzer reports a hang or crash.
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t *data, std::size_t size)
 {
     std::string_view source(reinterpret_cast<const char *>(data), size);

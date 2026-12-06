@@ -24,10 +24,9 @@ struct read_anchor
     std::reference_wrapper<log_sink> sink;
 };
 
-// Every counter and every failure fact one load produces lives here, so the evaluator
-// configuration a caller may share between two loads owns none of it. Each charge runs
-// before the work it bounds and answers false when the ceiling is crossed, which latches
-// an exhausted failure no evaluation policy may soften.
+// Every counter and failure fact one load produces lives here, so the evaluator configuration a caller may share between
+// loads owns none. Each charge runs before the work it bounds; past its ceiling it latches an exhausted failure no
+// evaluation policy may soften.
 struct eval_session
 {
     explicit eval_session(const evaluator_limits &ceilings)
@@ -40,24 +39,18 @@ struct eval_session
     {
     }
 
-    // The ceilings are stored by reference and read for the whole load, so a temporary bound
-    // here is already dead at the first charge. Deleted rather than documented: the spelling is
-    // silent at compile time and undefined at run time.
+    // The ceilings are held by reference for the whole load, so a temporary bound here would be dead at the first charge.
     eval_session(const evaluator_limits &&) = delete;
 
     const evaluator_limits &limits;
     evaluator_counters counters;
-    // How many substitution spans the scan currently stands inside. It is carried here rather
-    // than on the scanner's own state because an argument default resolves through a
-    // substitution context of its own: a depth held on that context restarts at every argument
-    // boundary, so an argument nested inside its own default would recurse until the stack is
-    // gone.
+    // Carried here rather than on the scanner because an argument default resolves through a substitution context of its
+    // own, where a depth would restart at every argument and an argument nested in its own default would exhaust the stack.
     std::size_t span_depth;
     eval_failure_kind failure;
     std::optional<expansion_error> terminal;
-    // The substitutions reading right now, innermost last. A deferred property resolved beneath
-    // one names it as the read site and reports a refusal into its sink, so the reading layer
-    // receives one record whichever depth refused.
+    // Innermost last. A deferred property resolved beneath one names it as the read site and reports a refusal into its
+    // sink, so the reading layer receives one record whichever depth refused.
     std::vector<read_anchor> anchors;
 
     bool charge_bytes(std::size_t amount, log_sink &log, const source_location &at);

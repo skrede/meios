@@ -126,9 +126,8 @@ TEST_CASE("directory_source rejects an escaping in-root symlink and never reads 
     meios::log_sink &seam = log;
     meios::directory_source source{root, seam};
 
-    // The raw --package-path resolver has no package registration, so an in-root
-    // symlink whose real target escapes the root is rejected outright; the file
-    // behind evil must never be handed back. Symlink-install lives at the ros layer.
+    // The raw resolver has no package registration, so an in-root symlink escaping the root is refused; symlink-install
+    // support lives at the ros layer.
     REQUIRE_FALSE(source.locate("evil", "passwd").has_value());
     REQUIRE_FALSE(source.path_of("evil", "passwd").has_value());
     REQUIRE(count_code(events, meios::level::error, meios::diagnostic_code::uncontained_asset) == 2);

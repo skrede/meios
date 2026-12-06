@@ -79,8 +79,8 @@ inline bool names(const reading &got, const std::string &fragment)
     return false;
 }
 
-// Read the text between the reading element's own tags rather than searching the document, so an
-// expected value cannot match somewhere the expression never reached.
+// The text between the reading element's own tags, not a document search, so an expected value cannot match
+// somewhere the expression never reached.
 inline std::optional<std::string> leaf_of(const std::string &document)
 {
     const std::size_t open  = document.find("<l>");

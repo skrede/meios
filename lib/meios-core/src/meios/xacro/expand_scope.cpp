@@ -12,11 +12,9 @@
 namespace meios::detail
 {
 
-// The number kinds are tried before the boolean spellings, so "1" stays an integer rather than a
-// true; only these four spellings ever reach the boolean arm. A text an exact span yields is
-// recovered this way so that it means what the same characters mean in mixed text. Digits past the
-// integer digit ceiling stay text, because a forwarded integer must render as written, not as a
-// rounded real.
+// The number kinds are tried before the boolean spellings, so "1" stays an integer, and a text an exact span yields
+// means what the same characters mean in mixed text. Digits past the digit ceiling stay text, so a forwarded integer
+// renders as written, not as a rounded real.
 value classify(std::string_view text)
 {
     if(std::optional<value> integer = integer_literal(text))

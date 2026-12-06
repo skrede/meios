@@ -47,8 +47,7 @@ bool parse_tokens(std::string_view text, double *out, std::size_t count, parse_c
     return ok;
 }
 
-// The message names counts only. The attribute's own text is author-controlled and
-// would reach a consumer's log verbatim.
+// Counts only: the attribute's text is author-controlled and would reach a consumer's log verbatim.
 std::string arity_message(std::string_view field, std::size_t expected, std::size_t found)
 {
     return "'" + std::string(field) + "' needs " + std::to_string(expected) + " components but has "

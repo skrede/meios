@@ -32,8 +32,7 @@ scalar_result real_from(std::string_view text)
     const std::string cleaned = without_separators(text);
     bool ok = false;
     const double number = parse_double(cleaned, ok);
-    // The spelling has already matched the float pattern, so a conversion that refuses it here
-    // refused a magnitude and not a syntax: what is left is a value outside double's range.
+    // The spelling already matched the float pattern, so a refusal here is a magnitude outside double's range.
     if(!ok)
         return declines("a number outside the range this evaluator reads");
     const std::optional<value> made = value::make_real(number);
@@ -57,9 +56,8 @@ scalar_result integer_from(std::string_view text, const integer_shape &shape)
     return yields(value{ number });
 }
 
-// The classes and their order reproduce PyYAML's implicit resolver, which xacro loads
-// auxiliary documents through. The order is load-bearing: the float class is tried before
-// the integer one, and both are tried before a scalar becomes text.
+// The classes and their order reproduce PyYAML's implicit resolver, through which xacro loads auxiliary
+// documents: the float class precedes the integer one, and both precede text.
 scalar_result resolve_plain(std::string_view text)
 {
     if(const std::optional<bool> flag = boolean_shape(text))

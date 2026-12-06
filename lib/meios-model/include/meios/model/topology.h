@@ -67,9 +67,7 @@ void assign_parents(const std::vector<link<Scalar>> &links,
         const joint<Scalar> &edge = joints[j];
         const int pi = index_of(links, edge.parent);
         const int ci = index_of(links, edge.child);
-        // The load rules refuse an undeclared link reference before a record exists, so an
-        // unresolved index here can only come from a model assembled outside them: an
-        // invariant violation rather than a graph property, which no policy setting grades.
+        // Only a model built outside the load rules leaves an index unresolved, which no policy grades.
         if(pi < 0 || ci < 0)
         {
             log.log(level::error, diagnostic_code::invalid_topology, source_location{},

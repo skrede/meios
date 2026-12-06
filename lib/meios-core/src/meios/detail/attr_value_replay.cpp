@@ -38,7 +38,7 @@ std::size_t skip_element_name(std::string_view t, std::size_t pos)
     return pos;
 }
 
-// The scan is bounded only by the matching quote: the other quote character and even '>' may legally appear inside a value.
+// Bounded only by the matching quote: the other quote character and even '>' may legally appear inside a value.
 std::optional<value_span> next_attr_value(std::string_view t, std::size_t pos)
 {
     const std::size_t n = t.size();

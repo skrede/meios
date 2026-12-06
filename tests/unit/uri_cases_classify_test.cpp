@@ -17,9 +17,8 @@
 #include <filesystem>
 #include <string_view>
 
-// A drive-letter spelling classifies identically on all three platforms even though the load
-// verdict for it legitimately does not, which is why the claim is asserted against the
-// classifier here rather than through a row.
+// A drive-letter spelling classifies the same on every platform though its load verdict does not, so the claim is
+// checked on the classifier rather than through a row.
 TEST_CASE("uri classification", "[urdf][uri]")
 {
     using meios::detail::asset_uri_form;
@@ -47,10 +46,8 @@ TEST_CASE("uri classification", "[urdf][uri]")
     CHECK(meios::detail::classify_asset_uri(meios::detail::file_uri_to_path("file:///x:data/mesh.stl")) == meios::detail::classify_asset_uri("/x:data/mesh.stl"));
 }
 
-// The lenient drive spelling is a published accepted form whose load verdict differs by
-// platform, so like the bare drive spellings above it takes a case rather than a row. The
-// non-empty half of the first claim is load-bearing: an authority helper answering empty for
-// everything would satisfy the empty half and refuse nothing.
+// The lenient drive spelling's load verdict differs by platform, so it takes a case rather than a row. The non-empty
+// authorities matter: a helper answering empty for everything would pass the empty ones and refuse nothing.
 TEST_CASE("uri file authority", "[urdf][uri]")
 {
     CHECK(meios::detail::file_authority("file://c:/arm/meshes/base.stl").empty());
@@ -76,10 +73,8 @@ TEST_CASE("uri file authority", "[urdf][uri]")
     CHECK_FALSE(static_cast<bool>(loaded));
 }
 
-// Every table row names its document absolutely and registers its directory as a package
-// root, so no row can catch a base that is empty because the caller named the document by a
-// bare filename. No root is registered here on purpose: the document's own directory is then
-// the only thing that can contain the asset, which is exactly the claim under test.
+// Every table row names its document absolutely, so no row catches a base left empty by a bare filename. No root is
+// registered, so only the document's own directory can contain the asset.
 TEST_CASE("uri relative base survives a document named relatively", "[urdf][uri]")
 {
     const uri::sandbox tree;

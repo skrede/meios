@@ -3,8 +3,7 @@
 namespace
 {
 
-// Satisfies four of the five model_sink methods but omits finish(), so it must be
-// rejected at the model_sink concept gate on parse — never reaching the erased vtable.
+// Omits finish(), so the model_sink concept must reject it at parse, before the erased vtable.
 struct sink_missing_finish
 {
     void on_robot(const meios::robot_info &) {}

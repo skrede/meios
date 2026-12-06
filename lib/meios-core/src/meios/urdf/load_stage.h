@@ -19,9 +19,7 @@ class source_stack;
 namespace detail
 {
 
-// The one staged pass: read, sniff, expand-and-parse, then assemble whichever arm the
-// diagnostics recorded during this load call for. The window is measured from the sink the
-// caller's sources were built against, which is what lets a source's own failure refuse.
+// The window is measured from the sink the caller's sources were built against, so a source's own failure can refuse.
 expected<load_result, load_error> drive_load(const std::filesystem::path &path,
                                              const load_options &opts, source_stack &sources,
                                              capture_window &window);

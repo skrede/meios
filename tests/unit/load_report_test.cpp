@@ -5,9 +5,8 @@
 TEST_CASE("a successful load returns every diagnostic the document raised, not the first",
           "[urdf][load_failure]")
 {
-    // The fixture's three diagnostics span all three claims, and two of the three policies
-    // that raise them refuse by default; both are relaxed so the load reaches the success
-    // arm this case is about.
+    // Two of the policies raising the fixture's three diagnostics refuse by default, so both are relaxed to reach the
+    // success arm.
     meios::load_options opts;
     opts.topology = meios::topology_policy::warn;
     opts.on_missing = meios::missing_asset::warn;

@@ -5,11 +5,9 @@
 #include <cstdlib>
 #include <cstddef>
 
-// Replaces the global allocation functions, so exactly one translation unit per test binary may
-// include this header. Each stem that uses it is a single-source executable, which is what keeps
-// that true. A failing allocation is the only portable way to reach a nonthrowing verb's handler,
-// and the standard library allocates everywhere else, so the arming window must open and close
-// around exactly one call.
+// Replaces the global allocation functions, so only single-source test stems include it. A failing allocation is
+// the one portable way into a nonthrowing verb's handler, and the standard library allocates everywhere else,
+// so the arming window opens and closes around exactly one call.
 
 namespace scratch_test
 {

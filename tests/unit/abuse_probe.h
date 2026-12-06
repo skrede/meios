@@ -78,8 +78,7 @@ verdict refuse_of(std::string_view expr, const meios::eval_scope &scope)
     return {declined, std::move(counts.messages)};
 }
 
-// Stands in for a containment loader that holds only the one configuration, so every other spec
-// the table names lands outside it.
+// Holds only the one configuration, so every other spec the table names lands outside it.
 struct only_config final : meios::text_resource_loader::fetcher
 {
     meios::text_resource_result fetch(std::string_view spec, const std::filesystem::path &) override
@@ -90,10 +89,8 @@ struct only_config final : meios::text_resource_loader::fetcher
     }
 };
 
-// Four rows fail for a reason the table does not claim unless these names are bound: the
-// computed-attribute row, the two formatting rows carrying a description property, and the
-// percent-formatting allow row, which without a bound operand raises an undefined name and would
-// score as a refusal the table never claimed.
+// Bound so that four rows fail only for the reason the table claims: unbound, the computed-attribute, the two
+// description-formatting and the percent-formatting rows would refuse on an undefined name.
 inline void seed(meios::eval_scope &scope)
 {
     scope.set("x", meios::value{std::string("arm")});

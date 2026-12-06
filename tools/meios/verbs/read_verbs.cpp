@@ -28,9 +28,8 @@ namespace meios::cli
 namespace
 {
 
-// resolve_asset_uri reads the sources, the log, the missing-asset setting, the document and
-// the configured roots, and nothing else; the topology, material and strictness settings
-// belong to a parse this verb never runs, so their values here are inert.
+// resolve_asset_uri reads only the sources, the log, the missing-asset setting, the document and the roots; the
+// topology, material and strictness settings belong to a parse this verb never runs.
 parse_context resolution_context(source_stack &sources, core_evaluator &eval, log_sink &log,
                                  const verb_context &ctx,
                                  const std::vector<std::filesystem::path> &roots)

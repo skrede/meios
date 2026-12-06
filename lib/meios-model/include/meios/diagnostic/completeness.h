@@ -4,9 +4,7 @@
 namespace meios
 {
 
-// A caller branches on these claims through has(); nothing prints them. That is why this
-// enum alone carries no string conversion: a combined value matches no case in the
-// exhaustive switch its siblings use, and one handling only single flags would lie.
+// Callers branch through has(); there is no string conversion, since a combined value matches no switch case.
 enum class completeness : unsigned
 {
     none                = 0,

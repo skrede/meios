@@ -18,8 +18,6 @@ struct load_result
     completeness claims;
 };
 
-// The two members are spelled exactly as they are in load_result, so a caller that
-// gives up the model to a sink of its own does not have to relearn the result.
 struct load_summary
 {
     std::vector<captured_diagnostic> diagnostics;

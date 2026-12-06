@@ -75,9 +75,8 @@ std::string bytes_of(const std::filesystem::path &path)
     return std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
 }
 
-// A loaded model carries parsed numbers, not the text they were emitted as, so it cannot
-// answer whether a marker reached the document. This runs the expansion the load path runs,
-// stopping one stage earlier, so the emitted bytes themselves are what a case asserts on.
+// A loaded model carries parsed numbers, not their emitted text, so this stops one stage before the load does
+// and cases assert on the emitted bytes.
 flattened flatten_to_text(const std::filesystem::path &path)
 {
     journal book;
@@ -142,12 +141,9 @@ TEST_CASE("the flattened arm carries the dotted reads", "[urdf][yaml][flatten]")
     REQUIRE(flat.document->find("lower=\"-2.0\" upper=\"2.5\"") != std::string::npos);
 }
 
-// A robot description writes only scalar leaves, so no container is ever emitted whole from one
-// and an absence assertion over its flattened text cannot fail. The probe document exists to
-// carry a container across each seam the strip guards, one marker at each: a yaml-sourced
-// mapping into an attribute value, a plain list into element text. The two span assertions match
-// each container's body without the delimiters around it, so an unstripped marker leaves them
-// passing and the absence check is what reports it.
+// A description writes only scalar leaves, so this probe carries a container across each seam the strip guards:
+// a yaml mapping into an attribute value, a plain list into element text. The span assertions match each body
+// without its delimiters, so an unstripped marker leaves them passing and the absence check reports it.
 TEST_CASE("a description emitting containers whole carries no container marker", "[urdf][yaml][flatten]")
 {
     const flattened flat = flatten_to_text(fixture("container_probe/probe.xacro"));

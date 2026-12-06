@@ -45,8 +45,7 @@ inline const value *mapping_node::find(const scalar_key &key) const
     return nullptr;
 }
 
-// Which key kinds a text can never match is the key type's own comparison answering a text,
-// not a rule restated here.
+// The key type's own comparison decides which key kinds a text can match.
 inline const value *mapping_node::find(std::string_view key) const
 {
     for(std::size_t i = 0; i < m_keys.size(); ++i)

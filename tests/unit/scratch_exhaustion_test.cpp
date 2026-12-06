@@ -56,9 +56,8 @@ std::size_t stemming_allocations(const meios::detail::scratch_operations &operat
     return window_uses;
 }
 
-// The result is unwrapped here rather than assigned to a declared variable because the fallback
-// expected<T, E> has no default constructor, and this stem carries a value where the two step
-// verbs carry void.
+// Unwrapped here rather than assigned because the fallback expected<T, E> has no default constructor, and this stem
+// carries a value where the step verbs carry void.
 std::optional<meios::operation_failure> refused_stem(const meios::detail::scratch_operations &operations)
 {
     const allocation_window window{ window_failure::exhaustion };
@@ -101,17 +100,14 @@ TEST_CASE("a removal that cannot obtain memory returns rather than terminating",
         operations.remove_tree(root);
     }
 
-    // Every use inside an armed window is followed by a throw, so a nonzero count says one was
-    // injected into this removal; the intact child says the recursive walk failed before it
-    // unlinked anything.
+    // Every use inside an armed window is followed by a throw, so a nonzero count says one was injected into this
+    // removal; the intact child says the walk failed before unlinking anything.
     REQUIRE(window_uses > 0);
     REQUIRE(std::filesystem::exists(root / "child"));
 }
 
-// What is driven here is the conversion, not the entropy failure that motivates it: the stem grows
-// a 38-character name past every small-string buffer on the supported matrix, so the allocation is
-// the reachable throw. random_device's own specified throw stays unproduced, and no host on this
-// matrix can produce it.
+// The stem's 38-character name outgrows every small-string buffer on the supported matrix, so the allocation is the
+// reachable throw; random_device's own specified throw is producible on no host here.
 TEST_CASE("a stem that cannot obtain memory is refused rather than terminating", "[io][scratch][exhaustion]")
 {
     const meios::detail::scratch_operations &operations = meios::detail::default_scratch_operations();

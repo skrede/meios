@@ -40,9 +40,8 @@ TEST_CASE("an explicitly chosen parser survives construction", "[native][yaml]")
     CHECK(opts.yaml == empty);
 }
 
-// The degradation the option governs, stated end to end and from the caller's side: options a
-// caller constructs and does nothing else to carry whatever this build can do, and a build that
-// can do nothing says so by name rather than failing to link or resolving to something invented.
+// Options a caller constructs and leaves alone carry whatever this build can do, and a build that can do nothing names
+// what is missing rather than failing to link or inventing a value.
 TEST_CASE("a description reading an auxiliary document resolves or names what is missing", "[native][yaml]")
 {
     const meios::load_options opts;
@@ -162,9 +161,8 @@ TEST_CASE("a child taken out of a document-built value carries the origin unaide
     CHECK(out.parsed->at("a")->at(std::size_t{0})->from_yaml());
 }
 
-// Marking the whole tree is what makes the origin sound wherever a value is extracted, and the
-// intended consequence is that a loaded mapping no longer equals the same mapping an author
-// wrote: they disagree about where they came from, at the root and at every child.
+// Marking the whole tree keeps the origin sound wherever a value is extracted, so by design a loaded mapping no longer
+// equals an identically shaped authored one, at the root or any child.
 TEST_CASE("a document-built mapping compares unequal to an identically shaped authored one", "[native][yaml]")
 {
     const probe out = read("a: 1\n");

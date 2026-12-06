@@ -19,7 +19,6 @@ using scope_probe::property;
 namespace
 {
 
-// Each case runs the same document under the python backend and under the core evaluator.
 bool both_render(const include_tree::tree &held, std::string_view body, std::string_view name)
 {
     return scope_probe::renders(scope_probe::load_with(held, body, scope_probe::python()), name) && scope_probe::renders(scope_probe::load_with(held, body, nullptr), name);

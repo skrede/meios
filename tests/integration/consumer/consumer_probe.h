@@ -11,9 +11,8 @@
 namespace consumer
 {
 
-// A model_sink defined entirely outside the meios source tree. It is deliberately
-// none of the sinks the reader ever explicitly instantiated, so it can only link if
-// the parse boundary is genuinely type-erased in the installed package.
+// Deliberately none of the sinks the reader explicitly instantiates, so it links only if the parse boundary
+// is type-erased in the installed package.
 struct record_counter
 {
     int robots = 0;
@@ -53,12 +52,8 @@ struct diagnostic_record
     std::optional<meios::operation_failure> cause;
 };
 
-// A diagnostic sink living entirely in the consumer's tree: it lifts every library
-// diagnostic straight into the consumer's own diagnostic_record. The four-argument
-// overload is the one that carries the typed diagnostic_code across the install
-// boundary, so a code-bearing diagnostic lands with its code intact; the five-argument
-// one carries the operation_failure behind a failure, and without it a library that
-// reported a structured cause would be indistinguishable here from one that did not.
+// The four-argument overload carries the typed diagnostic_code across the install boundary and the five-argument
+// one the operation_failure; without it a structured cause would be indistinguishable from none.
 class diagnostic_lift
 {
 public:
@@ -90,8 +85,6 @@ private:
     std::vector<diagnostic_record> &m_out;
 };
 
-// Defined in the further translation units of this same project, so every exercise runs
-// under the one command the continuous-integration jobs already invoke.
 int run_facade();
 int run_memory_source();
 int run_asset_reads();

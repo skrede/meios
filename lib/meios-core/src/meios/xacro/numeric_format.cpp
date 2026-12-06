@@ -22,11 +22,8 @@ std::int32_t fixed_fraction(std::int32_t significant, std::int32_t exponent)
     return fraction < 0 ? 0 : fraction;
 }
 
-// Notation is picked from the decimal exponent alone rather than from whichever spelling is
-// shorter, the rule of Python's float repr, so a document renders the text xacro renders: fixed
-// while the exponent stays inside the window below, scientific outside it. The window is the
-// one the recorded xacro renderings show -- 1e-4 and 1e15 print fixed, 1e-5 and 1e16 print
-// scientific -- and a shorter-wins rule would emit "-5e-04" where xacro emits "-0.0005".
+// Python's float repr picks notation from the decimal exponent alone, not by shorter spelling: 1e-4 and 1e15 print
+// fixed, 1e-5 and 1e16 scientific, and xacro emits "-0.0005" where shorter-wins would emit "-5e-04".
 notation choose_notation(std::int32_t exponent)
 {
     constexpr std::int32_t smallest_fixed = -4;
@@ -51,9 +48,8 @@ std::int32_t significant_digits(const std::string &scientific, std::size_t e_pos
 
 }
 
-// Shortest round-trip double->string, spelled in the chosen notation. to_chars' general
-// form is unusable here because it applies its own shorter-wins rule, so the significand
-// is taken in scientific form and respelled fixed when the notation asks for it.
+// to_chars' general form applies its own shorter-wins rule, so the significand is taken in scientific form and
+// respelled fixed where the notation asks for it.
 std::string print_finite_shortest(double number)
 {
     std::array<char, 64> buffer{};
@@ -74,11 +70,8 @@ std::string print_finite_shortest(double number)
 
 #endif
 
-// The value type refuses to construct a non-finite double, so nothing inside the evaluator
-// arrives with one; print_double is re-exported through the umbrella header and a consumer
-// can hand one in directly, so the entry point has to be total on its own. Both spellings
-// below assume a decimal exponent is present, which is why the guard sits above them rather
-// than inside either. The texts are the ones xacro renders, and what the fallback produced.
+// The value type refuses a non-finite double, but a consumer can hand one to the public print_double directly. Both
+// spellings assume a decimal exponent, so the guard sits here rather than inside either.
 std::string print_double_shortest(double number)
 {
     if(std::isfinite(number))

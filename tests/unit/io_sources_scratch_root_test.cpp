@@ -23,10 +23,8 @@
 namespace
 {
 
-// Windows models permissions loosely: filesystem::permissions cannot clear the group and
-// others bits there, so status() reports them set whatever was asked for. Probing a
-// directory of the test's own is what tells that host apart from one where the narrowing
-// is real, so an unobservable narrowing is skipped loudly rather than passing silently.
+// On Windows, filesystem::permissions cannot clear the group and others bits, so status() reports them set anyway.
+// Probing a directory of the test's own tells that host apart, so the case skips loudly there.
 bool narrowing_is_observable()
 {
     const std::filesystem::path probe = fresh_dir();

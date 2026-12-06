@@ -18,9 +18,8 @@
 namespace
 {
 
-// Every entry point the corpus records for the built-in evaluator, keyed exactly as the
-// measurement records are keyed. Read from the listfile rather than from the configured document
-// set so a row is paired against what the corpus *is*, not against what one build option selected.
+// Read from the listfile, not the configured document set, so a row pairs against what the corpus is rather than
+// what one build option selected.
 std::vector<std::string> pinned_keys()
 {
     std::vector<std::string> keys;
@@ -69,10 +68,8 @@ TEST_CASE("a ledger row's constructs are read against the closed vocabulary", "[
     CHECK(meios::construct_from_name("unit_tag") == std::nullopt);
 }
 
-// The divergence column is an assertion in both directions, the way the divergence manifest
-// beside this record is: an empty column claims the two results agree, and a filled one claims
-// they do not, so a divergence recorded after it stopped reproducing fails here rather than
-// quietly excusing a comparison.
+// An empty column claims agreement and a filled one disagreement, so a divergence recorded after it stopped
+// reproducing fails here rather than quietly excusing a comparison.
 TEST_CASE("a ledger row's divergence column is checked in both directions", "[ledger]")
 {
     for(const oracle::row &one : ledger::rows())
@@ -83,8 +80,6 @@ TEST_CASE("a ledger row's divergence column is checked in both directions", "[le
     }
 }
 
-// The pairing runs through the key and nothing else, which is what lets two entry points
-// exercising the same constructs each keep their own row.
 TEST_CASE("entry points exercising the same constructs still pair one to one", "[ledger]")
 {
     const std::vector<oracle::row> rows = ledger::rows();

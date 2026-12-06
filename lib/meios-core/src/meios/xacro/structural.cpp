@@ -70,8 +70,8 @@ bool walk_document(detail::expand_ctx &ctx, const pugi::xml_document &doc, pugi:
 
 }
 
-// pugixml's default parse flags never load a DTD or resolve external entities, so
-// an XXE / entity-expansion payload has no effect; keep it at parse_default.
+// pugixml's default parse flags never load a DTD or resolve external entities, so an XXE or entity-expansion payload
+// has no effect; keep it at parse_default.
 expected<expansion, expansion_error> expand(std::string_view source, eval_scope &scope,
                                             source_stack &sources,
                                             const std::filesystem::path &document,

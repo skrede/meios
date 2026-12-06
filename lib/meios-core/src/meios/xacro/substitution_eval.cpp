@@ -30,9 +30,8 @@ namespace meios
 namespace detail
 {
 
-// A collection has no scalar spelling, so it fails here as an error rather than as
-// unsupported: no policy may soften it into a partial document, and the diagnostic names
-// the expression and the kind without ever writing the collection's contents.
+// A collection fails as an error rather than as unsupported, so no policy softens it into a partial document, and the
+// diagnostic never writes its contents.
 text_outcome core_text_evaluator::eval_to_text(std::string_view expr, const eval_scope &scope, log_sink &log, const source_location &at)
 {
     core_evaluator evaluator;
@@ -52,7 +51,7 @@ static_assert(text_evaluator<core_text_evaluator>);
 namespace
 {
 
-// Answers a bound string, or a refused read, and nothing for the evaluator to take over.
+// An empty read leaves the name to the evaluator.
 name_read string_property(const eval_scope &names, std::string_view name)
 {
     const std::optional<std::string> spelling = read_spelling(name);
@@ -80,13 +79,9 @@ std::optional<std::string> run_backend(subst_ctx &ctx, const eval_scope &names, 
 
 }
 
-// fail runs the backend loud against the real sink. Under warn/skip the backend's
-// diagnostics are captured: a genuine error and a refusal are replayed and still
-// hard-fail, while an unsupported failure is left to expand_span to leave verbatim.
-// Either way the loud path runs through the latch, so a terminal evaluation failure
-// carries the code the evaluator itself reported. A warning about a value that did resolve
-// survives a lenient policy, unlike a failure diagnostic: the value reached output, so what
-// was said about it must reach the author too.
+// Under warn/skip the backend's diagnostics are captured: an error or a refusal is replayed and still fails, and an
+// unsupported failure is left to expand_span. The loud path runs through the latch, so a terminal failure carries the
+// evaluator's own code; a warning about a value that resolved survives leniency, since the value reached output.
 std::optional<std::string> eval_expr(subst_ctx &ctx, std::string_view expression, const eval_scope &names)
 {
     std::string_view expr  = trim(expression);

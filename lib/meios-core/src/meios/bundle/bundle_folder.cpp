@@ -22,9 +22,6 @@ namespace meios
 namespace
 {
 
-// Wraps the rewrite/collision/closure layer into the emitter's deferred rewrite
-// hook: it feeds every accumulated reference into the shared builder, drives the
-// transitive scanner closure, then hands back the original->rewritten table.
 class manifest_planner : public reference_planner::planner
 {
 public:

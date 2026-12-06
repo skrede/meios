@@ -29,9 +29,8 @@ struct row
     names exercised;
 };
 
-// Each row is the smallest document that reaches its construct at all, so what it reports beyond
-// that construct is what reaching it costs rather than what the row happens to carry: a sequence
-// subscript needs a sequence to stand on, and a negative one needs a subscript.
+// Each row is the smallest document that reaches its construct, so what it reports beyond it is what reaching it costs:
+// a sequence subscript needs a sequence, and a negative one needs a subscript.
 std::vector<row> expression_rows()
 {
     return { { "dict(a=1)['a']", "", { "mapping-literal" } },
@@ -144,8 +143,6 @@ TEST_CASE("each construct an auxiliary document reaches is observed by a load th
     }
 }
 
-// What keeps the two tables above from silently falling behind the vocabulary they are checked
-// against: a member added with nothing exercising it fails here rather than passing unnoticed.
 TEST_CASE("every member of the vocabulary is reached by a case", "[native][constructs][yaml]")
 {
     names reached = spellings_of(expression_rows());
@@ -160,8 +157,6 @@ TEST_CASE("every member of the vocabulary is reached by a case", "[native][const
     CHECK(reached.size() == meios::evaluator_construct_count);
 }
 
-// The observation is per load or it is nothing: two loads sharing the parser a caller installs
-// once must each report what they themselves exercised.
 TEST_CASE("two loads driven from one configuration report their own sets",
           "[native][constructs][yaml]")
 {

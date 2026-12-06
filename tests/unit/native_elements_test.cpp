@@ -26,10 +26,8 @@ std::string separator_only(std::size_t separators)
 
 }
 
-// A separator-only literal is lexed into one token and its value is read off that token's own
-// leaf, so it costs nothing on the byte axis and nothing on the string-length axis; each field it
-// yields is empty and costs nothing on either as well. The element axis is the only one that
-// moves, which is why an input denoting a million fields is answered by this ceiling alone.
+// A separator-only literal is one token whose value is read off its own leaf, and every field it yields is empty, so
+// neither the byte nor the string-length axis moves and the element bound alone answers.
 TEST_CASE("a separator-heavy split refuses at the element bound, not after the input",
           "[native][elements]")
 {
@@ -65,8 +63,6 @@ TEST_CASE("the mapping constructor charges one element for each keyword entry it
     CHECK_FALSE(once("dict()", collection(1)).failed);
 }
 
-// The two producers share one counter, so a load spends one budget across both rather than a
-// fresh one per expression.
 TEST_CASE("the element budget accumulates across the expressions of one load",
           "[native][elements]")
 {

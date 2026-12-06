@@ -12,10 +12,8 @@
 namespace meios::detail
 {
 
-// Opens a macro call's own symbol and macro tables over the ones it resolved in and drops them, with
-// every table opened beneath them, on whichever path the call returns, so each call binds in a
-// fresh pair of tables that die with it. A plain name resolves in the caller's tables, which is
-// dynamic scoping; a dotted one in its namespace's.
+// The call's tables, and every table opened beneath them, are dropped on whichever path the call returns. A plain
+// name's tables open over the caller's, which is dynamic scoping; a dotted one's over its namespace's.
 class invocation_frame
 {
 public:

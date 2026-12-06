@@ -22,10 +22,8 @@ namespace meios::detail
 namespace
 {
 
-// eval_scope::parse_yaml has already reported its own cause — the missing capability, the
-// construct this backend declines, the malformed document or the crossed ceiling — so the
-// category is recorded here without a second diagnostic. An absent capability and a declined
-// construct are both softenable, since a fuller backend reads either; the other two are not.
+// eval_scope::parse_yaml has already reported its own cause, so the category is recorded without a second diagnostic.
+// An absent capability and a declined construct are softenable, since a fuller backend reads either.
 eval_failure_kind category_of(yaml_failure why)
 {
     switch(why)
@@ -74,10 +72,8 @@ value load_yaml_value(parser &p, const value &argument)
 
 }
 
-// The argument is an ordinary expression read by the ordinary rule, so the vendor spelling --
-// a package-locating command inside a literal, concatenated with a property -- arrives as the
-// one thing this call needs, a piece of text. Nothing about how the bytes behind that text are
-// obtained changes: the scope's document-relative loader is still the only way in.
+// The argument is an ordinary expression, so the vendor spelling, a package-locating command in a literal concatenated
+// with a property, arrives as text; the scope's document-relative loader stays the only way to the bytes behind it.
 value parse_load_yaml(parser &p)
 {
     if(!p.accept(token_kind::lparen))

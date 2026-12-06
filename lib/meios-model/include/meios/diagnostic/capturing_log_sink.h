@@ -17,15 +17,9 @@
 namespace meios
 {
 
-// Forwards every record to an inner sink and retains all of them in arrival order, at every
-// level, separately tracking which of them were errors. A query takes a mark — a record count
-// taken earlier — and answers only for what arrived after it, so one sink can serve several
-// loads without a later one inheriting an earlier one's errors.
-// A caller that builds its own sources constructs them against this sink and hands the same
-// object to load(): a source reports through the sink it was constructed with, so this is the
-// only channel by which a source's own failure reaches the load and refuses it.
-// That reuse must be sequential: both lists are appended to without synchronization, so two
-// loads running at once against one sink race.
+// A query answers only for records after its mark, so one sink can serve several loads, in sequence: appends are
+// unsynchronized. Sources a caller builds must report through the same sink handed to load(), the only channel by which
+// a source's failure refuses the load.
 class capturing_log_sink final : public log_sink
 {
 public:
@@ -82,8 +76,7 @@ public:
         return std::nullopt;
     }
 
-    // A mark is a bare count carrying no tie to the sink it was taken from, so a mark taken
-    // elsewhere reaches here as a plausible number; nothing above this line can rule it out.
+    // A mark carries no tie to the sink it was taken from, so a foreign mark arrives as a plausible number.
     std::vector<captured_diagnostic> records(std::size_t mark = 0) const
     {
         // Parenthesized so a consumer that included <windows.h> first does not expand the min
@@ -106,9 +99,7 @@ private:
     }
 };
 
-// Everything a capturing_log_sink recorded after the moment the window was taken. A load
-// measures its own outcome through one of these, because the sink it was handed may already
-// have served an earlier load and may serve a later one.
+// A load measures its outcome through a window, since its sink may have served an earlier load.
 class capture_window
 {
 public:

@@ -17,8 +17,7 @@ enum class number_flaw
     exponent,
 };
 
-// One numeric literal read from src: it ends at `at`, or a flaw stops the read at the character that
-// makes it malformed; base is 10 unless the literal is prefixed.
+// With a fault, `at` is the character that makes the literal malformed.
 struct number_scan
 {
     std::string_view src;

@@ -63,9 +63,7 @@ bool is_texture_extension(std::string ext)
 namespace meios
 {
 
-// The typed lookup keeps a native failure's terminal cause instead of collapsing it into absence,
-// and so does the regular-file rule: an undeterminable status is a refusal with a reason, not a
-// missing file. The rule itself is the one the asset layer applies.
+// An undeterminable status is a refusal with its native cause, never a missing file, as in the asset layer.
 std::optional<std::string> manifest_builder::resolve_child(const std::string &child)
 {
     const std::optional<detail::parsed_reference> parsed = detail::parse_reference(child, false, m_bundle_name);
@@ -94,9 +92,8 @@ void manifest_builder::scan_entry(scanner_registry &registry, bundle_entry entry
     {
         const std::string child =
             detail::compose_child_reference(ref, entry.ref_package, entry.ref_dir);
-        // The downstream de-duplication is keyed on the resolved source, so it can only run once a
-        // child has already been resolved; holding the composed spelling here is what keeps a
-        // second parent naming one child from paying a second lookup and filing a second record.
+        // De-duplication downstream is keyed on the resolved source, so this set of composed spellings is what spares a
+        // second parent naming one child a second lookup and a second record.
         if(!m_children.insert(child).second)
             continue;
         const bool is_texture = detail::is_texture_extension(detail::extension_of(child));

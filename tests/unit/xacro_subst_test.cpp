@@ -19,10 +19,6 @@ struct refusing_row
     const char *subject;
 };
 
-// Every refusal the two substitution stems drive, in one table: the two package-locating
-// forms, the two argument forms, the two environment forms, the optional-environment
-// form, the unknown command, a command written inside another, the double-quoted string
-// spelling and the scanner's own unterminated spans.
 const refusing_row refusing_rows[] = {
         {"$(find)", "a find with no package name"},
         {"$(find missing)", "an unresolvable package"},
