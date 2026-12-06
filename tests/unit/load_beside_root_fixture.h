@@ -15,23 +15,11 @@ namespace beside_root_fixture
 
 using load_outcome = meios::expected<meios::load_result, meios::load_error>;
 
-inline meios::load_options rooted(const include_tree::tree &held, meios::link_policy links)
+inline meios::load_options rooted(const include_tree::tree &held)
 {
     meios::load_options opts;
-    opts.package_roots          = {held.root() / "root"};
-    opts.includes.outside_links = links;
+    opts.package_roots = {held.root() / "root"};
     return opts;
-}
-
-// doc/sub links to the directory d below parent. The spelling sub/.. names parent where the operating system follows
-// the link before reducing .., as POSIX does, and doc where it reduces .. first, as Windows does.
-inline bool linked_sub(const include_tree::tree &held, const std::string &parent)
-{
-    std::filesystem::create_directories(held.root() / parent / "d");
-    std::filesystem::create_directories(held.root() / "doc");
-    std::error_code ec;
-    std::filesystem::create_directory_symlink(held.root() / parent / "d", held.root() / "doc" / "sub", ec);
-    return !ec;
 }
 
 inline std::filesystem::path yaml_document(const include_tree::tree &held, const std::string &at, const std::string &spec)

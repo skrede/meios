@@ -30,13 +30,6 @@ inline meios::include_options climbing()
     return includes;
 }
 
-inline meios::include_options following()
-{
-    meios::include_options includes;
-    includes.outside_links = meios::link_policy::any;
-    return includes;
-}
-
 inline meios::memory_source served_climb(meios::log_sink &log, std::string_view spelling, std::string package, std::string relative, std::string_view leaf)
 {
     meios::memory_source held{ log };

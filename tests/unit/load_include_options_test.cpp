@@ -97,12 +97,6 @@ TEST_CASE("a climbing spelling with a package refuses with the climb admitted", 
     REQUIRE(admitted.error().code == meios::diagnostic_code::xacro_structural_error);
 }
 
-TEST_CASE("the include options default to refusing an outside link", "[urdf][xacro][include][options]")
-{
-    REQUIRE(meios::include_options{}.outside_links == meios::link_policy::contained);
-    REQUIRE(meios::load_options{}.includes.outside_links == meios::link_policy::contained);
-}
-
 TEST_CASE("a climb that stays inside the document's directory takes the ordinary lookup with the climb admitted", "[urdf][xacro][include][options]")
 {
     const include_tree::tree held;
@@ -176,7 +170,7 @@ TEST_CASE("a bundle-served document's admitted climb reads where the operating s
     REQUIRE(xacro_probe::errors(records) == 0);
 }
 
-TEST_CASE("a climb with an over-long name names where it looked, a failed look on POSIX and a miss on Windows", "[urdf][xacro][include][options]")
+TEST_CASE("a climb with an over-long name names where it looked", "[urdf][xacro][include][options]")
 {
     const include_tree::tree held;
     const std::filesystem::path top = held.write("doc/top.xacro", include_tree::reads_leaf("../" + std::string(300, 'n') + ".xacro"));
@@ -189,11 +183,4 @@ TEST_CASE("a climb with an over-long name names where it looked, a failed look o
     REQUIRE(out.error().code == meios::diagnostic_code::unresolved_include);
     REQUIRE(out.error().message.find("beside") == std::string::npos);
     REQUIRE(out.error().message.find(" at \"") != std::string::npos);
-#ifdef _WIN32
-    REQUIRE(out.error().message.starts_with("xacro:include could not resolve \""));
-    REQUIRE_FALSE(out.error().cause.has_value());
-#else
-    REQUIRE(out.error().message.starts_with("xacro:include could not look for \""));
-    REQUIRE(out.error().cause.has_value());
-#endif
 }

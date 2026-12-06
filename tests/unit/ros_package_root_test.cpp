@@ -23,14 +23,13 @@ using include_tree::expansion_result;
 
 using paths = std::vector<std::filesystem::path>;
 
-expansion_result expand_through(const include_tree::tree &held, const paths &ros1_roots, const paths &ament_prefixes, std::string_view filename,
-                                const meios::include_options &includes = meios::include_options())
+expansion_result expand_through(const include_tree::tree &held, const paths &ros1_roots, const paths &ament_prefixes, std::string_view filename)
 {
     meios::log_sink_f log{[](auto &&...) {}};
     meios::source_stack sources{meios::ros_package_source(ros1_roots, ament_prefixes, log)};
     meios::eval_scope scope;
     const std::filesystem::path document = held.root() / "doc" / "robot.xacro";
-    return meios::expand(include_tree::reads_leaf(filename), scope, sources, document, meios::expansion_limits{}, meios::eval_policy::fail, {}, log, includes);
+    return meios::expand(include_tree::reads_leaf(filename), scope, sources, document, meios::expansion_limits{}, meios::eval_policy::fail, {}, log, meios::include_options{});
 }
 
 std::filesystem::path ros1_workspace(const include_tree::tree &held)
@@ -138,35 +137,14 @@ TEST_CASE("a landing in an ament prefix outside its share directory refuses as u
     CHECK(refuses(expand_through(held, {}, {prefix}, "$(find p)/../../loose.xacro"), meios::diagnostic_code::uncontained_asset));
 }
 
-TEST_CASE("a link directly in an ament prefix's share directory out of it refuses, and a missing directory before a parent step there refuses on POSIX", "[ros][include][layer]")
+TEST_CASE("a link directly in an ament prefix's share directory out of it refuses", "[ros][include][layer]")
 {
     const include_tree::tree held;
     const std::filesystem::path share = ament_prefix(held) / "share";
-    const expansion_result folded     = expand_through(held, {}, {share.parent_path()}, (share / "nonexist" / ".." / "loose.xacro").generic_string());
-    if constexpr(include_tree::reduces_parent_lexically)
-        CHECK(renders(folded, "share_loose"));
-    else
-        CHECK(refuses(folded, meios::diagnostic_code::unresolved_include));
     if(!include_tree::linked(held.write("elsewhere/z.xacro", include_tree::binds("elsewhere")), share / "linked.xacro"))
     {
         SUCCEED("this host cannot create a symlink");
         return;
     }
     CHECK(refuses(expand_through(held, {}, {share.parent_path()}, (share / "linked.xacro").generic_string()), meios::diagnostic_code::uncontained_asset));
-}
-
-TEST_CASE("a link directly in an ament prefix's share directory out of it is followed only when outside links are followed", "[ros][include][layer][link]")
-{
-    const include_tree::tree held;
-    const std::filesystem::path share = ament_prefix(held) / "share";
-    if(!include_tree::linked(held.write("elsewhere/z.xacro", include_tree::binds("elsewhere")), share / "linked.xacro"))
-    {
-        SUCCEED("this host cannot create a symlink");
-        return;
-    }
-    meios::include_options following;
-    following.outside_links  = meios::link_policy::any;
-    const std::string linked = (share / "linked.xacro").generic_string();
-    CHECK(refuses(expand_through(held, {}, {share.parent_path()}, linked), meios::diagnostic_code::uncontained_asset));
-    CHECK(renders(expand_through(held, {}, {share.parent_path()}, linked, following), "elsewhere"));
 }

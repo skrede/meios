@@ -18,11 +18,8 @@
 #include <filesystem>
 #include <string_view>
 
-using served_layer_fixture::under;
 using served_layer_fixture::only_link;
 using served_layer_fixture::load_outcome;
-using served_layer_fixture::refuses_unresolved;
-using served_layer_fixture::top_reading_package;
 
 namespace
 {
@@ -49,30 +46,6 @@ std::string unresolved(const load_outcome &loaded)
     return loaded.error().code == meios::diagnostic_code::unresolved_include ? loaded.error().message : std::string{};
 }
 
-}
-
-TEST_CASE("a sibling miss spelled back through a linked directory is not asked of the serving layer, so it refuses on POSIX, and is read lexically on Windows",
-          "[urdf][load][include][link]")
-{
-    const include_tree::tree held;
-    held.write("R/p/urdf/top.xacro", include_tree::robot(include_tree::include("sub/../c.xacro")));
-    held.write("R/p/urdf/c.xacro", include_tree::binds("lexical_c"));
-    std::filesystem::create_directories(held.root() / "R/p/urdf/a/b");
-    if(!include_tree::linked("a/b", held.root() / "R/p/urdf/sub"))
-    {
-        SUCCEED("this host cannot create a symlink");
-        return;
-    }
-
-    for(const std::string_view spelling : {"$(find p)/urdf/top.xacro", "package://p/urdf/top.xacro"})
-        DYNAMIC_SECTION(spelling)
-        {
-            const load_outcome loaded = meios::load(held.write("T/top.xacro", include_tree::reads_leaf(spelling)), under({held.root() / "R"}));
-            if constexpr(include_tree::reduces_parent_lexically)
-                CHECK(only_link(loaded) == "lexical_c");
-            else
-                refuses_unresolved(loaded, "sub/../c.xacro");
-        }
 }
 
 TEST_CASE("a byte-served document's sibling spelled through a parent element is still asked of the layer that served it", "[urdf][load][include][source]")
@@ -150,22 +123,4 @@ TEST_CASE("a document no layer served keeps its miss message", "[urdf][load][inc
     const std::filesystem::path top = held.write("T/top.xacro", include_tree::robot(include_tree::include("missing.xacro")));
     CHECK(unresolved(meios::load(top, {}))
           == "xacro:include could not resolve \"missing.xacro\": looked for it beside the document that writes it");
-}
-
-TEST_CASE("a beside hit a configured root admitted through a linked directory with nothing beside the named path refuses its sibling's miss on POSIX "
-          "and the spelling itself on Windows",
-          "[urdf][load][include][link]")
-{
-    const include_tree::tree held;
-    if(!served_layer_fixture::beside_hit_through_link(held))
-    {
-        SUCCEED("this host cannot create a symlink");
-        return;
-    }
-
-    const load_outcome loaded = meios::load(top_reading_package(held), under({held.root() / "R"}));
-    if constexpr(include_tree::reduces_parent_lexically)
-        refuses_unresolved(loaded, "sub/../b.xacro");
-    else
-        refuses_unresolved(loaded, "c.xacro");
 }

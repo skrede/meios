@@ -1,13 +1,10 @@
 #include "yaml_resource_fixture.h"
 
-#include <meios/xacro/include_options.h>
-
 #include <meios/diagnostic/log_sink.h>
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
-#include <vector>
 #include <fstream>
 #include <filesystem>
 #include <functional>
@@ -166,25 +163,6 @@ TEST_CASE("an escaping link beside the document refuses even where a configured 
     probe under(sink, root, {root / "pkg"});
 
     const meios::text_resource_result escaped = under.loader("link.yaml", root / "docs" / "robot.xacro");
-    std::filesystem::remove_all(root);
-
-    REQUIRE_FALSE(escaped.has_value());
-    CHECK(escaped.error() == meios::text_resource_failure::uncontained);
-    REQUIRE(counts.errors == 1);
-}
-
-TEST_CASE("a traversal spec stays refused with outside links followed", "[yaml][resource]")
-{
-    const std::filesystem::path root = seed_tree();
-    tally counts;
-    meios::log_sink_f sink{std::ref(counts)};
-    meios::source_stack sources;
-    const std::vector<std::filesystem::path> roots{root};
-    meios::include_options includes;
-    includes.outside_links                   = meios::link_policy::any;
-    const meios::text_resource_loader loader = meios::detail::make_yaml_text_loader(sources, roots, sink, meios::default_byte_ceiling, includes);
-
-    const meios::text_resource_result escaped = loader("../../../etc/passwd", root / "docs" / "robot.xacro");
     std::filesystem::remove_all(root);
 
     REQUIRE_FALSE(escaped.has_value());

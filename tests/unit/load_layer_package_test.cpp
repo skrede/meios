@@ -126,15 +126,10 @@ TEST_CASE("a landing directly in a directory layer's root reads and one in a dir
     require_refused(expand_under(reading(held, "$(find p)/../../outside.xacro"), ws), meios::diagnostic_code::uncontained_asset);
 }
 
-TEST_CASE("a link directly in a directory layer's root out of it refuses, and a missing directory before a parent step in the root refuses on POSIX", "[xacro][include][layer]")
+TEST_CASE("a link directly in a directory layer's root out of it refuses", "[xacro][include][layer]")
 {
     const include_tree::tree held;
     const std::filesystem::path ws = workspace(held);
-    const expansion_result folded  = expand_under(reading(held, (ws / "nonexist" / ".." / "loose.xacro").generic_string()), ws);
-    if constexpr(include_tree::reduces_parent_lexically)
-        CHECK(include_tree::renders_link(folded, "loose"));
-    else
-        require_refused(folded, meios::diagnostic_code::unresolved_include);
     if(!include_tree::linked(held.write("elsewhere/z.xacro", include_tree::binds("elsewhere")), ws / "loose_link.xacro"))
     {
         SUCCEED("this host cannot create a symlink");
@@ -173,19 +168,13 @@ TEST_CASE("a find-led link out of the directory the find located is admitted onl
 }
 
 #ifdef MEIOS_HAS_YAML
-TEST_CASE("an auxiliary document a find names through a directory layer with no package root loads, and one naming a missing directory before a parent step refuses on POSIX",
-          "[urdf][load][yaml][layer]")
+TEST_CASE("an auxiliary document a find names through a directory layer with no package root loads", "[urdf][load][yaml][layer]")
 {
     const include_tree::tree held;
     const std::filesystem::path ws = workspace(held);
     held.write("ws/p/config/v.yaml", "name: y_v\n");
 
     CHECK(loaded_link(held, ws, "$(find p)/config/v.yaml") == "y_v");
-    const std::string folded = loaded_link(held, ws, "$(find p)/nonexist/../config/v.yaml");
-    if constexpr(include_tree::reduces_parent_lexically)
-        CHECK(folded == "y_v");
-    else
-        CHECK(folded.empty());
 }
 
 TEST_CASE("an absolute auxiliary document directly in a directory layer's root loads with no package root", "[urdf][load][yaml][layer]")

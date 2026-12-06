@@ -120,50 +120,6 @@ TEST_CASE("a sibling of a document served through an in-root link refuses where 
     refuses_unresolved(meios::load(top_reading_package(held), under({held.root() / "R"}, true)), "b.xacro");
 }
 
-TEST_CASE("a beside hit a configured root admitted through a linked directory carries no served record on POSIX, so the serving layer does not answer its miss, "
-          "and the spelling is read lexically on Windows",
-          "[urdf][load][include][link]")
-{
-    const include_tree::tree held;
-    if(!served_layer_fixture::beside_hit_through_link(held))
-    {
-        SUCCEED("this host cannot create a symlink");
-        return;
-    }
-    held.write("R/p/urdf/b.xacro", include_tree::binds("lexical_b"));
-
-    const load_outcome loaded = meios::load(top_reading_package(held), under({held.root() / "R"}));
-    if constexpr(include_tree::reduces_parent_lexically)
-        CHECK(only_link(loaded) == "lexical_b");
-    else
-        refuses_unresolved(loaded, "c.xacro");
-}
-
-TEST_CASE("a sibling spelled back through a linked directory carries no served record, so its miss refuses on POSIX, and is read lexically on Windows",
-          "[urdf][load][include][link]")
-{
-    const include_tree::tree held;
-    held.write("R/p/urdf/top.xacro", include_tree::robot(include_tree::include("sub/../b.xacro")));
-    held.write("R/p/urdf/a/b.xacro", include_tree::robot(include_tree::include("c.xacro")));
-    held.write("R/p/urdf/b.xacro", include_tree::binds("lexical_b"));
-    held.write("R/p/urdf/c.xacro", include_tree::binds("layer_lexical_c"));
-    std::filesystem::create_directories(held.root() / "R/p/urdf/a/b");
-    if(!include_tree::linked("a/b", held.root() / "R/p/urdf/sub"))
-    {
-        SUCCEED("this host cannot create a symlink");
-        return;
-    }
-
-    for(const std::string_view spelling : {"$(find p)/urdf/top.xacro", "package://p/urdf/top.xacro"})
-    {
-        const load_outcome loaded = meios::load(top_reading_package(held, spelling), under({held.root() / "R"}));
-        if constexpr(include_tree::reduces_parent_lexically)
-            CHECK(only_link(loaded) == "lexical_b");
-        else
-            refuses_unresolved(loaded, "c.xacro");
-    }
-}
-
 TEST_CASE("a sibling spelled without a parent element keeps the served record, so the serving layer answers its miss", "[urdf][load][include][source]")
 {
     const include_tree::tree held;

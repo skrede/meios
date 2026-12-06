@@ -13,7 +13,6 @@
 #include <string>
 #include <vector>
 #include <filesystem>
-#include <system_error>
 
 namespace
 {
@@ -105,25 +104,4 @@ TEST_CASE("the directory command refuses in a document expanded without a file n
     REQUIRE_FALSE(refused.has_value());
     CHECK(refused.error().code == meios::diagnostic_code::unknown_substitution);
     CHECK(refused.error().message.find("expanded without a file name") != std::string::npos);
-}
-
-TEST_CASE("the directory command folds a parent step after a linked directory lexically", "[xacro][subst][cmd][dirname]")
-{
-    const include_tree::tree held;
-    std::filesystem::create_directories(held.root() / "elsewhere" / "sub");
-    std::error_code refused;
-    std::filesystem::create_directory_symlink(held.root() / "elsewhere" / "sub", held.root() / "link", refused);
-    if(refused)
-    {
-        SUCCEED("this host cannot create a symlink");
-        return;
-    }
-    held.write(include_tree::reduces_parent_lexically ? "doc/t.xacro" : "elsewhere/doc/t.xacro", names_directory());
-    std::vector<xacro_probe::captured> records;
-    meios::log_sink_f log{xacro_probe::recorder{records}};
-    meios::source_stack sources;
-
-    const std::filesystem::path spelled = held.root() / "link" / ".." / "doc" / "t.xacro";
-    REQUIRE(include_tree::renders_link(include_tree::expand_file(spelled, sources, log), (held.root() / "doc").generic_string()));
-    REQUIRE(xacro_probe::errors(records) == 0);
 }

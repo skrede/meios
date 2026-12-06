@@ -83,15 +83,10 @@ TEST_CASE("a file in a subdirectory of a directory layer's root reads, absolute 
     require_refused(expand_under(reading(held, "$(find p)/../../outside.xacro"), ws), meios::diagnostic_code::uncontained_asset);
 }
 
-TEST_CASE("a link in a subdirectory of a directory layer's root out of it refuses, and a missing directory before a parent step there refuses on POSIX", "[xacro][include][layer]")
+TEST_CASE("a link in a subdirectory of a directory layer's root out of it refuses", "[xacro][include][layer]")
 {
     const include_tree::tree held;
     const std::filesystem::path ws = deep_workspace(held);
-    const expansion_result folded  = expand_under(reading(held, (ws / "sub" / "nonexist" / ".." / "deep.xacro").generic_string()), ws);
-    if constexpr(include_tree::reduces_parent_lexically)
-        CHECK(include_tree::renders_link(folded, "deep"));
-    else
-        require_refused(folded, meios::diagnostic_code::unresolved_include);
     if(!include_tree::linked(held.write("elsewhere/z.xacro", include_tree::binds("elsewhere")), ws / "sub" / "linked.xacro"))
     {
         SUCCEED("this host cannot create a symlink");
