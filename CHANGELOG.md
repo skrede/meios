@@ -6,6 +6,15 @@ changes onwards to a stable `v1.0.0` release.
 
 ## Unreleased
 
+### Added
+
+- A caller now chooses how far a link out of the directories that admit a file is followed, through
+  `include_options::outside_links`, a `meios::link_policy`. `contained`, the default, follows no such
+  link. `follow` follows it, but keeps a parent step taken after it inside the link's target and
+  refuses a link back into the directory it stands in or one above it. `any` also takes such a step at
+  the parent of the target, so a description can reach any file the process can open. The enum
+  replaces the boolean `include_options::follow_outside_links`, which was never in a release.
+
 ### Changed
 
 - Diagnostics from the built-in evaluator and the xacro expansion are now worded in meios's own
