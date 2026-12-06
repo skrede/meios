@@ -20,3 +20,25 @@ endif()
 add_test(NAME cmake_corpus_document_fields
     COMMAND ${CMAKE_COMMAND} -DMEIOS_CMAKE_DIR=${meios_SOURCE_DIR}/cmake -P ${CMAKE_CURRENT_LIST_DIR}/corpus_document_fields_case.cmake)
 set_tests_properties(cmake_corpus_document_fields PROPERTIES PASS_REGULAR_EXPRESSION "MEIOS_CORPUS_DOCUMENT_FIELDS_PASSED")
+
+# A Windows checkout cannot create a path with a name Windows reserves, so every host checks for one.
+find_package(Git QUIET)
+add_test(NAME tracked_paths_reserved_names
+    COMMAND ${CMAKE_COMMAND} -DMEIOS_SOURCE_DIR=${meios_SOURCE_DIR} -DGIT_EXECUTABLE=${GIT_EXECUTABLE}
+        -P ${CMAKE_CURRENT_LIST_DIR}/reserved_names_case.cmake)
+set_tests_properties(tracked_paths_reserved_names PROPERTIES
+    SKIP_REGULAR_EXPRESSION "SKIP: "
+    FAIL_REGULAR_EXPRESSION "reserved name: ")
+set(reserved_names_control ${CMAKE_CURRENT_BINARY_DIR}/reserved_names_control.txt)
+file(WRITE ${reserved_names_control}
+    "docs/aux.xacro\na/CON/b.txt\nx/com1\ny/Lpt9.tar.gz\nnul\nlpt0\ndev/CONIN$\nconout$.log\nz/COM¹\n"
+    "lpt³.txt\ncom0.bin\ndir./f.txt\nspace /f.txt\n"
+    "auxiliary.xacro\nconsole.h\ncom10.txt\ncom.txt\nnul_test.cpp\nx/coma/b\nconin.txt\ncom¹0.txt\n"
+    ".hidden/f\n")
+add_test(NAME tracked_paths_reserved_names_control
+    COMMAND ${CMAKE_COMMAND} -DMEIOS_RESERVED_PATHS_FILE=${reserved_names_control}
+        -P ${CMAKE_CURRENT_LIST_DIR}/reserved_names_case.cmake)
+set_tests_properties(tracked_paths_reserved_names_control PROPERTIES
+    PASS_REGULAR_EXPRESSION "reserved names: 13 of 22 paths"
+    FAIL_REGULAR_EXPRESSION
+        "reserved name: (auxiliary\\.xacro|console\\.h|com10\\.txt|com\\.txt|nul_test\\.cpp|x/coma/b|conin\\.txt|com¹0\\.txt|\\.hidden/f)")
