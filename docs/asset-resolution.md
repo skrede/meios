@@ -165,217 +165,74 @@ spelling is vanishingly rare in descriptions, so it is named here rather than ac
 
 ## Containment
 
-**A path that reaches the filesystem must resolve under the directory the input document was named in,
-under the one it really lives in, or under a configured package root.** The document's two directories
-are tried first and the configured roots after them, in the order they were configured; the first that
-contains the canonical target admits it, and the order decides only which directory is reported, never
-which file is read. It is the one rule an include and an auxiliary document beside their document are
-held to as well, for a spelling that stays inside the document's directory as written. A relative mesh
-beside a description opened through a symlinked install tree therefore resolves to the file the install
-links to, and a mesh linked beside the description into a configured root resolves through that root. A
-leading `..` is where the three part: an include's meets the climb gate first, while a mesh's or an
-auxiliary document's is admitted wherever it lands under one of these directories. Measured on a mesh
-written `../meshes/m.stl` in a document that lies under a configured root, the mesh resolves under that
-root, and with no configured root it refuses under `uncontained_asset`. A mesh spelled through a path
-element that is not a directory, `f.txt` a regular file, does not resolve, and its record names that
-element as not a directory: `f.txt/m.stl` on every operating system, because each element before the
-last is checked, and `f.txt/../m.stl` where the operating system reports `f.txt` as not a directory, as
-a POSIX system does. On Windows the path interfaces reduce `f.txt/..` first, and measured there the mesh
-resolves to the `m.stl` beside the document. `load_linked_mesh.a mesh spelled through a file that is not
-a directory with no parent element does not resolve, and its record names why` pins the first spelling
-on every platform, and `load_linked_mesh.a mesh spelled back out of a file that is not a directory does
-not resolve on POSIX, its record naming why, and resolves beside the document on Windows` the second,
-asserting that reading on Windows. A mesh spelled through a directory that does not exist before a `..`,
-`nonexist/../m.stl`, does not resolve on POSIX and resolves beside the document on Windows, whose path
-interfaces reduce the pair before the filesystem is asked; a `package://` mesh, include or auxiliary
-document spelled so is walked the same way under the package's directory where a layer naming paths
-serves it, and reduced lexically where a layer serving only bytes holds it, and an absolute auxiliary
-document a document under no name reads under a configured root is walked too, as a named document's
-is. The walk takes the configured root as it is spelled, so a root spelled through a missing directory
-before a `..`, `<t>/nonexist/../R`, refuses on POSIX every `package://` path holding a parent step;
-spell the root as `<t>/R`. The Windows readings are reasoned from the path interfaces
-and simulated on Linux, not measured on a Windows host.
+**A path that reaches the filesystem must lie, once the operating system resolves it, under a root
+your program admitted.** The candidate is canonicalized, every link and parent step on it resolved by
+the operating system, and it is contained when it lies under the canonical form of an admitted root.
+The check is on that canonical form, never on the spelling, so a climb-out spelled through a real
+subdirectory and a link whose target leaves the root are caught where a textual prefix test would
+miss them. The [threat model](security.md) states what this rule defends and what it does not.
 
-On Windows a path element that ends in a dot or a space, other than `.` and `..`, is refused as a missing
-file, for an include, a mesh and an auxiliary document alike, whether a `$(find)`, a `package://` URI or a
-relative spelling leads to it. The Windows path interfaces drop those trailing characters, so
-`$(find p)./meshes/m.stl` would otherwise read `p/meshes/m.stl`, a file other than the one written. The
-reason is that a description gets the same answer on every host: a host that keeps such a name reads the
-element as written, and where no directory of that name exists the spelling resolves nothing, so Windows
-answers it with the same diagnostic code and message as that host. Spell the element as it is named on
-disk, without the trailing character. `load_trailing_spelling` pins the three readers and `io_host_walk`
-the rule itself; the Windows reading is reasoned from the path interfaces and simulated on Linux, not
-measured on a Windows host.
+**The admitted roots are the documents' directories, the package roots and the layers' roots.** They
+are the directory of the document that reads the path, as it was named and as it really lives, and
+the top-level document's; each configured package root, `load_options::package_roots` under
+`meios::load` and the trailing `package_roots` of `meios::expand`; and each directory a source layer
+was configured with: a directory or bundle layer's root, each `ROS_PACKAGE_PATH` entry and each ament
+prefix's `share`. A layer that lists its directories is judged by them alone; a source your program
+writes against the `package_source` concept lists none, so it admits only the directory its find
+located, for the include that find leads. A document expanded under no name has a directory only
+where `include_options::unnamed_document_directory` gives one; left empty, nothing is beside it.
 
-An absolute include filename, an absolute
-auxiliary document and an absolute mesh path, written, given as a `file://` URI or rendered by a
-`$(find)`, are admitted inside a package directory a source layer naming paths holds as well,
-a directory layer's or the ROS layer's, and anywhere under a directory such a layer was configured
-with: a directory or bundle layer's root, a `ROS_PACKAGE_PATH` entry as configured, or an ament
-prefix's `share`. The ROS layer admits as well anywhere under the directory under an entry it found a
-package directory in, as spelled under that entry, and under each directory between that entry and
-that directory. Each such directory is judged by its target, so one that is a link admits what lies
-under the directory it leads to, by either spelling, and nothing beside or above it: with the entry
-`<ws>` and a package at `<ws>/src/group/pkg`, `<ws>/top.xacro`, `<ws>/src/loose.xacro` and
-`<ws>/src/group/loose.xacro` read, and with `<ws>/src` a link to `<t>/z/src`, `<ws>/src/loose.xacro`
-reads while `<t>/z/secret.xacro` refuses. A link under such a directory whose target lies under none
-of them, one leading to no package the layer found, refuses, and a package directory that is a link
-admits nothing beside the directory it leads to. So `$(find p)/meshes/a.stl` resolves the file the
-find's directory holds, as the include of the same spelling reads it, through a directory layer or a
-configured package root whose root is absolute, relative, dotted or `.`, and through a ROS layer whose
-`ROS_PACKAGE_PATH` entries or ament prefixes are absolute or relative, `.` included; a layer needs no
-package root for it. Where nothing is beside the document, a relative text that begins with a root as
-the caller spelled it (for the ROS layer an entry, or an ament prefix joined with `share`) is read under
-that root, as the [base context](#base-context) states. Under a root of dots alone, a mesh text written
-with a leading `.` is read under that root only where its leading elements reach a directory holding a
-`package.xml` or a `manifest.xml`; every other such text is read beside its document. The text a find of that root writes,
-`./p/meshes/a.stl`, is led where `p` holds its `package.xml`, while `./meshes/a.stl` refuses under
-`unresolved_asset` when nothing is beside the document; a package directory without a `package.xml`
-or a `manifest.xml` under such a root is still found by `$(find)`, and the mesh text the find writes there is read beside
-the document. A relative mesh no root leads keeps its own rule: it resolves beside its document or under a
-configured root, so `../ws/p/meshes/a.stl` written in a document outside `<ws>` refuses under
-`uncontained_asset` when no root holds it, and the refusal names the document's directories and the
-configured package roots as what admits it, the layers' directories only for a mesh they were asked for. Containment is judged on
-the *canonicalized* candidate, never on the authored spelling, so a climb-out spelled through a real
-subdirectory and a symlink whose target leaves the root are both caught where a textual prefix test
-would miss them.
+**A symlink install loads through `install/`.** Each package a directory or ROS layer finds, and each
+package directly under a configured package root, also admits the real directory holding its
+`package.xml`. A colcon `--symlink-install` tree links every installed file, `package.xml` included,
+into `src/<package>/`, so the tree loads through `install/` with the default options. A file the build
+generated into `build/<package>/` lies under no such directory and refuses until its directory is
+registered as a root. A bundle admits nothing outside its own root, since it is meant to hold every
+file it serves.
 
-**One rule covers a relative climb-out and an absolute path alike**, which is the point: the form a
-path was written in cannot change what it is allowed to reach. `meshes/../../../stray.stl` and
-`/somewhere/else/stray.stl` are refused for the same reason and under the same code.
+**An include, an auxiliary document and a mesh follow the same rule**, written relative, absolute,
+through `$(find)` or with a leading `..`. A relative spelling is joined onto its anchor as written and
+judged where it lands, so an include climbing above its document is read where it lands under an
+admitted root, and a relative mesh landing under a layer's root resolves there. A file that exists
+but lies outside every root refuses under `uncontained_asset` at its `file:line`, and no other root's
+copy of the same name is read in its place. A mesh or an auxiliary document whose target does not
+exist is classified by where it would land: under an admitted root it is a missing asset, and outside
+every root it refuses under `uncontained_asset`. An include written beside its document, climbing
+above it with a leading `..`, or landing absolute or find-led, whose target does not exist is a
+missing include instead: it refuses under `unresolved_include`, or is skipped with a note when
+`optional="true"`, and is never uncontained. An optional `package://` include is skipped only while
+its missing target stays in its package's directory; one whose missing target leaves that directory
+through a link, into the package's own sources or another package, refuses under `unresolved_include`.
+
+**The `package://` form is contained by the source that answers it.** The layer that holds the
+package judges its answer by the same rule against its own roots, under the same code, and a root
+that is itself a link is judged where it leads. What a source answers is not judged again against the
+other roots.
+
+**One platform difference is accepted.** Each platform resolves a parent step its own way:
+`nonexist/../m.stl`, through a directory that does not exist, and `file.txt/../m.stl`, through a
+regular file, resolve nothing on POSIX, where the operating system cannot open them, and read the
+`m.stl` beside the document on Windows, whose path interfaces reduce the step first; a parent step
+after a link is likewise taken from the link's target on POSIX and reduced away on Windows. Write such
+a path without the extra element and its `..`. The Windows reading is reasoned from its path
+interfaces, not measured on a Windows host. On Windows a path element that ends in a dot or a space,
+other than `.` and `..`, is refused as a missing file, because those interfaces would drop the
+character and read a file other than the one written. A reparse point that is not a link, such as a
+cloud placeholder or a compressed file, is read as the file it is, through a second open kept only
+when both opens name the same file.
 
 **The escape is configuration, not a policy knob.** A consumer who wants a directory reachable
-registers it as a package root, so authority is granted per directory and named, rather than wholesale
-by lowering a setting. There is no option that turns containment off.
-
-**A caller's link level decides how far a link is followed, and it governs only a link.**
-`include_options::outside_links`, a `meios::link_policy` on `load_options::includes` or on
-`parse_context::includes` for a caller driving the parser, decides what becomes of a link beside the
-document, or spelled inside the document's directories, a package root, the find's directory or a
-directory a source layer admits, whose target lies under none of the admitting directories. It is
-`contained` by default and wherever a caller leaves it out, and only the calling program sets it: a
-description cannot, and the `meios` command line does not expose it. It reaches an include, a mesh and
-an auxiliary document the same way, and an absolute or find-rendered mesh, or a relative one a package
-root leads, is followed wherever the include of the same spelling is. At `contained` no such link is followed: an include and a mesh
-refuse under `uncontained_asset`, and an auxiliary document is unreachable with an `uncontained_asset`
-record. At `follow` such a link is followed where it leads, but a parent step taken after it stays
-inside the link's target, and a link whose target is the directory it is spelled in or holds that
-directory refuses. At `any` a parent step after a link is taken at the parent of the link's target, and
-a link back to the directory it is spelled in or above it is followed too, so with a link to a
-directory directly under a filesystem root, or to an ancestor of an admitting directory, a description
-can reach any file the process can open. That is what the level is for, and choosing it is a decision
-about who can place files beside the description. At every level a relative path climbing out and an
-absolute path landing outside without passing a link stay refused: the level decides where a link
-leads, never where a spelling leads. A spelling is judged as the platform walks it. On POSIX a parent
-step after a link is taken at the link's target, so `<t>/a/link/../ws/secret.xacro`, with `<t>/a/link`
-a link to `<t>/b/c` lying outside every admitting directory, is judged at `<t>/b/ws/secret.xacro` and
-refuses at every level. With `<ws>/l` a link to `<t>/b/c/d`, `<ws>/l/x.xacro` reads
-`<t>/b/c/d/x.xacro` at `follow` and `any`; `<ws>/l/../near.xacro` refuses at `contained` and `follow`
-and reads `<t>/b/c/near.xacro` at `any`; and `<ws>/l/../../../outside.xacro` refuses at every level.
-At `any` a link met beneath the parent of a link's target admits nothing unless it lies inside an
-admitting directory itself. With `<ws>/l` a link to `<ws>` itself, `<ws>/l/../secret.xacro` refuses at
-`contained` and `follow` and reads the `secret.xacro` beside `<ws>` at `any`, and so does
-`<ws>/up/secret.xacro` with `<ws>/up` a link to the directory holding `<ws>`. The mesh and the
-auxiliary document of each spelling are judged the same way, under the document's directory, a
-directory layer and a package root alike. Windows reduces `link/..` before the filesystem is asked and
-judges the reduced spelling at every level; that reading is reasoned from the path interfaces and
-simulated on Linux, not measured on a Windows host. A mesh link whose target is absent, a dangling one
-included, is a missing asset under the missing-asset policy at every level, never a configured root's
-same-named copy.
-
-**A link out of a configured root into the same package's sources is admitted.** A link under a
-configured package root, under a package directory a source layer naming paths holds, or under the
-directory a `$(find)` located, whose canonical target lies outside it is admitted where the target's
-nearest `package.xml` names the package that directory stands for, and where the spelling as written
-and as the operating system reads it name one file: the package directory under the root where the path
-lies, the name the layer holds its directory under, or the package the find named. That is the layout a
-colcon `--symlink-install` workspace lays down under `install/`, one link per file into `src/<package>/`
-with `package.xml` linked too, so a `$(find)` include, a held find, a `$(find)` auxiliary document or
-mesh and a `package://` include or mesh load through `install/` with the default options. A link into another
-package's sources, or to a file under no `package.xml`, a file the build generated into `build/` among
-them, still refuses under `uncontained_asset`; configuring the directory holding it as a package root
-admits it. A `package://` reference is contained by the source that answers it, as the paragraph on
-that form below states, and that source applies this rule too, so `package://p/meshes/a.stl` and `$(find
-p)/meshes/a.stl` resolve to one file.
-
-**The link rule belongs to directory and ROS layers; a bundle reads only inside its own root.** A
-configured package root, a `directory_source` and a `ros_package_source` apply the rule above, and
-nothing else does: through a source your program writes against the `package_source` concept, a link
-out of a package directory a `$(find)` it answers names refuses under `uncontained_asset`, whatever
-kind its `capabilities()` report. A `bundle_source` does not apply it either: a file of the bundle that is a
-link out of it refuses under `uncontained_asset` whatever its target's `package.xml` names, since a
-bundle is meant to hold every file it serves, while a directory layer over the same tree reads that
-file. Bundle the file itself, or
-serve the tree as a directory layer. The route does not matter: a `$(find)` the bundle answers names its
-package directory, and a `$(find)` include, an include a find held in a property names and a `$(find)`
-auxiliary document landing under that directory refuse a link out of the bundle as the same file
-spelled `package://` does, an auxiliary document with an `uncontained_asset` record before its load
-fails as unreachable. A layer's answers to whether it holds a file, and the path it names for one,
-follow the containment its own lookup follows, so the shadow note below names a lower directory or ROS
-layer holding a symlink-installed file as its lookup would read it, and no bundle whose link leads out.
-
-**A document under no name has a directory only where the caller names one.**
-`include_options::unnamed_document_directory`, empty by default, is the directory a document expanded
-under no name, handed to `meios::expand` with an empty document path, reads its relative includes and
-auxiliary documents beside. It is held to the rule above as a named document's directory is: a target
-is admitted under that directory as named or as its real directory, or under a configured root, and a
-link in it leading under none of them refuses at the default link level, `contained`. An absolute include
-filename landing inside it is admitted, as one landing in a named document's directory is. Left empty,
-nothing is beside such a document, an absolute include filename is admitted only under a configured
-root or by a source layer, as above, and no working directory is read in its place.
+registers it as a package root or a layer root, so authority is granted per directory and named,
+rather than wholesale by lowering a setting. There is no option that turns containment off.
 
 **No policy setting softens a containment refusal.** `uncontained_asset` is logged at error level
 unconditionally and refuses the load at every value of the missing-asset policy. That policy governs
 assets that are *absent*; it does not govern assets meios declines to reach. Conflating the two would
 let a lowered setting quietly grant reach that was never granted.
 
-**Two roots exist at resolution, not three.** The contract as designed also names a source's own
-scratch area as a legitimate place for a resolved path to live, and in a sense it is — a byte-backed
-source writes there and checks containment against its own scratch root when it writes. But nothing at
-resolution ever tests a path against a scratch root, and nothing can: a scratch path only ever arrives
-as the answer to a `package://` lookup through the source stack, and the source stack is consulted for
-no other form. That third root therefore has no reachable case here, and this page does not claim an
-enforcement nothing can exercise.
-
-**The `package://` form is contained by the source that answers it, not by the rule above.** A
-package lookup goes to the source stack, and each source decides what its own root contains — a
-directory source refuses a package-plus-relative pair that canonicalizes outside its root, under
-the same `uncontained_asset` code. A root is judged where it really is, so a root that is itself a
-link resolves a `package://` mesh through the directory the link leads to. A file inside the root
-is judged where its own link leads: measured on a tree laid out as a colcon `--symlink-install`
-install, whose files under `install/share` link into the source tree, a `package://` mesh resolves
-with `install/share` as the root where its link's target lies in the same package's sources, by the
-rule above, and refuses under `uncontained_asset` where the target lies in another package's sources
-or under no `package.xml`. Configuring the directory the link leads into as a root is then the remedy,
-and it grants reach to every file under that directory. On Windows a link is a reparse point that names
-another location, a symbolic link or a junction. Any other reparse point, a cloud placeholder such as
-OneDrive's, a deduplicated file or a compressed one, is read under its root as the file it is: it is
-opened a second time so the file system supplies its content, and read only when both opens name the
-same file. What comes back from a source is not re-checked against the configured roots. Containment is
-the source's own answer and is settled there; whether the thing a source named is an asset at all is a
-different question, and it is asked where that answer leaves the resolver.
-
-**A lower layer that also holds the path is reported, and never read.** The source stack asks its
-layers in order and the first that holds the package path answers. Each layer ranked below it is then
-asked, for existence only and by the containment its own lookup applies, whether it holds the same
-path, and each that does logs an info record,
-`package path "p/meshes/a.stl" also resolved by lower-precedence layer 1; shadowed by a
-higher-precedence source`, layers counted from 0 at the highest precedence. Nothing is read from a
-shadowed layer. The record is written by `source_stack::note_shadows(pkg, rel, from, log)`, a public
-member that asks every layer from rank `from` down and logs one record for each that holds `pkg/rel`,
-so a program that answers a lookup on its own can report the layers it passed over the same way. An
-include a find leads calls it for the layers below the one that answered the find. Where the find
-leads the filename outside any span, that include also asks the layers above: where a layer that serves
-only bytes, a memory source, ranks above the find's layer and holds the file, its bytes are read, as a
-`package://` lookup of the stack would read them, while the find's text names the directory copy, and
-the record names that copy as shadowed. The [evaluation guide](evaluation.md) states which filenames
-take that route. A mesh and an auxiliary document a find names are read under the find's directory,
-since those readers ask no layer above it, and cases pin both readings.
-
-**Containment is enforced at resolution.** That is a statement about one step and not about the whole
-pipeline. Whether a component that later consumes a resolved path — the bundle writer copying assets
-into a bundle, for one — independently re-checks what it copies is a separate concern this page does
-not answer for, and nothing here should be read as promising end-to-end enforcement.
+**The bundle checks only where it writes.** The bundle writer confines every destination to its
+output directory and refuses one that escapes before anything is written. It does not judge the files
+it copies again, since the load already contained them.
 
 ## Ownership
 

@@ -57,6 +57,9 @@ were trying to do.
 - [Asset resolution](asset-resolution.md) — what a mesh or texture URI may name: the accepted forms,
   what a relative path is measured against, the containment rule, how long a resolved path is valid,
   what happens when an asset is absent, and what a written document carries.
+- [Security](security.md) — the threat model for paths: what containment defends for an include, an
+  auxiliary document, a mesh and a bundle, what it accepts as out of scope, and how a review finding
+  outside the model is answered.
 - [URDF profile](urdf-profile.md) — the expanded URDF document meios reads: every rule, the
   diagnostic code each refusal carries, and the frame and unit conventions the numbers follow. It
   starts where expansion ends, so what a `${…}` may evaluate to is not here — that is

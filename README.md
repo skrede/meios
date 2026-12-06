@@ -305,6 +305,8 @@ build instead of rotting on the page.
   refuse the rest.
 - [Asset resolution](docs/asset-resolution.md) — what a mesh or texture URI may name, what a relative
   path is measured against, and how long a resolved path stays valid.
+- [Security](docs/security.md) — the threat model for paths: what containment defends, and what it
+  accepts as out of scope.
 - [URDF profile](docs/urdf-profile.md) — every rule the reader applies, the diagnostic code each
   refusal carries, and the frame and unit conventions the numbers follow.
 - [Known limitations](docs/known-limitations.md) — every defect and caveat live at this point in the

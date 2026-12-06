@@ -6,15 +6,6 @@ changes onwards to a stable `v1.0.0` release.
 
 ## Unreleased
 
-### Added
-
-- A caller now chooses how far a link out of the directories that admit a file is followed, through
-  `include_options::outside_links`, a `meios::link_policy`. `contained`, the default, follows no such
-  link. `follow` follows it, but keeps a parent step taken after it inside the link's target and
-  refuses a link back into the directory it stands in or one above it. `any` also takes such a step at
-  the parent of the target, so a description can reach any file the process can open. The enum
-  replaces the boolean `include_options::follow_outside_links`, which was never in a release.
-
 ### Changed
 
 - Diagnostics from the built-in evaluator and the xacro expansion are now worded in meios's own
@@ -25,6 +16,21 @@ changes onwards to a stable `v1.0.0` release.
 - Under the python evaluator, a read of an include-namespace member that nothing binds no longer
   suggests the argument command, matching the built-in evaluator. A message the interpreter raises
   itself is still passed through as the interpreter wrote it.
+- Path containment is one rule for every reader: an include, an auxiliary document and a mesh are
+  admitted when the operating system's canonical form of the path lies under an admitted root. The
+  roots are the directories of the reading document and of the top-level document, each configured
+  package root, and each directory a source layer was configured with: a directory or bundle layer's
+  root, each `ROS_PACKAGE_PATH` entry and each ament prefix's `share`. Each package a directory or
+  ROS layer finds also admits the real directory holding its `package.xml`, so a colcon
+  `--symlink-install` workspace loads through `install/` with the default options, while a file the
+  build generated into `build/` refuses with `uncontained_asset` until its directory is registered as
+  a package root. `docs/security.md` states what the rule defends and what it does not.
+- A relative include whose `..` climbs above its document is judged by where it lands, as a mesh's
+  is: it is read under an admitted root, refused with `uncontained_asset` when it names an existing
+  file elsewhere, and reported as an unresolved include, skipped when optional, when it names nothing.
+  v0.2.2 refused every such climb as a structural error.
+- A relative mesh or auxiliary document whose path lands under a source layer's root now resolves
+  there, as one landing under a configured package root does.
 
 ## v0.2.2
 
