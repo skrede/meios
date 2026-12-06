@@ -24,7 +24,7 @@ inline const std::array<document_probe, 9> document_probes{
         document_probe{true, "non_text_mapping_key"},      document_probe{false, "argument_without_default"},
         document_probe{false, "argument_helper_call"},     document_probe{false, "include_parent_directory"},
         document_probe{false, "dirname_command"},
-        document_probe{false, "include_outside_link"},
+        document_probe{false, "include_outside_link", false, {}, false, {}, {}, false, false, "doc/top.xacro"},
         document_probe{false, "include_package_filename", true},
         document_probe{false, "include_glob_filename", false, "include_glob_filename.d", true},
         document_probe{false, "attribute_value_raw_less_than"},

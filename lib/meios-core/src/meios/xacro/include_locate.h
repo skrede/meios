@@ -1,13 +1,12 @@
 #ifndef HPP_GUARD_MEIOS_XACRO_INCLUDE_LOCATE_H
 #define HPP_GUARD_MEIOS_XACRO_INCLUDE_LOCATE_H
 
+#include "meios/io/containment.h"
 #include "meios/io/resolved_asset.h"
-#include "meios/io/beside_containment.h"
 
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/operation_failure.h"
 
-#include <span>
 #include <string>
 #include <cstddef>
 #include <optional>
@@ -53,9 +52,11 @@ struct located_include
 
 beside_probe probe_contained(const contained_read_result &contained);
 
-beside_probe probe_beside(const std::filesystem::path &document, const std::string &spelling, std::span<const std::filesystem::path> roots);
+// The roots are the expansion's; the document's own directories are put in front of them, the one it was named in
+// answered as named. A candidate outside every root is a miss when the operating system finds nothing there.
+beside_probe probe_beside(const std::filesystem::path &document, const std::string &spelling, const root_set &roots);
 
-beside_probe probe_in_directory(const std::filesystem::path &directory, const std::string &spelling, std::span<const std::filesystem::path> roots);
+beside_probe probe_in_directory(const std::filesystem::path &directory, const std::string &spelling, const root_set &roots);
 
 beside_probe probe_unbounded(const std::filesystem::path &candidate);
 

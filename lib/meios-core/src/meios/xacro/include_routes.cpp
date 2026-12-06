@@ -4,15 +4,9 @@
 #include "include_target.h"
 #include "include_optional.h"
 
-#include "meios/io/link_follow.h"
 #include "meios/io/source_stack.h"
-#include "meios/io/source_handle.h"
-#include "meios/io/layer_package.h"
 #include "meios/io/resolved_asset.h"
 #include "meios/io/directory_source.h"
-#include "meios/io/beside_containment.h"
-
-#include "meios/expected.h"
 
 #include "meios/diagnostic/diagnostic_code.h"
 #include "meios/diagnostic/operation_failure.h"
@@ -44,6 +38,14 @@ bool refuse_probe(expand_ctx &ctx, pugi::xml_node in, const std::string &spellin
     return missing_include(ctx, in, "xacro:include could not look for \"" + spelling + "\" at \"" + looked.string() + "\": " + reason, cause, reason);
 }
 
+bool refuse_uncontained(expand_ctx &ctx, pugi::xml_node in, const std::string &written)
+{
+    return fail(ctx, in, diagnostic_code::uncontained_asset,
+                "xacro:include target \"" + written +
+                        "\" lands outside every directory that admits it: the directories of the document that writes it and of the top-level document, each "
+                        "configured package root and each directory a source layer holds");
+}
+
 namespace
 {
 
@@ -54,37 +56,12 @@ std::filesystem::path served_name(const resolved_asset &hit)
     return hit.named().value_or(hit.path());
 }
 
-// The layer that served the document would not serve where the link points, so it carries no served record, and a followed link's answer is final.
-bool include_outside(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::path &linked, const std::string &written, pugi::xml_node out)
-{
-    const beside_probe probe = probe_unbounded(linked);
-    if(probe.cause)
-        return refuse_probe(ctx, in, written, linked, *probe.cause);
-    if(!probe.hit)
-        return missing_include(ctx, in, "xacro:include could not resolve \"" + written + "\": followed a link to \"" + linked.string() + "\" and found nothing there");
-    return enter_include(ctx, in, located_include{ *probe.hit, linked, std::nullopt }, out);
-}
-
-using followed_link = expected<std::optional<std::filesystem::path>, operation_failure>;
-
-followed_link follow_beside(const expand_ctx &ctx, const std::filesystem::path &anchor, const beside_probe &probe, const std::string &written)
-{
-    if(ctx.includes.outside_links == link_policy::contained || probe.hit)
-        return std::optional<std::filesystem::path>{};
-    if(probe.uncontained)
-        return followed_beside(anchor, written, ctx.includes.outside_links);
-    followed_link walked = first_beside_link(anchor, written);
-    if(!walked || !*walked)
-        return walked;
-    return followed_beside(anchor, written, ctx.includes.outside_links);
-}
-
 beside_probe probe_anchor(const expand_ctx &ctx, const std::filesystem::path &anchor, const std::string &written)
 {
     const std::filesystem::path document = absolute_base(ctx.scope.active_document());
     if(document.empty())
-        return probe_in_directory(anchor, written, ctx.package_roots);
-    return probe_beside(document, written, ctx.package_roots);
+        return probe_in_directory(anchor, written, ctx.admitted);
+    return probe_beside(document, written, ctx.admitted);
 }
 
 // The layer answers alone: a disk probe would find the file only if something earlier had made the layer write it.
@@ -110,23 +87,12 @@ bool include_sibling(expand_ctx &ctx, pugi::xml_node in, const std::optional<ser
     return missing_include(ctx, in, unresolved_message({}, {}, written, asked));
 }
 
-// Every layer holding the package is asked, since the overlay walked the spelling under each; the first link found is named.
-std::optional<std::string> package_link(source_stack &sources, const std::string &package, const std::string &relative)
-{
-    for(source_handle &layer : sources.layers())
-        if(layer.names_paths() && layer.answers(package, ""))
-            if(const std::optional<std::filesystem::path> directory = layer.path_of(package, ""))
-                if(std::optional<std::string> link = link_before_parent(*directory, relative))
-                    return link;
-    return std::nullopt;
-}
-
 bool include_missing(expand_ctx &ctx, pugi::xml_node in, const std::string &package, const std::string &normalized, const std::string &written, const std::string &relative)
 {
     if(declined_by_containment(ctx.sources, package, relative))
         return fail(ctx, in, diagnostic_code::uncontained_asset, "xacro:include target \"package://" + package + '/' + written + "\" leads out of every directory its source admits");
     const include_lookups asked{false, std::nullopt};
-    const std::string message = unresolved_message(package, normalized, written, asked, package_link(ctx.sources, package, relative));
+    const std::string message = unresolved_message(package, normalized, written, asked);
     if(ctx.optional_include && missing_from_sources(ctx.sources, package, relative))
         return missing_include(ctx, in, message);
     return fail(ctx, in, diagnostic_code::unresolved_include, message);
@@ -140,18 +106,14 @@ bool include_from_sources(expand_ctx &ctx, pugi::xml_node in, const std::string 
     std::optional<served_hit> found = locate_served(ctx.sources, package, relative, ctx.log);
     if(!found)
         return include_missing(ctx, in, package, normalized, written, relative);
-    if(const std::optional<operation_failure> refused = refuse_written_join(relative, found->asset))
-        return refuse_probe(ctx, in, written, *found->asset.named(), *refused);
     const served_document document{ found->layer, package, normalized };
     const bool keeps_record = spelled_without_parent(written) || serves_bytes(ctx.sources, document);
     const std::filesystem::path named = served_name(found->asset);
     return enter_include(ctx, in, located_include{ std::move(found->asset), named, keeps_record ? std::optional{ document } : std::nullopt }, out);
 }
 
-// Joined as written, so a `..` resolves where the operating system resolves it, and a link out of the directory it was
-// named in, the one it lives in and every configured root refuses unless outside links are followed.
-// [fs.op.weakly.canonical] decides existence through status(), which follows links, so with them unset a dangling link
-// reads as an absent file and falls through to the serving layer.
+// Joined as written and judged by where its canonical target lies, so a target outside every admitted root refuses and
+// is looked for nowhere else; a spelling naming nothing, a dangling link among them, falls through to the serving layer.
 bool include_beside(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::path &anchor, const std::string &normalized, const std::string &written, pugi::xml_node out)
 {
     // A byte-served document has no links, so its sibling is the file named; the layer answers alone, since its scratch
@@ -161,15 +123,8 @@ bool include_beside(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::p
     const beside_probe probe = probe_anchor(ctx, anchor, written);
     if(probe.cause)
         return refuse_probe(ctx, in, written, anchor / written, *probe.cause);
-    const followed_link link = follow_beside(ctx, anchor, probe, written);
-    if(!link)
-        return refuse_probe(ctx, in, written, anchor / written, link.error());
-    if(*link)
-        return include_outside(ctx, in, **link, written, out);
     if(probe.uncontained)
-        return fail(ctx, in, diagnostic_code::uncontained_asset,
-                    "xacro:include target \"" + written +
-                            "\" leaves every directory that admits it: the one the document that writes it was named in, the one it lives in, and each configured package root");
+        return refuse_uncontained(ctx, in, written);
     std::optional<served_document> sibling;
     if(ctx.served && spelled_without_parent(written))
         sibling = sibling_of(*ctx.served, normalized);

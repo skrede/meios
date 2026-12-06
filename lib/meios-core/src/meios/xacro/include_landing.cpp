@@ -5,8 +5,10 @@
 #include "include_landing.h"
 #include "include_optional.h"
 
+#include "meios/io/containment.h"
 #include "meios/io/source_stack.h"
-#include "meios/io/layer_package.h"
+#include "meios/io/source_handle.h"
+#include "meios/io/admitted_roots.h"
 #include "meios/io/resolved_asset.h"
 #include "meios/io/directory_source.h"
 
@@ -15,7 +17,6 @@
 #include <pugixml.hpp>
 
 #include <string>
-#include <vector>
 #include <utility>
 #include <optional>
 #include <algorithm>
@@ -26,20 +27,6 @@ namespace meios::detail
 
 namespace
 {
-
-std::vector<std::filesystem::path> landing_roots(const expand_ctx &ctx, const include_target &target)
-{
-    std::vector<std::filesystem::path> roots(ctx.package_roots.begin(), ctx.package_roots.end());
-    if(target.found)
-        roots.push_back(target.found->located);
-    return roots;
-}
-
-bool followed(expand_ctx &ctx, const include_target &target)
-{
-    const link_policy links = ctx.includes.outside_links;
-    return spelled_in_admitting(landing_roots(ctx, target), absolute_base(ctx.scope.active_document()), target.landing, links) || spelled_in_layer(ctx.sources, target.landing, links);
-}
 
 // Through a `..` the operating system may resolve a link first, so a served record of the folded path
 // could name a file other than the one opened.
@@ -60,40 +47,31 @@ bool enter_landed(expand_ctx &ctx, pugi::xml_node in, const resolved_asset &hit,
     return enter_include(ctx, in, located_include{hit, target.landing, std::move(served)}, out);
 }
 
-// The directory a find located admits only what lies inside it; a link out of it is judged later,
-// by the directories the source layers state.
+// A layer stating no directory, such as a caller's own source, has no root covering what its find located, so that
+// directory admits the landing the find led; a layer stating its directories is judged by them alone.
+root_set admitting(const expand_ctx &ctx, const include_target &target)
+{
+    root_set roots = ctx.admitted;
+    if(!target.found)
+        return roots;
+    source_handle &layer = ctx.sources.layers()[target.found->layer];
+    if(stated_directories(layer).empty())
+        admit(roots, target.found->located);
+    return roots;
+}
+
 beside_probe probe_landing(const expand_ctx &ctx, const include_target &target, const std::string &written)
 {
     const std::filesystem::path document = absolute_base(ctx.scope.active_document());
-    beside_probe probe                   = document.empty() ? probe_in_directory(absolute_base(ctx.includes.unnamed_document_directory), written, ctx.package_roots)
-                                                            : probe_beside(document, written, ctx.package_roots);
-    if(!probe.hit && !probe.cause && target.found)
-        probe = probe_in_directory(target.found->located, written, {});
-    return probe;
-}
-
-bool landing_outside(expand_ctx &ctx, pugi::xml_node in, const include_target &target, const resolved_asset &opened, pugi::xml_node out)
-{
-    const std::filesystem::path &landing = target.landing;
-    const beside_probe linked            = probe_contained(admit_layer_package(ctx.sources, landing));
-    if(linked.cause)
-        return refuse_probe(ctx, in, landing.string(), landing, *linked.cause);
-    if(linked.hit)
-        return enter_landed(ctx, in, *linked.hit, target, out);
-    if(ctx.includes.outside_links != link_policy::contained && followed(ctx, target))
-        return enter_include(ctx, in, located_include{opened, landing, std::nullopt}, out);
-    return fail(ctx, in, diagnostic_code::uncontained_asset,
-                "xacro:include target \"" + landing.string() +
-                        "\" lands outside every directory that admits it: the one the document that writes it was named in, the one it lives in, " +
-                        (target.found ? "each configured package root, the one its find located" : "each configured package root") +
-                        ", each package directory a source layer holds, and anywhere under each directory a source layer states");
+    if(document.empty())
+        return probe_in_directory(absolute_base(ctx.includes.unnamed_document_directory), written, admitting(ctx, target));
+    return probe_beside(document, written, admitting(ctx, target));
 }
 
 }
 
-// Opened as written and admitted by where its canonical target lies, as a mesh or yaml file beside its document is:
-// inside a package directory a source layer holds, under a directory a source layer states, or, led by a find, inside
-// the directory the find located.
+// Opened as written and judged, as a relative include is, by where its canonical target lies; a landing on nothing is a
+// missing include wherever it would land.
 bool include_landing(expand_ctx &ctx, pugi::xml_node in, const include_target &target, pugi::xml_node out)
 {
     const std::filesystem::path &landing = target.landing;
@@ -104,14 +82,11 @@ bool include_landing(expand_ctx &ctx, pugi::xml_node in, const include_target &t
     const beside_probe probe = probe_landing(ctx, target, written);
     if(probe.cause)
         return refuse_probe(ctx, in, written, landing, *probe.cause);
-    const beside_probe as_written = probe_unbounded(landing);
-    if(as_written.cause)
-        return refuse_probe(ctx, in, written, landing, *as_written.cause);
-    if(!as_written.hit)
+    if(probe.uncontained)
+        return refuse_uncontained(ctx, in, written);
+    if(!probe.hit)
         return missing_include(ctx, in, "xacro:include could not resolve \"" + written + "\": found nothing where it lands");
-    if(probe.hit)
-        return enter_landed(ctx, in, *probe.hit, target, out);
-    return landing_outside(ctx, in, target, *as_written.hit, out);
+    return enter_landed(ctx, in, *probe.hit, target, out);
 }
 
 }

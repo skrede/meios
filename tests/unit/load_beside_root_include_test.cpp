@@ -69,7 +69,8 @@ TEST_CASE("a beside include linking into the roots an expansion is given is read
 
     REQUIRE(include_tree::renders_link(expand_rooted(top, sources, log, {held.root() / "root"}), "from_root_link"));
     REQUIRE(xacro_probe::errors(records) == 0);
-    const include_tree::expansion_result unrooted = expand_rooted(top, sources, log, {});
+    meios::source_stack none;
+    const include_tree::expansion_result unrooted = expand_rooted(top, none, log, {});
     REQUIRE_FALSE(unrooted.has_value());
     REQUIRE(unrooted.error().code == meios::diagnostic_code::uncontained_asset);
 }

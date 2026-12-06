@@ -13,6 +13,8 @@
 #include "meios/xacro/include_options.h"
 #include "meios/xacro/evaluator_limits.h"
 
+#include "meios/io/containment.h"
+
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/diagnostic_code.h"
@@ -95,6 +97,8 @@ struct expand_ctx
     const expansion_limits &limits;
     const include_options &includes;
     const std::vector<std::filesystem::path> &package_roots;
+    // Built once when the top-level document is seeded; each include puts its own document's directories in front.
+    root_set admitted;
     // Owned per load, so nothing a caller may share between two loads reaches the evaluator's ceilings and counters.
     evaluator_limits eval_limits;
     eval_session session;

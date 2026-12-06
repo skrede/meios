@@ -4,6 +4,9 @@
 
 #include "meios/xacro/structural.h"
 
+#include "meios/io/containment.h"
+#include "meios/io/admitted_roots.h"
+
 #include "meios/detail/text_location.h"
 
 #include "meios/diagnostic/level.h"
@@ -27,6 +30,20 @@ namespace meios
 namespace
 {
 
+// The top-level document's directories admit like any root, so only the including document's are answered as named.
+detail::root_set expansion_roots(detail::expand_ctx &ctx, const std::filesystem::path &document)
+{
+    detail::root_set roots;
+    if(document.empty())
+        detail::admit(roots, ctx.includes.unnamed_document_directory);
+    detail::admit_document(roots, document);
+    for(detail::admitted_root &root : roots.roots)
+        root.named_directory = false;
+    detail::admit_package_roots(roots, ctx.package_roots, true);
+    detail::admit_layers(roots, ctx.sources);
+    return roots;
+}
+
 void seed_document(detail::expand_ctx &ctx, std::string_view source, const std::filesystem::path &document)
 {
     std::error_code canon_ec;
@@ -34,6 +51,7 @@ void seed_document(detail::expand_ctx &ctx, std::string_view source, const std::
     ctx.include_stack.push_back(canon_ec ? document : canonical_key);
     ctx.scope.set_active_document(document);
     ctx.origins.push_back(detail::emit_origin{ document, source });
+    ctx.admitted = expansion_roots(ctx, document);
 }
 
 unexpected<expansion_error> refuse(const detail::expand_ctx &ctx,

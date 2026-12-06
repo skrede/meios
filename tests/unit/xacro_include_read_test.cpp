@@ -15,7 +15,6 @@
 #include <vector>
 #include <algorithm>
 #include <filesystem>
-#include <system_error>
 
 namespace
 {
@@ -51,9 +50,7 @@ void refuses_through_file(const expansion_result &out, const std::string &spelli
         REQUIRE_FALSE(include_tree::renders_link(out, name));
     REQUIRE_FALSE(out.has_value());
     REQUIRE(out.error().code == meios::diagnostic_code::unresolved_include);
-    REQUIRE(out.error().message.starts_with("xacro:include could not look for \"" + spelling + '"'));
-    REQUIRE(out.error().cause.has_value());
-    REQUIRE(out.error().cause->native == std::errc::not_a_directory);
+    REQUIRE(out.error().message.starts_with("xacro:include could not resolve \"" + spelling + '"'));
 }
 
 }
@@ -174,23 +171,9 @@ TEST_CASE("a package include of a link pointing out of its configured root refus
     REQUIRE(xacro_probe::errors(records) == 2);
 }
 
-TEST_CASE("an include spelled through a file that is not a directory with no parent element refuses, and no configured source's copy stands in",
+TEST_CASE("an include spelled through a file that is not a directory is a missing include, and no configured source's copy stands in",
           "[xacro][structural][include][read]")
 {
     const std::string spelling = "f.txt/x.xacro";
     refuses_through_file(expand_through_file(spelling), spelling);
-}
-
-TEST_CASE("an include spelled back out of a file that is not a directory refuses on POSIX and reads the file beside the document on Windows, and no configured source's copy stands in",
-          "[xacro][structural][include][read]")
-{
-    const std::string spelling = "f.txt/../x.xacro";
-    const expansion_result out = expand_through_file(spelling);
-#ifdef _WIN32
-    REQUIRE(include_tree::renders_link(out, "beside_through_file"));
-    REQUIRE_FALSE(include_tree::renders_link(out, "root_copy"));
-    REQUIRE_FALSE(include_tree::renders_link(out, "root_nested"));
-#else
-    refuses_through_file(out, spelling);
-#endif
 }

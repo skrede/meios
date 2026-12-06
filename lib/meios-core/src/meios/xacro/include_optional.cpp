@@ -2,9 +2,9 @@
 #include "include_optional.h"
 #include "structural_detail.h"
 
+#include "meios/io/containment.h"
 #include "meios/io/source_stack.h"
 #include "meios/io/source_handle.h"
-#include "meios/io/beside_containment.h"
 
 #include "meios/xacro/value.h"
 #include "meios/xacro/structural.h"
@@ -50,7 +50,9 @@ bool stays_in_package(source_handle &layer, const std::string &package, const st
     const std::optional<std::filesystem::path> directory = layer.names_paths() ? layer.path_of(package, "") : std::nullopt;
     if(!directory)
         return true;
-    const contained_read_result decided = contain_under(*directory, *directory / normalized);
+    root_set held;
+    admit(held, *directory);
+    const contained_read_result decided = contain(*directory / normalized, held);
     return decided && *decided;
 }
 

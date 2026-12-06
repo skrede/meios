@@ -2,13 +2,13 @@
 #include "include_target.h"
 
 #include "meios/io/host_walk.h"
+#include "meios/io/containment.h"
 #include "meios/io/path_grammar.h"
 #include "meios/io/source_stack.h"
 #include "meios/io/source_handle.h"
+#include "meios/io/admitted_roots.h"
 #include "meios/io/package_source.h"
-#include "meios/io/beside_containment.h"
 
-#include <span>
 #include <string>
 #include <cstddef>
 #include <utility>
@@ -62,6 +62,18 @@ beside_probe probe_status(const std::filesystem::path &candidate, resolved_asset
     return { std::move(found), std::nullopt, false, in_named_directory };
 }
 
+beside_probe probe_joined(const std::filesystem::path &candidate, const root_set &roots)
+{
+    const contained_read_result contained = contain(candidate, roots);
+    if(contained && !*contained)
+    {
+        const beside_probe there = probe_status(candidate, resolved_asset{ candidate }, false);
+        if(!there.hit && !there.cause)
+            return there;
+    }
+    return probe_contained(contained);
+}
+
 }
 
 beside_probe probe_contained(const contained_read_result &contained)
@@ -76,14 +88,18 @@ beside_probe probe_contained(const contained_read_result &contained)
 
 // Logs nothing: a miss falls through to the layer that served the document, and a logged rejection
 // would latch as the terminal cause even when that layer then resolves the include.
-beside_probe probe_beside(const std::filesystem::path &document, const std::string &spelling, std::span<const std::filesystem::path> roots)
+beside_probe probe_beside(const std::filesystem::path &document, const std::string &spelling, const root_set &roots)
 {
-    return probe_contained(contain_beside(document, spelling, roots));
+    root_set beside;
+    admit_document(beside, document);
+    return probe_joined(document.parent_path() / spelling, joined(std::move(beside), roots));
 }
 
-beside_probe probe_in_directory(const std::filesystem::path &directory, const std::string &spelling, std::span<const std::filesystem::path> roots)
+beside_probe probe_in_directory(const std::filesystem::path &directory, const std::string &spelling, const root_set &roots)
 {
-    return probe_contained(contain_in_directory(directory, spelling, roots));
+    root_set beside;
+    admit(beside, directory, true);
+    return probe_joined(directory / spelling, joined(std::move(beside), roots));
 }
 
 // A hit carries no source root, so it is read as the operating system opens the path.

@@ -20,6 +20,8 @@ std::filesystem::path beside_anchor(const expand_ctx &ctx, const std::string &pa
 
 bool refuse_probe(expand_ctx &ctx, pugi::xml_node in, const std::string &spelling, const std::filesystem::path &looked, const operation_failure &cause);
 
+bool refuse_uncontained(expand_ctx &ctx, pugi::xml_node in, const std::string &written);
+
 bool include_from_sources(expand_ctx &ctx, pugi::xml_node in, const std::string &package, const std::string &normalized, const std::string &written, pugi::xml_node out);
 
 bool include_beside(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::path &anchor, const std::string &normalized, const std::string &written, pugi::xml_node out);
