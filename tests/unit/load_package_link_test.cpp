@@ -138,6 +138,22 @@ TEST_CASE("an installed link to a file the build generated refuses as uncontaine
     REQUIRE(refuses(load_outside(held, reading("$(find g)/urdf/gen.xacro"), {share}), meios::diagnostic_code::uncontained_asset));
 }
 
+TEST_CASE("an install whose manifest is real and whose file links into its sources refuses as uncontained, and loads with the sources as a package root", "[urdf][load][include][link]")
+{
+    const include_tree::tree held;
+    held.write("src/p/package.xml", colcon_install::manifest("p"));
+    held.write("install/share/p/package.xml", colcon_install::manifest("p"));
+    if(!colcon_install::link_file(held.write("src/p/urdf/x.xacro", include_tree::binds("from_src")), held.root() / "install/share/p/urdf/x.xacro"))
+    {
+        SUCCEED("this host cannot create a symlink");
+        return;
+    }
+
+    const std::filesystem::path share = held.root() / "install" / "share";
+    REQUIRE(refuses(load_outside(held, reading("$(find p)/urdf/x.xacro"), {share}), meios::diagnostic_code::uncontained_asset));
+    REQUIRE(only_link(load_outside(held, reading("$(find p)/urdf/x.xacro"), {share, held.root() / "src"})) == "from_src");
+}
+
 #ifdef MEIOS_HAS_YAML
 TEST_CASE("an auxiliary document a find names in a merged symlink install loads", "[urdf][load][yaml][link]")
 {

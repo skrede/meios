@@ -20,8 +20,8 @@ void admit_document(root_set &set, const std::filesystem::path &document)
     const std::filesystem::path real = std::filesystem::weakly_canonical(named, error);
     if(!error)
         admit(set, real.parent_path());
-    else if(!set.cause)
-        set.cause = operation_failure{operation_kind::canonicalize, error};
+    else
+        set.failures.push_back({named.parent_path().lexically_normal(), operation_failure{operation_kind::canonicalize, error}});
 }
 
 void admit_package_roots(root_set &set, const std::vector<std::filesystem::path> &roots, bool with_manifests)
@@ -46,8 +46,7 @@ void admit_layers(root_set &set, source_stack &sources)
 root_set joined(root_set first, const root_set &second)
 {
     first.roots.insert(first.roots.end(), second.roots.begin(), second.roots.end());
-    if(!first.cause)
-        first.cause = second.cause;
+    first.failures.insert(first.failures.end(), second.failures.begin(), second.failures.end());
     return first;
 }
 

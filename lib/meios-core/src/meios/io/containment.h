@@ -31,11 +31,17 @@ struct admitted_root
     bool named_directory;
 };
 
-// The cause is the first failure met canonicalizing a root, answered only when no admitted root contains a candidate.
+struct failed_root
+{
+    std::filesystem::path lexical;
+    operation_failure cause;
+};
+
+// A root that failed to canonicalize is answered only for a candidate its lexical form would have held.
 struct root_set
 {
     std::vector<admitted_root> roots;
-    std::optional<operation_failure> cause;
+    std::vector<failed_root> failures;
 };
 
 // A directory that does not exist keeps its lexical form, so a lookup under it is a miss rather than a refusal.

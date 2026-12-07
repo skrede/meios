@@ -57,12 +57,13 @@ void admit(root_set &set, const std::filesystem::path &directory, bool named_dir
 {
     if(directory.empty())
         return;
+    const std::filesystem::path absolute = absolute_base(directory);
     std::error_code error;
-    std::filesystem::path real = std::filesystem::weakly_canonical(absolute_base(directory), error);
+    std::filesystem::path real = std::filesystem::weakly_canonical(absolute, error);
     if(!error)
         set.roots.push_back({std::move(real), named_directory});
-    else if(!set.cause)
-        set.cause = operation_failure{operation_kind::canonicalize, error};
+    else
+        set.failures.push_back({absolute.lexically_normal(), operation_failure{operation_kind::canonicalize, error}});
 }
 
 contained_read_result contain(const std::filesystem::path &candidate, const root_set &set, bool trims)
@@ -75,8 +76,9 @@ contained_read_result contain(const std::filesystem::path &candidate, const root
     for(const admitted_root &root : set.roots)
         if(!escapes(root.real, judged->judged))
             return std::optional{contained_read{judged->real, root.real, root.named_directory, false}};
-    if(set.cause)
-        return unexpected<operation_failure>(*set.cause);
+    for(const failed_root &root : set.failures)
+        if(!escapes(root.lexical, judged->judged) || !escapes(root.lexical, candidate.lexically_normal()))
+            return unexpected<operation_failure>(root.cause);
     if(judged->absent)
         return std::optional{contained_read{judged->real, {}, false, true}};
     return std::optional<contained_read>{};

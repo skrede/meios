@@ -36,6 +36,12 @@ changes onwards to a stable `v1.0.0` release.
   `install/` with the default options, while a file the build generated into `build/` refuses with
   `uncontained_asset` until its directory is registered as a package root. `docs/security.md` states
   what the rule defends and what it does not.
+- A configured root the operating system cannot resolve, such as a link that loops, is reported only
+  for a path that would lie under it as spelled or as resolved, under `unresolved_asset` with the
+  failure as its cause; any other path is judged by the remaining roots, so one naming a file outside
+  every root refuses under `uncontained_asset` and one naming nothing is a missing asset. v0.2.2
+  refused a mesh or an auxiliary document no other root held under `unresolved_asset`, naming the
+  failure.
 - A relative include whose `..` climbs above its document is judged by where it lands, as a mesh's
   is: it is read under an admitted root, refused with `uncontained_asset` when it names an existing
   file elsewhere, and reported as an unresolved include, skipped when optional, when it names nothing.

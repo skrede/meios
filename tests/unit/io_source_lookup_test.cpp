@@ -179,6 +179,7 @@ TEST_CASE("direct asset roots separate absence, escape, recovery and native fail
     resolution escaped{{}, {}};
     resolution vanished{{tree.path()}, {}};
     resolution terminal{{loop}, {}};
+    resolution beneath{{loop / ".."}, {}};
 
     REQUIRE(missed.resolve(mesh.string()) == std::optional{mesh.string()});
     REQUIRE(recovered.resolve(mesh.string()) == std::optional{mesh.string()});
@@ -191,8 +192,8 @@ TEST_CASE("direct asset roots separate absence, escape, recovery and native fail
     REQUIRE_FALSE(vanished.resolve((tree.path() / "meshes" / "gone.stl").string()).has_value());
     REQUIRE(vanished.records().empty());
     REQUIRE_FALSE(terminal.resolve(mesh.string()).has_value());
-    REQUIRE(terminal.records().size() == 1);
-    REQUIRE(terminal.records().front().code == meios::diagnostic_code::unresolved_asset);
-    REQUIRE(terminal.records().front().cause->operation == direct.error().operation);
-    REQUIRE(terminal.records().front().cause->native == direct.error().native);
+    REQUIRE((terminal.records().size() == 1 && terminal.records().front().code == meios::diagnostic_code::uncontained_asset && !terminal.records().front().cause));
+    REQUIRE_FALSE(beneath.resolve(mesh.string()).has_value());
+    REQUIRE((beneath.records().size() == 1 && beneath.records().front().code == meios::diagnostic_code::unresolved_asset));
+    REQUIRE((beneath.records().front().cause->operation == direct.error().operation && beneath.records().front().cause->native == direct.error().native));
 }

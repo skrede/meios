@@ -180,7 +180,10 @@ was configured with: a directory or bundle layer's root, each `ROS_PACKAGE_PATH`
 prefix's `share`. A layer that lists its directories is judged by them alone; a source your program
 writes against the `package_source` concept lists none, so it admits only the directory its find
 located, for the include that find leads. A document expanded under no name has a directory only
-where `include_options::unnamed_document_directory` gives one; left empty, nothing is beside it.
+where `include_options::unnamed_document_directory` gives one; left empty, nothing is beside it. A
+root the operating system cannot resolve, a link that loops say, admits nothing; a path that would lie
+under it as spelled, or as the operating system resolves the path, refuses under `unresolved_asset`,
+naming that failure, and any other path is judged by the remaining roots.
 
 **A symlink install loads through `install/`.** Each package a directory or ROS layer finds, and each
 package directly under a configured package root, also admits the real directory holding its
