@@ -31,8 +31,11 @@ namespace
 std::optional<std::string> refuse_child(log_sink &log, const std::string &child,
                                         const operation_failure &cause)
 {
-    log.log(level::error, diagnostic_code::cannot_open, source_location{}, cause,
-            "cannot " + std::string(to_string(cause.operation)) + " reference \"" + child + "\": " + cause.native.message());
+    if(cause.operation == operation_kind::contain)
+        log.log(level::error, diagnostic_code::uncontained_asset, source_location{}, "refused reference \"" + child + "\" that leads out of every directory its source admits");
+    else
+        log.log(level::error, diagnostic_code::cannot_open, source_location{}, cause,
+                "cannot " + std::string(to_string(cause.operation)) + " reference \"" + child + "\": " + cause.native.message());
     return std::nullopt;
 }
 

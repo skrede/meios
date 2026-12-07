@@ -18,6 +18,7 @@ enum class operation_kind
     permissions,
     write,
     publish,
+    contain,
 };
 
 constexpr std::string_view to_string(operation_kind operation) noexcept
@@ -42,6 +43,8 @@ constexpr std::string_view to_string(operation_kind operation) noexcept
             return "write";
         case operation_kind::publish:
             return "publish";
+        case operation_kind::contain:
+            return "contain";
     }
     return "unknown";
 }

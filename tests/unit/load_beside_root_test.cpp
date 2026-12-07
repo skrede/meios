@@ -60,7 +60,7 @@ TEST_CASE("an auxiliary document's leading .. landing under a configured root lo
     REQUIRE(loads_link(meios::load(document, rooted(held)), "from_cfg"));
     const load_outcome refused = meios::load(document, meios::load_options{});
     REQUIRE_FALSE(refused.has_value());
-    REQUIRE(refused.error().code == meios::diagnostic_code::unresolved_asset);
+    REQUIRE(refused.error().code == meios::diagnostic_code::uncontained_asset);
 }
 
 #endif

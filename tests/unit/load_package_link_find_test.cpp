@@ -35,6 +35,7 @@ struct find_read
     std::string find;
     std::string reference;
     std::string name;
+    meios::diagnostic_code reference_refusal;
 };
 
 struct logged_load
@@ -94,11 +95,14 @@ std::string yaml_name(std::string_view spec)
 
 std::vector<find_read> find_led_reads()
 {
-    const std::string by_reference = reading("package://pp/urdf/c.xacro");
-    std::vector<find_read> reads{{reading("$(find pp)/urdf/c.xacro"), by_reference, "p_urdf_c"},
-                                 {"<xacro:property name=\"d\" value=\"$(find pp)\"/>" + reading("${d}/urdf/c.xacro"), by_reference, "p_urdf_c"}};
+    const std::string by_reference           = reading("package://pp/urdf/c.xacro");
+    const meios::diagnostic_code uncontained = meios::diagnostic_code::uncontained_asset;
+    std::vector<find_read> reads{{reading("$(find pp)/urdf/c.xacro"), by_reference, "p_urdf_c", uncontained},
+                                 {"<xacro:property name=\"d\" value=\"$(find pp)\"/>" + reading("${d}/urdf/c.xacro"), by_reference, "p_urdf_c", uncontained}};
 #ifdef MEIOS_HAS_YAML
-    reads.push_back({yaml_name("$(find pp)/config/v.yaml"), yaml_name("package://pp/config/v.yaml"), "y_v"});
+    // A layer answering no typed lookup reports its refusal to the auxiliary document as a miss; only an include asks the
+    // layers again whether the file is there.
+    reads.push_back({yaml_name("$(find pp)/config/v.yaml"), yaml_name("package://pp/config/v.yaml"), "y_v", meios::diagnostic_code::unresolved_asset});
 #endif
     return reads;
 }
@@ -123,10 +127,11 @@ std::string only_link(const load_outcome &loaded)
     return loaded->robot.links.size() == 1 ? loaded->robot.links.front().name : std::string{};
 }
 
-bool refused_alike(const logged_load &by_find, const logged_load &by_reference)
+bool refused_alike(const logged_load &by_find, const logged_load &by_reference, meios::diagnostic_code reference_refusal)
 {
     const bool both_refused = only_link(by_find.outcome).empty() && only_link(by_reference.outcome).empty() && !by_find.outcome && !by_reference.outcome;
-    return both_refused && by_find.outcome.error().code == by_reference.outcome.error().code && by_find.uncontained_recorded && by_reference.uncontained_recorded;
+    const bool coded        = both_refused && by_find.outcome.error().code == meios::diagnostic_code::uncontained_asset && by_reference.outcome.error().code == reference_refusal;
+    return coded && by_find.uncontained_recorded && by_reference.uncontained_recorded;
 }
 
 }
@@ -148,7 +153,7 @@ TEST_CASE("a find a bundle answers refuses a file linked out of the bundle as it
     for(const find_read &read : find_led_reads())
     {
         INFO(read.find);
-        CHECK(refused_alike(load_through<meios::bundle_source>(held, share, read.find), load_through<meios::bundle_source>(held, share, read.reference)));
+        CHECK(refused_alike(load_through<meios::bundle_source>(held, share, read.find), load_through<meios::bundle_source>(held, share, read.reference), read.reference_refusal));
     }
 }
 
@@ -184,6 +189,6 @@ TEST_CASE("a find a caller's own layer answers refuses a file linked out of its 
     for(const find_read &read : find_led_reads())
     {
         INFO(read.find);
-        CHECK(refused_alike(load_through<caller_layer>(held, share, read.find), load_through<caller_layer>(held, share, read.reference)));
+        CHECK(refused_alike(load_through<caller_layer>(held, share, read.find), load_through<caller_layer>(held, share, read.reference), read.reference_refusal));
     }
 }

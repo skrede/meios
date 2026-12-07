@@ -49,7 +49,9 @@ value refuse_parsed(parser &p, yaml_failure why)
 
 value refuse_unread(parser &p, const std::string &spec, text_resource_failure why)
 {
-    if(why != text_resource_failure::exhausted)
+    if(why == text_resource_failure::uncontained)
+        return p.fail("the auxiliary document \"" + spec + "\" lies outside every directory that admits it", diagnostic_code::uncontained_asset);
+    if(why == text_resource_failure::unreachable)
         return p.fail("cannot reach the auxiliary document \"" + spec + '"', diagnostic_code::unresolved_asset);
     report_exhausted(p.session, "the auxiliary document \"" + spec + "\" is larger than its loader's read ceiling; this load cannot continue", p.log, p.anchor);
     p.refuse_exhausted();

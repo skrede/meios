@@ -8,6 +8,7 @@
 #include <meios/diagnostic/level.h>
 #include <meios/diagnostic/log_sink.h>
 #include <meios/diagnostic/diagnostic_code.h>
+#include <meios/diagnostic/operation_failure.h>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -131,6 +132,37 @@ TEST_CASE("directory_source rejects an escaping in-root symlink and never reads 
     REQUIRE_FALSE(source.locate("evil", "passwd").has_value());
     REQUIRE_FALSE(source.path_of("evil", "passwd").has_value());
     REQUIRE(count_code(events, meios::level::error, meios::diagnostic_code::uncontained_asset) == 2);
+
+    std::filesystem::remove_all(parent);
+}
+
+TEST_CASE("a directory layer's typed lookup answers a file linked out of its root as a containment refusal and logs nothing", "[io][sources][symlink]")
+{
+    const std::filesystem::path parent = fresh_dir();
+    std::filesystem::create_directories(parent / "ws" / "p");
+    std::ofstream(parent / "f.stl") << "outside";
+    std::error_code ec;
+    std::filesystem::create_symlink(parent / "f.stl", parent / "ws" / "p" / "f.stl", ec);
+    if(ec)
+    {
+        std::filesystem::remove_all(parent);
+        SKIP("this host cannot create a symlink");
+    }
+    event_log events;
+    meios::log_sink_f log{capture{events}};
+    meios::log_sink &seam = log;
+    meios::directory_source source{parent / "ws", seam};
+
+    const meios::source_lookup_result refused = source.try_locate("p", "f.stl");
+    REQUIRE_FALSE(refused.has_value());
+    CHECK(refused.error().operation == meios::operation_kind::contain);
+    CHECK(events.empty());
+    CHECK_FALSE(source.locate("p", "f.stl").has_value());
+    CHECK(count_code(events, meios::level::error, meios::diagnostic_code::uncontained_asset) == 1);
+    const meios::source_lookup_result missing = source.try_locate("p", "../../absent.stl");
+    REQUIRE(missing.has_value());
+    CHECK_FALSE(missing->has_value());
+    CHECK(count_code(events, meios::level::error, meios::diagnostic_code::uncontained_asset) == 2);
 
     std::filesystem::remove_all(parent);
 }

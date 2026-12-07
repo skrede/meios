@@ -1,6 +1,7 @@
 #ifndef HPP_GUARD_MEIOS_CORE_URDF_YAML_PACKAGE_RESOURCE_H
 #define HPP_GUARD_MEIOS_CORE_URDF_YAML_PACKAGE_RESOURCE_H
 
+#include "yaml_sweep.h"
 #include "yaml_resource.h"
 
 #include "meios/io/text_reader.h"
@@ -10,10 +11,13 @@
 #include "meios/io/resolved_asset.h"
 #include "meios/io/text_reader_operations.h"
 
+#include "meios/expected.h"
+
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/diagnostic_code.h"
 #include "meios/diagnostic/source_location.h"
+#include "meios/diagnostic/operation_failure.h"
 
 #include <string>
 #include <cstddef>
@@ -101,20 +105,20 @@ inline text_resource_result consume(text_read_result text, std::string_view subj
     return unexpected<text_resource_failure>(text_resource_failure::unreachable);
 }
 
-inline std::optional<resolved_asset> locate(std::string_view spec, const package_ref &ref, source_stack &sources, log_sink &log)
+using located_resource = expected<resolved_asset, text_resource_failure>;
+
+inline located_resource locate(std::string_view spec, const package_ref &ref, source_stack &sources, log_sink &log)
 {
     source_lookup_result hit = sources.try_locate(ref.package, ref.relative, log);
+    if(hit && *hit)
+        return std::move(**hit);
+    if(!hit && hit.error().operation == operation_kind::contain)
+        return unexpected<text_resource_failure>(yaml_sweep::refuse_uncontained(spec, log).error());
     if(!hit)
-    {
         report_failure(spec, hit.error(), log);
-        return std::nullopt;
-    }
-    if(!*hit)
-    {
+    else
         log.log(level::error, diagnostic_code::unresolved_asset, source_location{}, "could not resolve resource \"" + std::string(spec) + '"');
-        return std::nullopt;
-    }
-    return std::move(**hit);
+    return unexpected<text_resource_failure>(text_resource_failure::unreachable);
 }
 
 // A layer serving bytes reports the relative as the spec spelled it, so a parent step is folded here
@@ -134,9 +138,9 @@ inline text_resource_result fetch(std::string_view spec, source_stack &sources, 
         log.log(level::error, diagnostic_code::malformed_asset_uri, source_location{}, "malformed package resource spec \"" + std::string(spec) + '"' + malformed_reason(spec));
         return unexpected<text_resource_failure>(text_resource_failure::unreachable);
     }
-    const std::optional<resolved_asset> hit = locate(spec, *ref, sources, log);
+    const located_resource hit = locate(spec, *ref, sources, log);
     if(!hit)
-        return unexpected<text_resource_failure>(text_resource_failure::unreachable);
+        return unexpected<text_resource_failure>(hit.error());
     return consume(read(*hit, operations, maximum), hit->path().string(), log);
 }
 

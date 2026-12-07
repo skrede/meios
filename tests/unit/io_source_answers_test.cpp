@@ -5,9 +5,14 @@
 #include <meios/io/bundle_source.h>
 #include <meios/io/memory_source.h>
 #include <meios/io/source_handle.h>
+#include <meios/io/source_lookup.h>
 #include <meios/io/package_source.h>
 #include <meios/io/resolved_asset.h>
 #include <meios/io/directory_source.h>
+
+#include <meios/expected.h>
+
+#include <meios/diagnostic/operation_failure.h>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -17,6 +22,7 @@
 #include <filesystem>
 #include <functional>
 #include <string_view>
+#include <system_error>
 
 namespace
 {
@@ -34,6 +40,24 @@ struct locate_only
     {
         ++located.get();
         return meios::resolved_asset{std::filesystem::path{"found"}};
+    }
+};
+
+struct undecided
+{
+    meios::capability_descriptor capabilities() const
+    {
+        return {meios::source_kind::memory, false};
+    }
+
+    std::optional<meios::resolved_asset> locate(std::string_view, std::string_view)
+    {
+        return std::nullopt;
+    }
+
+    meios::source_lookup_result try_locate(std::string_view, std::string_view)
+    {
+        return meios::unexpected<meios::operation_failure>({meios::operation_kind::status, std::make_error_code(std::errc::io_error)});
     }
 };
 
@@ -99,5 +123,25 @@ TEST_CASE("a memory layer asked whether it would answer writes nothing to its mi
     CHECK_FALSE(std::filesystem::exists(b));
     REQUIRE(layer.locate("pkg", "b.txt").has_value());
     CHECK(std::filesystem::exists(b));
+    CHECK(heard.errors.empty());
+}
+
+TEST_CASE("a typed stack lookup ends at a layer's containment refusal", "[io][stack]")
+{
+    const include_tree::tree held;
+    std::filesystem::create_directories(held.root() / "r1" / "p");
+    held.write("r2/p/f.stl", "lower");
+    if(!include_tree::linked(held.write("outside/f.stl", "outside"), held.root() / "r1" / "p" / "f.stl"))
+        SKIP("this host cannot create a symlink");
+    error_sink_test::error_sink heard;
+    meios::source_stack stack{meios::directory_source{held.root() / "r1", heard}, meios::directory_source{held.root() / "r2", heard}};
+    meios::source_stack behind{undecided{}, meios::directory_source{held.root() / "r1", heard}, meios::directory_source{held.root() / "r2", heard}};
+
+    const meios::source_lookup_result refused = stack.try_locate("p", "f.stl", heard);
+    REQUIRE_FALSE(refused.has_value());
+    CHECK(refused.error().operation == meios::operation_kind::contain);
+    const meios::source_lookup_result latched = behind.try_locate("p", "f.stl", heard);
+    REQUIRE_FALSE(latched.has_value());
+    CHECK(latched.error().operation == meios::operation_kind::contain);
     CHECK(heard.errors.empty());
 }

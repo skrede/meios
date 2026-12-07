@@ -12,8 +12,8 @@
 namespace meios
 {
 
-// A fetcher returns a crossed read ceiling unlogged, since only the evaluator can make it one located terminal record,
-// and logs every other failure itself. A containment refusal stays apart from other unreachable documents.
+// A fetcher returns a crossed read ceiling unlogged, since only the evaluator can make it one located terminal record, and logs every other failure
+// itself. The built-in evaluator reports a containment refusal at its location under uncontained_asset, any other unread document under unresolved_asset.
 enum class text_resource_failure
 {
     uncontained,

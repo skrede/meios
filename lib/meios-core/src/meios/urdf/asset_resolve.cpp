@@ -35,8 +35,16 @@ std::filesystem::path document_base(const parse_context &ctx)
     return absolute_base(ctx.document).parent_path();
 }
 
+std::optional<std::string> refuse_uncontained(const std::string &uri, parse_context &ctx, const source_location &loc)
+{
+    ctx.log.log(level::error, diagnostic_code::uncontained_asset, loc, "asset '" + uri + "' leads out of every directory its source admits");
+    return std::nullopt;
+}
+
 std::optional<std::string> package_result(const std::string &uri, source_lookup_result hit, parse_context &ctx, const source_location &loc)
 {
+    if(!hit && hit.error().operation == operation_kind::contain)
+        return refuse_uncontained(uri, ctx, loc);
     if(!hit)
         return report_cause(ctx, loc, uri, hit.error());
     if(!*hit)

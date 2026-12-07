@@ -84,6 +84,16 @@ bool exists_quietly(const std::filesystem::path &real)
     return std::filesystem::exists(detail::status_as_kept(real, ec)) && !ec;
 }
 
+// Only a file that is there is refused, and no operating-system call failed, so the refusal carries permission_denied, which a
+// consumer printing it reads as a refusal. A missing or empty candidate is logged as an escape and answered as a miss.
+source_lookup_result refuse_or_miss(const std::optional<std::filesystem::path> &candidate, std::string_view package, std::string_view relative, log_sink &log)
+{
+    if(candidate && exists_quietly(*candidate))
+        return unexpected<operation_failure>({operation_kind::contain, std::make_error_code(std::errc::permission_denied)});
+    log_rejected(log, package, relative);
+    return std::optional<resolved_asset>{};
+}
+
 }
 
 std::optional<std::filesystem::path> detail::contained_under(const std::filesystem::path &root, const std::filesystem::path &candidate)
@@ -124,10 +134,7 @@ source_lookup_result detail::try_locate_contained(const std::filesystem::path &r
     if(!decided)
         return unexpected<operation_failure>(decided.error());
     if(!*decided)
-    {
-        log_rejected(log, package, relative);
-        return std::optional<resolved_asset>{};
-    }
+        return refuse_or_miss(candidate, package, relative, log);
     std::error_code error;
     const std::filesystem::file_status status = status_as_kept((*decided)->real, error);
     if(is_absent(error))
@@ -145,7 +152,10 @@ std::optional<resolved_asset> detail::locate_contained(const std::filesystem::pa
     source_lookup_result decided = try_locate_contained(root, candidate, package, relative, admitted, log);
     if(decided)
         return std::move(*decided);
-    log.log(level::error, diagnostic_code::uncontained_asset, source_location{}, decided.error(), undecided_message(package, relative, decided.error()));
+    if(decided.error().operation == operation_kind::contain)
+        log_rejected(log, package, relative);
+    else
+        log.log(level::error, diagnostic_code::uncontained_asset, source_location{}, decided.error(), undecided_message(package, relative, decided.error()));
     return std::nullopt;
 }
 

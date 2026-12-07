@@ -194,7 +194,7 @@ TEST_CASE("a package reference through a root whose files link out of it refuses
     std::vector<xacro_probe::captured> records;
     meios::log_sink_f log{xacro_probe::recorder{records}};
     REQUIRE_FALSE(meios::load(by_package, rooted_at(share), log).has_value());
-    REQUIRE(xacro_probe::coded(records, meios::diagnostic_code::uncontained_asset) == 1);
+    REQUIRE(xacro_probe::coded(records, meios::diagnostic_code::uncontained_asset) == 2);
     REQUIRE(link_names(meios::load(by_package, rooted_at(held.root() / "src"))) == std::set<std::string>{"pkg_yaml"});
 #endif
 }

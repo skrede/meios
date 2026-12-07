@@ -6,6 +6,7 @@
 
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
+#include "meios/diagnostic/operation_failure.h"
 
 #include <span>
 #include <string>
@@ -20,7 +21,8 @@ namespace meios
 
 // Index 0 has the highest precedence; a lower layer that could also answer is reported as an info shadow diagnostic. A
 // layer modeling answers is asked through it alone, so its refusal cannot fail a lookup a higher layer answered; any
-// other through locate, with whatever that logs or writes.
+// other through locate, with whatever that logs or writes. A typed lookup ends at a layer's containment refusal, so no
+// lower layer's copy of a file it refused is read.
 class source_stack
 {
 public:
@@ -71,15 +73,15 @@ public:
     source_lookup_result try_locate(std::string_view pkg, std::string_view rel, log_sink &log)
     {
         std::optional<resolved_asset> hit;
-        std::optional<operation_failure> first_failure;
+        std::optional<operation_failure> failure;
         std::size_t rank = 0;
-        for(; rank < m_layers.size() && !hit; ++rank)
-            consider(m_layers[rank].try_locate(pkg, rel), hit, first_failure);
+        for(; rank < m_layers.size() && !hit && !refused(failure); ++rank)
+            consider(m_layers[rank].try_locate(pkg, rel), hit, failure);
         note_shadows(pkg, rel, rank, log);
         if(hit)
             return hit;
-        if(first_failure)
-            return unexpected<operation_failure>(*first_failure);
+        if(failure)
+            return unexpected<operation_failure>(*failure);
         return std::optional<resolved_asset>{};
     }
 
@@ -93,11 +95,16 @@ public:
 private:
     std::vector<source_handle> m_layers;
 
+    static bool refused(const std::optional<operation_failure> &failure)
+    {
+        return failure && failure->operation == operation_kind::contain;
+    }
+
     static void consider(source_lookup_result found, std::optional<resolved_asset> &hit, std::optional<operation_failure> &failure)
     {
         if(!found)
         {
-            if(!failure)
+            if(!failure || found.error().operation == operation_kind::contain)
                 failure = found.error();
             return;
         }

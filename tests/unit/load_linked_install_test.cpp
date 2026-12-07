@@ -130,7 +130,8 @@ TEST_CASE("an auxiliary document linked into neither directory of its document r
     meios::log_sink_f log{xacro_probe::recorder{records}};
     const load_outcome refused = meios::load(document, meios::load_options{}, log);
     REQUIRE_FALSE(refused.has_value());
-    REQUIRE(xacro_probe::coded(records, meios::diagnostic_code::uncontained_asset) == 1);
+    // The fetcher's record and the evaluator's located one.
+    REQUIRE(xacro_probe::coded(records, meios::diagnostic_code::uncontained_asset) == 2);
 }
 
 #endif

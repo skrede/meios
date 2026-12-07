@@ -57,8 +57,9 @@ std::optional<std::filesystem::path> contained_candidate(const std::filesystem::
 // root rather than name a path under it.
 std::optional<std::filesystem::path> package_candidate(const std::filesystem::path &root, std::string_view package, std::string_view relative);
 
-// Both log an escape, an empty candidate counting as one; the typed form answers a failure on the error arm, the
-// logging form logs it. The candidate is contained when its canonical path lies under the root or an admitted directory.
+// The typed form answers an existing candidate outside every directory it admits as a containment refusal on the error arm, unlogged, and logs
+// the escape of a missing or empty candidate; the logging form logs both, and any other failure. A candidate is contained when its canonical
+// path lies under the root or an admitted directory.
 source_lookup_result try_locate_contained(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::string_view package, std::string_view relative,
                                           std::span<const std::filesystem::path> admitted, log_sink &log);
 
