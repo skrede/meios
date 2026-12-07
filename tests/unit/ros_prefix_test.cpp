@@ -42,7 +42,7 @@ TEST_CASE("a relative ament prefix resolves and authorizes against the same base
     std::filesystem::current_path(saved);
 
     REQUIRE(known);
-    require_authorized(hit, base);
+    require_authorized(hit, base.parent_path(), base);
 }
 
 // The index is seeded where an unguarded reader would find it: an empty prefix joined with "share" is relative, and a

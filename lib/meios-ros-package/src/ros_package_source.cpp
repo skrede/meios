@@ -79,8 +79,8 @@ std::optional<std::filesystem::path> ros_package_source::path_of(std::string_vie
     auto entry = m_bases.find(std::string(package));
     if(entry == m_bases.end())
         return std::nullopt;
-    const std::filesystem::path &base = entry->second.located;
-    return detail::contained_file(base, package_file(base, relative), package, relative, m_directories, m_log.get());
+    const detail::package_base &base = entry->second;
+    return detail::contained_file(base.entry, package_file(base.located, relative), package, relative, m_directories, m_log.get());
 }
 
 std::optional<resolved_asset> ros_package_source::locate(std::string_view package, std::string_view relative)
@@ -89,7 +89,7 @@ std::optional<resolved_asset> ros_package_source::locate(std::string_view packag
     if(entry == m_bases.end())
         return std::nullopt;
     const detail::package_base &base = entry->second;
-    const std::optional<resolved_asset> hit = detail::locate_contained(base.located, package_file(base.located, relative), package, relative, m_directories, m_log.get());
+    const std::optional<resolved_asset> hit = detail::locate_contained(base.entry, package_file(base.located, relative), package, relative, m_directories, m_log.get());
     if(!hit)
         return std::nullopt;
     return detail::spelled_hit(*hit, package_file(base.spelled, relative));
@@ -101,7 +101,7 @@ source_lookup_result ros_package_source::try_locate(std::string_view package, st
     if(entry == m_bases.end())
         return std::optional<resolved_asset>{};
     const detail::package_base &base = entry->second;
-    const source_lookup_result hit   = detail::try_locate_contained(base.located, package_file(base.located, relative), package, relative, m_directories, m_log.get());
+    const source_lookup_result hit   = detail::try_locate_contained(base.entry, package_file(base.located, relative), package, relative, m_directories, m_log.get());
     if(!hit || !*hit)
         return hit;
     return std::optional{detail::spelled_hit(**hit, package_file(base.spelled, relative))};
@@ -112,8 +112,8 @@ bool ros_package_source::answers(std::string_view package, std::string_view rela
     const auto entry = m_bases.find(std::string(package));
     if(entry == m_bases.end())
         return false;
-    const std::filesystem::path &base = entry->second.located;
-    return detail::answers_contained(base, package_file(base, relative), m_directories);
+    const detail::package_base &base = entry->second;
+    return detail::answers_contained(base.entry, package_file(base.located, relative), m_directories);
 }
 
 detail::layer_statement detail::layer_traits<ros_package_source>::statement(const ros_package_source &source)

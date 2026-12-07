@@ -115,7 +115,7 @@ void crawl_ros1_root(const std::filesystem::path &root,
             continue;
         std::string name = package_name(manifest, log);
         if(!name.empty())
-            out.emplace(std::move(name), detail::package_base{detail::configured_root(it->path()), it->path()});
+            out.emplace(std::move(name), detail::package_base{detail::configured_root(root), detail::configured_root(it->path()), it->path()});
         it.disable_recursion_pending();
     }
 }
@@ -137,7 +137,7 @@ void read_ament_prefix(const std::filesystem::path &prefix,
     for(const std::filesystem::directory_entry &entry : entries)
     {
         const std::filesystem::path name = entry.path().filename();
-        out.emplace(name.string(), detail::package_base{located / "share" / name, prefix / "share" / name});
+        out.emplace(name.string(), detail::package_base{located / "share", located / "share" / name, prefix / "share" / name});
     }
 }
 

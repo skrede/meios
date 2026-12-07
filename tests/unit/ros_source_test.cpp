@@ -50,7 +50,7 @@ TEST_CASE("a ROS2 ament prefix resolves a share file and authorizes it", "[ros]"
     REQUIRE(source.capabilities().kind == meios::source_kind::directory);
     REQUIRE(source.capabilities().package_enumerable);
     REQUIRE(has_package(source.packages(), "arm"));
-    require_authorized(source.locate("arm", mesh), base);
+    require_authorized(source.locate("arm", mesh), base.parent_path(), base);
 }
 
 TEST_CASE("a relative that escapes the resolved share dir is rejected", "[ros]")
@@ -83,7 +83,7 @@ TEST_CASE("a ROS1 crawl names packages from the manifest and authorizes the hit"
     REQUIRE(has_package(names, "arm_description"));
     REQUIRE_FALSE(has_package(names, "hidden_pkg"));
     REQUIRE(source.path_of("arm_description", "").has_value());
-    require_authorized(source.locate("arm_description", mesh), nested);
+    require_authorized(source.locate("arm_description", mesh), tree.path(), nested);
 }
 
 TEST_CASE("a colcon --symlink-install package dir resolves to the real files", "[ros]")
@@ -102,7 +102,7 @@ TEST_CASE("a colcon --symlink-install package dir resolves to the real files", "
     meios::ros_package_source source({ws}, {}, log);
 
     REQUIRE(has_package(source.packages(), "arm_hardware"));
-    require_authorized(source.locate("arm_hardware", mesh), real);
+    require_authorized(source.locate("arm_hardware", mesh), real, real);
     REQUIRE(std::filesystem::equivalent(source.locate("arm_hardware", mesh)->path(), outside / mesh));
 }
 

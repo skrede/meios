@@ -58,15 +58,16 @@ inline bool has_package(const std::vector<std::string> &names, std::string_view 
     return std::find(names.begin(), names.end(), std::string(wanted)) != names.end();
 }
 
-// A hit carries the canonical base and the canonical target relative to it, so the root is
-// compared canonically and holds where the temporary directory is reached through a link.
-inline void require_authorized(const std::optional<meios::resolved_asset> &hit, const std::filesystem::path &base)
+// A hit carries the canonical directory it was admitted under (an entry, a prefix's share, or a symlink install's
+// manifest directory) and the target relative to it, both compared canonically.
+inline void require_authorized(const std::optional<meios::resolved_asset> &hit, const std::filesystem::path &root, const std::filesystem::path &base)
 {
+    const std::filesystem::path admitted = std::filesystem::weakly_canonical(root);
     REQUIRE(hit.has_value());
     REQUIRE(hit->path().is_absolute());
     REQUIRE(std::filesystem::exists(hit->path()));
-    REQUIRE(hit->source_root() == std::optional{std::filesystem::weakly_canonical(base)});
-    REQUIRE(hit->source_relative() == std::optional{std::filesystem::path(mesh)});
+    REQUIRE(hit->source_root() == std::optional{admitted});
+    REQUIRE(hit->source_relative() == std::optional{std::filesystem::weakly_canonical(base / mesh).lexically_relative(admitted)});
     REQUIRE(acquisition_test::real_path(base / mesh) == acquisition_test::real_path(hit->path()));
 }
 

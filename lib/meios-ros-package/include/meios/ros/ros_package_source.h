@@ -21,9 +21,12 @@ namespace meios
 namespace detail
 {
 
-// located is absolute, for lookup and containment; spelled is as configured under its prefix or root, for a find.
+// entry is the located ROS_PACKAGE_PATH entry or prefix share the package was found under, and containment judges a
+// lookup against it, never against the package's own directory, which may be a link out of every root; located is
+// absolute, for lookup; spelled is as configured under its prefix or root, for a find.
 struct package_base
 {
+    std::filesystem::path entry;
     std::filesystem::path located;
     std::filesystem::path spelled;
 };
