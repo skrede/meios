@@ -203,8 +203,8 @@ wherever its spelling would land, outside every root included: a mesh or an auxi
 missing asset graded by the missing-asset policy, and an include written beside its document,
 climbing above it with a leading `..`, landing absolute or find-led, or named through `package://` is
 a missing include, refused under `unresolved_include` or skipped with a note when `optional="true"`.
-The one exception is a `package://` include whose layer finds the package's own directory outside
-every directory it admits, below.
+The one exception is an include, `package://` or find-led, whose layer finds the package's own
+directory outside every directory it admits, below.
 
 **The `package://` form is contained by the source that answers it.** The layer that holds the
 package judges its answer by the same rule against its own roots, under the same code, and a root
@@ -215,7 +215,11 @@ its `file:line`. A name the layer finds nothing at is a miss there, and the next
 except for an include: where the layer finds the package's own directory outside every directory it
 admits, a `package://` include refuses under `uncontained_asset` at its `file:line`, optional or not
 and whether or not the file is there, and no lower layer's copy is read. A package directory that is
-a link to nothing is not found, so the next layer holding the package answers.
+a link to nothing is not found, so the next layer holding the package answers. A `$(find p)` that
+leads an include's filename ends at the first layer naming `p` as well; where that layer finds `p`'s
+directory outside every directory it admits, the include refuses under `uncontained_asset` at its
+`file:line`, optional or not and whether or not the file is there, and no lower layer's copy is
+read; a layer that serves only bytes and is ranked above it still answers the file.
 
 **One platform difference is accepted.** Each platform resolves a parent step its own way:
 `nonexist/../m.stl`, through a directory that does not exist, and `file.txt/../m.stl`, through a

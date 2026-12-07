@@ -113,10 +113,25 @@ std::optional<include_target> byte_served_route(expand_ctx &ctx, pugi::xml_node 
     return std::nullopt;
 }
 
+// The first layer naming the package refused its directory, which ends the lookup, so no lower layer's
+// copy stands in; a layer serving only bytes is asked first when ranked above it, as the stack would.
+std::optional<include_target> refused_route(expand_ctx &ctx, pugi::xml_node in, std::string_view raw, const spelled &whole, const found_package &refused)
+{
+    if(whole.found.size() == 1 && (whole.text.empty() || is_separator(whole.text.front())))
+        if(std::optional<include_target> above = overlaid(ctx, package_hit{ refused, 0 }, whole.text))
+            return above;
+    fail(ctx, in, diagnostic_code::uncontained_asset,
+         "xacro:include target \"" + std::string(raw) + "\" names package \"" + refused.package + "\", whose directory lies outside every directory its source admits");
+    return std::nullopt;
+}
+
 // A filename is resolved as a path read where it lands: one under a directory a find rendered lands
 // under the directory that find's own layer located, so no lower layer's copy of the package stands in.
 std::optional<include_target> route(expand_ctx &ctx, pugi::xml_node in, std::string_view raw, spelled whole)
 {
+    const std::vector<found_package>::const_iterator refused = std::ranges::find_if(whole.found, &found_package::refused);
+    if(refused != whole.found.end())
+        return refused_route(ctx, in, raw, whole, *refused);
     const std::vector<found_package>::const_iterator served = std::ranges::find_if(whole.found, &found_package::byte_served);
     if(served != whole.found.end())
         return byte_served_route(ctx, in, raw, whole, *served);

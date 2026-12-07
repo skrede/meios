@@ -1,3 +1,4 @@
+#include "include_locate.h"
 #include "include_target.h"
 #include "substitution_lex.h"
 #include "substitution_find.h"
@@ -45,10 +46,16 @@ std::optional<found_package> path_named(source_stack &sources, std::string_view 
     for(std::size_t rank = 0; rank < sources.size(); ++rank)
     {
         source_handle &layer = sources.layers()[rank];
-        if(!layer.names_paths() || !layer.answers(package, ""))
+        if(!layer.names_paths())
             continue;
+        if(!layer.answers(package, ""))
+        {
+            if(package_directory_refusal(layer, package))
+                return found_package{ std::string(package), {}, false, true, in_span, rank, {} };
+            continue;
+        }
         if(const std::optional<resolved_asset> hit = layer.locate(package, ""))
-            return found_package{ std::string(package), named_text(*hit), false, in_span, rank, absolute_base(hit->named().value_or(hit->path())) };
+            return found_package{ std::string(package), named_text(*hit), false, false, in_span, rank, absolute_base(hit->named().value_or(hit->path())) };
     }
     return std::nullopt;
 }
@@ -70,7 +77,7 @@ std::optional<std::string> find_for_include(subst_ctx &ctx, include_record &reco
         return unresolved(ctx, package);
     if(in_span)
         return refuse(ctx, diagnostic_code::unresolved_include, names_no_directory(package));
-    record.found.push_back(found_package{ std::string(package), {}, true, false, 0, {} });
+    record.found.push_back(found_package{ std::string(package), {}, true, false, false, 0, {} });
     return std::string{};
 }
 

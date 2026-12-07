@@ -14,12 +14,13 @@ namespace meios::detail
 struct subst_ctx;
 
 // `directory` is the text the find rendered and `located` the absolute directory the answering layer named, at rank
-// `layer`; a byte-served package has neither. `in_span` marks a find that does not lead the filename.
+// `layer`; a byte-served or refused package has neither. `in_span` marks a find that does not lead the filename.
 struct found_package
 {
     std::string package;
     std::string directory;
     bool byte_served;
+    bool refused;
     bool in_span;
     std::size_t layer;
     std::filesystem::path located;

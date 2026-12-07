@@ -78,16 +78,10 @@ changes onwards to a stable `v1.0.0` release.
 - A `$(find p)` outside an include's filename, in an attribute or a property, ends at a layer that
   finds `p`'s directory outside every directory it admits and fails under `unresolved_find` at its
   line; v0.2.2 named the next layer's directory for `p`.
-- Two lookups do not end at a layer that refuses. A source you write with `locate` alone has no way
-  to report a refusal, so a lower layer holding the name answers in its place, and with none its
-  `package://` mesh or auxiliary document refuses under `unresolved_asset`. A `$(find p)` that leads
-  an include's filename, where the highest layer finds `p`'s directory outside every directory it
-  admits, names the next layer holding `p`, and the include reads that layer's file under both
-  `meios::expand` and `meios::load`; v0.2.2 read it under `meios::expand` too and refused the load
-  under `meios::load` with an `uncontained_asset` record carrying no location.
-  A layer below it that serves only bytes is not read, and the include refuses under
-  `uncontained_asset` at its line; v0.2.2 read that layer's file. `docs/known-limitations.md` states
-  both.
+- A source you write with `locate` alone does not end a lookup at a refusal, since it has no way to
+  report one, so a lower layer holding the name answers in its place, and with none its `package://`
+  mesh or auxiliary document refuses under `unresolved_asset`. Giving it `try_locate`, failing with
+  `operation_kind::contain`, ends the lookup there. `docs/known-limitations.md` states it.
 
 ### Fixed
 
@@ -106,6 +100,14 @@ changes onwards to a stable `v1.0.0` release.
   location, and `meios::expand` logged that record and read the lower layer's copy of a required
   include and included nothing for an optional one. A package directory that is a link to nothing is
   not found, and the next layer holding the package answers.
+- A `$(find p)` that leads an include's filename, where the first layer naming `p` finds `p`'s
+  directory outside every directory it admits, now refuses under `uncontained_asset` at the include's
+  `file:line`, optional or not and whether or not the file is there, and no lower layer's copy is
+  read, a layer that serves only bytes included; one that serves only bytes and is ranked above it
+  still answers. v0.2.2 refused it under `unresolved_include` where no lower layer held the file;
+  where one did, `meios::load` refused it with an `uncontained_asset` record carrying no location,
+  and `meios::expand` read that layer's file, as it read the file of a layer below that serves only
+  bytes.
 
 ## v0.2.2
 

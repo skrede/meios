@@ -1085,7 +1085,10 @@ are each opened as written and held to the [containment](asset-resolution.md#con
 the same admitted roots as any include, a filesystem or drive root a layer was configured with
 included. A filename a find in it leads, `$(find p)/urdf/c.xacro`, is opened at the directory the
 layer that answered the find located, joined with the rest as written; no other layer is asked, so a
-file only a later root's copy of `p` holds refuses. A parent step is read where it lands, so
+file only a later root's copy of `p` holds refuses. Where the first layer naming `p` finds `p`'s
+directory outside every directory it admits, the include refuses under `uncontained_asset` at its
+`file:line`, optional or not, and no later layer's copy is read; a layer that serves only bytes and
+is ranked above it still answers. A parent step is read where it lands, so
 `$(find p)/../q/a.xacro` reads the sibling package's file where an admitted root holds it, and refuses
 under `uncontained_asset` where none does. Through `meios::expand` handed the root as a source layer
 alone, with no package root, the layer's root admits the sibling and a file anywhere under it,
