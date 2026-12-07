@@ -87,10 +87,15 @@ bool include_sibling(expand_ctx &ctx, pugi::xml_node in, const std::optional<ser
     return missing_include(ctx, in, unresolved_message({}, {}, written, asked));
 }
 
+bool refuse_package_uncontained(expand_ctx &ctx, pugi::xml_node in, const std::string &package, const std::string &written)
+{
+    return fail(ctx, in, diagnostic_code::uncontained_asset, "xacro:include target \"package://" + package + '/' + written + "\" leads out of every directory its source admits");
+}
+
 bool include_missing(expand_ctx &ctx, pugi::xml_node in, const std::string &package, const std::string &normalized, const std::string &written, const std::string &relative)
 {
     if(declined_by_containment(ctx.sources, package, relative))
-        return fail(ctx, in, diagnostic_code::uncontained_asset, "xacro:include target \"package://" + package + '/' + written + "\" leads out of every directory its source admits");
+        return refuse_package_uncontained(ctx, in, package, written);
     const include_lookups asked{false, std::nullopt};
     const std::string message = unresolved_message(package, normalized, written, asked);
     if(ctx.optional_include && missing_from_sources(ctx.sources, package, relative))
@@ -103,13 +108,16 @@ bool include_missing(expand_ctx &ctx, pugi::xml_node in, const std::string &pack
 bool include_from_sources(expand_ctx &ctx, pugi::xml_node in, const std::string &package, const std::string &normalized, const std::string &written, pugi::xml_node out)
 {
     const std::string relative = package_lookup(normalized, written);
-    std::optional<served_hit> found = locate_served(ctx.sources, package, relative, ctx.log);
+    served_lookup found        = locate_served(ctx.sources, package, relative, ctx.log);
     if(!found)
+        return refuse_package_uncontained(ctx, in, package, written);
+    if(!*found)
         return include_missing(ctx, in, package, normalized, written, relative);
-    const served_document document{ found->layer, package, normalized };
+    served_hit &hit = **found;
+    const served_document document{hit.layer, package, normalized};
     const bool keeps_record = spelled_without_parent(written) || serves_bytes(ctx.sources, document);
-    const std::filesystem::path named = served_name(found->asset);
-    return enter_include(ctx, in, located_include{ std::move(found->asset), named, keeps_record ? std::optional{ document } : std::nullopt }, out);
+    const std::filesystem::path named = served_name(hit.asset);
+    return enter_include(ctx, in, located_include{std::move(hit.asset), named, keeps_record ? std::optional{document} : std::nullopt}, out);
 }
 
 // Joined as written and judged by where its canonical target lies, so a target outside every admitted root refuses and

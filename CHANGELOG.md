@@ -76,6 +76,11 @@ changes onwards to a stable `v1.0.0` release.
   v0.2.2 expanded the lower layer's copy of an include under `meios::expand`, and under `meios::load`
   refused the include, the mesh and the auxiliary document with an `uncontained_asset` diagnostic
   carrying no location.
+- A `package://` include whose answering source layer finds the package's directory itself outside
+  every directory it admits, such as a link out of every root to a directory holding no
+  `package.xml`, now refuses under `uncontained_asset` at its `file:line`, optional or not, and
+  whether or not a lower layer holds the package. v0.2.2 refused it under `unresolved_include`,
+  optional or not.
 
 ## v0.2.2
 

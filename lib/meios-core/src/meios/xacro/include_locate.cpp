@@ -30,6 +30,7 @@ struct observed_layer
 {
     std::reference_wrapper<source_handle> layer;
     std::reference_wrapper<std::optional<std::size_t>> served;
+    std::reference_wrapper<std::optional<operation_failure>> refusal;
     std::size_t rank;
 
     capability_descriptor capabilities() const
@@ -50,6 +51,8 @@ struct observed_layer
         source_lookup_result found = layer.get().try_locate(package, relative);
         if(found && *found && !served.get())
             served.get() = rank;
+        if(!found && found.error().operation == operation_kind::contain)
+            refusal.get() = found.error();
         return found;
     }
 
@@ -111,16 +114,19 @@ beside_probe probe_in_directory(const std::filesystem::path &directory, const st
     return probe_joined(directory / spelling, joined(std::move(beside), roots));
 }
 
-std::optional<served_hit> locate_served(source_stack &sources, std::string_view package, std::string_view relative, log_sink &log)
+served_lookup locate_served(source_stack &sources, std::string_view package, std::string_view relative, log_sink &log)
 {
     std::optional<std::size_t> served;
+    std::optional<operation_failure> refusal;
     source_stack observed;
     for(std::size_t rank = 0; rank < sources.size(); ++rank)
-        observed.push_back(source_handle(observed_layer{ sources.layers()[rank], served, rank }));
+        observed.push_back(source_handle(observed_layer{sources.layers()[rank], served, refusal, rank}));
     std::optional<resolved_asset> hit = observed.locate(package, relative, log);
-    if(!hit)
-        return std::nullopt;
-    return served_hit{ std::move(*hit), *served };
+    if(hit)
+        return std::optional{served_hit{std::move(*hit), *served}};
+    if(refusal)
+        return unexpected<operation_failure>(*refusal);
+    return std::optional<served_hit>{};
 }
 
 bool declined_by_containment(source_stack &sources, std::string_view package, std::string_view relative)
