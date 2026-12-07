@@ -6,6 +6,15 @@ changes onwards to a stable `v1.0.0` release.
 
 ## Unreleased
 
+### Added
+
+- `operation_kind::contain`, named `"contain"`: the typed refusal a source answers from `try_locate`
+  for a file it finds outside every directory it admits, carrying `std::errc::permission_denied` as
+  its native code. A source stack ends a lookup at it, so no lower layer's copy of that file is read.
+- `bundle_source::try_locate` and `ros_package_source::try_locate`, the typed lookup a directory layer
+  already had, so a bundle or a ROS layer that refuses a file ends a lookup as a directory layer does.
+  Their `locate` is unchanged.
+
 ### Changed
 
 - Diagnostics from the built-in evaluator and the xacro expansion are now worded in meios's own
@@ -21,16 +30,52 @@ changes onwards to a stable `v1.0.0` release.
   roots are the directories of the reading document and of the top-level document, each configured
   package root, and each directory a source layer was configured with: a directory or bundle layer's
   root, each `ROS_PACKAGE_PATH` entry and each ament prefix's `share`. Each package a directory or
-  ROS layer finds also admits the real directory holding its `package.xml`, so a colcon
-  `--symlink-install` workspace loads through `install/` with the default options, while a file the
-  build generated into `build/` refuses with `uncontained_asset` until its directory is registered as
-  a package root. `docs/security.md` states what the rule defends and what it does not.
+  ROS layer finds, and each package directly under a configured package root, also admits the real
+  directory holding its `package.xml`, for a mesh as for an include and an auxiliary document and
+  under every `meios::load` overload, so a colcon `--symlink-install` workspace loads through
+  `install/` with the default options, while a file the build generated into `build/` refuses with
+  `uncontained_asset` until its directory is registered as a package root. `docs/security.md` states
+  what the rule defends and what it does not.
 - A relative include whose `..` climbs above its document is judged by where it lands, as a mesh's
   is: it is read under an admitted root, refused with `uncontained_asset` when it names an existing
   file elsewhere, and reported as an unresolved include, skipped when optional, when it names nothing.
   v0.2.2 refused every such climb as a structural error.
 - A relative mesh or auxiliary document whose path lands under a source layer's root now resolves
   there, as one landing under a configured package root does.
+- An auxiliary document outside every admitted root, spelled absolute, with a leading `..` or through
+  a link beside its document, now refuses under `uncontained_asset` at its `file:line`, and so does one
+  that does not exist where its spelling would land outside every root; a `package://` one a bundle
+  refuses does the same. v0.2.2 refused each under `unresolved_asset`. Under `meios::load` the refusal
+  leaves two `uncontained_asset` records, the resolver's own, which names no line, and the located one
+  the load ends on. A missing one that would land under an admitted root is still `unresolved_asset`.
+- `directory_source::try_locate` answers a file that exists outside every directory it admits on the
+  error arm, as `operation_kind::contain`, and logs nothing; v0.2.2 logged an `uncontained_asset`
+  record with no location and answered a miss. Its `locate` logs that record and answers a miss as
+  before.
+- `source_stack::try_locate` and `source_stack::locate` end a lookup at a layer's containment refusal:
+  no lower layer is asked for the file, and the shadow note names each lower layer that holds it. The
+  logging `locate` now asks a layer's `try_locate` first and its `locate` only after a failure, so the
+  layer still logs its own record; a source with `locate` alone is asked exactly as before.
+- A `$(find p)` outside an include's filename, in an attribute or a property, ends at a layer that
+  finds `p`'s directory outside every directory it admits and fails under `unresolved_find` at its
+  line; v0.2.2 named the next layer's directory for `p`.
+- Two lookups do not end at a layer that refuses. A source you write with `locate` alone has no way
+  to report a refusal, so a lower layer holding the name answers in its place, and with none its
+  `package://` mesh or auxiliary document refuses under `unresolved_asset`. A `$(find p)` that leads
+  an include's filename, where the highest layer finds `p`'s directory outside every directory it
+  admits, names the next layer holding `p`, and the include reads that layer's file under both
+  `meios::expand` and `meios::load`; v0.2.2 read it under `meios::expand` too and refused the load
+  under `meios::load` with an `uncontained_asset` record carrying no location.
+  `docs/known-limitations.md` states both.
+
+### Fixed
+
+- A `package://` include, mesh or auxiliary document whose answering source layer, a directory,
+  bundle or ROS layer, finds the file outside every directory it admits no longer falls through to a
+  lower layer's copy of the same name: it refuses under `uncontained_asset` at its `file:line`.
+  v0.2.2 expanded the lower layer's copy of an include under `meios::expand`, and under `meios::load`
+  refused the include, the mesh and the auxiliary document with an `uncontained_asset` diagnostic
+  carrying no location.
 
 ## v0.2.2
 

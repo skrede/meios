@@ -923,11 +923,12 @@ and before the included document is read, each layer ranked below the one that a
 asked whether it holds the same package path, for existence only, and each that does logs an info
 record, `package path "p/urdf/a.xacro" also resolved by lower-precedence layer 1; shadowed by a
 higher-precedence source`, layers counted from 0 at the highest precedence. It is the note a
-`package://` lookup writes for the layers below the one that answered it. A rest that climbs,
-`$(find p)/urdf/../urdf/a.xacro`, is noted for no layer. The records come from
+`package://` lookup writes for the layers below the one that answered it or refused it. A rest that
+climbs, `$(find p)/urdf/../urdf/a.xacro`, is noted for no layer. The records come from
 `source_stack::note_shadows`, a public member that asks the layers and reads nothing, so a program
 that answers a lookup on its own can report the layers it passed over the same way; the
-`ros_package_link` cases pin the note once per lower layer and none for a climbing rest.
+`ros_package_link` cases pin the note once per lower layer and none for a climbing rest. The note
+below a layer that refused was measured with a library program, and no case pins it.
 
 **An include filename's refusals fall in the order the lexer meets them.** Where every configured layer
 names paths, a token after a span that does not lex refuses before the span is evaluated, a span's
@@ -1557,21 +1558,27 @@ rule has to be "lands inside a root" rather than "does not look absolute", becau
 substitution entry points hand the resolver different shapes for the same authored form. The spec is
 judged once, over one set of roots: the directories of the reading document and of the top-level
 document, the configured package roots with each found package's `package.xml` directory, and the
-directories the source layers were configured with. A spec that lands outside every root ends the
-lookup as unreachable after an `uncontained_asset` record, and no configured root's same-named copy is
-read in its place. A leading `..` is judged where it lands, so it loads under a configured root or a
-layer's root holding the file and refuses outside every root, as the `load_beside_root` and
-`load_containment` cases pin. A spelling through a path element that is not a directory,
-`f.txt/x.yaml`, is a missing resource on every operating system, and a parent step is read as each
-platform reads it, which the containment rule states once; only a layer serving bytes, which has no
-directory to ask, folds a `package://` spec's `..` lexically. A link beside the document whose target
-lies under no admitted root refuses, as an include of it does. A `package://` spec naming a link
-inside a configured root is read through the root, and one naming a link that leads out of every root
-the answering layer admits refuses, with an `uncontained_asset` record. A `$(find)` spelling reaches this
+directories the source layers were configured with. A spec that lands outside every root refuses under
+`uncontained_asset` at its `file:line`, and no configured root's same-named copy is read in its place.
+A spec that names nothing is judged by where it would land: under an admitted root it is a missing
+resource, refused under `unresolved_asset`, and outside every root it refuses under
+`uncontained_asset`. Under `meios::load` a refusal under `uncontained_asset` leaves two such records:
+the resolver's own, which names no line, and the located one the load ends on. A leading `..` is
+judged where it lands, so it loads under a configured root or a layer's root holding the file and
+refuses outside every root, as the `load_beside_root` and `load_containment` cases pin. A spelling
+through a path element that is not a directory, `f.txt/x.yaml`, is a missing resource on every
+operating system, and a parent step is read as each platform reads it, which the containment rule
+states once; only a layer serving bytes, which has no directory to ask, folds a `package://` spec's
+`..` lexically. A link beside the document whose target lies under no admitted root refuses, as an
+include of it does. A `package://` spec naming a link inside a configured root is read through the
+root, and one naming a link that leads out of every root the answering layer admits refuses under
+`uncontained_asset` at its `file:line`, and no lower layer's copy of the same name is read; through a
+source your program writes with `locate` alone it refuses under `unresolved_asset` instead, as [known
+limitations](known-limitations.md#sources-and-resolution) states. A `$(find)` spelling reaches this
 reader already substituted to a path and is judged where it lands: through a relative root, a package
-root's or a source layer's, that path is relative, so it is read beside the reader and nowhere else, and from a document outside the working
-directory it refuses; an absolute root, or the document in the working directory, serves it. [Known
-limitations](known-limitations.md) gives the measured shapes.
+root's or a source layer's, that path is relative, so it is read beside the reader and nowhere else,
+and from a document outside the working directory it refuses; an absolute root, or the document in the
+working directory, serves it. [Known limitations](known-limitations.md) gives the measured shapes.
 
 **Which document a relative spec resolves against.** The document it is written in — which is not
 always the top-level one:

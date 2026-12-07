@@ -207,7 +207,9 @@ through a link, into the package's own sources or another package, refuses under
 **The `package://` form is contained by the source that answers it.** The layer that holds the
 package judges its answer by the same rule against its own roots, under the same code, and a root
 that is itself a link is judged where it leads. What a source answers is not judged again against the
-other roots.
+other roots. A layer that finds the file outside every directory it admits ends the lookup there: no
+lower layer's copy of the same name is read, and the reference refuses under `uncontained_asset` at
+its `file:line`.
 
 **One platform difference is accepted.** Each platform resolves a parent step its own way:
 `nonexist/../m.stl`, through a directory that does not exist, and `file.txt/../m.stl`, through a
