@@ -4,11 +4,14 @@
 #include <meios/ros/ros_package_source.h>
 
 #include <meios/io/source_stack.h>
+#include <meios/io/source_lookup.h>
 #include <meios/io/directory_source.h>
 
 #include <meios/diagnostic/level.h>
 #include <meios/diagnostic/log_sink.h>
+#include <meios/diagnostic/diagnostic_code.h>
 #include <meios/diagnostic/source_location.h>
+#include <meios/diagnostic/operation_failure.h>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -120,4 +123,25 @@ TEST_CASE("a ROS package lookup whose relative part is rooted names no file, eve
     CHECK_FALSE(source.answers("p", rooted));
     CHECK_FALSE(source.path_of("p", rooted).has_value());
     CHECK(log.count(meios::level::error, "escapes the configured source root") == 2);
+}
+
+TEST_CASE("a ROS layer's package file linked out of every root ends the lookup, and a lower layer's copy is not read", "[ros][link]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path ws = held.root() / "ws";
+    held.write("ws/p/package.xml", "<package><name>p</name></package>");
+    held.write("r2/p/part.xacro", include_tree::binds("lower"));
+    if(!include_tree::linked(held.write("outside/part.xacro", include_tree::binds("outside")), ws / "p" / "part.xacro"))
+        SKIP("this host cannot create a symlink");
+    level_recorder log;
+    meios::source_stack sources{meios::ros_package_source({ws}, {}, log), meios::directory_source{held.root() / "r2", log}};
+
+    const include_tree::expansion_result out = include_tree::expand_text(include_tree::reads_leaf("package://p/part.xacro"), held.root() / "doc" / "robot.xacro", sources, log);
+    CHECK_FALSE(include_tree::renders_link(out, "lower"));
+    REQUIRE_FALSE(out.has_value());
+    CHECK(out.error().code == meios::diagnostic_code::uncontained_asset);
+    meios::ros_package_source alone({ws}, {}, log);
+    const meios::source_lookup_result refused = alone.try_locate("p", "part.xacro");
+    REQUIRE_FALSE(refused.has_value());
+    CHECK(refused.error().operation == meios::operation_kind::contain);
 }

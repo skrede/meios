@@ -21,8 +21,9 @@ namespace meios
 
 // Index 0 has the highest precedence; a lower layer that could also answer is reported as an info shadow diagnostic. A
 // layer modeling answers is asked through it alone, so its refusal cannot fail a lookup a higher layer answered; any
-// other through locate, with whatever that logs or writes. A typed lookup ends at a layer's containment refusal, so no
-// lower layer's copy of a file it refused is read.
+// other through locate, with whatever that logs or writes. Either lookup ends at a layer's containment refusal, so no
+// lower layer's copy of a file it refused is read; the logging lookup asks a layer's typed lookup first and its logging
+// lookup only after a failure, so the layer logs its own record of it.
 class source_stack
 {
 public:
@@ -63,9 +64,10 @@ public:
     std::optional<resolved_asset> locate(std::string_view pkg, std::string_view rel, log_sink &log)
     {
         std::optional<resolved_asset> hit;
+        bool refused     = false;
         std::size_t rank = 0;
-        for(; rank < m_layers.size() && !hit; ++rank)
-            hit = m_layers[rank].locate(pkg, rel);
+        for(; rank < m_layers.size() && !hit && !refused; ++rank)
+            hit = ask(m_layers[rank], pkg, rel, refused);
         note_shadows(pkg, rel, rank, log);
         return hit;
     }
@@ -98,6 +100,15 @@ private:
     static bool refused(const std::optional<operation_failure> &failure)
     {
         return failure && failure->operation == operation_kind::contain;
+    }
+
+    static std::optional<resolved_asset> ask(source_handle &layer, std::string_view pkg, std::string_view rel, bool &refused)
+    {
+        source_lookup_result found = layer.try_locate(pkg, rel);
+        if(found)
+            return std::move(*found);
+        refused = found.error().operation == operation_kind::contain;
+        return layer.locate(pkg, rel);
     }
 
     static void consider(source_lookup_result found, std::optional<resolved_asset> &hit, std::optional<operation_failure> &failure)

@@ -93,16 +93,16 @@ std::string yaml_name(std::string_view spec)
 }
 #endif
 
-std::vector<find_read> find_led_reads()
+std::vector<find_read> find_led_reads(meios::diagnostic_code auxiliary_refusal)
 {
     const std::string by_reference           = reading("package://pp/urdf/c.xacro");
     const meios::diagnostic_code uncontained = meios::diagnostic_code::uncontained_asset;
     std::vector<find_read> reads{{reading("$(find pp)/urdf/c.xacro"), by_reference, "p_urdf_c", uncontained},
                                  {"<xacro:property name=\"d\" value=\"$(find pp)\"/>" + reading("${d}/urdf/c.xacro"), by_reference, "p_urdf_c", uncontained}};
 #ifdef MEIOS_HAS_YAML
-    // A layer answering no typed lookup reports its refusal to the auxiliary document as a miss; only an include asks the
-    // layers again whether the file is there.
-    reads.push_back({yaml_name("$(find pp)/config/v.yaml"), yaml_name("package://pp/config/v.yaml"), "y_v", meios::diagnostic_code::unresolved_asset});
+    reads.push_back({yaml_name("$(find pp)/config/v.yaml"), yaml_name("package://pp/config/v.yaml"), "y_v", auxiliary_refusal});
+#else
+    static_cast<void>(auxiliary_refusal);
 #endif
     return reads;
 }
@@ -150,7 +150,7 @@ TEST_CASE("a find a bundle answers refuses a file linked out of the bundle as it
     const load_outcome included = load_through<meios::bundle_source>(held, share, reading("package://pp/urdf/c.xacro")).outcome;
     REQUIRE_FALSE(included.has_value());
     CHECK(included.error().code == meios::diagnostic_code::uncontained_asset);
-    for(const find_read &read : find_led_reads())
+    for(const find_read &read : find_led_reads(meios::diagnostic_code::uncontained_asset))
     {
         INFO(read.find);
         CHECK(refused_alike(load_through<meios::bundle_source>(held, share, read.find), load_through<meios::bundle_source>(held, share, read.reference), read.reference_refusal));
@@ -168,7 +168,7 @@ TEST_CASE("a find a directory layer answers reads its symlink-installed file wit
         return;
     }
 
-    for(const find_read &read : find_led_reads())
+    for(const find_read &read : find_led_reads(meios::diagnostic_code::uncontained_asset))
     {
         INFO(read.find);
         CHECK(only_link(load_through<meios::directory_source>(held, share, read.find).outcome) == read.name);
@@ -186,7 +186,9 @@ TEST_CASE("a find a caller's own layer answers refuses a file linked out of its 
         return;
     }
 
-    for(const find_read &read : find_led_reads())
+    // A layer answering no typed lookup reports its refusal to the auxiliary document as a miss; only an include asks the
+    // layers again whether the file is there.
+    for(const find_read &read : find_led_reads(meios::diagnostic_code::unresolved_asset))
     {
         INFO(read.find);
         CHECK(refused_alike(load_through<caller_layer>(held, share, read.find), load_through<caller_layer>(held, share, read.reference), read.reference_refusal));

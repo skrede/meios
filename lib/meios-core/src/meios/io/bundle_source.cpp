@@ -24,6 +24,11 @@ std::optional<resolved_asset> bundle_source::locate(std::string_view package, st
     return detail::locate_contained(m_root, detail::package_candidate(m_root, package, relative), package, relative, {}, m_log.get());
 }
 
+source_lookup_result bundle_source::try_locate(std::string_view package, std::string_view relative)
+{
+    return detail::try_locate_contained(m_root, detail::package_candidate(m_root, package, relative), package, relative, {}, m_log.get());
+}
+
 std::optional<std::filesystem::path> bundle_source::path_of(std::string_view package, std::string_view relative) const
 {
     return detail::contained_file(m_root, detail::package_candidate(m_root, package, relative), package, relative, {}, m_log.get());

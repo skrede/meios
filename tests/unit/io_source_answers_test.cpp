@@ -16,6 +16,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <string>
 #include <cstdint>
 #include <utility>
 #include <optional>
@@ -144,4 +145,19 @@ TEST_CASE("a typed stack lookup ends at a layer's containment refusal", "[io][st
     REQUIRE_FALSE(latched.has_value());
     CHECK(latched.error().operation == meios::operation_kind::contain);
     CHECK(heard.errors.empty());
+}
+
+TEST_CASE("a logging stack lookup ends at a layer's containment refusal with the layer's own record", "[io][stack]")
+{
+    const include_tree::tree held;
+    std::filesystem::create_directories(held.root() / "r1" / "p");
+    held.write("r2/p/f.stl", "lower");
+    if(!include_tree::linked(held.write("outside/f.stl", "outside"), held.root() / "r1" / "p" / "f.stl"))
+        SKIP("this host cannot create a symlink");
+    error_sink_test::error_sink heard;
+    meios::source_stack stack{meios::directory_source{held.root() / "r1", heard}, meios::directory_source{held.root() / "r2", heard}};
+
+    CHECK_FALSE(stack.locate("p", "f.stl", heard).has_value());
+    REQUIRE(heard.errors.size() == 1);
+    CHECK(heard.errors.front().message.find("p/f.stl") != std::string::npos);
 }

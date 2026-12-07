@@ -95,6 +95,18 @@ std::optional<resolved_asset> ros_package_source::locate(std::string_view packag
     return detail::spelled_hit(*hit, package_file(base.spelled, relative));
 }
 
+source_lookup_result ros_package_source::try_locate(std::string_view package, std::string_view relative)
+{
+    const auto entry = m_bases.find(std::string(package));
+    if(entry == m_bases.end())
+        return std::optional<resolved_asset>{};
+    const detail::package_base &base = entry->second;
+    const source_lookup_result hit   = detail::try_locate_contained(base.located, package_file(base.located, relative), package, relative, m_directories, m_log.get());
+    if(!hit || !*hit)
+        return hit;
+    return std::optional{detail::spelled_hit(**hit, package_file(base.spelled, relative))};
+}
+
 bool ros_package_source::answers(std::string_view package, std::string_view relative) const
 {
     const auto entry = m_bases.find(std::string(package));

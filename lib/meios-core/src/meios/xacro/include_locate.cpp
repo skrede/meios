@@ -5,6 +5,7 @@
 #include "meios/io/path_grammar.h"
 #include "meios/io/source_stack.h"
 #include "meios/io/source_handle.h"
+#include "meios/io/source_lookup.h"
 #include "meios/io/admitted_roots.h"
 #include "meios/io/package_source.h"
 #include "meios/io/trimmed_element.h"
@@ -40,6 +41,14 @@ struct observed_layer
     {
         std::optional<resolved_asset> found = layer.get().locate(package, relative);
         if(found && !served.get())
+            served.get() = rank;
+        return found;
+    }
+
+    source_lookup_result try_locate(std::string_view package, std::string_view relative)
+    {
+        source_lookup_result found = layer.get().try_locate(package, relative);
+        if(found && *found && !served.get())
             served.get() = rank;
         return found;
     }
