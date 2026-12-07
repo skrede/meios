@@ -187,10 +187,12 @@ naming that failure, and any other path is judged by the remaining roots.
 
 **A symlink install loads through `install/`.** Each package a directory or ROS layer finds, and each
 package directly under a configured package root, also admits the real directory holding its
-`package.xml`. A colcon `--symlink-install` tree links every installed file, `package.xml` included,
-into `src/<package>/`, so the tree loads through `install/` with the default options. A file the build
-generated into `build/<package>/` lies under no such directory and refuses until its directory is
-registered as a root. A bundle admits nothing outside its own root, since it is meant to hold every
+`package.xml`, or its `manifest.xml` where it has no `package.xml`, the two manifests ROS package
+discovery accepts. A manifest name that does not lead to a regular file admits nothing. A colcon
+`--symlink-install` tree links every installed file, `package.xml` included, into `src/<package>/`, so
+the tree loads through `install/` with the default options. A file the build generated into
+`build/<package>/` lies under no such directory and refuses until its directory is registered as a
+root. A bundle admits nothing outside its own root, since it is meant to hold every
 file it serves.
 
 **An include, an auxiliary document and a mesh follow the same rule**, written relative, absolute,

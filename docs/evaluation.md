@@ -1128,10 +1128,11 @@ spelling holds a `..` and finds nothing is named as written, and one
 holding none by its package and path. A description that means the package's own
 file writes `package://p/c.xacro`. A package directory that is itself
 a link is read through that link, a `..` after an existing directory included. A file that is a link out
-of every admitted root, to a file under no found package's `package.xml` among them, refuses under
-`uncontained_asset`, as a mesh of it does, `optional="true"` included. It is the URL a mesh reference
-uses, so it has one meaning, and it names no relative path a description would write beside itself. A
-description that must also load under other xacro processors writes `$(find <pkg>)/...`, which this
+of every admitted root, to a file under no found package's `package.xml` or `manifest.xml` among them,
+refuses under `uncontained_asset`, as a mesh of it does, `optional="true"` included. It is the URL a
+mesh reference uses, so it has one meaning, and it names no relative path a description would write
+beside itself. A description that must also load under other xacro processors writes
+`$(find <pkg>)/...`, which this
 library reads too. This is a reviewed divergence, the `include_package_filename` row, so the comparison fails if it stops reproducing exactly
 as much as it fails if a new one appears.
 
@@ -1560,11 +1561,11 @@ under `uncontained_asset`, and so are a `../` escape to such a file and a link w
 leaves every root. The rule has to be "lands inside a root" rather than "does not look absolute",
 because the two substitution entry points hand the resolver different shapes for the same authored
 form. The spec is judged once, over one set of roots: the directories of the reading document and of
-the top-level document, the configured package roots with each found package's `package.xml`
-directory, and the directories the source layers were configured with. A spec naming a file that
-lands outside every root refuses under `uncontained_asset` at its `file:line`, and no configured
-root's same-named copy is read in its place. A spec that names nothing is a missing resource wherever
-it would land, refused under `unresolved_asset`. Under `meios::load` a refusal under
+the top-level document, the configured package roots with each found package's `package.xml` or
+`manifest.xml` directory, and the directories the source layers were configured with. A spec naming a
+file that lands outside every root refuses under `uncontained_asset` at its `file:line`, and no
+configured root's same-named copy is read in its place. A spec that names nothing is a missing resource
+wherever it would land, refused under `unresolved_asset`. Under `meios::load` a refusal under
 `uncontained_asset` leaves two such records: the resolver's own, which names no line, and the located
 one the load ends on. A leading `..` is judged where it lands, so it loads under a configured root or
 a layer's root holding the file and refuses where it names a file outside every root, as the

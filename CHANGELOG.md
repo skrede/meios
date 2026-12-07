@@ -31,11 +31,11 @@ changes onwards to a stable `v1.0.0` release.
   package root, and each directory a source layer was configured with: a directory or bundle layer's
   root, each `ROS_PACKAGE_PATH` entry and each ament prefix's `share`. Each package a directory or
   ROS layer finds, and each package directly under a configured package root, also admits the real
-  directory holding its `package.xml`, for a mesh as for an include and an auxiliary document and
-  under every `meios::load` overload, so a colcon `--symlink-install` workspace loads through
-  `install/` with the default options, while a file the build generated into `build/` refuses with
-  `uncontained_asset` until its directory is registered as a package root. `docs/security.md` states
-  what the rule defends and what it does not.
+  directory holding its `package.xml`, or its `manifest.xml` where it has no `package.xml`, for a
+  mesh as for an include and an auxiliary document and under every `meios::load` overload, so a
+  colcon `--symlink-install` workspace loads through `install/` with the default options, while a
+  file the build generated into `build/` refuses with `uncontained_asset` until its directory is
+  registered as a package root. `docs/security.md` states what the rule defends and what it does not.
 - A configured root the operating system cannot resolve, such as a link that loops, is reported only
   for a path that would lie under it as spelled or as resolved, under `unresolved_asset` with the
   failure as its cause; any other path is judged by the remaining roots, so one naming a file outside
@@ -83,9 +83,10 @@ changes onwards to a stable `v1.0.0` release.
   mesh or auxiliary document refuses under `unresolved_asset`. Giving it `try_locate`, failing with
   `operation_kind::contain`, ends the lookup there. `docs/known-limitations.md` states it.
 - A `resolved_asset` a ROS layer answers carries as its source root the canonical `ROS_PACKAGE_PATH`
-  entry or ament `share` it admitted the file under, or the real directory of a symlink-installed
-  package's `package.xml`, with the file's path below it as its source relative path, as a directory
-  layer's does. v0.2.2 carried the package's directory and the path as asked.
+  entry or ament `share` it admitted the file under, or the real directory of a symlink-installed or
+  linked package's `package.xml` or `manifest.xml`, with the file's path below it as its source
+  relative path, as a directory layer's does. v0.2.2 carried the package's directory and the
+  path as asked.
 
 ### Fixed
 
@@ -97,13 +98,13 @@ changes onwards to a stable `v1.0.0` release.
   carrying no location.
 - A `package://` include whose answering source layer finds the package's directory itself outside
   every directory it admits, such as a link out of every root to a directory holding no
-  `package.xml`, now refuses under `uncontained_asset` at its `file:line`, optional or not, whether or
-  not the file is there, and whether or not a lower layer holds the package; no lower layer's copy is
-  read. v0.2.2 refused it under `unresolved_include`, optional or not, where no lower layer held the
-  file; where one did, `meios::load` refused it with an `uncontained_asset` record carrying no
-  location, and `meios::expand` logged that record and read the lower layer's copy of a required
-  include and included nothing for an optional one. A package directory that is a link to nothing is
-  not found, and the next layer holding the package answers.
+  `package.xml` or `manifest.xml`, now refuses under `uncontained_asset` at its `file:line`, optional
+  or not, whether or not the file is there, and whether or not a lower layer holds the package; no
+  lower layer's copy is read. v0.2.2 refused it under `unresolved_include`, optional or not, where no
+  lower layer held the file; where one did, `meios::load` refused it with an `uncontained_asset`
+  record carrying no location, and `meios::expand` logged that record and read the lower layer's copy
+  of a required include and included nothing for an optional one. A package directory that is a link
+  to nothing is not found, and the next layer holding the package answers.
 - A `$(find p)` that leads an include's filename, where the first layer naming `p` finds `p`'s
   directory outside every directory it admits, now refuses under `uncontained_asset` at the include's
   `file:line`, optional or not and whether or not the file is there, and no lower layer's copy is
@@ -115,18 +116,18 @@ changes onwards to a stable `v1.0.0` release.
 - A ROS layer judges each lookup against the `ROS_PACKAGE_PATH` entry or the ament prefix's `share`
   it found the package under, as the containment rule states, never against the package's own
   directory. Where that directory is a link out of every root, such as an ament `share/<package>`
-  linking to a directory that holds no `package.xml`, a `package://` mesh, include or auxiliary
-  document there refuses under `uncontained_asset` at its `file:line`, so a folder bundle copies
-  nothing from there. An include there, `package://` or find-led, refuses whether or not the file is
-  there, optional or not, and no lower layer's copy is read. A mesh or an auxiliary document missing
-  there is a miss, and the next layer holding it answers. A `$(find p)` outside an include fails under
-  `unresolved_find` at its line. v0.2.2 loaded such a mesh from the linked directory, and a folder
-  bundle copied it. Through a `ROS_PACKAGE_PATH` entry, v0.2.2 read the include and the auxiliary
-  document there as well; through an ament `share`, it refused them under `unresolved_include` and
-  `unresolved_asset`. A `$(find p)` named the linked directory. Over a linked directory holding
-  nothing, `meios::load` and `meios::expand` read a lower layer's copy of a required include and
-  included nothing for an optional one. A package directory that is a link to nothing is not found,
-  and the next layer holding the package answers.
+  linking to a directory that holds no `package.xml` or `manifest.xml`, a `package://` mesh, include
+  or auxiliary document there refuses under `uncontained_asset` at its `file:line`, so a folder
+  bundle copies nothing from there. An include there, `package://` or find-led, refuses whether or
+  not the file is there, optional or not, and no lower layer's copy is read. A mesh or an auxiliary
+  document missing there is a miss, and the next layer holding it answers. A `$(find p)` outside an
+  include fails under `unresolved_find` at its line. v0.2.2 loaded such a mesh from the linked
+  directory, and a folder bundle copied it. Through a `ROS_PACKAGE_PATH` entry, v0.2.2 read the
+  include and the auxiliary document there as well; through an ament `share`, it refused them under
+  `unresolved_include` and `unresolved_asset`. A `$(find p)` named the linked directory. Over a
+  linked directory holding nothing, `meios::load` and `meios::expand` read a lower layer's copy of a
+  required include and included nothing for an optional one. A package directory that is a link to
+  nothing is not found, and the next layer holding the package answers.
 
 ## v0.2.2
 

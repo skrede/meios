@@ -7,6 +7,7 @@
 #include <optional>
 #include <algorithm>
 #include <filesystem>
+#include <string_view>
 #include <system_error>
 
 namespace meios::detail
@@ -109,11 +110,14 @@ contained_read_result contain_under(const std::filesystem::path &root, const std
 
 std::optional<std::filesystem::path> manifest_directory(const std::filesystem::path &package_directory)
 {
-    std::error_code error;
-    const std::filesystem::path manifest = std::filesystem::canonical(package_directory / "package.xml", error);
-    if(error)
-        return std::nullopt;
-    return manifest.parent_path();
+    for(const std::string_view name : {std::string_view{"package.xml"}, std::string_view{"manifest.xml"}})
+    {
+        std::error_code error;
+        const std::filesystem::path manifest = std::filesystem::canonical(package_directory / name, error);
+        if(!error && std::filesystem::is_regular_file(manifest, error))
+            return manifest.parent_path();
+    }
+    return std::nullopt;
 }
 
 std::vector<std::filesystem::path> manifest_directories(const std::filesystem::path &root)
