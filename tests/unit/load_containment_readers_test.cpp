@@ -166,16 +166,20 @@ TEST_CASE("an auxiliary document whose leading .. lands under a configured root 
     CHECK(refused_uncontained(meios::load(outside, rooted(held)), outside));
 }
 
-TEST_CASE("an auxiliary document missing where its leading .. lands is a miss under a configured root and refuses as uncontained outside every root", "[urdf][load][yaml][containment]")
+TEST_CASE("an auxiliary document missing where its leading .. lands is a missing resource, under a configured root or outside every root", "[urdf][load][yaml][containment]")
 {
     const include_tree::tree held;
     const std::filesystem::path rooted_miss = yaml_document(held, "doc/rooted.xacro", "../root/p/missing.yaml");
     const std::filesystem::path stray_miss  = yaml_document(held, "doc/stray.xacro", "../nowhere/missing.yaml");
 
-    const load_outcome missed = meios::load(rooted_miss, rooted(held));
-    REQUIRE_FALSE(missed.has_value());
-    CHECK(missed.error().code == meios::diagnostic_code::unresolved_asset);
-    CHECK(refused_uncontained(meios::load(stray_miss, rooted(held)), stray_miss));
+    for(const std::filesystem::path &document : {rooted_miss, stray_miss})
+    {
+        const load_outcome missed = meios::load(document, rooted(held));
+        REQUIRE_FALSE(missed.has_value());
+        CHECK(missed.error().code == meios::diagnostic_code::unresolved_asset);
+        CHECK(missed.error().loc.line == 1);
+        CHECK(missed.error().loc.file.filename() == document.filename());
+    }
 }
 
 #endif

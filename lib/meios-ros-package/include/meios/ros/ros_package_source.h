@@ -36,8 +36,8 @@ std::map<std::string, package_base> discover_packages(
 
 }
 
-// Reports source_kind::directory: the kind enum is frozen and the resolution is plain path-backed lookup. An escaping
-// candidate is rejected.
+// Reports source_kind::directory: the kind enum is frozen and the resolution is plain path-backed lookup. A file
+// outside every directory it admits is refused, and a name leading out of them to nothing is a miss.
 class ros_package_source
 {
 public:

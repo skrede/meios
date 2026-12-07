@@ -57,13 +57,16 @@ TEST_CASE("a relative that escapes the resolved share dir is rejected", "[ros]")
 {
     const meios::scratch_dir tree = make_tree();
     ament_package(tree.path(), "arm");
+    write_file(tree.path() / "outside.stl", "solid\n");
     std::vector<record> records;
     meios::log_sink_f log{recorder{records}};
     meios::ros_package_source source({}, {tree.path()}, log);
     const auto refused = [](const record &noted) { return noted.level == meios::level::error && noted.code == meios::diagnostic_code::uncontained_asset; };
 
-    REQUIRE_FALSE(source.locate("arm", "../../../etc/passwd").has_value());
-    REQUIRE(std::any_of(records.begin(), records.end(), refused));
+    REQUIRE_FALSE(source.locate("arm", "../../outside.stl").has_value());
+    REQUIRE(std::count_if(records.begin(), records.end(), refused) == 1);
+    REQUIRE_FALSE(source.locate("arm", "../../absent.stl").has_value());
+    REQUIRE(std::count_if(records.begin(), records.end(), refused) == 1);
 }
 
 TEST_CASE("a ROS1 crawl names packages from the manifest and authorizes the hit", "[ros]")

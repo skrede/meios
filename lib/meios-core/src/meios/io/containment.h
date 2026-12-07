@@ -13,12 +13,14 @@ namespace meios::detail
 {
 
 // The root is canonical and the request its canonical target, so a reader following no link below its root opens
-// exactly the file the decision admitted; a candidate the operating system cannot resolve is kept as spelled.
+// exactly the file the decision admitted; a candidate the operating system cannot resolve is kept as spelled. An absent
+// read has no root: the operating system finds nothing at the candidate and no admitted root holds where it would lie.
 struct contained_read
 {
     std::filesystem::path real;
     std::filesystem::path root;
     bool in_named_directory;
+    bool absent;
 };
 
 using contained_read_result = expected<std::optional<contained_read>, operation_failure>;
@@ -40,8 +42,8 @@ struct root_set
 void admit(root_set &set, const std::filesystem::path &directory, bool named_directory = false);
 
 // A candidate lies under a root when its canonical path does. One the operating system cannot resolve is judged by
-// its weak form, so a climb to a missing file outside every root still refuses, and answers its own spelling, so the
-// caller's existence check asks the operating system about the path as written.
+// its weak form: a root holding that form admits it, answering its own spelling, so the caller's existence check asks
+// the operating system about the path as written; one no root holds is answered absent rather than refused.
 contained_read_result contain(const std::filesystem::path &candidate, const root_set &set, bool trims);
 
 contained_read_result contain(const std::filesystem::path &candidate, const root_set &set);

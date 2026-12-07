@@ -12,6 +12,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <string>
 #include <cstddef>
 #include <fstream>
 #include <optional>
@@ -20,6 +21,19 @@
 
 static_assert(meios::package_source<meios::directory_source>);
 static_assert(meios::provides_path<meios::directory_source>);
+
+namespace
+{
+
+// A sibling of the fresh root, so an escape names a file that exists outside it and nothing of the host's.
+std::filesystem::path escape_target(const std::filesystem::path &root)
+{
+    const std::filesystem::path sibling = root.parent_path() / (root.filename().string() + "-outside.stl");
+    std::ofstream(sibling) << "outside";
+    return sibling;
+}
+
+}
 
 TEST_CASE("a containment decision on a candidate that is not absolute is refused", "[io][sources][traversal]")
 {
@@ -57,7 +71,8 @@ TEST_CASE("directory_source resolves an in-root file to a path", "[io][sources][
 
 TEST_CASE("a relative source root resolves an in-root asset and still refuses an escape", "[io][sources][dir]")
 {
-    const std::filesystem::path root = seed_root();
+    const std::filesystem::path root    = seed_root();
+    const std::filesystem::path outside = escape_target(root);
     std::error_code ec;
     const std::filesystem::path expected = std::filesystem::weakly_canonical(root / "pkg" / "meshes" / "x.stl", ec);
     event_log events;
@@ -70,10 +85,13 @@ TEST_CASE("a relative source root resolves an in-root asset and still refuses an
     const std::optional<meios::resolved_asset> hit   = source.locate("pkg", "meshes/x.stl");
     const meios::source_lookup_result typed          = source.try_locate("pkg", "meshes/x.stl");
     const std::optional<std::filesystem::path> named = source.path_of("pkg", "meshes/x.stl");
-    const bool escaped                               = source.locate("pkg", "../../etc/passwd").has_value();
+    const bool escaped                               = source.locate("pkg", "../../" + outside.filename().string()).has_value();
     const std::size_t refusals                       = count_code(events, meios::level::error, meios::diagnostic_code::uncontained_asset);
+    const bool missed                                = source.locate("pkg", "../../" + root.filename().string() + "-absent.stl").has_value();
+    const std::size_t after                          = count_code(events, meios::level::error, meios::diagnostic_code::uncontained_asset);
     std::filesystem::current_path(saved);
     std::filesystem::remove_all(root);
+    std::filesystem::remove(outside);
 
     REQUIRE_FALSE(ec);
     REQUIRE(hit.has_value());
@@ -86,22 +104,33 @@ TEST_CASE("a relative source root resolves an in-root asset and still refuses an
     REQUIRE(named == expected);
     REQUIRE_FALSE(escaped);
     REQUIRE(refusals == 1);
+    REQUIRE_FALSE(missed);
+    REQUIRE(after == 1);
 }
 
 TEST_CASE("directory_source rejects a traversal escape with a loud diagnostic", "[io][sources][traversal]")
 {
-    std::filesystem::path root = seed_root();
+    const std::filesystem::path root    = seed_root();
+    const std::filesystem::path outside = escape_target(root);
     event_log events;
     meios::log_sink_f log{capture{events}};
     meios::log_sink &seam = log;
     meios::directory_source source{root, seam};
 
-    REQUIRE_FALSE(source.locate("pkg", "../../etc/passwd").has_value());
-    REQUIRE_FALSE(source.locate("pkg", "/etc/passwd").has_value());
-    REQUIRE_FALSE(source.path_of("pkg", "../../etc/passwd").has_value());
+    REQUIRE_FALSE(source.locate("pkg", "../../" + outside.filename().string()).has_value());
+    REQUIRE_FALSE(source.locate("pkg", outside.generic_string()).has_value());
+    REQUIRE_FALSE(source.path_of("pkg", "../../" + outside.filename().string()).has_value());
+    REQUIRE(count_code(events, meios::level::error, meios::diagnostic_code::uncontained_asset) == 3);
+    const std::string nothing = "../../" + root.filename().string() + "-absent.stl";
+    REQUIRE_FALSE(source.locate("pkg", nothing).has_value());
+    const meios::source_lookup_result typed = source.try_locate("pkg", nothing);
+    REQUIRE(typed.has_value());
+    REQUIRE_FALSE(typed->has_value());
+    REQUIRE_FALSE(source.path_of("pkg", nothing).has_value());
     REQUIRE(count_code(events, meios::level::error, meios::diagnostic_code::uncontained_asset) == 3);
 
     std::filesystem::remove_all(root);
+    std::filesystem::remove(outside);
 }
 
 TEST_CASE("directory_source rejects an escaping in-root symlink and never reads outside the root", "[io][sources][symlink]")
@@ -162,7 +191,7 @@ TEST_CASE("a directory layer's typed lookup answers a file linked out of its roo
     const meios::source_lookup_result missing = source.try_locate("p", "../../absent.stl");
     REQUIRE(missing.has_value());
     CHECK_FALSE(missing->has_value());
-    CHECK(count_code(events, meios::level::error, meios::diagnostic_code::uncontained_asset) == 2);
+    CHECK(count_code(events, meios::level::error, meios::diagnostic_code::uncontained_asset) == 1);
 
     std::filesystem::remove_all(parent);
 }

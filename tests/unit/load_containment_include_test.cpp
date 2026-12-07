@@ -143,7 +143,8 @@ TEST_CASE("an include of a file that does not exist outside every root is a miss
     }
 }
 
-TEST_CASE("an optional package include whose missing target leaves its package through a link refuses as unresolved", "[urdf][xacro][include][containment][optional][link]")
+TEST_CASE("an optional package include whose missing target leaves its package through a link is skipped, and a required one is a missing include",
+          "[urdf][xacro][include][containment][optional][link]")
 {
     const include_tree::tree held;
     held.write("root/q/real.xacro", include_tree::binds("q"));
@@ -154,7 +155,9 @@ TEST_CASE("an optional package include whose missing target leaves its package t
     }
     std::vector<heard> records;
 
-    refuses(expand_top(held, optional_include("package://p/linked/missing.xacro"), records), records, meios::diagnostic_code::unresolved_include);
+    skipped(expand_top(held, optional_include("package://p/linked/missing.xacro"), records), records);
+    records.clear();
+    refuses(expand_top(held, include_tree::include("package://p/linked/missing.xacro"), records), records, meios::diagnostic_code::unresolved_include);
 }
 
 TEST_CASE("an include whose parent step lands under a configured package root or a layer's root reads", "[urdf][xacro][include][containment]")

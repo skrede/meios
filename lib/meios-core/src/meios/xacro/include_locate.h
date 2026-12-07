@@ -18,6 +18,7 @@
 namespace meios
 {
 class source_stack;
+class source_handle;
 }
 
 namespace meios::detail
@@ -56,6 +57,9 @@ struct located_include
 };
 
 beside_probe probe_contained(const contained_read_result &contained);
+
+// A layer that names no paths is not asked, since its typed lookup would call its locate again.
+std::optional<operation_failure> package_directory_refusal(source_handle &layer, std::string_view package);
 
 // The roots are the expansion's; the document's own directories are put in front of them, the one it was named in
 // answered as named. A candidate outside every root is a miss when the operating system finds nothing there.

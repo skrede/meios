@@ -49,6 +49,9 @@ struct observed_layer
     source_lookup_result try_locate(std::string_view package, std::string_view relative)
     {
         source_lookup_result found = layer.get().try_locate(package, relative);
+        if(found && !*found)
+            if(std::optional<operation_failure> directory = package_directory_refusal(layer.get(), package))
+                found = unexpected<operation_failure>(*directory);
         if(found && *found && !served.get())
             served.get() = rank;
         if(!found && found.error().operation == operation_kind::contain)
@@ -74,18 +77,16 @@ beside_probe probe_status(const std::filesystem::path &candidate, resolved_asset
     return { std::move(found), std::nullopt, false, in_named_directory };
 }
 
-beside_probe probe_joined(const std::filesystem::path &candidate, const root_set &roots)
-{
-    const contained_read_result contained = contain(candidate, roots);
-    if(contained && !*contained)
-    {
-        const beside_probe there = probe_status(candidate, resolved_asset{ candidate }, false);
-        if(!there.hit && !there.cause)
-            return there;
-    }
-    return probe_contained(contained);
 }
 
+std::optional<operation_failure> package_directory_refusal(source_handle &layer, std::string_view package)
+{
+    if(!layer.names_paths())
+        return std::nullopt;
+    const source_lookup_result found = layer.try_locate(package, "");
+    if(!found && found.error().operation == operation_kind::contain)
+        return found.error();
+    return std::nullopt;
 }
 
 beside_probe probe_contained(const contained_read_result &contained)
@@ -94,6 +95,8 @@ beside_probe probe_contained(const contained_read_result &contained)
         return { std::nullopt, contained.error(), false, false };
     if(!*contained)
         return { std::nullopt, std::nullopt, true, false };
+    if((*contained)->absent)
+        return { std::nullopt, std::nullopt, false, false };
     const contained_read &found = **contained;
     return probe_status(found.real, resolved_asset{ found.real, found.root, found.real.lexically_relative(found.root) }, found.in_named_directory);
 }
@@ -104,14 +107,14 @@ beside_probe probe_beside(const std::filesystem::path &document, const std::stri
 {
     root_set beside;
     admit_document(beside, document);
-    return probe_joined(document.parent_path() / spelling, joined(std::move(beside), roots));
+    return probe_contained(contain(document.parent_path() / spelling, joined(std::move(beside), roots)));
 }
 
 beside_probe probe_in_directory(const std::filesystem::path &directory, const std::string &spelling, const root_set &roots)
 {
     root_set beside;
     admit(beside, directory, true);
-    return probe_joined(directory / spelling, joined(std::move(beside), roots));
+    return probe_contained(contain(directory / spelling, joined(std::move(beside), roots)));
 }
 
 served_lookup locate_served(source_stack &sources, std::string_view package, std::string_view relative, log_sink &log)

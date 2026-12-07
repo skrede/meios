@@ -23,7 +23,7 @@ contained_read_result first_container(const std::filesystem::path &candidate, co
     admit_document(roots, ctx.document);
     admit_package_roots(roots, ctx.package_roots, false);
     contained_read_result near = contain(candidate, roots);
-    if(near && *near)
+    if(near && *near && !(*near)->absent)
         return near;
     admit_package_roots(roots, ctx.package_roots, true);
     admit_layers(roots, ctx.sources);
@@ -37,6 +37,11 @@ std::optional<std::string> resolve_contained(const std::filesystem::path &candid
     const contained_read_result contained = first_container(candidate, ctx);
     if(!contained)
         return report_cause(ctx, loc, uri, contained.error());
+    if(*contained && (*contained)->absent)
+    {
+        report_missing(ctx, loc, uri);
+        return std::nullopt;
+    }
     if(*contained)
         return asset_or_missing((*contained)->real, ctx, loc, uri);
     report_unreachable(ctx, loc, uri);

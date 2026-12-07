@@ -98,7 +98,7 @@ bool include_missing(expand_ctx &ctx, pugi::xml_node in, const std::string &pack
         return refuse_package_uncontained(ctx, in, package, written);
     const include_lookups asked{false, std::nullopt};
     const std::string message = unresolved_message(package, normalized, written, asked);
-    if(ctx.optional_include && missing_from_sources(ctx.sources, package, relative))
+    if(ctx.optional_include && missing_from_sources(ctx.sources, package))
         return missing_include(ctx, in, message);
     return fail(ctx, in, diagnostic_code::unresolved_include, message);
 }

@@ -13,6 +13,8 @@
 
 #include <string>
 #include <vector>
+#include <cstddef>
+#include <fstream>
 #include <optional>
 #include <filesystem>
 #include <system_error>
@@ -61,9 +63,10 @@ TEST_CASE("a spec contained under one root and outside another reports absence",
     CHECK_FALSE(capture.first()->cause.has_value());
 }
 
-TEST_CASE("a spec outside every root still reports a containment refusal", "[yaml][verdict]")
+TEST_CASE("a spec outside every root reports a containment refusal, and one naming nothing there reports absence", "[yaml][verdict]")
 {
     const tree_guard tree;
+    std::ofstream(tree.path() / "outside.yaml") << "value: 9";
     meios::log_sink silent;
     meios::capturing_log_sink capture{ silent };
     meios::source_stack sources;
@@ -73,6 +76,11 @@ TEST_CASE("a spec outside every root still reports a containment refusal", "[yam
     REQUIRE_FALSE(loader((tree.path() / "outside.yaml").string(), {}).has_value());
     REQUIRE(capture.errors() == 1);
     CHECK(capture.first()->code == meios::diagnostic_code::uncontained_asset);
+    const std::size_t mark = capture.size();
+    REQUIRE_FALSE(loader((tree.path() / "nothing.yaml").string(), {}).has_value());
+    REQUIRE(capture.errors(mark) == 1);
+    CHECK(capture.first(mark)->code == meios::diagnostic_code::unresolved_asset);
+    CHECK_FALSE(capture.first(mark)->cause.has_value());
 }
 
 TEST_CASE("a spec contained under every root but held by none reports absence", "[yaml][verdict]")
@@ -145,7 +153,8 @@ TEST_CASE("a traversal that stays inside a root reads, one that leaves it is ref
     meios::log_sink silent;
     meios::capturing_log_sink capture{ silent };
     meios::source_stack sources;
-    const std::vector<std::filesystem::path> roots{ tree.path() };
+    const std::vector<std::filesystem::path> roots{ tree.path() / "docs", tree.path() / "pkg" };
+    std::ofstream(tree.path() / "stray.yaml") << "value: 9";
     auto loader = meios::detail::make_yaml_text_loader(sources, roots, capture);
 
     REQUIRE(loader((tree.path() / "pkg" / ".." / "docs" / "cfg.yaml").string(), {}).value() == "value: 7");
@@ -153,7 +162,7 @@ TEST_CASE("a traversal that stays inside a root reads, one that leaves it is ref
 
     meios::capturing_log_sink escaped{ silent };
     auto escaping_loader = meios::detail::make_yaml_text_loader(sources, roots, escaped);
-    REQUIRE_FALSE(escaping_loader((tree.path() / ".." / "cfg.yaml").string(), {}).has_value());
+    REQUIRE_FALSE(escaping_loader((tree.path() / "pkg" / ".." / "stray.yaml").string(), {}).has_value());
     REQUIRE(escaped.errors() == 1);
     CHECK(escaped.first()->code == meios::diagnostic_code::uncontained_asset);
 }

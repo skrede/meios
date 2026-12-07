@@ -2,7 +2,6 @@
 #include "include_optional.h"
 #include "structural_detail.h"
 
-#include "meios/io/containment.h"
 #include "meios/io/source_stack.h"
 #include "meios/io/source_handle.h"
 
@@ -41,19 +40,6 @@ bool holds_package(source_handle &layer, const std::string &package)
         return true;
     const std::vector<std::string> held = layer.packages();
     return std::ranges::find(held, package) != held.end();
-}
-
-// The layer has already recorded its refusal of a spelling that escapes its root, so the spelling
-// must stay inside the package's directory for the miss to be a file that is not there.
-bool stays_in_package(source_handle &layer, const std::string &package, const std::string &normalized)
-{
-    const std::optional<std::filesystem::path> directory = layer.names_paths() ? layer.path_of(package, "") : std::nullopt;
-    if(!directory)
-        return true;
-    root_set held;
-    admit(held, *directory);
-    const contained_read_result decided = contain(*directory / normalized, held);
-    return decided && *decided;
 }
 
 }
@@ -98,18 +84,9 @@ bool missing_include(expand_ctx &ctx, pugi::xml_node in, const std::string &mess
     return fail(ctx, locate(ctx, in), diagnostic_code::unresolved_include, cause, message);
 }
 
-bool missing_from_sources(source_stack &sources, const std::string &package, const std::string &normalized)
+bool missing_from_sources(source_stack &sources, const std::string &package)
 {
-    bool held = package.empty();
-    for(source_handle &layer : sources.layers())
-    {
-        if(!holds_package(layer, package))
-            continue;
-        if(!stays_in_package(layer, package, normalized))
-            return false;
-        held = true;
-    }
-    return held;
+    return package.empty() || std::ranges::any_of(sources.layers(), [&package](source_handle &layer) { return holds_package(layer, package); });
 }
 
 }

@@ -53,6 +53,8 @@ std::optional<text_resource_result> read_contained(const contained_read_result &
         remember(seen, {text_read_failure_kind::status, contained.error()});
     else if(!*contained)
         seen.uncontained = true;
+    else if((*contained)->absent)
+        seen.absent = true;
     else if(const contained_read &found = **contained; present(found.real, seen))
         return settle(read_text_file_under(found.root, found.real.lexically_relative(found.root), seen.operations, seen.maximum), seen);
     return std::nullopt;

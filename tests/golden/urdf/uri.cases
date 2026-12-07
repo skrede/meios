@@ -24,7 +24,8 @@ package_no_relative.urdf	refuse	malformed_asset_uri	package-uri-carries-a-relati
 package_empty_segment.urdf	refuse	malformed_asset_uri	package-reference-empty-segment	A reference whose segment below the package name is empty carries no relative path to look up, so its shape is decided before any source, containment rule or missing-asset policy is consulted.
 package_unbacked.urdf	refuse	unresolved_asset	package-uri-backed-by-a-source	No configured root holds this package; the refusal is the missing-asset one, graded by policy, not a containment one.
 relative_resolves.urdf	accept	-	relative-path-against-document-base	The base is the top-level input document's directory, not the included document the mesh was written in.
-relative_climb_out.urdf	refuse	uncontained_asset	relative-path-contained	The climb is spelled through a real subdirectory, so only normalization catches it; a textual prefix test would not.
+relative_climb_out.urdf	refuse	unresolved_asset	relative-path-contained	The climb names nothing, so it is a missing asset wherever it lands; a climb to a file that exists outside every root refuses as uncontained.
+relative_climb_to_file.urdf	refuse	uncontained_asset	relative-climb-to-a-file-contained	The climb reaches a file that exists outside every root, so it refuses at every missing-asset setting.
 empty_reference.urdf	refuse	malformed_asset_uri	empty-reference-refused	The only row whose reference is no reference at all; joined onto the base it normalizes back to the base, which every later check then approves.
 directory_reference.urdf	refuse	unresolved_asset	reference-is-a-regular-file	The path exists and is contained; it is refused for being a directory rather than for being absent or unreachable.
 package_directory_reference.urdf	refuse	unresolved_asset	package-reference-is-a-regular-file	The same directory as the row above, spelled the way descriptions in the wild spell a reference; that spelling goes to the source stack, and the row above cannot hold this one because its own reference is relative and never travels that arm.
@@ -38,6 +39,6 @@ file_scheme_localhost.urdf	accept	-	file-uri-local-host-accepted	The one row pro
 scheme_http.urdf	refuse	unsupported_uri_scheme	foreign-scheme-refused	Nothing here fetches over a network, and a silent non-resolution was the old answer.
 scheme_model.urdf	refuse	unsupported_uri_scheme	sdf-scheme-refused	The SDF spelling of a package reference; near enough to package:// to be worth its own row.
 texture_resolves.urdf	accept	-	texture-uri-resolves	A texture takes the same vocabulary as a mesh; the bundle closure already resolved textures that load did not.
-texture_climb_out.urdf	refuse	uncontained_asset	texture-path-contained	Containment is a property of the path, so the element that carries it cannot change the answer.
+texture_climb_out.urdf	refuse	unresolved_asset	texture-path-contained	Absence is a property of the path, so the element that carries it cannot change the answer.
 texture_scheme_http.urdf	refuse	unsupported_uri_scheme	texture-foreign-scheme-refused	The scheme rule reaches textures too, which is the half of the vocabulary that had no reader at all.
 texture_empty_reference.urdf	refuse	malformed_asset_uri	texture-empty-reference-refused	The texture element carries no filename attribute at all, which reads as an empty reference rather than as no texture.

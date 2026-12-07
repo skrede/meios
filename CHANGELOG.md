@@ -42,16 +42,29 @@ changes onwards to a stable `v1.0.0` release.
   v0.2.2 refused every such climb as a structural error.
 - A relative mesh or auxiliary document whose path lands under a source layer's root now resolves
   there, as one landing under a configured package root does.
-- An auxiliary document outside every admitted root, spelled absolute, with a leading `..` or through
-  a link beside its document, now refuses under `uncontained_asset` at its `file:line`, and so does one
-  that does not exist where its spelling would land outside every root; a `package://` one a bundle
-  refuses does the same. v0.2.2 refused each under `unresolved_asset`. Under `meios::load` the refusal
-  leaves two `uncontained_asset` records, the resolver's own, which names no line, and the located one
-  the load ends on. A missing one that would land under an admitted root is still `unresolved_asset`.
+- An auxiliary document naming a file outside every admitted root, spelled absolute, with a leading
+  `..` or through a link beside its document, now refuses under `uncontained_asset` at its
+  `file:line`; a `package://` one a bundle refuses does the same. v0.2.2 refused each under
+  `unresolved_asset`. Under `meios::load` the refusal leaves two `uncontained_asset` records, the
+  resolver's own, which names no line, and the located one the load ends on. A missing one is still
+  `unresolved_asset`, wherever its spelling would land.
+- A target that does not exist is a miss for every reader, wherever its spelling would land. A mesh or
+  a texture naming nothing outside every root, spelled relative, absolute or as a `file://` URI, is a
+  missing asset graded by the missing-asset policy, so `warn` and `skip` load past it, where v0.2.2
+  refused it under `uncontained_asset` at every setting; the folder writer lists such a mesh as
+  unresolved and copies nothing for it. An optional `package://` include whose target does not exist
+  is skipped with a note, through a link out of its package's directory below the package too, where
+  v0.2.2 refused it under `unresolved_include`. A file that exists outside every root still refuses
+  under `uncontained_asset` at every setting.
 - `directory_source::try_locate` answers a file that exists outside every directory it admits on the
   error arm, as `operation_kind::contain`, and logs nothing; v0.2.2 logged an `uncontained_asset`
   record with no location and answered a miss. Its `locate` logs that record and answers a miss as
   before.
+- A directory, bundle or ROS layer asked for a name that leads out of every directory it admits to
+  nothing answers a miss and logs nothing, through `locate`, `try_locate` and `path_of` alike; v0.2.2
+  logged an `uncontained_asset` record with no location for it, on which a `meios::load` of such a
+  `package://` mesh failed. A name leading to a file outside them is still refused and, through
+  `locate`, logged.
 - `source_stack::try_locate` and `source_stack::locate` end a lookup at a layer's containment refusal:
   no lower layer is asked for the file, and the shadow note names each lower layer that holds it. The
   logging `locate` now asks a layer's `try_locate` first and its `locate` only after a failure, so the
@@ -66,7 +79,9 @@ changes onwards to a stable `v1.0.0` release.
   admits, names the next layer holding `p`, and the include reads that layer's file under both
   `meios::expand` and `meios::load`; v0.2.2 read it under `meios::expand` too and refused the load
   under `meios::load` with an `uncontained_asset` record carrying no location.
-  `docs/known-limitations.md` states both.
+  A layer below it that serves only bytes is not read, and the include refuses under
+  `uncontained_asset` at its line; v0.2.2 read that layer's file. `docs/known-limitations.md` states
+  both.
 
 ### Fixed
 
@@ -78,9 +93,13 @@ changes onwards to a stable `v1.0.0` release.
   carrying no location.
 - A `package://` include whose answering source layer finds the package's directory itself outside
   every directory it admits, such as a link out of every root to a directory holding no
-  `package.xml`, now refuses under `uncontained_asset` at its `file:line`, optional or not, and
-  whether or not a lower layer holds the package. v0.2.2 refused it under `unresolved_include`,
-  optional or not.
+  `package.xml`, now refuses under `uncontained_asset` at its `file:line`, optional or not, whether or
+  not the file is there, and whether or not a lower layer holds the package; no lower layer's copy is
+  read. v0.2.2 refused it under `unresolved_include`, optional or not, where no lower layer held the
+  file; where one did, `meios::load` refused it with an `uncontained_asset` record carrying no
+  location, and `meios::expand` logged that record and read the lower layer's copy of a required
+  include and included nothing for an optional one. A package directory that is a link to nothing is
+  not found, and the next layer holding the package answers.
 
 ## v0.2.2
 

@@ -43,9 +43,8 @@ std::optional<bool> include_optional(expand_ctx &ctx, pugi::xml_node in, const s
 bool missing_include(expand_ctx &ctx, pugi::xml_node in, const std::string &message);
 bool missing_include(expand_ctx &ctx, pugi::xml_node in, const std::string &message, const operation_failure &cause, std::string_view reason);
 
-// A package-qualified miss is a missing file only where a source holds the package, and only where no
-// source that names paths found something at the spelling that it refused to serve.
-bool missing_from_sources(source_stack &sources, const std::string &package, const std::string &normalized);
+// A package-qualified miss is a missing file only where a source holds the package.
+bool missing_from_sources(source_stack &sources, const std::string &package);
 
 }
 

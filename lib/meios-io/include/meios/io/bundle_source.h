@@ -15,7 +15,8 @@
 namespace meios
 {
 
-// Rejects any escape from the root, a link out of it included, since a bundle holds every file it serves.
+// Refuses any file outside the root, one reached through a link out of it included, since a bundle holds every file it
+// serves; a name leading out of the root to nothing is a miss.
 class bundle_source
 {
 public:

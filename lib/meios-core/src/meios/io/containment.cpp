@@ -19,6 +19,7 @@ struct judged_path
 {
     std::filesystem::path judged;
     std::filesystem::path real;
+    bool absent;
 };
 
 bool escapes(const std::filesystem::path &root, const std::filesystem::path &judged)
@@ -40,14 +41,14 @@ expected<judged_path, operation_failure> judge(const std::filesystem::path &cand
     {
         std::filesystem::path real = std::filesystem::canonical(candidate, error);
         if(!error)
-            return judged_path{real, real};
+            return judged_path{real, real, false};
         if(!missing(error))
             return unexpected<operation_failure>({operation_kind::canonicalize, error});
     }
     std::filesystem::path weak = weakly_canonical_as_kept(candidate, trims, error);
     if(error)
         return unexpected<operation_failure>({operation_kind::canonicalize, error});
-    return judged_path{std::move(weak), candidate};
+    return judged_path{std::move(weak), candidate, true};
 }
 
 }
@@ -73,9 +74,11 @@ contained_read_result contain(const std::filesystem::path &candidate, const root
         return unexpected<operation_failure>(judged.error());
     for(const admitted_root &root : set.roots)
         if(!escapes(root.real, judged->judged))
-            return std::optional{contained_read{judged->real, root.real, root.named_directory}};
+            return std::optional{contained_read{judged->real, root.real, root.named_directory, false}};
     if(set.cause)
         return unexpected<operation_failure>(*set.cause);
+    if(judged->absent)
+        return std::optional{contained_read{judged->real, {}, false, true}};
     return std::optional<contained_read>{};
 }
 
@@ -99,7 +102,7 @@ contained_read_result contain_under(const std::filesystem::path &root, const std
         return unexpected<operation_failure>({operation_kind::canonicalize, error});
     if(escapes(base, real))
         return std::optional<contained_read>{};
-    return std::optional{contained_read{real, base, false}};
+    return std::optional{contained_read{real, base, false, false}};
 }
 
 std::optional<std::filesystem::path> manifest_directory(const std::filesystem::path &package_directory)

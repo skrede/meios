@@ -1552,28 +1552,28 @@ separator as `/` in both and the distinction never arises.
 
 Containment is judged on the **resolved candidate**, never on the authored spelling, by the
 [containment](asset-resolution.md#containment) rule every reader shares. An absolute path that
-canonicalizes under an admitted root is accepted; one that does not is refused under
-`uncontained_asset`, and so are a `../` escape and a link whose real target leaves every root. The
-rule has to be "lands inside a root" rather than "does not look absolute", because the two
-substitution entry points hand the resolver different shapes for the same authored form. The spec is
-judged once, over one set of roots: the directories of the reading document and of the top-level
-document, the configured package roots with each found package's `package.xml` directory, and the
-directories the source layers were configured with. A spec that lands outside every root refuses under
-`uncontained_asset` at its `file:line`, and no configured root's same-named copy is read in its place.
-A spec that names nothing is judged by where it would land: under an admitted root it is a missing
-resource, refused under `unresolved_asset`, and outside every root it refuses under
-`uncontained_asset`. Under `meios::load` a refusal under `uncontained_asset` leaves two such records:
-the resolver's own, which names no line, and the located one the load ends on. A leading `..` is
-judged where it lands, so it loads under a configured root or a layer's root holding the file and
-refuses outside every root, as the `load_beside_root` and `load_containment` cases pin. A spelling
-through a path element that is not a directory, `f.txt/x.yaml`, is a missing resource on every
-operating system, and a parent step is read as each platform reads it, which the containment rule
-states once; only a layer serving bytes, which has no directory to ask, folds a `package://` spec's
-`..` lexically. A link beside the document whose target lies under no admitted root refuses, as an
-include of it does. A `package://` spec naming a link inside a configured root is read through the
-root, and one naming a link that leads out of every root the answering layer admits refuses under
-`uncontained_asset` at its `file:line`, and no lower layer's copy of the same name is read; through a
-source your program writes with `locate` alone it refuses under `unresolved_asset` instead, as [known
+canonicalizes under an admitted root is accepted; one naming a file under no admitted root is refused
+under `uncontained_asset`, and so are a `../` escape to such a file and a link whose real target
+leaves every root. The rule has to be "lands inside a root" rather than "does not look absolute",
+because the two substitution entry points hand the resolver different shapes for the same authored
+form. The spec is judged once, over one set of roots: the directories of the reading document and of
+the top-level document, the configured package roots with each found package's `package.xml`
+directory, and the directories the source layers were configured with. A spec naming a file that
+lands outside every root refuses under `uncontained_asset` at its `file:line`, and no configured
+root's same-named copy is read in its place. A spec that names nothing is a missing resource wherever
+it would land, refused under `unresolved_asset`. Under `meios::load` a refusal under
+`uncontained_asset` leaves two such records: the resolver's own, which names no line, and the located
+one the load ends on. A leading `..` is judged where it lands, so it loads under a configured root or
+a layer's root holding the file and refuses where it names a file outside every root, as the
+`load_beside_root` and `load_containment` cases pin. A spelling through a path element that is not a
+directory, `f.txt/x.yaml`, is a missing resource on every operating system, and a parent step is read
+as each platform reads it, which the containment rule states once; only a layer serving bytes, which
+has no directory to ask, folds a `package://` spec's `..` lexically. A link beside the document whose
+target lies under no admitted root refuses, as an include of it does. A `package://` spec naming a
+link inside a configured root is read through the root, and one naming a link that leads out of every
+root the answering layer admits refuses under `uncontained_asset` at its `file:line`, and no lower
+layer's copy of the same name is read; through a source your program writes with `locate` alone it
+refuses under `unresolved_asset` instead, as [known
 limitations](known-limitations.md#sources-and-resolution) states. A `$(find)` spelling reaches this
 reader already substituted to a path and is judged where it lands: through a relative root, a package
 root's or a source layer's, that path is relative, so it is read beside the reader and nowhere else,

@@ -195,21 +195,24 @@ through `$(find)` or with a leading `..`. A relative spelling is joined onto its
 judged where it lands, so an include climbing above its document is read where it lands under an
 admitted root, and a relative mesh landing under a layer's root resolves there. A file that exists
 but lies outside every root refuses under `uncontained_asset` at its `file:line`, and no other root's
-copy of the same name is read in its place. A mesh or an auxiliary document whose target does not
-exist is classified by where it would land: under an admitted root it is a missing asset, and outside
-every root it refuses under `uncontained_asset`. An include written beside its document, climbing
-above it with a leading `..`, or landing absolute or find-led, whose target does not exist is a
-missing include instead: it refuses under `unresolved_include`, or is skipped with a note when
-`optional="true"`, and is never uncontained. An optional `package://` include is skipped only while
-its missing target stays in its package's directory; one whose missing target leaves that directory
-through a link, into the package's own sources or another package, refuses under `unresolved_include`.
+copy of the same name is read in its place. A target that does not exist is a miss for every reader,
+wherever its spelling would land, outside every root included: a mesh or an auxiliary document is a
+missing asset graded by the missing-asset policy, and an include written beside its document,
+climbing above it with a leading `..`, landing absolute or find-led, or named through `package://` is
+a missing include, refused under `unresolved_include` or skipped with a note when `optional="true"`.
+The one exception is a `package://` include whose layer finds the package's own directory outside
+every directory it admits, below.
 
 **The `package://` form is contained by the source that answers it.** The layer that holds the
 package judges its answer by the same rule against its own roots, under the same code, and a root
 that is itself a link is judged where it leads. What a source answers is not judged again against the
 other roots. A layer that finds the file outside every directory it admits ends the lookup there: no
 lower layer's copy of the same name is read, and the reference refuses under `uncontained_asset` at
-its `file:line`.
+its `file:line`. A name the layer finds nothing at is a miss there, and the next layer is asked,
+except for an include: where the layer finds the package's own directory outside every directory it
+admits, a `package://` include refuses under `uncontained_asset` at its `file:line`, optional or not
+and whether or not the file is there, and no lower layer's copy is read. A package directory that is
+a link to nothing is not found, so the next layer holding the package answers.
 
 **One platform difference is accepted.** Each platform resolves a parent step its own way:
 `nonexist/../m.stl`, through a directory that does not exist, and `file.txt/../m.stl`, through a
@@ -367,9 +370,9 @@ restore the asset: all three settings withdraw the same claim, and `skip` record
 withdrawn rather than leaving the claim standing. Branch on the claim, not on the presence of a
 warning.
 
-**Absent is not the same as unreachable.** A path no root contains is refused under `uncontained_asset`
-at every setting, as described above. A path a root contains but the filesystem does not hold is
-absent, and only that one is the policy's business.
+**Absent is not the same as unreachable.** A file that exists under no root is refused under
+`uncontained_asset` at every setting, as described above. A path at which the filesystem holds
+nothing is absent wherever it would lie, and only that one is the policy's business.
 
 **A path that is not a regular file is absent.** A candidate a root contains which the filesystem
 holds as a directory, a device or a broken link is graded by this policy exactly as a wholly absent one
@@ -491,9 +494,10 @@ authored URI, not a resolved path leaking into a document.
 | `<mesh>` | a path a root contains which is not a regular file | graded by the missing-asset policy | `unresolved_asset` | `rule:reference-is-a-regular-file` |
 | `<mesh>` | `package://` naming something a source holds which is not a regular file | graded by the missing-asset policy | `unresolved_asset` | `rule:package-reference-is-a-regular-file` |
 | `<mesh>` | `package://` ending at a separator after a named directory below the package, which the lookup resolves | graded by the missing-asset policy | `unresolved_asset` | `rule:package-reference-below-the-name` |
-| `<mesh>` | a relative path climbing out of every root | refuse | `uncontained_asset` | `rule:relative-path-contained` |
+| `<mesh>` | a relative path climbing out of every root to a file that does not exist | graded by the missing-asset policy | `unresolved_asset` | `rule:relative-path-contained` |
+| `<mesh>` | a relative path climbing out of every root to a file that exists | refuse | `uncontained_asset` | `rule:relative-climb-to-a-file-contained` |
 | `<mesh>` | an absolute path inside a registered package root | accept | — | `rule:absolute-path-inside-a-root` |
-| `<mesh>` | an absolute path inside no root | refuse | `uncontained_asset` | `rule:absolute-path-contained` |
+| `<mesh>` | an absolute path inside no root, naming a file that exists | refuse | `uncontained_asset` | `rule:absolute-path-contained` |
 | `<mesh>` | a `file://` URI naming a file inside a root | accept | — | `rule:file-uri-normalized` |
 | `<mesh>` | a `file://` URI whose path carries a percent-encoded byte | accept | — | `rule:file-uri-percent-decoded` |
 | `<mesh>` | a `file://` URI carrying a host name | refuse | `unsupported_uri_authority` | `rule:file-uri-authority-refused` |
@@ -501,7 +505,7 @@ authored URI, not a resolved path leaking into a document.
 | `<mesh>` | an `http://` URI | refuse | `unsupported_uri_scheme` | `rule:foreign-scheme-refused` |
 | `<mesh>` | a `model://` URI — the SDF spelling of a package reference | refuse | `unsupported_uri_scheme` | `rule:sdf-scheme-refused` |
 | `<texture>` | `package://<pkg>/<path>` naming a file a configured source holds | accept | — | `rule:texture-uri-resolves` |
-| `<texture>` | a relative path climbing out of every root | refuse | `uncontained_asset` | `rule:texture-path-contained` |
+| `<texture>` | a relative path climbing out of every root to a file that does not exist | graded by the missing-asset policy | `unresolved_asset` | `rule:texture-path-contained` |
 | `<texture>` | an `http://` URI | refuse | `unsupported_uri_scheme` | `rule:texture-foreign-scheme-refused` |
 | `<texture>` | a `<texture>` element carrying no `filename` attribute | refuse | `malformed_asset_uri` | `rule:texture-empty-reference-refused` |
 

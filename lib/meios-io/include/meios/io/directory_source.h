@@ -57,9 +57,10 @@ std::optional<std::filesystem::path> contained_candidate(const std::filesystem::
 // root rather than name a path under it.
 std::optional<std::filesystem::path> package_candidate(const std::filesystem::path &root, std::string_view package, std::string_view relative);
 
-// The typed form answers an existing candidate outside every directory it admits as a containment refusal on the error arm, unlogged, and logs
-// the escape of a missing or empty candidate; the logging form logs both, and any other failure. A candidate is contained when its canonical
-// path lies under the root or an admitted directory.
+// The typed form answers a candidate that exists outside every directory it admits as a containment refusal on the
+// error arm, unlogged, and logs an empty candidate as an escape; the logging form logs both, and any other failure. One
+// that names nothing is a miss in both, unlogged. A candidate is contained when its canonical path lies under the root
+// or an admitted directory.
 source_lookup_result try_locate_contained(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::string_view package, std::string_view relative,
                                           std::span<const std::filesystem::path> admitted, log_sink &log);
 
@@ -67,7 +68,8 @@ std::optional<resolved_asset> locate_contained(const std::filesystem::path &root
                                                std::string_view relative, std::span<const std::filesystem::path> admitted, log_sink &log);
 
 // Both decide containment as the lookup does: the first answers whether the file exists, logging nothing; the second
-// names the file the lookup reads, logging an escape.
+// names the file the lookup reads, logging, as the lookup does, a file outside every directory it admits; a name
+// leading to nothing is a miss, unlogged.
 bool answers_contained(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::span<const std::filesystem::path> admitted);
 
 std::optional<std::filesystem::path> contained_file(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::string_view package,
@@ -79,9 +81,9 @@ resolved_asset spelled_hit(const resolved_asset &hit, const std::filesystem::pat
 
 }
 
-// A candidate escaping the root is rejected unless it lies in the directory holding a package's manifest, where a symlink
-// install links its files. A hit carries the canonical root and target, which a reader following no link below the root
-// opens, and the caller's spelling for a find.
+// A file outside the root is refused unless it lies in the directory holding a package's manifest, where a symlink
+// install links its files, and a name leading out of the root to nothing is a miss. A hit carries the canonical root
+// and target, which a reader following no link below the root opens, and the caller's spelling for a find.
 class directory_source
 {
 public:

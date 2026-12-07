@@ -71,7 +71,7 @@ detail::contained_read_result contain_in_layer(const std::filesystem::path &root
     detail::root_set roots;
     detail::admit(roots, root);
     detail::contained_read_result decided = detail::contain(*candidate, roots);
-    if((decided && *decided) || admitted.empty())
+    if((decided && *decided && !(*decided)->absent) || admitted.empty())
         return decided;
     for(const std::filesystem::path &directory : admitted)
         detail::admit(roots, directory);
@@ -84,11 +84,11 @@ bool exists_quietly(const std::filesystem::path &real)
     return std::filesystem::exists(detail::status_as_kept(real, ec)) && !ec;
 }
 
-// Only a file that is there is refused, and no operating-system call failed, so the refusal carries permission_denied, which a
-// consumer printing it reads as a refusal. A missing or empty candidate is logged as an escape and answered as a miss.
+// Reached only for a candidate that is there, and no operating-system call failed, so the refusal carries permission_denied,
+// which a consumer printing it reads as a refusal. An empty candidate is logged as an escape and answered as a miss.
 source_lookup_result refuse_or_miss(const std::optional<std::filesystem::path> &candidate, std::string_view package, std::string_view relative, log_sink &log)
 {
-    if(candidate && exists_quietly(*candidate))
+    if(candidate)
         return unexpected<operation_failure>({operation_kind::contain, std::make_error_code(std::errc::permission_denied)});
     log_rejected(log, package, relative);
     return std::optional<resolved_asset>{};
@@ -135,6 +135,8 @@ source_lookup_result detail::try_locate_contained(const std::filesystem::path &r
         return unexpected<operation_failure>(decided.error());
     if(!*decided)
         return refuse_or_miss(candidate, package, relative, log);
+    if((*decided)->absent)
+        return std::optional<resolved_asset>{};
     std::error_code error;
     const std::filesystem::file_status status = status_as_kept((*decided)->real, error);
     if(is_absent(error))
@@ -162,7 +164,7 @@ std::optional<resolved_asset> detail::locate_contained(const std::filesystem::pa
 bool detail::answers_contained(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::span<const std::filesystem::path> admitted)
 {
     const contained_read_result decided = contain_in_layer(root, candidate, admitted);
-    return decided && *decided && exists_quietly((*decided)->real);
+    return decided && *decided && !(*decided)->absent && exists_quietly((*decided)->real);
 }
 
 std::optional<std::filesystem::path> detail::contained_file(const std::filesystem::path &root, const std::optional<std::filesystem::path> &candidate, std::string_view package,
@@ -174,7 +176,7 @@ std::optional<std::filesystem::path> detail::contained_file(const std::filesyste
         log_refusal(log, decided, package, relative);
         return std::nullopt;
     }
-    if(!exists_quietly((*decided)->real))
+    if((*decided)->absent || !exists_quietly((*decided)->real))
         return std::nullopt;
     return std::move((*decided)->real);
 }

@@ -91,15 +91,15 @@ TEST_CASE("the deliberately permissive path names every relative mesh that did n
     REQUIRE(mentions(result->diagnostics, "absent_meshes/upper.stl"));
 }
 
-TEST_CASE("a mesh climbing out of every root is refused at the default, and a deliberately "
-          "lowered asset policy does not soften it",
+TEST_CASE("a mesh climbing out of every root to nothing is a missing asset, refused at the default "
+          "and withdrawn under a lowered policy",
           "[urdf][silent][asset]")
 {
     meios::load_options opts;
-    REQUIRE(refusal_code("profile/relative_asset_climb_out.urdf", opts) == meios::diagnostic_code::uncontained_asset);
+    REQUIRE(refusal_code("profile/relative_asset_climb_out.urdf", opts) == meios::diagnostic_code::unresolved_asset);
 
     opts.on_missing = meios::missing_asset::skip;
-    REQUIRE(refusal_code("profile/relative_asset_climb_out.urdf", opts) == meios::diagnostic_code::uncontained_asset);
+    REQUIRE(meios::load(fixture("profile/relative_asset_climb_out.urdf"), opts).has_value());
 }
 
 TEST_CASE("a mesh naming an unsupported scheme is refused at the default, and a deliberately "

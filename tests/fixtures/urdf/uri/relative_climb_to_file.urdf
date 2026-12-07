@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<robot name="relative_climb_to_file">
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/../../outside/stray.stl"/>
+      </geometry>
+    </visual>
+  </link>
+</robot>
