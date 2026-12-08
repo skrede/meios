@@ -187,8 +187,12 @@ naming that failure, and any other path is judged by the remaining roots.
 
 **A symlink install loads through `install/`.** Each package a directory or ROS layer finds, and each
 package directly under a configured package root, also admits the real directory holding its
-`package.xml`, or its `manifest.xml` where it has no `package.xml`, the two manifests ROS package
-discovery accepts. A manifest name that does not lead to a regular file admits nothing. A colcon
+`package.xml`, or its `manifest.xml` where its `package.xml` does not lead to a regular file. A
+manifest name that does not lead to a regular file admits nothing. ROS package discovery looks for the
+same two manifests in the same order. It names a package found by its `package.xml` after the `<name>`
+that file holds, and one found by its `manifest.xml` after its directory, as rospack and rospkg do, so
+a directory reached through a link takes the link's name. A manifest of either name that does not
+parse names no package, and discovery warns that it could not parse it. A colcon
 `--symlink-install` tree links every installed file, `package.xml` included, into `src/<package>/`, so
 the tree loads through `install/` with the default options. A file the build generated into
 `build/<package>/` lies under no such directory and refuses until its directory is registered as a

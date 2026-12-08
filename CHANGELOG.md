@@ -31,11 +31,12 @@ changes onwards to a stable `v1.0.0` release.
   package root, and each directory a source layer was configured with: a directory or bundle layer's
   root, each `ROS_PACKAGE_PATH` entry and each ament prefix's `share`. Each package a directory or
   ROS layer finds, and each package directly under a configured package root, also admits the real
-  directory holding its `package.xml`, or its `manifest.xml` where it has no `package.xml`, for a
-  mesh as for an include and an auxiliary document and under every `meios::load` overload, so a
-  colcon `--symlink-install` workspace loads through `install/` with the default options, while a
-  file the build generated into `build/` refuses with `uncontained_asset` until its directory is
-  registered as a package root. `docs/security.md` states what the rule defends and what it does not.
+  directory holding its `package.xml`, or its `manifest.xml` where its `package.xml` does not lead to
+  a regular file, for a mesh as for an include and an auxiliary document and under every `meios::load`
+  overload, so a colcon `--symlink-install` workspace loads through `install/` with the default
+  options, while a file the build generated into `build/` refuses with `uncontained_asset` until its
+  directory is registered as a package root. `docs/security.md` states what the rule defends and what
+  it does not.
 - A configured root the operating system cannot resolve, such as a link that loops, is reported only
   for a path that would lie under it as spelled or as resolved, under `unresolved_asset` with the
   failure as its cause; any other path is judged by the remaining roots, so one naming a file outside
@@ -87,6 +88,13 @@ changes onwards to a stable `v1.0.0` release.
   linked package's `package.xml` or `manifest.xml`, with the file's path below it as its source
   relative path, as a directory layer's does. v0.2.2 carried the package's directory and the
   path as asked.
+- ROS package discovery names a package it finds by its `manifest.xml` after its directory, as rospack
+  and rospkg do, and never after a `<name>` in it; a directory reached through a link takes the link's
+  name. A `package.xml` is still looked for first, and a package found by it keeps the `<name>` it
+  holds. A manifest of either name that does not parse is still passed over with a warning. v0.2.2
+  named a `manifest.xml` package after a `<name>` element in it: one whose `<name>` differs from its
+  directory is no longer found under that `<name>`, and a well-formed one with no `<name>` is now
+  listed, ahead of a package of the same name found after it.
 
 ### Fixed
 
@@ -128,6 +136,9 @@ changes onwards to a stable `v1.0.0` release.
   linked directory holding nothing, `meios::load` and `meios::expand` read a lower layer's copy of a
   required include and included nothing for an optional one. A package directory that is a link to
   nothing is not found, and the next layer holding the package answers.
+- A rosbuild package, whose `manifest.xml` holds no `<name>`, is now found through a
+  `ROS_PACKAGE_PATH` entry, directly under the entry or through a link, and its `package://` mesh, its
+  includes and its auxiliary documents load. v0.2.2 never listed it.
 
 ## v0.2.2
 

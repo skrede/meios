@@ -48,7 +48,7 @@ inline source_stack build_sources(const std::vector<std::filesystem::path> &root
     for(const std::filesystem::path &root : roots)
         sources.push_back(source_handle(directory_source(root, log)));
 #ifdef MEIOS_CLI_HAS_ROS
-    // The literal --package-path directories keep precedence; the ros layers then resolve by package.xml <name>
+    // The literal --package-path directories keep precedence; the ros layers then resolve by package name
     // across a crawl of the same roots, then from the environment's ament index and ROS_PACKAGE_PATH.
     sources.push_back(source_handle(ros_package_source(roots, {}, log)));
     sources.push_back(source_handle(ros_package_source::from_environment(log)));

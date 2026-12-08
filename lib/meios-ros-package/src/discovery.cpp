@@ -64,6 +64,7 @@ std::filesystem::path package_manifest(const std::filesystem::path &dir)
     return {};
 }
 
+// rospack and rospkg name a package found by its manifest.xml after its directory as reached, and read a <name> only from a package.xml.
 std::string package_name(const std::filesystem::path &manifest, log_sink &log)
 {
     pugi::xml_document doc;
@@ -72,6 +73,8 @@ std::string package_name(const std::filesystem::path &manifest, log_sink &log)
         log.log(level::warn, "could not parse a ROS package manifest for its <name>");
         return {};
     }
+    if(manifest.filename() == "manifest.xml")
+        return manifest.parent_path().filename().string();
     return trimmed(doc.document_element().child("name").text().as_string());
 }
 

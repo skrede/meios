@@ -23,13 +23,27 @@ namespace
 {
 
 const std::string solid    = "solid m\nendsolid m\n";
-const std::string manifest = "<package><name>rb</name></package>";
+const std::string manifest = "<package><description brief=\"rb\">rb</description><author>a</author><license>BSD</license><depend package=\"roscpp\"/></package>";
+const std::string catkin   = "<package><name>rb</name></package>";
 
 bool directory_link(const include_tree::tree &held, const std::string &target, const std::string &link)
 {
     std::filesystem::create_directories((held.root() / link).parent_path());
     std::error_code error;
     std::filesystem::create_directory_symlink(held.root() / target, held.root() / link, error);
+    return !error;
+}
+
+bool non_regular_package_xml(const include_tree::tree &held, const std::string &form)
+{
+    const std::filesystem::path link = held.root() / "repos" / "rb" / "package.xml";
+    std::error_code error;
+    if(form == "dangling")
+        std::filesystem::create_symlink(held.root() / "nowhere", link, error);
+    else if(form == "loop")
+        std::filesystem::create_symlink(link, link, error);
+    else
+        std::filesystem::create_directory_symlink(held.root() / "elsewhere", link, error);
     return !error;
 }
 
@@ -81,5 +95,51 @@ TEST_CASE("a package manifest that is a link to a directory admits nothing, so a
         meios::source_stack sources{meios::directory_source{held.root() / "root", log}};
         const std::filesystem::path document = mesh_document(held, "package://rb/meshes/m.stl");
         CHECK(refused_at(meios::load(document, meios::load_options{}, sources, log), document));
+    }
+}
+
+TEST_CASE("a package linked out of every root that holds a package.xml and a manifest.xml linked elsewhere admits its own directory alone, through a directory layer and a "
+          "configured package root",
+          "[urdf][load][mesh][link][manifest_xml]")
+{
+    const include_tree::tree held;
+    held.write("repos/rb/package.xml", catkin);
+    const std::filesystem::path own             = held.write("repos/rb/meshes/m.stl", solid);
+    const std::filesystem::path linked_manifest = held.write("elsewhere/rb/manifest.xml", manifest);
+    const std::filesystem::path out             = held.write("elsewhere/rb/meshes/x.stl", solid);
+    if(!include_tree::linked(linked_manifest, held.root() / "repos" / "rb" / "manifest.xml") || !include_tree::linked(out, held.root() / "repos" / "rb" / "meshes" / "out.stl") ||
+       !directory_link(held, "repos/rb", "root/rb"))
+        SKIP("this host cannot create a symlink");
+    meios::log_sink silent;
+    meios::capturing_log_sink log{silent};
+    meios::source_stack sources{meios::directory_source{held.root() / "root", log}};
+    const std::filesystem::path document = mesh_document(held, "package://rb/meshes/m.stl");
+
+    CHECK(resolves_to(meios::load(document, meios::load_options{}, sources, log), own));
+    CHECK(resolves_to(meios::load(document, beside_root_fixture::rooted(held)), own));
+    mesh_document(held, "package://rb/meshes/out.stl");
+    CHECK(refused_at(meios::load(document, meios::load_options{}, sources, log), document));
+    CHECK(refused_at(meios::load(document, beside_root_fixture::rooted(held)), document));
+}
+
+TEST_CASE("a package.xml that dangles, loops or links to a directory leaves a regular manifest.xml beside it to admit the package's real directory, through a directory layer "
+          "and a configured package root",
+          "[urdf][load][mesh][link][manifest_xml]")
+{
+    for(const std::string form : {"dangling", "loop", "directory"})
+    {
+        INFO(form);
+        const include_tree::tree held;
+        held.write("repos/rb/manifest.xml", manifest);
+        const std::filesystem::path own = held.write("repos/rb/meshes/m.stl", solid);
+        std::filesystem::create_directories(held.root() / "elsewhere");
+        if(!non_regular_package_xml(held, form) || !directory_link(held, "repos/rb", "root/rb"))
+            SKIP("this host cannot create a symlink");
+        meios::log_sink silent;
+        meios::capturing_log_sink log{silent};
+        meios::source_stack sources{meios::directory_source{held.root() / "root", log}};
+        const std::filesystem::path document = mesh_document(held, "package://rb/meshes/m.stl");
+        CHECK(resolves_to(meios::load(document, meios::load_options{}, sources, log), own));
+        CHECK(resolves_to(meios::load(document, beside_root_fixture::rooted(held)), own));
     }
 }

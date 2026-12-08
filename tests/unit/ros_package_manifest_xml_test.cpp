@@ -16,6 +16,8 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
+#include <vector>
+#include <algorithm>
 #include <filesystem>
 #include <string_view>
 #include <system_error>
@@ -28,7 +30,8 @@ namespace
 {
 
 const std::string solid    = "solid m\nendsolid m\n";
-const std::string manifest = "<package><name>rb</name></package>";
+const std::string manifest = "<package><description brief=\"rb\">rb</description><author>a</author><license>BSD</license><depend package=\"roscpp\"/></package>";
+const std::string catkin   = "<package><name>rb</name></package>";
 
 bool directory_link(const include_tree::tree &held, const std::string &target, const std::string &link)
 {
@@ -122,4 +125,74 @@ TEST_CASE("a ROS_PACKAGE_PATH entry linking to a package outside every root whos
     CHECK(refused_at(loaded(mesh, sources, log), mesh));
     const std::filesystem::path include = held.write("doc/required.xacro", include_tree::reads_leaf("package://rb/part.xacro"));
     CHECK(refused_at(loaded(include, sources, log), include));
+}
+
+TEST_CASE("packages directly under a ROS_PACKAGE_PATH entry whose only manifest is a manifest.xml are found by their directory's name, whether the manifest has no name "
+          "element or a different one, and a package mesh loads",
+          "[ros][manifest_xml]")
+{
+    const include_tree::tree held;
+    held.write("ws/rb/manifest.xml", manifest);
+    const std::filesystem::path mesh = held.write("ws/rb/meshes/x.stl", solid);
+    held.write("ws/dir/manifest.xml", "<package><name>other</name></package>");
+    meios::log_sink silent;
+    meios::capturing_log_sink log{silent};
+    meios::source_stack sources{meios::ros_package_source({held.root() / "ws"}, {}, log)};
+    meios::ros_package_source ros({held.root() / "ws"}, {}, silent);
+
+    CHECK(resolves_to(loaded(mesh_document(held, "package://rb/meshes/x.stl"), sources, log), mesh));
+    CHECK(ros_test::has_package(ros.packages(), "rb"));
+    CHECK(ros_test::has_package(ros.packages(), "dir"));
+    CHECK_FALSE(ros_test::has_package(ros.packages(), "other"));
+    ros_test::require_authorized(ros.locate("rb", ros_test::mesh), held.root() / "ws", held.root() / "ws" / "rb");
+}
+
+TEST_CASE("a package a ROS_PACKAGE_PATH entry reaches through a directory link, whose only manifest is a manifest.xml, is named after the link", "[ros][link][manifest_xml]")
+{
+    const include_tree::tree held;
+    held.write("repos/rb/manifest.xml", manifest);
+    held.write("repos/rb/meshes/x.stl", solid);
+    if(!directory_link(held, "repos/rb", "ws/alias"))
+        SKIP("this host cannot create a symlink");
+    meios::log_sink silent;
+    meios::ros_package_source ros({held.root() / "ws"}, {}, silent);
+    const std::filesystem::path real = held.root() / "repos" / "rb";
+
+    CHECK_FALSE(ros_test::has_package(ros.packages(), "rb"));
+    ros_test::require_authorized(ros.locate("alias", ros_test::mesh), real, real);
+}
+
+TEST_CASE("a directory under a ROS_PACKAGE_PATH entry whose manifest.xml does not parse is not listed, and discovery warns that it could not parse it", "[ros][manifest_xml]")
+{
+    const include_tree::tree held;
+    held.write("ws/bad/manifest.xml", "<package><description>");
+    held.write("ws/bad/meshes/x.stl", solid);
+    meios::log_sink silent;
+    meios::capturing_log_sink log{silent};
+    const meios::ros_package_source ros({held.root() / "ws"}, {}, log);
+    const std::vector<meios::captured_diagnostic> records = log.records();
+
+    CHECK_FALSE(ros_test::has_package(ros.packages(), "bad"));
+    CHECK(std::ranges::any_of(records, [](const meios::captured_diagnostic &record) { return record.message.starts_with("could not parse a ROS package manifest"); }));
+}
+
+TEST_CASE("a ROS_PACKAGE_PATH entry linking to a package outside every root that holds a package.xml and a manifest.xml linked elsewhere admits the package's own directory alone",
+          "[ros][link][manifest_xml]")
+{
+    const include_tree::tree held;
+    held.write("repos/rb/package.xml", catkin);
+    held.write("repos/rb/meshes/x.stl", solid);
+    const std::filesystem::path linked_manifest = held.write("elsewhere/rb/manifest.xml", manifest);
+    const std::filesystem::path out             = held.write("elsewhere/rb/meshes/x.stl", solid);
+    if(!include_tree::linked(linked_manifest, held.root() / "repos" / "rb" / "manifest.xml") || !include_tree::linked(out, held.root() / "repos" / "rb" / "meshes" / "out.stl") ||
+       !directory_link(held, "repos/rb", "ws/rb"))
+        SKIP("this host cannot create a symlink");
+    meios::log_sink silent;
+    meios::ros_package_source ros({held.root() / "ws"}, {}, silent);
+    const std::filesystem::path own = held.root() / "repos" / "rb";
+
+    const meios::source_lookup_result hit = ros.try_locate("rb", "meshes/out.stl");
+    REQUIRE_FALSE(hit.has_value());
+    CHECK(hit.error().operation == meios::operation_kind::contain);
+    ros_test::require_authorized(ros.locate("rb", ros_test::mesh), own, own);
 }

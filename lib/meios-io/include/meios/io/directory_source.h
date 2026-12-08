@@ -37,9 +37,8 @@ std::filesystem::path configured_root(const std::filesystem::path &root);
 // leads a `.`-led path only where its leading elements reach a directory holding a `package.xml` or a `manifest.xml`.
 std::optional<std::filesystem::path> led_by_relative_root(const std::filesystem::path &relative, const std::vector<std::filesystem::path> &roots);
 
-// A symlink install links each installed file, the manifest included, into the package's sources, so the canonical directory of the
-// package's `package.xml`, or of its `manifest.xml` where it has no `package.xml`, is where those files lie. A manifest name leading
-// to anything but a regular file admits nothing; the plural form asks each directory under a root.
+// The canonical directory of a package's `package.xml`, or of its `manifest.xml` where its `package.xml` does not lead to a regular file, is where a linked package or a
+// symlink-installed file really lies. A manifest name leading to anything but a regular file admits nothing; the plural form asks each directory under a root.
 std::optional<std::filesystem::path> manifest_directory(const std::filesystem::path &package_directory);
 
 std::vector<std::filesystem::path> manifest_directories(const std::filesystem::path &root);
