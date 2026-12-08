@@ -36,7 +36,10 @@ changes onwards to a stable `v1.0.0` release.
   overload, so a colcon `--symlink-install` workspace loads through `install/` with the default
   options, while a file the build generated into `build/` refuses with `uncontained_asset` until its
   directory is registered as a package root. `docs/security.md` states what the rule defends and what
-  it does not.
+  it does not. A file v0.2.2 loaded that now refuses with `uncontained_asset` only because its path
+  reaches outside every admitted root is refused by design, as `docs/security.md` states; registering
+  its directory as a package root admits it again. This covers no change in which packages discovery
+  finds or what it names them.
 - A configured root the operating system cannot resolve, such as a link that loops, is reported only
   for a path that would lie under it as spelled or as resolved, under `unresolved_asset` with the
   failure as its cause; any other path is judged by the remaining roots, so one naming a file outside
@@ -89,12 +92,13 @@ changes onwards to a stable `v1.0.0` release.
   relative path, as a directory layer's does. v0.2.2 carried the package's directory and the
   path as asked.
 - ROS package discovery names a package it finds by its `manifest.xml` after its directory, as rospack
-  and rospkg do, and never after a `<name>` in it; a directory reached through a link takes the link's
-  name. A `package.xml` is still looked for first, and a package found by it keeps the `<name>` it
-  holds. A manifest of either name that does not parse is still passed over with a warning. v0.2.2
-  named a `manifest.xml` package after a `<name>` element in it: one whose `<name>` differs from its
-  directory is no longer found under that `<name>`, and a well-formed one with no `<name>` is now
-  listed, ahead of a package of the same name found after it.
+  and rospkg do, and never after a `<name>` in it; a package directory reached under several names,
+  itself and links to it, is listed under each, as rospack and rospkg list it. A `package.xml` is still
+  looked for first, and a package found by it keeps the `<name>` it holds. A manifest of either name
+  that does not parse, and a `package.xml` with no `<name>`, is passed over with a warning naming the
+  file. v0.2.2 named a `manifest.xml` package after a `<name>` element in it: one whose `<name>`
+  differs from its directory is no longer found under that `<name>`, and a well-formed one with no
+  `<name>` is now listed, ahead of a package of the same name found after it.
 
 ### Fixed
 
@@ -139,6 +143,14 @@ changes onwards to a stable `v1.0.0` release.
 - A rosbuild package, whose `manifest.xml` holds no `<name>`, is now found through a
   `ROS_PACKAGE_PATH` entry, directly under the entry or through a link, and its `package://` mesh, its
   includes and its auxiliary documents load. v0.2.2 never listed it.
+- On Windows, ROS package discovery no longer throws `std::system_error` out of the
+  `ros_package_source` constructor for an ament index entry, or a directory under a
+  `ROS_PACKAGE_PATH` entry, whose name the active code page cannot spell; it passes the entry over
+  with a warning and lists the rest. v0.2.2 threw for such an ament index entry.
+- A `ROS_PACKAGE_PATH` entry that is itself a package directory is now listed under its name, as
+  rospack and rospkg list it, and the packages below it are still listed. A package under a directory
+  holding `AMENT_IGNORE` is now listed too, as they list it. v0.2.2 listed neither, so a package listed
+  now can take its name ahead of a package of the same name found after it.
 
 ## v0.2.2
 

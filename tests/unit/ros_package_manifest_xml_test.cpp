@@ -171,9 +171,10 @@ TEST_CASE("a directory under a ROS_PACKAGE_PATH entry whose manifest.xml does no
     meios::capturing_log_sink log{silent};
     const meios::ros_package_source ros({held.root() / "ws"}, {}, log);
     const std::vector<meios::captured_diagnostic> records = log.records();
+    const std::string warning = "could not parse the ROS package manifest \"" + (held.root() / "ws" / "bad" / "manifest.xml").string() + "\"; its directory is not listed";
 
     CHECK_FALSE(ros_test::has_package(ros.packages(), "bad"));
-    CHECK(std::ranges::any_of(records, [](const meios::captured_diagnostic &record) { return record.message.starts_with("could not parse a ROS package manifest"); }));
+    CHECK(std::ranges::any_of(records, [&](const meios::captured_diagnostic &record) { return record.message == warning; }));
 }
 
 TEST_CASE("a ROS_PACKAGE_PATH entry linking to a package outside every root that holds a package.xml and a manifest.xml linked elsewhere admits the package's own directory alone",

@@ -117,9 +117,9 @@ TEST_CASE("a package linked out of every root that holds a package.xml and a man
 
     CHECK(resolves_to(meios::load(document, meios::load_options{}, sources, log), own));
     CHECK(resolves_to(meios::load(document, beside_root_fixture::rooted(held)), own));
-    mesh_document(held, "package://rb/meshes/out.stl");
-    CHECK(refused_at(meios::load(document, meios::load_options{}, sources, log), document));
-    CHECK(refused_at(meios::load(document, beside_root_fixture::rooted(held)), document));
+    const std::filesystem::path escaping = mesh_document(held, "package://rb/meshes/out.stl");
+    CHECK(refused_at(meios::load(escaping, meios::load_options{}, sources, log), escaping));
+    CHECK(refused_at(meios::load(escaping, beside_root_fixture::rooted(held)), escaping));
 }
 
 TEST_CASE("a package.xml that dangles, loops or links to a directory leaves a regular manifest.xml beside it to admit the package's real directory, through a directory layer "

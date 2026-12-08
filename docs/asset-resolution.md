@@ -191,8 +191,9 @@ package directly under a configured package root, also admits the real directory
 manifest name that does not lead to a regular file admits nothing. ROS package discovery looks for the
 same two manifests in the same order. It names a package found by its `package.xml` after the `<name>`
 that file holds, and one found by its `manifest.xml` after its directory, as rospack and rospkg do, so
-a directory reached through a link takes the link's name. A manifest of either name that does not
-parse names no package, and discovery warns that it could not parse it. A colcon
+a package directory reached under several names, itself and links to it, is listed under each. A
+manifest of either name that does not parse names no package, and neither does a `package.xml` with
+no `<name>`; discovery warns, naming the file. A colcon
 `--symlink-install` tree links every installed file, `package.xml` included, into `src/<package>/`, so
 the tree loads through `install/` with the default options. A file the build generated into
 `build/<package>/` lies under no such directory and refuses until its directory is registered as a

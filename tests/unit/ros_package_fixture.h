@@ -16,11 +16,14 @@
 #include <algorithm>
 #include <filesystem>
 #include <string_view>
+#include <system_error>
 
 namespace ros_test
 {
 
 constexpr std::string_view mesh = "meshes/x.stl";
+
+constexpr std::string_view rosbuild_manifest = "<package><description brief=\"rb\">rb</description><author>a</author><license>BSD</license><depend package=\"roscpp\"/></package>";
 
 inline void portable_setenv(const char *name, const char *value)
 {
@@ -35,6 +38,15 @@ inline void write_file(const std::filesystem::path &path, std::string_view conte
 {
     std::filesystem::create_directories(path.parent_path());
     std::ofstream(path) << content;
+}
+
+// A directory link, rather than a file link, so that the link also works on Windows.
+inline bool linked_directory(const std::filesystem::path &target, const std::filesystem::path &link)
+{
+    std::error_code error;
+    std::filesystem::create_directories(link.parent_path(), error);
+    std::filesystem::create_directory_symlink(target, link, error);
+    return !error;
 }
 
 // Both seeders answer with the base the discovery layer will register for the package, so a

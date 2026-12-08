@@ -49,3 +49,10 @@ to widen them are stated in [asset resolution](asset-resolution.md#containment).
 reach a file through a race, a swapped link, a hostile filesystem or a description built to escape is
 answered by pointing here. A finding inside the model, an accidental `../`, absolute path or link
 that loads a file under no admitted root, is a defect and is fixed.
+
+**A file v0.2.2 loaded that now refuses as uncontained is refused on purpose.** Such a file, refused
+under `uncontained_asset` only because its path reaches outside every admitted root, is the rule at
+work, not a defect, and a review does not reopen it. Registering the file's directory as a package
+root, or as a directory layer's root, admits it again. This covers only refusals the containment rule
+causes: a package that discovery no longer finds, or finds under another name, is a defect and is
+fixed.
