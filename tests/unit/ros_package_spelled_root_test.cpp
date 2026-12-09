@@ -142,3 +142,17 @@ TEST_CASE("a find-led auxiliary document through a ROS layer whose package path 
 }
 
 #endif
+
+TEST_CASE("a find-led include and mesh through a ROS_PACKAGE_PATH entry spelled as the working directory, which is itself the package, read the package's files and "
+          "not same-named files beside the document",
+          "[ros][load][mesh][layer][discovery]")
+{
+    const include_tree::tree held;
+    held.write("p/package.xml", "<package><name>p</name></package>");
+    const std::filesystem::path mesh = package_files(held, "p");
+    held.write("doc/urdf/c.xacro", include_tree::robot("<link name=\"from_decoy\"/>"));
+    held.write("doc/meshes/a.stl", "solid decoy\nendsolid decoy\n");
+    const std::filesystem::path here = held.root() / "p";
+    CHECK(loads_link(shown(load_through(here, include_document(held), {"."}, {})), "from_c"));
+    CHECK(resolves_to(shown(load_through(here, mesh_document(held, "$(find p)/meshes/a.stl"), {"."}, {})), mesh));
+}

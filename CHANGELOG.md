@@ -148,9 +148,24 @@ changes onwards to a stable `v1.0.0` release.
   `ROS_PACKAGE_PATH` entry, whose name the active code page cannot spell; it passes the entry over
   with a warning and lists the rest. v0.2.2 threw for such an ament index entry.
 - A `ROS_PACKAGE_PATH` entry that is itself a package directory is now listed under its name, as
-  rospack and rospkg list it, and the packages below it are still listed. A package under a directory
-  holding `AMENT_IGNORE` is now listed too, as they list it. v0.2.2 listed neither, so a package listed
-  now can take its name ahead of a package of the same name found after it.
+  rospack and rospkg list it, and the packages below it are still listed. Its `$(find)` is written as
+  its absolute path, as rospkg writes it, so an entry spelled `.` never leads a find-led include or
+  mesh to a same-named file beside the document; found by its `manifest.xml`, it is named after the
+  last element of its absolute path, and the filesystem root, which has none, is passed over with a
+  warning. An entry that is itself a package and holds a `CATKIN_IGNORE` file is not listed, as
+  neither tool lists it. A package under a directory holding `AMENT_IGNORE` is now listed too, as
+  they list it. v0.2.2 listed neither, so a package listed now can take its name ahead of a package
+  of the same name found after it.
+- A directory under a `ROS_PACKAGE_PATH` entry that cannot be read, unless for want of permission, is
+  now passed over with a warning naming it, and the packages beside it are still listed; v0.2.2 ended
+  the entry's walk there without a word. The walk holds one directory open at a time, so a deep tree
+  no longer runs it out of descriptors. A `CATKIN_IGNORE` hides its directory only when it is a
+  regular file, or a link to one, as rospack reads it; v0.2.2 also hid a directory holding a
+  directory of that name.
+- An ament index entry names a package only when it is a regular file, or a link to one, whose name
+  does not begin with a dot, as ament_index_python reads it, so a directory, a dangling marker left by
+  a removed build, or a dot-named file in one prefix no longer hides the package of that name in a
+  later prefix. v0.2.2 listed every entry.
 
 ## v0.2.2
 

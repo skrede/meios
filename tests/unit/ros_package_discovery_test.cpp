@@ -131,3 +131,28 @@ TEST_CASE("on Windows a package directory or an ament index entry whose name the
     CHECK(warned(log, "the active code page cannot spell its name") == 2);
 }
 #endif
+
+TEST_CASE("an ament index marker that is a directory, a dangling link or named with a leading dot names no package, so a later prefix's package of that name is found, "
+          "and a link to a regular file names one",
+          "[ros][link][discovery]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path first  = held.root() / "pre1";
+    const std::filesystem::path index  = first / "share" / "ament_index" / "resource_index" / "packages";
+    const std::filesystem::path second = ros_test::ament_package(held.root() / "pre2", "dir_marker");
+    ros_test::ament_package(held.root() / "pre2", "dangling_marker");
+    std::filesystem::create_directories(index / "dir_marker");
+    held.write("pre1/share/ament_index/resource_index/packages/.hidden", "");
+    held.write("pre1/elsewhere/linked_marker", "");
+    for(const std::string_view name : {"dir_marker", "dangling_marker", "linked_marker"})
+        held.write("pre1/share/" + std::string(name) + "/meshes/x.stl", "solid\n");
+    if(!include_tree::linked(held.root() / "nowhere", index / "dangling_marker") || !include_tree::linked(first / "elsewhere" / "linked_marker", index / "linked_marker"))
+        SKIP("this host cannot create a symlink");
+    meios::log_sink silent;
+    meios::ros_package_source ros({}, {first, held.root() / "pre2"}, silent);
+
+    CHECK(ros.packages() == std::vector<std::string>{"dangling_marker", "dir_marker", "linked_marker"});
+    ros_test::require_authorized(ros.locate("dir_marker", ros_test::mesh), second.parent_path(), second);
+    ros_test::require_authorized(ros.locate("dangling_marker", ros_test::mesh), second.parent_path(), second.parent_path() / "dangling_marker");
+    ros_test::require_authorized(ros.locate("linked_marker", ros_test::mesh), first / "share", first / "share" / "linked_marker");
+}

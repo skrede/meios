@@ -29,9 +29,8 @@ using beside_root_fixture::mesh_document;
 namespace
 {
 
-const std::string solid    = "solid m\nendsolid m\n";
-const std::string manifest = "<package><description brief=\"rb\">rb</description><author>a</author><license>BSD</license><depend package=\"roscpp\"/></package>";
-const std::string catkin   = "<package><name>rb</name></package>";
+const std::string solid  = "solid m\nendsolid m\n";
+const std::string catkin = "<package><name>rb</name></package>";
 
 bool directory_link(const include_tree::tree &held, const std::string &target, const std::string &link)
 {
@@ -84,7 +83,7 @@ TEST_CASE("a ROS_PACKAGE_PATH entry linking to a package outside every root whos
           "[ros][link][manifest_xml]")
 {
     const include_tree::tree held;
-    held.write("repos/rb/manifest.xml", manifest);
+    held.write("repos/rb/manifest.xml", ros_test::rosbuild_manifest);
     const std::filesystem::path mesh = rosbuild_package(held);
     if(!directory_link(held, "repos/rb", "ws/rb"))
         SKIP("this host cannot create a symlink");
@@ -109,7 +108,7 @@ TEST_CASE("a ROS_PACKAGE_PATH entry linking to a package outside every root whos
 {
     const include_tree::tree held;
     rosbuild_package(held);
-    const std::filesystem::path real = held.write("elsewhere/rb/manifest.xml", manifest);
+    const std::filesystem::path real = held.write("elsewhere/rb/manifest.xml", ros_test::rosbuild_manifest);
     if(!include_tree::linked(real, held.root() / "repos" / "rb" / "manifest.xml") || !directory_link(held, "repos/rb", "ws/rb"))
         SKIP("this host cannot create a symlink");
     meios::log_sink silent;
@@ -132,7 +131,7 @@ TEST_CASE("packages directly under a ROS_PACKAGE_PATH entry whose only manifest 
           "[ros][manifest_xml]")
 {
     const include_tree::tree held;
-    held.write("ws/rb/manifest.xml", manifest);
+    held.write("ws/rb/manifest.xml", ros_test::rosbuild_manifest);
     const std::filesystem::path mesh = held.write("ws/rb/meshes/x.stl", solid);
     held.write("ws/dir/manifest.xml", "<package><name>other</name></package>");
     meios::log_sink silent;
@@ -150,7 +149,7 @@ TEST_CASE("packages directly under a ROS_PACKAGE_PATH entry whose only manifest 
 TEST_CASE("a package a ROS_PACKAGE_PATH entry reaches through a directory link, whose only manifest is a manifest.xml, is named after the link", "[ros][link][manifest_xml]")
 {
     const include_tree::tree held;
-    held.write("repos/rb/manifest.xml", manifest);
+    held.write("repos/rb/manifest.xml", ros_test::rosbuild_manifest);
     held.write("repos/rb/meshes/x.stl", solid);
     if(!directory_link(held, "repos/rb", "ws/alias"))
         SKIP("this host cannot create a symlink");
@@ -183,7 +182,7 @@ TEST_CASE("a ROS_PACKAGE_PATH entry linking to a package outside every root that
     const include_tree::tree held;
     held.write("repos/rb/package.xml", catkin);
     held.write("repos/rb/meshes/x.stl", solid);
-    const std::filesystem::path linked_manifest = held.write("elsewhere/rb/manifest.xml", manifest);
+    const std::filesystem::path linked_manifest = held.write("elsewhere/rb/manifest.xml", ros_test::rosbuild_manifest);
     const std::filesystem::path out             = held.write("elsewhere/rb/meshes/x.stl", solid);
     if(!include_tree::linked(linked_manifest, held.root() / "repos" / "rb" / "manifest.xml") || !include_tree::linked(out, held.root() / "repos" / "rb" / "meshes" / "out.stl") ||
        !directory_link(held, "repos/rb", "ws/rb"))

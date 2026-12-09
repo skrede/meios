@@ -95,7 +95,8 @@ TEST_CASE("a colcon --symlink-install package dir resolves to the real files", "
     std::filesystem::create_directories(ws);
     std::error_code ec;
     std::filesystem::create_directory_symlink(outside, ws / "arm_hardware", ec);
-    REQUIRE_FALSE(ec);
+    if(ec)
+        SKIP("this host cannot create a symlink");
 
     std::vector<record> records;
     meios::log_sink_f log{recorder{records}};
@@ -115,7 +116,8 @@ TEST_CASE("an escaping in-root symlink with no manifest is never registered", "[
     std::filesystem::create_directories(ws);
     std::error_code ec;
     std::filesystem::create_directory_symlink(outside, ws / "evil", ec);
-    REQUIRE_FALSE(ec);
+    if(ec)
+        SKIP("this host cannot create a symlink");
 
     std::vector<record> records;
     meios::log_sink_f log{recorder{records}};
@@ -152,10 +154,7 @@ TEST_CASE("a ROS1 crawl through a linked root names its packages where they were
     std::error_code ec;
     std::filesystem::create_directory_symlink(tree.path() / "R", tree.path() / "Rl", ec);
     if(ec)
-    {
-        SUCCEED("this host cannot create a symlink");
-        return;
-    }
+        SKIP("this host cannot create a symlink");
     std::vector<record> records;
     meios::log_sink_f log{recorder{records}};
     meios::ros_package_source source({tree.path() / "Rl"}, {}, log);

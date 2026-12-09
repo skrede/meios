@@ -76,7 +76,8 @@ root leads it the same way, as the caller spelled it when building the stack: a 
 given `ws` or `./ws/../ws` makes the find write `ws/p/meshes/a.stl` or `./ws/../ws/p/meshes/a.stl`, and
 that path is read under the root made absolute and admitted through the layers' directories, as an
 absolute mesh is. The ROS layer leads it by each `ROS_PACKAGE_PATH` entry as configured and by each
-ament prefix joined with `share`, so the entry `ws/src` leads `ws/src/grp/p/meshes/a.stl`. Under a
+ament prefix joined with `share`, so the entry `ws/src` leads `ws/src/grp/p/meshes/a.stl`; an entry
+that is itself a package leads nothing, since its find is written absolute. Under a
 root of dots alone, `.` or `./`, a mesh text written with a leading `.` is read under that root only
 where its leading elements reach a directory holding a `package.xml` or a `manifest.xml`; every other such text is read
 beside its document. So `./p/meshes/a.stl`, the text a find of that root writes, is led where `p` holds
@@ -193,7 +194,12 @@ same two manifests in the same order. It names a package found by its `package.x
 that file holds, and one found by its `manifest.xml` after its directory, as rospack and rospkg do, so
 a package directory reached under several names, itself and links to it, is listed under each. A
 manifest of either name that does not parse names no package, and neither does a `package.xml` with
-no `<name>`; discovery warns, naming the file. A colcon
+no `<name>`; discovery warns, naming the file. A `ROS_PACKAGE_PATH` entry that is itself a package
+has its `$(find)` written as its absolute path, as rospkg writes it, so an entry spelled `.` never
+leads a find to a file beside the including document. A directory under an entry that cannot be read
+is passed over with a warning naming it, unless reading it is not permitted, and the walk goes on
+with the rest. An ament index entry names a package only when it is a regular file, or a link to
+one, whose name does not begin with a dot, as ament_index_python reads it. A colcon
 `--symlink-install` tree links every installed file, `package.xml` included, into `src/<package>/`, so
 the tree loads through `install/` with the default options. A file the build generated into
 `build/<package>/` lies under no such directory and refuses until its directory is registered as a
