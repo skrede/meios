@@ -144,6 +144,8 @@ TEST_CASE("a ROS_PACKAGE_PATH entry spelled with .. after a link is read and nam
         ros_test::ros1_package(held.root() / "other" / "q", "q");
         if(!ros_test::linked_directory(held.root() / "other" / "x", package / "sub"))
             SKIP("this host cannot create a symlink");
+        if(std::filesystem::weakly_canonical(package / "sub" / "..") == std::filesystem::weakly_canonical(package))
+            SKIP("this host resolves the parent step before the link, so the walk below the entry is the package directory itself");
         held.write(in_entry ? "p/manifest.xml" : "other/manifest.xml", ros_test::rosbuild_manifest);
         held.write("p/meshes/x.stl", "solid\n");
         meios::log_sink silent;
