@@ -4,12 +4,15 @@
 
 #include "meios/diagnostic/level.h"
 
-#include <set>
 #include <map>
+#include <set>
+#include <ranges>
 #include <string>
 #include <vector>
+#include <utility>
 #include <optional>
 #include <filesystem>
+#include <string_view>
 #include <system_error>
 
 namespace meios
@@ -21,8 +24,7 @@ namespace
 void unreadable(const std::filesystem::path &dir, const std::error_code &ec, log_sink &log)
 {
     if(ec != std::errc::permission_denied)
-        log.log(level::warn,
-                "could not read the directory \"" + detail::narrow(dir).value_or("?") + "\" under a ROS package path entry (" + ec.message() + "); no package below it is listed");
+        detail::warn_unreadable(dir, ec, "a ROS package path entry", log);
 }
 
 // One directory is open at a time, as os.walk holds one, so a deep tree cannot run the walk out of descriptors.
@@ -57,8 +59,13 @@ bool walked(const std::filesystem::directory_entry &entry)
 
 }
 
-// The entry is walked as configured, so a package's spelled directory is the path a lookup reports. A package below it is a
-// leaf, listed before the canonical visited set is consulted, so it is listed under every name the walk reaches it by.
+void detail::warn_unreadable(const std::filesystem::path &dir, const std::error_code &ec, std::string_view under, log_sink &log)
+{
+    log.log(level::warn, "could not read the directory \"" + narrow(dir).value_or("?") + "\" under " + std::string(under) + " (" + ec.message() + "); no package below it is listed");
+}
+
+// Walked as configured, so a spelled directory is the path a lookup reports, and depth-first in listing order, as os.walk and
+// rospack walk, so the first package of a name keeps it; a package is a leaf decided before the visited set, so every name lists it.
 void detail::crawl_ros1_root(const std::filesystem::path &root, std::map<std::string, package_base> &out, log_sink &log)
 {
     std::error_code ec;
@@ -70,11 +77,13 @@ void detail::crawl_ros1_root(const std::filesystem::path &root, std::map<std::st
     {
         const std::filesystem::path dir = std::move(pending.back());
         pending.pop_back();
+        if(dir != root && listed_package(root, dir, out, log))
+            continue;
         const std::optional<std::vector<std::filesystem::directory_entry>> entries = listing(dir, log);
         if(!entries || !first_visit(dir, seen, log))
             continue;
-        for(const std::filesystem::directory_entry &entry : *entries)
-            if(walked(entry) && !listed_package(root, entry.path(), out, log))
+        for(const std::filesystem::directory_entry &entry : std::views::reverse(*entries))
+            if(walked(entry))
                 pending.push_back(entry.path());
     }
 }

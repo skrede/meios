@@ -130,3 +130,27 @@ TEST_CASE("a CATKIN_IGNORE below a ROS_PACKAGE_PATH entry hides its directory wh
 
     CHECK(meios::ros_package_source({ws}, {}, silent).packages() == std::vector<std::string>{"dangling_pkg", "directory_pkg"});
 }
+
+TEST_CASE("a ROS_PACKAGE_PATH entry spelled with .. after a link is read and named at the directory its text leads to, and the walk below it goes where the link "
+          "leads",
+          "[ros][link][discovery]")
+{
+    for(const bool in_entry : {true, false})
+    {
+        INFO("manifest " << (in_entry ? "in the entry's text" : "where the link leads"));
+        const include_tree::tree held;
+        const std::filesystem::path package = held.root() / "p";
+        held.write("other/x/.keep", "");
+        ros_test::ros1_package(held.root() / "other" / "q", "q");
+        if(!ros_test::linked_directory(held.root() / "other" / "x", package / "sub"))
+            SKIP("this host cannot create a symlink");
+        held.write(in_entry ? "p/manifest.xml" : "other/manifest.xml", ros_test::rosbuild_manifest);
+        held.write("p/meshes/x.stl", "solid\n");
+        meios::log_sink silent;
+        meios::ros_package_source ros({package / "sub" / ".."}, {}, silent);
+
+        CHECK(ros.packages() == (in_entry ? std::vector<std::string>{"p", "q"} : std::vector<std::string>{"q"}));
+        if(in_entry)
+            require_found_absolutely(ros, "p", package);
+    }
+}

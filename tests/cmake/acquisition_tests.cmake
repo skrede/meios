@@ -49,6 +49,9 @@ endif()
 if(TARGET scratch_alias_test)
     target_sources(scratch_alias_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/scratch_alias_entries_test.cpp)
 endif()
+if(TARGET io_source_lookup_test)
+    target_sources(io_source_lookup_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/io_source_lookup_asset_test.cpp)
+endif()
 
 # Windows models directory permissions as a read-only attribute that denies nothing, so there is
 # no denial to drive there; the registration carries the condition rather than the source, because

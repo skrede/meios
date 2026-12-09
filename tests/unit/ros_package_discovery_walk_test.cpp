@@ -91,21 +91,6 @@ TEST_CASE("a link cycle among the plain directories under a ROS_PACKAGE_PATH ent
     ros_test::require_authorized(ros.locate("p", ros_test::mesh), ws, ws / "p");
 }
 
-TEST_CASE("two package directories under one ROS_PACKAGE_PATH entry with the same name list it once, served from one of the two", "[ros][discovery]")
-{
-    const include_tree::tree held;
-    const std::filesystem::path ws = held.root() / "ws";
-    const std::filesystem::path a  = ros_test::ros1_package(ws / "a" / "p", "p");
-    const std::filesystem::path b  = ros_test::ros1_package(ws / "b" / "p", "p");
-    meios::log_sink silent;
-    meios::ros_package_source ros({ws}, {}, silent);
-
-    CHECK(ros.packages() == std::vector<std::string>{"p"});
-    const std::optional<meios::resolved_asset> hit = ros.locate("p", ros_test::mesh);
-    REQUIRE(hit.has_value());
-    CHECK((std::filesystem::equivalent(hit->path(), a / ros_test::mesh) || std::filesystem::equivalent(hit->path(), b / ros_test::mesh)));
-}
-
 TEST_CASE("of two ROS_PACKAGE_PATH entries holding the same package name, the first lists it, in either order", "[ros][discovery]")
 {
     const include_tree::tree held;

@@ -8,6 +8,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cerrno>
 #include <memory>
 #include <string>
 #include <vector>
@@ -20,46 +21,43 @@
 #ifndef _WIN32
     #include <fcntl.h>
     #include <unistd.h>
+    #include <sys/stat.h>
     #include <sys/resource.h>
 
 namespace
 {
 
-// A chain of directories whose full path exceeds the host's path limit, created through short links so that every creating
-// call stays under it, and removed the same way.
+// The chain's full path exceeds the host's path limit, so it is created and removed one name at a time relative to its
+// parent's descriptor: macOS applies its 1024-byte limit to a path after expanding its links.
 class long_chain
 {
 public:
-    long_chain(const std::filesystem::path &scratch, const std::filesystem::path &start)
-            : m_hops()
-            , m_scratch(scratch)
-            , m_error()
-            , m_linked(true)
+    explicit long_chain(const std::filesystem::path &start)
+            : m_error()
+            , m_descriptors()
     {
-        std::filesystem::path at = start;
-        for(std::int32_t level = 0; level < 24 && m_linked && !m_error; ++level)
+        descend(::open(start.c_str(), O_RDONLY | O_DIRECTORY));
+        for(std::int32_t level = 0; level < 24 && !m_error; ++level)
         {
-            std::filesystem::create_directory(at / name(), m_error);
-            at /= name();
-            if(level % 4 == 3 && !m_error)
-                at = hop(at, start.filename().string());
+            if(::mkdirat(m_descriptors.back(), name().c_str(), 0700) != 0)
+                m_error = std::error_code(errno, std::generic_category());
+            else
+                descend(::openat(m_descriptors.back(), name().c_str(), O_RDONLY | O_DIRECTORY));
         }
     }
 
     ~long_chain()
     {
-        std::error_code ignored;
-        for(auto link = m_hops.rbegin(); link != m_hops.rend(); ++link)
-            std::filesystem::remove_all(*link / name(), ignored);
+        for(std::size_t level = m_descriptors.size(); level-- > 0;)
+        {
+            ::close(m_descriptors[level]);
+            if(level > 0)
+                ::unlinkat(m_descriptors[level - 1], name().c_str(), AT_REMOVEDIR);
+        }
     }
 
     long_chain(const long_chain &)            = delete;
     long_chain &operator=(const long_chain &) = delete;
-
-    bool linked() const
-    {
-        return m_linked;
-    }
 
     const std::error_code &error() const
     {
@@ -67,22 +65,21 @@ public:
     }
 
 private:
+    std::error_code m_error;
+    std::vector<int> m_descriptors;
+
     static std::string name()
     {
         return std::string(200, 'd');
     }
 
-    std::filesystem::path hop(const std::filesystem::path &at, const std::string &group)
+    void descend(int descriptor)
     {
-        m_hops.push_back(m_scratch / ("hop-" + group + "-" + std::to_string(m_hops.size())));
-        m_linked = include_tree::linked(at, m_hops.back());
-        return m_hops.back();
+        if(descriptor < 0)
+            m_error = std::error_code(errno, std::generic_category());
+        else
+            m_descriptors.push_back(descriptor);
     }
-
-    std::vector<std::filesystem::path> m_hops;
-    std::filesystem::path m_scratch;
-    std::error_code m_error;
-    bool m_linked;
 };
 
 class descriptor_limit
@@ -94,13 +91,18 @@ public:
     {
         if(::getrlimit(RLIMIT_NOFILE, &m_saved) != 0)
             return;
-        // open returns the lowest free descriptor, so the limit leaves exactly this many spare.
-        const int lowest_free = ::open("/dev/null", O_RDONLY);
-        if(lowest_free < 0)
-            return;
-        ::close(lowest_free);
+        // fcntl fails on a free descriptor, so the limit lands just past the spare-th free one, and descriptors the process
+        // already holds take none of them.
+        rlim_t limit = 0;
+        for(rlim_t counted = 0; counted < spare; ++limit)
+        {
+            if(limit >= m_saved.rlim_max)
+                return;
+            if(::fcntl(static_cast<int>(limit), F_GETFD) == -1)
+                ++counted;
+        }
         rlimit lowered   = m_saved;
-        lowered.rlim_cur = static_cast<rlim_t>(lowest_free) + spare;
+        lowered.rlim_cur = limit;
         m_lowered        = ::setrlimit(RLIMIT_NOFILE, &lowered) == 0;
     }
 
@@ -134,9 +136,7 @@ TEST_CASE("a directory under a ROS_PACKAGE_PATH entry that cannot be read is pas
     for(const std::string_view group : {"g1", "g2"})
     {
         ros_test::ros1_package(ws / group / "s" / "p", "p_" + std::string(group));
-        chains.push_back(std::make_unique<long_chain>(held.root(), ws / group));
-        if(!chains.back()->linked())
-            SKIP("this host cannot create a symlink");
+        chains.push_back(std::make_unique<long_chain>(ws / group));
         INFO("creating the chain under " << group << ": " << chains.back()->error().message());
         REQUIRE(chains.back()->error() == std::error_code{});
     }

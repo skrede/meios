@@ -23,7 +23,8 @@ namespace detail
 
 // entry is the located ROS_PACKAGE_PATH entry or prefix share the package was found under, and containment judges a
 // lookup against it, never against the package's own directory, which may be a link out of every root; located is
-// absolute, for lookup; spelled is as configured under its prefix or root, for a find.
+// absolute, for lookup; spelled is the path a find writes: as configured under its prefix or root, and absolute for an
+// entry that is itself a package, as rospkg records it.
 struct package_base
 {
     std::filesystem::path entry;

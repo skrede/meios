@@ -34,6 +34,13 @@ bool missing(const std::error_code &error)
     return error == std::errc::no_such_file_or_directory || error == std::errc::not_a_directory;
 }
 
+// Darwin's realpath resolves a spelling that ends in a separator after a file to that file, which open and stat refuse.
+bool separator_after_file(const std::filesystem::path &candidate, const std::filesystem::path &real)
+{
+    std::error_code error;
+    return !candidate.has_filename() && candidate.has_relative_path() && !std::filesystem::is_directory(real, error);
+}
+
 // A spelling through an element the host trims is never resolved, so the file the host would trim it to is not read.
 expected<judged_path, operation_failure> judge(const std::filesystem::path &candidate, bool trims)
 {
@@ -41,6 +48,8 @@ expected<judged_path, operation_failure> judge(const std::filesystem::path &cand
     if(!refuse_trimmed(candidate, trims))
     {
         std::filesystem::path real = std::filesystem::canonical(candidate, error);
+        if(!error && separator_after_file(candidate, real))
+            error = std::make_error_code(std::errc::not_a_directory);
         if(!error)
             return judged_path{real, real, false};
         if(!missing(error))

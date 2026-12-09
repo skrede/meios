@@ -77,7 +77,8 @@ given `ws` or `./ws/../ws` makes the find write `ws/p/meshes/a.stl` or `./ws/../
 that path is read under the root made absolute and admitted through the layers' directories, as an
 absolute mesh is. The ROS layer leads it by each `ROS_PACKAGE_PATH` entry as configured and by each
 ament prefix joined with `share`, so the entry `ws/src` leads `ws/src/grp/p/meshes/a.stl`; an entry
-that is itself a package leads nothing, since its find is written absolute. Under a
+that is itself a package still leads the paths written under it, the finds of the packages below it
+among them, though its own find is written absolute. Under a
 root of dots alone, `.` or `./`, a mesh text written with a leading `.` is read under that root only
 where its leading elements reach a directory holding a `package.xml` or a `manifest.xml`; every other such text is read
 beside its document. So `./p/meshes/a.stl`, the text a find of that root writes, is led where `p` holds
@@ -171,7 +172,10 @@ your program admitted.** The candidate is canonicalized, every link and parent s
 the operating system, and it is contained when it lies under the canonical form of an admitted root.
 The check is on that canonical form, never on the spelling, so a climb-out spelled through a real
 subdirectory and a link whose target leaves the root are caught where a textual prefix test would
-miss them. The [threat model](security.md) states what this rule defends and what it does not.
+miss them. A path that ends in a separator names a directory, so a separator after a file, a mesh
+`meshes/m.stl/` or an include `$(find p)/urdf/c.xacro/`, refuses on every platform, macOS included,
+where the operating system's canonical form of such a path is the file itself. The
+[threat model](security.md) states what this rule defends and what it does not.
 
 **The admitted roots are the documents' directories, the package roots and the layers' roots.** They
 are the directory of the document that reads the path, as it was named and as it really lives, and

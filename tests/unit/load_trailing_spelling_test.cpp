@@ -117,6 +117,24 @@ TEST_CASE("a mesh through an element ending in a dot or a space resolves nothing
     CHECK(load_body(below, mesh_body("$(find p)/meshes/m.stl")).has_value());
 }
 
+TEST_CASE("a mesh or an include spelled with a separator after a file reads nothing on any host", "[urdf][load][spelling]")
+{
+    constexpr trailing_row meshes[] = {
+            {below, "$(find p)/meshes/m.stl/", diagnostic_code::unresolved_asset, "resolve asset"},
+            {below, "package://p/meshes/m.stl/", diagnostic_code::unresolved_asset, "resolve asset"},
+            {below, "../meshes/m.stl/", diagnostic_code::unresolved_asset, "resolve asset"},
+            {beside, "meshes/m.stl/", diagnostic_code::unresolved_asset, "resolve asset"},
+    };
+    constexpr trailing_row includes[] = {
+            {below, "$(find p)/urdf/c.xacro/", diagnostic_code::unresolved_include, "xacro:include could not"},
+            {beside, "urdf/c.xacro/", diagnostic_code::unresolved_include, "xacro:include could not"},
+    };
+    for(const trailing_row &row : meshes)
+        require_refused(load_body(row.document, mesh_body(row.spelling)), row);
+    for(const trailing_row &row : includes)
+        require_refused(load_body(row.document, include_tree::reads_leaf(row.spelling)), row);
+}
+
 #ifdef MEIOS_HAS_YAML
 
 TEST_CASE("an auxiliary document through an element ending in a dot or a space reads nothing on any host", "[urdf][load][yaml][spelling]")

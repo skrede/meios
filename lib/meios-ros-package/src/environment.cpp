@@ -16,24 +16,24 @@ namespace meios
 namespace
 {
 
-constexpr char path_list_separator()
+constexpr std::filesystem::path::value_type path_list_separator()
 {
 #ifdef _WIN32
-    return ';';
+    return L';';
 #else
     return ':';
 #endif
 }
 
-std::vector<std::filesystem::path> split_search_path(std::string_view value)
+std::vector<std::filesystem::path> split_search_path(std::basic_string_view<std::filesystem::path::value_type> value)
 {
     std::vector<std::filesystem::path> parts;
-    const char separator = path_list_separator();
+    const std::filesystem::path::value_type separator = path_list_separator();
     std::size_t start = 0;
     while(start <= value.size())
     {
         std::size_t end = value.find(separator, start);
-        if(end == std::string_view::npos)
+        if(end == value.npos)
             end = value.size();
         if(end > start)
             parts.emplace_back(value.substr(start, end - start));
@@ -42,10 +42,23 @@ std::vector<std::filesystem::path> split_search_path(std::string_view value)
     return parts;
 }
 
+#ifdef _WIN32
+// The narrow environment spells a character outside the active code page as '?', so Windows reads the wide one.
+const wchar_t *environment_value(const char *name)
+{
+    return _wgetenv(std::filesystem::path(name).c_str());
+}
+#else
+const char *environment_value(const char *name)
+{
+    return std::getenv(name);
+}
+#endif
+
 std::vector<std::filesystem::path> env_search_path(const char *name, log_sink &log)
 {
     log.log(level::info, std::string("read of environment variable \"") + name + '"');
-    const char *value = std::getenv(name);
+    const std::filesystem::path::value_type *value = environment_value(name);
     if(!value)
         return {};
     return split_search_path(value);

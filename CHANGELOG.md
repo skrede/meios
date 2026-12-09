@@ -152,10 +152,12 @@ changes onwards to a stable `v1.0.0` release.
   its absolute path, as rospkg writes it, so an entry spelled `.` never leads a find-led include or
   mesh to a same-named file beside the document; found by its `manifest.xml`, it is named after the
   last element of its absolute path, and the filesystem root, which has none, is passed over with a
-  warning. An entry that is itself a package and holds a `CATKIN_IGNORE` file is not listed, as
-  neither tool lists it. A package under a directory holding `AMENT_IGNORE` is now listed too, as
-  they list it. v0.2.2 listed neither, so a package listed now can take its name ahead of a package
-  of the same name found after it.
+  warning. Such an entry is read where its text leads, with `..` taken textually, as rospkg reads it,
+  while the walk below it goes where the operating system resolves it, as v0.2.2 walked it. An entry
+  that is itself a package and holds a `CATKIN_IGNORE` file is not listed, as neither tool lists it.
+  A package under a directory holding `AMENT_IGNORE` is now listed too, as they list it. v0.2.2
+  listed neither, so a package listed now can take its name ahead of a package of the same name
+  found after it.
 - A directory under a `ROS_PACKAGE_PATH` entry that cannot be read, unless for want of permission, is
   now passed over with a warning naming it, and the packages beside it are still listed; v0.2.2 ended
   the entry's walk there without a word. The walk holds one directory open at a time, so a deep tree
@@ -165,7 +167,15 @@ changes onwards to a stable `v1.0.0` release.
 - An ament index entry names a package only when it is a regular file, or a link to one, whose name
   does not begin with a dot, as ament_index_python reads it, so a directory, a dangling marker left by
   a removed build, or a dot-named file in one prefix no longer hides the package of that name in a
-  later prefix. v0.2.2 listed every entry.
+  later prefix. v0.2.2 listed every entry. A prefix whose index cannot be read, other than for want
+  of one, is now passed over with a warning naming the index; v0.2.2 passed it over without a word.
+- On Windows, `ROS_PACKAGE_PATH` and `AMENT_PREFIX_PATH` are now read as wide strings, so an entry or
+  a prefix whose path holds a character the active code page cannot spell is read in full and the
+  packages under it are listed; v0.2.2 read the code page's spelling, with that character as `?`, and
+  listed nothing there.
+- A path that ends in a separator after a file, a mesh `meshes/m.stl/` or an include
+  `$(find p)/urdf/c.xacro/`, refuses on every platform, macOS included, where the operating system
+  resolves such a spelling to the file itself.
 
 ## v0.2.2
 

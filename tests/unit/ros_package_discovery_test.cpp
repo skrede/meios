@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 #include <cstddef>
+#include <cstdlib>
 #include <fstream>
 #include <algorithm>
 #include <filesystem>
@@ -129,6 +130,23 @@ TEST_CASE("on Windows a package directory or an ament index entry whose name the
 
     CHECK(ros.packages() == std::vector<std::string>{"arm", "rb"});
     CHECK(warned(log, "the active code page cannot spell its name") == 2);
+}
+
+TEST_CASE("on Windows a ROS_PACKAGE_PATH or AMENT_PREFIX_PATH element holding a character no code page can spell is read in full, and the packages under it are listed",
+          "[ros][discovery]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path unspellable = held.root() / std::wstring{L'x', static_cast<wchar_t>(0xD800)};
+    ros_test::ros1_package(unspellable / "ws" / "arm", "arm");
+    ros_test::ament_package(unspellable / "pre", "amentpkg");
+    REQUIRE(_wputenv_s(L"ROS_PACKAGE_PATH", (unspellable / "ws").c_str()) == 0);
+    REQUIRE(_wputenv_s(L"AMENT_PREFIX_PATH", (unspellable / "pre").c_str()) == 0);
+    meios::log_sink silent;
+    const std::vector<std::string> listed = meios::ros_package_source::from_environment(silent).packages();
+    _wputenv_s(L"ROS_PACKAGE_PATH", L"");
+    _wputenv_s(L"AMENT_PREFIX_PATH", L"");
+
+    CHECK(listed == std::vector<std::string>{"amentpkg", "arm"});
 }
 #endif
 

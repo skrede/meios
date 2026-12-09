@@ -71,11 +71,22 @@ std::string package_name(const std::filesystem::path &manifest, const std::files
     return detail::directory_name(directory, log);
 }
 
+// rospkg's os.path.abspath collapses "." and ".." textually, so an entry spelled "." or "x/.." is read and named at the
+// directory its text leads to, wherever a link in it leads.
+std::filesystem::path lexical_directory(const std::filesystem::path &dir)
+{
+    std::filesystem::path named = detail::absolute_base(dir).lexically_normal();
+    if(named.filename().empty())
+        named = named.parent_path();
+    return named;
+}
+
 // rospkg records the entry itself under its absolute path, so a find under an entry spelled "." cannot read as a path beside the
-// including document; unlike rospkg, the walk below a listed entry goes on.
+// including document. The entry is read where its text leads, as rospkg reads it, while the walk below it goes where the OS
+// resolves it; unlike rospkg, the walk below a listed entry goes on.
 void listed_entry(const std::filesystem::path &root, std::map<std::string, detail::package_base> &out, log_sink &log)
 {
-    const std::filesystem::path located = detail::configured_root(root);
+    const std::filesystem::path located = lexical_directory(root);
     if(located.empty() || detail::is_ignored(located))
         return;
     const std::filesystem::path manifest = package_manifest(located);
@@ -111,6 +122,8 @@ void read_ament_prefix(const std::filesystem::path &prefix, std::map<std::string
         else
             unspellable(log, "an ament index entry", index);
     }
+    if(ec && ec != std::errc::no_such_file_or_directory)
+        detail::warn_unreadable(index, ec, "an ament prefix", log);
 }
 
 }
@@ -129,12 +142,9 @@ std::optional<std::string> detail::narrow(const std::filesystem::path &path)
     }
 }
 
-// rospkg's os.path.abspath: the last element of the normalized absolute path, so an entry spelled "." or "x/.." is named after its directory.
 std::string detail::directory_name(const std::filesystem::path &directory, log_sink &log)
 {
-    std::filesystem::path named = absolute_base(directory).lexically_normal();
-    if(named.filename().empty())
-        named = named.parent_path();
+    const std::filesystem::path named = lexical_directory(directory);
     if(named.filename().empty())
     {
         log.log(level::warn, "the ROS package directory \"" + narrow(directory).value_or("?") + "\" has no name of its own; it is not listed");
