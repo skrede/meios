@@ -1,3 +1,4 @@
+#include "yaml_escape_tree.h"
 #include "yaml_resource_fixture.h"
 
 #include <meios/diagnostic/log_sink.h>
@@ -74,28 +75,28 @@ TEST_CASE("an absolute spec is judged by where it lands, not by how it looks", "
     REQUIRE(under.loader((root / "docs" / "cfg.yaml").string(), document).value() == std::string("from: docs"));
     REQUIRE(counts.errors == 0);
 
-    const meios::text_resource_result escaped = under.loader("/etc/passwd", document);
+    const yaml_escape::tree escape;
+    const meios::text_resource_result escaped = under.loader(escape.escaped_file().generic_string(), document);
     REQUIRE_FALSE(escaped.has_value());
     CHECK(escaped.error() == meios::text_resource_failure::uncontained);
     REQUIRE(counts.errors == 1);
-    REQUIRE(says(counts, "/etc/passwd"));
+    REQUIRE(says(counts, yaml_escape::escaped_name));
+    REQUIRE_FALSE(says(counts, yaml_escape::canary));
 
     std::filesystem::remove_all(root);
 }
 
 TEST_CASE("a traversal spec is refused exactly once", "[yaml][resource]")
 {
-    const std::filesystem::path root = seed_tree();
+    const yaml_escape::tree escape;
     tally counts;
     meios::log_sink_f sink{std::ref(counts)};
-    probe under(sink, root, {root});
+    probe under(sink, escape.root(), {escape.root()});
 
-    const meios::text_resource_result escaped = under.loader("../../../etc/passwd", root / "docs" / "robot.xacro");
+    const meios::text_resource_result escaped = under.loader("../" + std::string(yaml_escape::escaped_name), escape.root() / "robot.xacro");
     REQUIRE_FALSE(escaped.has_value());
     CHECK(escaped.error() == meios::text_resource_failure::uncontained);
     REQUIRE(counts.errors == 1);
-
-    std::filesystem::remove_all(root);
 }
 
 TEST_CASE("a link whose real target escapes the document directory is refused", "[yaml][resource]")

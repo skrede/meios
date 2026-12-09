@@ -32,7 +32,7 @@ namespace
 {
 
 const std::string solid         = "solid m\nendsolid m\n";
-const std::string pkg           = "<package format=\"3\"><name>p</name></package>";
+const std::string manifest_text = "<package format=\"3\"><name>p</name></package>";
 const std::string required_text = include_tree::reads_leaf("package://p/part.xacro");
 const std::string optional_text = include_tree::robot("<xacro:include filename=\"package://p/part.xacro\" optional=\"true\"/><link name=\"kept\"/>");
 
@@ -81,7 +81,7 @@ bool directory_link(const include_tree::tree &held, const std::string &target, c
 
 std::filesystem::path lower_package(const include_tree::tree &held)
 {
-    held.write("r2/p/package.xml", pkg);
+    held.write("r2/p/package.xml", manifest_text);
     held.write("r2/p/part.xacro", include_tree::binds("lower"));
     held.write("r2/p/c.yaml", "name: lower\n");
     return held.write("r2/p/meshes/m.stl", solid);

@@ -23,7 +23,7 @@ using beside_root_fixture::load_outcome;
 namespace
 {
 
-const std::string pkg           = "<package format=\"3\"><name>p</name></package>";
+const std::string manifest_text = "<package format=\"3\"><name>p</name></package>";
 const std::string required_text = include_tree::reads_leaf("$(find p)/part.xacro");
 const std::string optional_text = include_tree::robot("<xacro:include filename=\"$(find p)/part.xacro\" optional=\"true\"/><link name=\"kept\"/>");
 
@@ -40,7 +40,7 @@ bool linked_out(const include_tree::tree &held, bool holds_file)
 
 void lower_package(const include_tree::tree &held, bool holds_file)
 {
-    held.write("r2/p/package.xml", pkg);
+    held.write("r2/p/package.xml", manifest_text);
     if(holds_file)
         held.write("r2/p/part.xacro", include_tree::binds("lower"));
 }

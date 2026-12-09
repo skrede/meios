@@ -38,8 +38,8 @@ content that provokes them is content shipped descriptions genuinely carry.
 How `package://` and `$(find)` are answered, one layer at a time.
 
 - **`directory_source`** — resolve against a directory laid out on disk, and tell a reference the
-  package simply does not hold apart from one a source with no root refuses outright. Both hand back
-  nothing; only one of them says why.
+  package simply does not hold apart from one a source with no root refuses outright. The miss comes
+  back as an empty asset; the refusal as a typed contain failure on the error arm.
 - **`memory_source`** — serve a description and its mesh from an in-memory tree with no filesystem
   layout at all, and read back exactly what was added.
 - **`stacked_sources`** — stack a memory layer over a directory layer, show which one wins a

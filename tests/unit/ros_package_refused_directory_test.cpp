@@ -28,7 +28,7 @@ namespace
 {
 
 const std::string solid         = "solid m\nendsolid m\n";
-const std::string pkg           = "<package format=\"3\"><name>p</name></package>";
+const std::string manifest_text = "<package format=\"3\"><name>p</name></package>";
 const std::string required_text = include_tree::reads_leaf("package://p/part.xacro");
 
 bool directory_link(const include_tree::tree &held, const std::string &target, const std::string &link)
@@ -47,7 +47,7 @@ bool shared_as(const include_tree::tree &held, const std::string &target)
 
 std::filesystem::path lower_package(const include_tree::tree &held)
 {
-    held.write("r2/p/package.xml", pkg);
+    held.write("r2/p/package.xml", manifest_text);
     held.write("r2/p/part.xacro", include_tree::binds("lower"));
     held.write("r2/p/c.yaml", "name: lower\n");
     return held.write("r2/p/meshes/m.stl", solid);
@@ -182,7 +182,7 @@ TEST_CASE("a ROS_PACKAGE_PATH entry whose package directory links out of every r
     const include_tree::tree held;
     held.write("outside/p/part.xacro", include_tree::binds("outside"));
     held.write("outside/p/meshes/m.stl", solid);
-    const std::filesystem::path manifest = held.write("elsewhere/p/package.xml", pkg);
+    const std::filesystem::path manifest = held.write("elsewhere/p/package.xml", manifest_text);
     if(!include_tree::linked(manifest, held.root() / "outside" / "p" / "package.xml") || !directory_link(held, "outside/p", "ws/p"))
         SKIP("this host cannot create a symlink");
     meios::log_sink silent;

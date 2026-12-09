@@ -1,3 +1,4 @@
+#include "yaml_escape_tree.h"
 #include "eval_python_refusal_fixture.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -21,9 +22,19 @@ counted_refusal count_refusal(std::string_view expr, meios::eval_scope &scope, m
     return {declined, capture.records()};
 }
 
-std::string escaped_limits()
+counted_refusal acquire_yaml(const std::string &expr, const yaml_escape::tree &escape, const std::string &bound)
 {
-    return (std::filesystem::temp_directory_path() / ".." / "escaped-limits.yaml").generic_string();
+    meios::log_sink silent;
+    meios::capturing_log_sink capture{silent};
+    meios::source_stack sources;
+    const std::vector<std::filesystem::path> roots{escape.root()};
+    meios::eval_scope scope;
+    scope.install_text_loader(meios::detail::make_yaml_text_loader(sources, roots, capture));
+    scope.set("limits_file", meios::value{bound});
+    const counted_refusal got = count_refusal(expr, scope, capture);
+    for(const meios::captured_diagnostic &record : got.records)
+        UNSCOPED_INFO(meios::to_string(record.code) << " | " << record.message);
+    return got;
 }
 
 std::size_t coded(const std::vector<meios::captured_diagnostic> &records, meios::diagnostic_code code)
@@ -127,38 +138,34 @@ TEST_CASE("a yaml text without a trailing newline and an empty one both parse", 
 
 TEST_CASE("one refused yaml acquisition produces one record carrying the cause", "[eval_python]")
 {
-    meios::log_sink silent;
-    meios::capturing_log_sink capture{silent};
-    meios::source_stack sources;
-    const std::vector<std::filesystem::path> roots{std::filesystem::temp_directory_path()};
-    meios::eval_scope scope;
-    scope.install_text_loader(meios::detail::make_yaml_text_loader(sources, roots, capture));
+    const yaml_escape::tree escape;
+    const counted_refusal got = acquire_yaml("load_yaml('" + escape.escaping_spec() + "')", escape, escape.escaping_spec());
 
-    const counted_refusal got = count_refusal("load_yaml('" + escaped_limits() + "')", scope, capture);
-
-    for(const meios::captured_diagnostic &record : got.records)
-        UNSCOPED_INFO(meios::to_string(record.code) << " | " << record.message);
     CHECK(got.refused);
     CHECK(got.records.size() == 2);
     CHECK(coded(got.records, meios::diagnostic_code::uncontained_asset) == 1);
     CHECK(mentioning(got.records, "uncontained-yaml-path") == 1);
+    CHECK(mentioning(got.records, yaml_escape::canary) == 0);
 }
 
 TEST_CASE("a spec named through a variable is still named by the surviving record", "[eval_python]")
 {
-    meios::log_sink silent;
-    meios::capturing_log_sink capture{silent};
-    meios::source_stack sources;
-    const std::vector<std::filesystem::path> roots{std::filesystem::temp_directory_path()};
-    meios::eval_scope scope;
-    scope.install_text_loader(meios::detail::make_yaml_text_loader(sources, roots, capture));
-    scope.set("limits_file", meios::value{escaped_limits()});
+    const yaml_escape::tree escape;
+    const counted_refusal got = acquire_yaml("xacro.load_yaml(limits_file)", escape, escape.escaping_spec());
 
-    const counted_refusal got = count_refusal("xacro.load_yaml(limits_file)", scope, capture);
-
-    for(const meios::captured_diagnostic &record : got.records)
-        UNSCOPED_INFO(meios::to_string(record.code) << " | " << record.message);
     CHECK(got.refused);
     CHECK(mentioning(got.records, "escaped-limits.yaml") >= 1);
     CHECK(coded(got.records, meios::diagnostic_code::uncontained_asset) == 1);
+}
+
+TEST_CASE("a yaml spec escaping its root to nothing is a miss, not a refusal", "[eval_python]")
+{
+    const yaml_escape::tree escape;
+    const counted_refusal got = acquire_yaml("load_yaml('" + escape.missing_spec() + "')", escape, escape.missing_spec());
+
+    CHECK_FALSE(got.refused);
+    CHECK(coded(got.records, meios::diagnostic_code::unresolved_asset) >= 1);
+    CHECK(coded(got.records, meios::diagnostic_code::uncontained_asset) == 0);
+    CHECK(mentioning(got.records, "uncontained-yaml-path") == 0);
+    CHECK(mentioning(got.records, yaml_escape::absent_name) >= 1);
 }

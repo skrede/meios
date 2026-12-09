@@ -30,8 +30,8 @@ using beside_root_fixture::mesh_document;
 namespace
 {
 
-const std::string solid = "solid m\nendsolid m\n";
-const std::string pkg   = "<package format=\"3\"><name>p</name></package>";
+const std::string solid         = "solid m\nendsolid m\n";
+const std::string manifest_text = "<package format=\"3\"><name>p</name></package>";
 
 meios::load_options under(const include_tree::tree &held, meios::missing_asset on)
 {
@@ -117,7 +117,7 @@ TEST_CASE("a package mesh whose missing target leaves its package through a link
           "[urdf][load][mesh][containment][link][missing]")
 {
     const include_tree::tree held;
-    held.write("root/p/package.xml", pkg);
+    held.write("root/p/package.xml", manifest_text);
     if(!linked_out(held, "outside", "root/p/linked"))
         SKIP("this host cannot create a symlink");
     const std::filesystem::path document = mesh_document(held, "package://p/linked/m.stl");
@@ -132,7 +132,7 @@ TEST_CASE("a package mesh whose missing target leaves its package through a link
 TEST_CASE("an optional package include whose missing target leaves its package through a link out of every root is skipped", "[urdf][xacro][include][containment][link][missing]")
 {
     const include_tree::tree held;
-    held.write("root/p/package.xml", pkg);
+    held.write("root/p/package.xml", manifest_text);
     if(!linked_out(held, "outside", "root/p/linked"))
         SKIP("this host cannot create a symlink");
     const std::filesystem::path optional =
@@ -149,7 +149,7 @@ TEST_CASE("a package mesh missing under a package directory a higher root finds 
           "[urdf][load][mesh][containment][link][missing]")
 {
     const include_tree::tree held;
-    held.write("r2/p/package.xml", pkg);
+    held.write("r2/p/package.xml", manifest_text);
     const std::filesystem::path lower = held.write("r2/p/meshes/m.stl", solid);
     if(!linked_out(held, "outside/p", "r1/p"))
         SKIP("this host cannot create a symlink");
@@ -169,7 +169,7 @@ TEST_CASE("an auxiliary document naming nothing out of every root is a missing r
     CHECK(failed_at(meios::load(climb, rooted(held)), meios::diagnostic_code::unresolved_asset, climb));
     CHECK(failed_at(meios::load(absolute, rooted(held)), meios::diagnostic_code::unresolved_asset, absolute));
 
-    held.write("r2/p/package.xml", pkg);
+    held.write("r2/p/package.xml", manifest_text);
     held.write("r2/p/cfg.yaml", "name: lower\n");
     if(!linked_out(held, "outside/p", "r1/p"))
         SKIP("this host cannot create a symlink");

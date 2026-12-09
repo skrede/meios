@@ -1,5 +1,7 @@
 #include "urdf_yaml_flatten_fixture.h"
 
+#include "../unit/yaml_escape_tree.h"
+
 #include <meios/urdf.h>
 #include <meios/model.h>
 #include <meios/xacro.h>
@@ -9,10 +11,12 @@
 
 #include <string>
 #include <vector>
+#include <fstream>
 #include <utility>
 #include <optional>
 #include <filesystem>
 #include <functional>
+#include <string_view>
 
 namespace
 {
@@ -36,8 +40,31 @@ void expect_refused(const attempt &got)
     REQUIRE_FALSE(got.robot.has_value());
     REQUIRE(got.errors >= 1);
     REQUIRE(got.report.find("uncontained-yaml-path") != std::string::npos);
-    REQUIRE(got.report.find("root:") == std::string::npos);
-    REQUIRE(got.report.find("/bin/") == std::string::npos);
+    REQUIRE(got.report.find(yaml_escape::canary) == std::string::npos);
+}
+
+std::filesystem::path escaping_document(const yaml_escape::tree &escape, std::string_view name, const std::string &spec)
+{
+    const std::filesystem::path document = escape.root() / name;
+    std::ofstream(document, std::ios::binary) << "<?xml version=\"1.0\"?>\n"
+                                                 "<robot xmlns:xacro=\"http://ros.org/wiki/xacro\" name=\"yaml_escape\">\n"
+                                                 "  <xacro:property name=\"config\" value=\"${xacro.load_yaml('"
+                                              << spec
+                                              << "')}\"/>\n"
+                                                 "  <link name=\"base_link\"/>\n"
+                                                 "  <link name=\"shoulder_link\"/>\n"
+                                                 "  <joint name=\"shoulder_joint\" type=\"fixed\">\n"
+                                                 "    <parent link=\"base_link\"/>\n"
+                                                 "    <child link=\"shoulder_link\"/>\n"
+                                                 "    <origin xyz=\"0 0 ${len(config)}\" rpy=\"0 0 0\"/>\n"
+                                                 "  </joint>\n"
+                                                 "</robot>\n";
+    return document;
+}
+
+std::string traversal_spec()
+{
+    return "../" + std::string(yaml_escape::escaped_name);
 }
 
 }
@@ -63,18 +90,25 @@ TEST_CASE("a bare yaml spec resolves against the including document, not the top
 
 TEST_CASE("an absolute yaml spec fails the load and leaks no file content", "[urdf][yaml][flatten]")
 {
-    expect_refused(flatten(fixture("yaml_pkg/absolute.urdf.xacro"), meios::eval_policy::fail, fixture_roots()));
+    const yaml_escape::tree escape;
+    const std::filesystem::path document = escaping_document(escape, "absolute.urdf.xacro", escape.escaped_file().generic_string());
+    expect_refused(flatten(document, meios::eval_policy::fail, {escape.root()}));
 }
 
 TEST_CASE("a traversal-escaping yaml spec fails the load and leaks no file content", "[urdf][yaml][flatten]")
 {
-    expect_refused(flatten(fixture("yaml_pkg/traversal.urdf.xacro"), meios::eval_policy::fail, fixture_roots()));
+    const yaml_escape::tree escape;
+    const std::filesystem::path document = escaping_document(escape, "traversal.urdf.xacro", traversal_spec());
+    expect_refused(flatten(document, meios::eval_policy::fail, {escape.root()}));
 }
 
 TEST_CASE("a yaml refusal still fails the load under the most lenient policy", "[urdf][yaml][flatten]")
 {
-    expect_refused(flatten(fixture("yaml_pkg/absolute.urdf.xacro"), meios::eval_policy::skip, fixture_roots()));
-    expect_refused(flatten(fixture("yaml_pkg/traversal.urdf.xacro"), meios::eval_policy::skip, fixture_roots()));
+    const yaml_escape::tree escape;
+    const std::filesystem::path absolute  = escaping_document(escape, "absolute.urdf.xacro", escape.escaped_file().generic_string());
+    const std::filesystem::path traversal = escaping_document(escape, "traversal.urdf.xacro", traversal_spec());
+    expect_refused(flatten(absolute, meios::eval_policy::skip, {escape.root()}));
+    expect_refused(flatten(traversal, meios::eval_policy::skip, {escape.root()}));
 }
 
 TEST_CASE("an accepted yaml spec loads identically under the most lenient policy", "[urdf][yaml][flatten]")
