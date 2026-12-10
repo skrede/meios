@@ -5,4 +5,5 @@ EXPRESSION_AGREEMENT_PROBES = (("string_literal_double_quoted", "string_literal_
                                ("property_overflowing_real", "property_overflowing_real", None),
                                ("include_namespace_reads_global_constant", "include_namespace_reads_global_constant", None),
                                ("include_namespace_reads_math", "include_namespace_reads_math", None),
-                               ("eval_command_constants", "eval_command_constants", None))
+                               ("eval_command_constants", "eval_command_constants", None),
+                               ("property_none_compared", "property_none_compared", None))

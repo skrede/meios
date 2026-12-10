@@ -17,6 +17,7 @@ inline const std::vector<agreement_probe> expression_agreement_probes{
         agreement_probe{"include_namespace_reads_global_constant", "include_namespace_reads_global_constant", {}},
         agreement_probe{"include_namespace_reads_math", "include_namespace_reads_math", {}},
         agreement_probe{"eval_command_constants", "eval_command_constants", {}},
+        agreement_probe{"property_none_compared", "property_none_compared", {}},
 };
 
 }

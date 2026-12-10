@@ -83,6 +83,9 @@ enum class form : std::uint32_t
     global_constant,
     math_head,
     python_head,
+    none_literal,
+    not_in,
+    is_none,
 };
 
 }

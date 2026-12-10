@@ -80,6 +80,8 @@ t34	expression
 t35	expression
 t36	expression
 t37	expression
+t38	expression
+t39	expression
 n01	expression
 n02	expression
 n03	expression
@@ -177,6 +179,14 @@ n94	expression
 n95	expression
 n96	expression
 n97	expression
+n98	expression
+n99	expression
+n100	expression
+n101	expression
+n102	expression
+n103	expression
+n104	expression
+n105	expression
 m01	expression
 m02	expression
 m03	expression
@@ -542,3 +552,4 @@ property_overflowing_real	agreement
 include_namespace_reads_global_constant	agreement
 include_namespace_reads_math	agreement
 eval_command_constants	agreement
+property_none_compared	agreement

@@ -113,7 +113,10 @@ inline constexpr coverage form_coverage[] = {
       "non_text_mapping_key" },
     { form::global_constant, "expressions", "n76 n77 n78 n79 n80 n81 n82 n83 n84", "" },
     { form::math_head, "expressions", "n85 n86 n87 n88 n89 n90 n91 n92 n93", "" },
-    { form::python_head, "expressions", "n94 n95 n96 n97", "" }
+    { form::python_head, "expressions", "n94 n95 n96 n97", "" },
+    { form::none_literal, "expressions", "n98 n99 n100 n101 n102", "" },
+    { form::not_in, "expressions", "t38 t39", "" },
+    { form::is_none, "expressions", "n103 n104 n105", "" }
 };
 
 inline constexpr std::size_t form_coverage_count = std::size(form_coverage);

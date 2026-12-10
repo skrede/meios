@@ -1,0 +1,14 @@
+<robot name="probe" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="a" value="${None}" lazy_eval="false"/>
+  <xacro:property name="b" value="${None}"/>
+  <xacro:property name="c" value="None"/>
+  <xacro:macro name="m" params="x">
+    <link name="l${a != None}_${a is None}_${b == None}_${b is not None}_${x == None}_${x is None}_${c == None}"/>
+  </xacro:macro>
+  <xacro:if value="${None}">
+    <link name="never"/>
+  </xacro:if>
+  <xacro:unless value="${b}">
+    <xacro:m x="${None}"/>
+  </xacro:unless>
+</robot>

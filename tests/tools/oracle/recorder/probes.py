@@ -52,8 +52,9 @@ CONSTRUCTOR_PROBES = ("dict(a=1, b=2)", "dict(a=1, b=2)['a']", "dict()",
 # strings added, a string's truth value, substring containment, and the one named split. The
 # refusing probes are the ones whose refusal upstream names something an independent
 # implementation can also name -- an operand mismatch, a needle that is not text, an index past
-# the last field, an empty separator, and a separator that is not text. The last rows spell a
-# literal between double quotes, which reads as the single-quoted literal does.
+# the last field, an empty separator, and a separator that is not text. Then rows spell a
+# literal between double quotes, which reads as the single-quoted literal does, and the last rows
+# negate substring containment.
 STRING_PROBES = ("'x' + 'y'", "'' + 'y'", "'x' + ''", "'' + ''", "name + '_' + type",
                  "'x' + 1", "1 + 'x'", "'x' - 'y'", "'x' / 'y'", "'x' // 'y'", "'x' % 'y'",
                  "'x' ** 'y'",
@@ -65,7 +66,8 @@ STRING_PROBES = ("'x' + 'y'", "'' + 'y'", "'x' + ''", "'' + ''", "name + '_' + t
                  "'ab'.split('b')", "'a b c'.split(' ')[3]", "'abc'.split('')",
                  "'a b'.split(1)",
                  "sec_mesh_files['base']['visual']['mesh']['path'].split('/')[-1]",
-                 '"x"', "\"x\" + 'y'", "\"x\" == 'x'", '"it\'s"')
+                 '"x"', "\"x\" + 'y'", "\"x\" == 'x'", '"it\'s"',
+                 "'a' not in 'abc'", "'z' not in 'abc'")
 # The arithmetic, comparison and logical spellings the grammar admits that no pinned description
 # writes and no family above reaches, each reduced to the smallest expression exercising one of
 # them. Three groups earn their place beyond the bare spelling: an integer operation whose result
@@ -75,8 +77,9 @@ STRING_PROBES = ("'x' + 'y'", "'' + 'y'", "'x' + ''", "'' + ''", "name + '_' + t
 # its operands rather than a boolean, a loaded collection read by its truth among them. Then two
 # rows close an expression with a comment, which reads to the end of its line, and the last rows
 # reach an infinity or a NaN: a real literal past the double range, each operator over one, the
-# overflows that refuse because Python's float raises there, and the orderings against both. The
-# last rows read the global constants by bare name and through the math and python namespaces.
+# overflows that refuse because Python's float raises there, and the orderings against both. Then
+# rows read the global constants by bare name and through the math and python namespaces, and the
+# last rows write the null value, compare against it, and test identity with it.
 GRAMMAR_PROBES = ("42", "3.5", "'x'", "True", "False", "radius", "pi", "(1 + 2) * 3",
                   "-42", "+42", "+3.5",
                   "2 + 3", "5 - 3", "3 * 4", "7 / 2",
@@ -105,7 +108,9 @@ GRAMMAR_PROBES = ("42", "3.5", "'x'", "True", "False", "radius", "pi", "(1 + 2) 
                   "math.pi", "math.e", "math.inf", "math.tau", "math.nan", "math.sqrt(4)",
                   "math.floor(2.5)", "math.cos(0)", "math.atan2(1, 1)",
                   "python.min(2, 1)", "python.max(1, 2)", "python.abs(-3)",
-                  "python.dict(a=1)['a']")
+                  "python.dict(a=1)['a']",
+                  "None", "None == None", "1 == None", "None != 0", "not None",
+                  "None is None", "1 is not None", "None is not None")
 # The mathematics the grammar calls by bare name. `abs` is not here: upstream's expression
 # globals carry the mathematics module and the two reducers and no builtins at all, so `abs`
 # refuses there and renders here. That is a difference in what each side accepts rather than in
