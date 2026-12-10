@@ -94,10 +94,10 @@ TEST_CASE("an unsupported form in element text refuses at the line it sits on", 
     require_located_at("  <link name=\"base2\">\n    <a>${set(1)}</a>\n  </link>", 5);
 }
 
-TEST_CASE("a slice or a double-quoted string refuses as unsupported at the line it sits on", "[xacro][unsupported][location]")
+TEST_CASE("a slice or a backslash escape in a string refuses as unsupported at the line it sits on", "[xacro][unsupported][location]")
 {
     require_located_at("  <link name=\"${'abc'[0:2]}\"/>", 4);
-    require_located_at("  <link name='${\"abc\"}'/>", 4);
+    require_located_at("  <link name='${\"a\\nb\"}'/>", 4);
     require_located_at("  <xacro:property name=\"p\" value=\"${'abc'[1:]}\"/>\n  <link name=\"${p}\"/>", 4);
 }
 

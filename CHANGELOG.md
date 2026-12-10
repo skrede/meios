@@ -14,6 +14,10 @@ changes onwards to a stable `v1.0.0` release.
 - `bundle_source::try_locate` and `ros_package_source::try_locate`, the typed lookup a directory layer
   already had, so a bundle or a ROS layer that refuses a file ends a lookup as a directory layer does.
   Their `locate` is unchanged.
+- The built-in evaluator reads a double-quoted string literal as it reads a single-quoted one, so
+  `${"a"}` renders `a` and `${"b" + "c"}` renders `bc`; the other quote character inside a literal is
+  ordinary text. A backslash escape in either quote style is still refused as unsupported, left to
+  eval-python.
 
 ### Changed
 

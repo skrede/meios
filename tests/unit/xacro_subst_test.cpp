@@ -29,7 +29,7 @@ const refusing_row refusing_rows[] = {
         {"$(env MEIOS_SUBST_SWEEP_ABSENT)", "an absent environment variable"},
         {"$(optenv)", "an optenv with no variable name"},
         {"$(bogus x)", "an unknown command"},
-        {"${\"a{b\"}", "the unmeasured double-quoted string spelling"},
+        {"${\"a{b\\c\"}", "a backslash escape in a double-quoted string"},
         {"${prefix", "an unterminated expression span"},
         {"$(find pkg", "an unterminated command span"},
 };

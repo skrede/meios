@@ -65,17 +65,13 @@ token_kind one_char_kind(char c)
     return token_kind::error;
 }
 
-// Only the single-quoted spelling is measured against the pinned xacro, so a double quote or a backslash escape
-// refuses as unsupported rather than take an unmeasured meaning. A refusal consumes the rest: nothing resynchronizes.
+// The core reads no escape sequence, so a backslash in either quote style refuses as unsupported, left to eval-python,
+// which reads escapes. A refusal consumes the rest: nothing resynchronizes.
 std::size_t push_string(std::string_view src, std::size_t i, std::vector<token> &out)
 {
-    if(src[i] == '"')
-    {
-        out.push_back(token{ token_kind::unsupported, src.substr(i, 1) });
-        return src.size();
-    }
-    std::size_t j = i + 1;
-    while(j < src.size() && src[j] != '\'' && src[j] != '\\') ++j;
+    const char quote = src[i];
+    std::size_t j    = i + 1;
+    while(j < src.size() && src[j] != quote && src[j] != '\\') ++j;
     if(j == src.size() || src[j] == '\\')
     {
         const bool unterminated = j == src.size();

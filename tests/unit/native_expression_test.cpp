@@ -45,11 +45,11 @@ TEST_CASE("a single-quoted literal scans as one string token carrying its text",
     REQUIRE(tokens[1].kind == meios::detail::token_kind::end);
 }
 
-TEST_CASE("the two unmeasured string spellings scan as refusals rather than as literals",
+TEST_CASE("an unterminated literal and a backslash escape scan as refusals, and a double-quoted literal as a string",
           "[native][expression]")
 {
     REQUIRE(kinds_of("'text").front() == meios::detail::token_kind::error);
-    REQUIRE(kinds_of("\"text\"").front() == meios::detail::token_kind::unsupported);
+    REQUIRE(kinds_of("\"text\"").front() == meios::detail::token_kind::string);
     REQUIRE(kinds_of("'a\\nb'").front() == meios::detail::token_kind::unsupported);
 }
 
@@ -183,7 +183,7 @@ TEST_CASE("a construct outside the measured surface refuses by name", "[native][
         { "list(1)", "the Python constructor 'list()'" },
         { "sec_mesh_files[1:2]", "unsupported subscript form" },
         { "[x for x in sec_mesh_files]", "unexpected 'for' in expression" },
-        { "\"continuous\"", "unsupported expression at '\"'" },
+        { "\"conti\\nuous\"", "unsupported expression at '\"conti\\nuous\"'" },
     };
 
     for(const std::pair<std::string_view, std::string_view> &one : refused)

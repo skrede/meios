@@ -64,7 +64,7 @@ std::string lexical_message(std::string_view text)
 {
     if(const std::optional<std::string> fault = identifier_fault(text))
         return *fault;
-    if(!text.empty() && text.front() == '\'')
+    if(!text.empty() && (text.front() == '\'' || text.front() == '"'))
         return "unterminated string in expression: " + std::string(text);
     if(const std::optional<std::string> fault = number_fault(text))
         return *fault;
