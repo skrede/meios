@@ -11,6 +11,7 @@
 
 #include "meios/xacro/value.h"
 
+#include "meios/xacro/detail/text_form.h"
 #include "meios/xacro/detail/scope_read.h"
 
 #include "meios/diagnostic/log_sink.h"
@@ -117,13 +118,9 @@ std::string undefined_name(const eval_scope &scope, std::string_view name)
     return message;
 }
 
-// A namespace read as a value refuses, because xacro renders it by printing its tables, built-in
-// functions and their addresses included, which differs from run to run.
 value refuse_namespace_read(parser &p, std::string_view spelling)
 {
-    const std::string named(spelling);
-    return p.fail("'" + named + "' names an include namespace, which has no value of its own; read one of its names as "
-                  + named + ".<name>");
+    return p.fail(named_without_text(spelling, "an include namespace") + "; read one of its names as " + std::string(spelling) + ".<name>");
 }
 
 value call_name(parser &p, std::string_view name)

@@ -155,11 +155,11 @@ TEST_CASE("a collection in mixed text fails typed, located and once, and names n
     const meios::expected<meios::expansion, meios::expansion_error> expanded = meios::expand(source, scope, sources, "inline.xacro", meios::expansion_limits{}, sink);
 
     REQUIRE_FALSE(expanded.has_value());
-    CHECK(expanded.error().code == meios::diagnostic_code::expression_error);
+    CHECK(expanded.error().code == meios::diagnostic_code::unsupported_expression);
     CHECK(expanded.error().loc.file.filename() == "inline.xacro");
     CHECK(expanded.error().loc.line == 3);
     REQUIRE(counts.errors.size() == 1);
-    CHECK(counts.errors.front().code == meios::diagnostic_code::expression_error);
+    CHECK(counts.errors.front().code == meios::diagnostic_code::unsupported_expression);
     CHECK(counts.errors.front().loc.file.filename() == "inline.xacro");
     CHECK(counts.errors.front().loc.line == 3);
     CHECK(counts.errors.front().message.find("config") != std::string::npos);

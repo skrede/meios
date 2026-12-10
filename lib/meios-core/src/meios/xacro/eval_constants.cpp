@@ -5,6 +5,8 @@
 
 #include "meios/xacro/value.h"
 
+#include "meios/xacro/detail/text_form.h"
+
 #include "meios/diagnostic/diagnostic_code.h"
 
 #include <span>
@@ -38,6 +40,22 @@ bool core_calls(std::string_view name)
     return listed(core_functions, name) || name == "dict";
 }
 
+std::string uncalled_function(std::string_view spelling)
+{
+    return named_without_text(spelling, "a function") + "; call it with its arguments";
+}
+
+value unbound_global(parser &p, std::string_view name, const std::string &undefined)
+{
+    if(const std::optional<double> constant = constant_named(name))
+        return real_result(p, *constant);
+    if(listed(global_namespaces, name))
+        return p.fail(named_without_text(name, "a namespace") + "; read one of its names as " + std::string(name) + ".<name>");
+    if(listed(root_symbols, name))
+        return p.fail(uncalled_function(name));
+    return p.fail(undefined, diagnostic_code::undefined_property);
+}
+
 }
 
 math_fn unary_math_fn(std::string_view name)
@@ -54,16 +72,12 @@ math_fn unary_math_fn(std::string_view name)
 
 value unbound_name(parser &p, std::string_view name)
 {
-    if(const std::optional<double> constant = constant_named(name))
-        return real_result(p, *constant);
-    return p.fail(undefined_name(p.scope, name), diagnostic_code::undefined_property);
+    return unbound_global(p, name, undefined_name(p.scope, name));
 }
 
 value unbound_member(parser &p, std::string_view name)
 {
-    if(const std::optional<double> constant = constant_named(name))
-        return real_result(p, *constant);
-    return p.fail(not_defined(name), diagnostic_code::undefined_property);
+    return unbound_global(p, name, not_defined(name));
 }
 
 // A name the head's table holds but this evaluator does not call is Python's alone, so it is sent to the python
@@ -78,7 +92,7 @@ value global_head_member(parser &p, std::string_view head, std::string_view memb
     if(!core_calls(member))
         return p.fail_unsupported("unsupported function '" + spelling + "' — use eval-python");
     if(!p.at(token_kind::lparen))
-        return p.fail("'" + spelling + "' names a function, which has no value of its own; call it with its arguments");
+        return p.fail(uncalled_function(spelling));
     return call_name(p, member);
 }
 

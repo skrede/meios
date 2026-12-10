@@ -8,11 +8,14 @@
 #include "meios/xacro/eval_scope.h"
 #include "meios/xacro/value_render.h"
 
+#include "meios/xacro/detail/text_form.h"
+
 #include "meios/detail/article.h"
 
 #include "meios/diagnostic/diagnostic_code.h"
 
 #include <string>
+#include <vector>
 #include <cstddef>
 #include <optional>
 #include <string_view>
@@ -25,7 +28,8 @@ namespace
 
 // As in xacro 2.1.1's substitution_args._eval, these resolve before an argument, beside the mathematics names, so an
 // argument named like one is shadowed.
-constexpr std::string_view command_names[] = {"arg", "dirname", "env", "optenv", "find", "true", "false", "True", "False"};
+constexpr std::string_view command_functions[] = {"arg", "dirname", "env", "optenv", "find"};
+constexpr std::string_view command_constants[] = {"true", "false", "True", "False"};
 
 void bind_reference_names(eval_scope &over)
 {
@@ -50,17 +54,27 @@ std::optional<std::string> bind_read(const eval_scope &scope, eval_scope &over, 
     const std::optional<value> bound = scope.arguments().lookup(name);
     if(!bound && listed(global_namespaces, name))
         return "the evaluation command binds no '" + std::string(name) + "' namespace";
-    if(!bound || listed(command_names, name) || listed(mathematics_names, name))
+    if(!bound || listed(command_functions, name) || listed(command_constants, name) || listed(mathematics_names, name))
         return std::nullopt;
     const std::string quoted              = "the evaluation command reads the argument '" + std::string(name) + "'";
     const std::optional<std::string> text = render_scalar(*bound);
     if(!text)
-        return quoted + ", which holds " + with_article(kind_name(bound->kind())) + " and has no text form to convert";
+        return quoted + ", which holds " + with_article(kind_name(bound->kind())) + ", " + std::string(collection_text);
     const std::optional<value> read = converted_argument(*text);
     if(!read)
         return quoted + ", whose number " + *text + " is outside the range this evaluator carries";
     over.set(name, *read);
     return std::nullopt;
+}
+
+std::optional<std::string> uncalled_function(const std::vector<token> &tokens, std::size_t at)
+{
+    const token &one = tokens[at];
+    if(one.kind != token_kind::name || !listed(command_functions, name_of(one)))
+        return std::nullopt;
+    if(tokens[at + 1].kind == token_kind::lparen || (at > 0 && tokens[at - 1].kind == token_kind::dot))
+        return std::nullopt;
+    return named_without_text(name_of(one), "a function") + "; call it with its arguments";
 }
 
 }
@@ -75,9 +89,12 @@ std::optional<std::string> eval_command(subst_ctx &ctx, std::string_view body)
         return refuse(ctx, "the evaluation command's body holds a double underscore '__', which the body may not");
     eval_scope over;
     bind_reference_names(over);
-    for(const token &one : tokenize(body))
+    const std::vector<token> tokens = tokenize(body);
+    for(std::size_t at = 0; at < tokens.size(); ++at)
     {
-        const std::optional<std::string> refused = one.kind == token_kind::name ? bind_read(ctx.scope, over, name_of(one)) : std::nullopt;
+        std::optional<std::string> refused = uncalled_function(tokens, at);
+        if(!refused && tokens[at].kind == token_kind::name)
+            refused = bind_read(ctx.scope, over, name_of(tokens[at]));
         if(refused)
             return refuse(ctx, *refused);
     }

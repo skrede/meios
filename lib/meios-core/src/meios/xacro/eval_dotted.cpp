@@ -9,6 +9,7 @@
 #include "meios/xacro/value_render.h"
 #include "meios/xacro/scope_namespace.h"
 
+#include "meios/xacro/detail/text_form.h"
 #include "meios/xacro/detail/scope_read.h"
 
 #include "meios/detail/article.h"
@@ -41,6 +42,15 @@ constexpr std::string_view colliding[] = { "clear",      "copy",   "fromkeys", "
 bool collides(std::string_view member)
 {
     return std::ranges::find(colliding, member) != std::ranges::end(colliding);
+}
+
+// Named alone, the operation is a bound method with no text form; called, it is Python's to answer.
+value refuse_operation(parser &p, std::string_view member)
+{
+    const std::string key = "['" + std::string(member) + "']";
+    if(!p.at(token_kind::lparen))
+        return p.fail(named_without_text(member, "a mapping operation") + "; a key of that name reads as " + key);
+    return p.fail_unsupported("'" + std::string(member) + "' names a mapping operation rather than a key — write it as " + key + " — use eval-python");
 }
 
 bool push_field(parser &p, std::vector<value> &fields, std::string text)
@@ -128,9 +138,7 @@ value member_of(parser &p, const value &base, std::string_view member)
         return p.fail_unsupported("a member written with a leading '__' reaches the object "
                                   "protocol rather than the document — use eval-python");
     if(collides(member))
-        return p.fail_unsupported("'" + std::string(member) + "' names a mapping operation rather "
-                                  "than a key — write it as ['"
-                                  + std::string(member) + "'] — use eval-python");
+        return refuse_operation(p, member);
     p.exercised(evaluator_construct::dotted_member);
     return index_into(p, base, value{ std::string(member) });
 }

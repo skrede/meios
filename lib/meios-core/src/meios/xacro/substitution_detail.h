@@ -43,6 +43,8 @@ inline std::string_view trim(std::string_view text)
     return text.substr(begin, text.find_last_not_of(" \t") - begin + 1);
 }
 
+inline constexpr std::string_view collection_text = "which the built-in evaluator does not write as text — use eval-python";
+
 // eval-python's text_evaluator has the same shape, so the injected and the always-on backend share one interface.
 class core_text_evaluator
 {

@@ -3,7 +3,7 @@
 # so a stem reaching the diagnostic seam through a module header compiles.
 set(meios_module_test_stems
         xacro_eval xacro_scope xacro_property xacro_structural xacro_macro_params
-        xacro_condition xacro_attribute_table xacro_literal_read xacro_nonfinite_property xacro_wide_integer xacro_macro_defaults xacro_macro_redeclared xacro_macro_call xacro_deferred xacro_namespace xacro_namespace_truth xacro_block xacro_block_rewalk xacro_dollar_run xacro_lex_lookahead xacro_span_comment xacro_include_read xacro_include_find xacro_include_landing xacro_include_find_landing
+        xacro_condition xacro_attribute_table xacro_literal_read xacro_nonfinite_property xacro_wide_integer xacro_macro_defaults xacro_macro_redeclared xacro_macro_call xacro_deferred xacro_namespace xacro_namespace_truth xacro_text_form xacro_block xacro_block_rewalk xacro_dollar_run xacro_lex_lookahead xacro_span_comment xacro_include_read xacro_include_find xacro_include_landing xacro_include_find_landing
         xacro_output_shape xacro_element_construct xacro_attribute_place xacro_record_escape
         xacro_include_spelling xacro_include_bytes xacro_include_resolution xacro_include_unnamed xacro_include_uncontained
         xacro_include_precedence xacro_include_identity xacro_include_target xacro_subst xacro_exact_offset xacro_padded_span

@@ -6,6 +6,8 @@
 
 #include "meios/xacro/value.h"
 
+#include "meios/xacro/detail/text_form.h"
+
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/diagnostic_code.h"
@@ -62,6 +64,8 @@ namespace
 
 std::string lexical_message(std::string_view text)
 {
+    if(bytes_literal(text))
+        return "the bytes literal " + std::string(text) + ' ' + std::string(no_text_form);
     if(const std::optional<std::string> fault = identifier_fault(text))
         return *fault;
     if(!text.empty() && (text.front() == '\'' || text.front() == '"'))

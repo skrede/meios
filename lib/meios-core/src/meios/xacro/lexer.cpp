@@ -101,10 +101,19 @@ std::size_t push_fault(std::string_view src, std::string_view run, std::vector<t
     return src.size();
 }
 
+std::size_t push_bytes(std::string_view src, std::size_t i, std::size_t quote, std::vector<token> &out)
+{
+    const std::size_t close = src.find(src[quote], quote + 1);
+    const std::size_t end   = close == std::string_view::npos ? src.size() : close + 1;
+    out.push_back(token{ token_kind::error, src.substr(i, end - i) });
+    return end;
+}
+
 std::size_t push_name(std::string_view src, std::size_t i, std::vector<token> &out)
 {
     const std::size_t j        = identifier_run(src, i);
     const std::string_view run = src.substr(i, j - i);
+    if(bytes_literal(src.substr(i, j - i + 1))) return push_bytes(src, i, j, out);
     if(ascii_text(run)) { out.push_back(classify_name(run)); return j; }
     std::optional<std::string> spelling = read_spelling(run);
     if(!spelling) return push_fault(src, run, out);
@@ -121,6 +130,15 @@ std::size_t push_symbol(std::string_view src, std::size_t i, std::vector<token> 
     return 0;
 }
 
+}
+
+bool bytes_literal(std::string_view text)
+{
+    const std::size_t quote = text.find_first_of("'\"");
+    if(quote == 0 || quote > 2) return false;
+    const std::string_view prefix = text.substr(0, quote);
+    return std::ranges::count_if(prefix, [](char c) { return c == 'b' || c == 'B'; }) == 1
+        && prefix.find_first_not_of("bBrR") == std::string_view::npos;
 }
 
 std::vector<token> tokenize(std::string_view source)

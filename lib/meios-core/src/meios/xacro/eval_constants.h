@@ -17,7 +17,6 @@ value unbound_name(parser &p, std::string_view name);
 
 value unbound_member(parser &p, std::string_view name);
 
-// Reads head.member, the member already taken, for a head naming one of xacro's two global namespaces.
 value global_head_member(parser &p, std::string_view head, std::string_view member);
 
 }

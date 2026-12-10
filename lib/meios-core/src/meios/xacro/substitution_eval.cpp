@@ -30,8 +30,6 @@ namespace meios
 namespace detail
 {
 
-// A collection fails as an error rather than as unsupported, so no policy softens it into a partial document, and the
-// diagnostic never writes its contents.
 text_outcome core_text_evaluator::eval_to_text(std::string_view expr, const eval_scope &scope, log_sink &log, const source_location &at)
 {
     core_evaluator evaluator;
@@ -41,9 +39,9 @@ text_outcome core_text_evaluator::eval_to_text(std::string_view expr, const eval
     std::optional<std::string> rendered = render_scalar(result);
     if(rendered)
         return text_outcome{ std::move(rendered), eval_failure_kind::none };
-    log.log(level::error, diagnostic_code::expression_error, at,
-            "the expression \"" + std::string(expr) + "\" is " + with_article(kind_name(result.kind())) + ", which has no text form");
-    return text_outcome{ std::nullopt, eval_failure_kind::error };
+    log.log(level::error, diagnostic_code::unsupported_expression, at,
+            "the expression \"" + std::string(expr) + "\" is " + with_article(kind_name(result.kind())) + ", " + std::string(collection_text));
+    return text_outcome{ std::nullopt, eval_failure_kind::unsupported };
 }
 
 static_assert(text_evaluator<core_text_evaluator>);

@@ -64,6 +64,9 @@ inline std::string_view name_of(const token &one)
     return one.spelling.empty() ? one.text : std::string_view(one.spelling);
 }
 
+// A bytes literal opens with one of Python's bytes prefixes, b alone or beside r, in either case.
+bool bytes_literal(std::string_view text);
+
 std::vector<token> tokenize(std::string_view source);
 
 }

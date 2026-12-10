@@ -155,6 +155,16 @@ changes onwards to a stable `v1.0.0` release.
   file. v0.2.2 named a `manifest.xml` package after a `<name>` element in it: one whose `<name>`
   differs from its directory is no longer found under that `<name>`, and a well-formed one with no
   `<name>` is now listed, ahead of a package of the same name found after it.
+- The built-in evaluator refuses a value that has no text form with one `expression_error` saying so:
+  an include namespace or `math`, `python` or `xacro` written as text, a function named without a
+  call (`${sin}`, `${math.sin}`, and `$(eval env)` or `$(eval sin)` in the evaluation command), a
+  mapping operation of a loaded document named without a call (`${c.items}`), and a bytes literal
+  (`${b'a'}`). xacro writes each as its Python representation, most with a memory address. A function
+  name used to refuse as undefined, and a bytes literal as malformed.
+- A sequence or mapping written into text, read by the evaluation command, or held by an argument that
+  `$(arg)` reads, now names eval-python, which writes it as text. Written into text it refuses as
+  `unsupported_expression`, so the `warn` and `skip` policies keep its expression verbatim; before, it
+  refused as `expression_error` under every policy.
 
 ### Fixed
 
