@@ -17,14 +17,14 @@ struct literal_case
 };
 
 constexpr std::string_view leading = "leading zero", separator = "digit separator", bare = "followed by no digit", outside = "holds only the digits", exponent = "exponent",
-                           glued = "directly followed by a name or a digit", too_large = "too large for a double";
+                           glued = "directly followed by a name or a digit";
 
 constexpr literal_case malformed_literals[] = {
         {"0_7", leading},    {"00_7", leading}, {"07", leading},   {"07abc", leading},  {"0_7abc", leading}, {"07e", leading},     {"07_", separator},   {"07e+", exponent},
         {"1__0", separator}, {"1_", separator}, {"0_", separator}, {"0__0", separator}, {"1_.5", separator}, {"1._5", separator},  {"1e_5", separator},  {"1e5_", separator},
         {"1_e5", separator}, {"1e+", exponent}, {"0x", bare},      {"0x_", bare},       {"0x1_", separator}, {"0x__1", separator}, {"0o", bare},         {"0b", bare},
         {"0b_", bare},       {"0b2", outside},  {"0o8", outside},  {"0b12", outside},   {"0or 2", bare},     {"1e", glued},        {"1abc", glued},      {"1jx", glued},
-        {"0x1j", glued},     {"1.5abc", glued}, {"1j2", glued},    {"00abc", glued},    {"07.5abc", glued},  {"1e309", too_large}, {"1e999", too_large},
+        {"0x1j", glued},     {"1.5abc", glued}, {"1j2", glued},    {"00abc", glued},    {"07.5abc", glued},
 };
 
 meios::expected<meios::expansion, meios::expansion_error> strictly(std::string_view expression)
@@ -43,6 +43,17 @@ TEST_CASE("a malformed literal refuses as an expression fault naming the fault",
         REQUIRE_FALSE(expanded.has_value());
         CHECK(expanded.error().code == meios::diagnostic_code::expression_error);
         CHECK(expanded.error().message.find(one.expected) != std::string::npos);
+    }
+}
+
+TEST_CASE("a real literal past the double range is no fault and reads as an infinity", "[native][syntax]")
+{
+    for(std::string_view literal : {"1e309", "1e999"})
+    {
+        INFO("literal: " << literal);
+        const auto expanded = strictly(literal);
+        REQUIRE(expanded.has_value());
+        CHECK(expanded->document.find("<l>inf</l>") != std::string::npos);
     }
 }
 

@@ -1,5 +1,6 @@
 #include "lexer.h"
 #include "eval_parser.h"
+#include "eval_math_result.h"
 #include "eval_numeric_ops.h"
 
 #include "meios/xacro/value.h"
@@ -98,14 +99,11 @@ bool need_truth(parser &p, const value &v)
     return *truth;
 }
 
-// The public contract admits finite floating-point only, so an overflowing or undefined
-// arithmetic result fails here rather than reaching a document as inf or nan.
-value real_result(parser &p, double number)
+// An infinity or a NaN is a result as in Python's float arithmetic; an operator that Python makes raise refuses
+// before it gets here.
+value real_result(parser &, double number)
 {
-    std::optional<value> made = value::make_real(number);
-    if(made)
-        return *made;
-    return p.fail("the expression result is not a finite number");
+    return value{ number };
 }
 
 value negate(parser &p, const value &v)
@@ -177,7 +175,11 @@ value power(parser &p, const value &a, const value &b)
         return integer_power(p, a, b);
     if(!admits_power(p, a, b))
         return value{};
-    return real_result(p, std::pow(need_double(p, a), need_double(p, b)));
+    const double base = need_double(p, a), exponent = need_double(p, b);
+    const double raised = std::pow(base, exponent);
+    if(std::isfinite(base) && std::isfinite(exponent))
+        return math_result(p, raised);
+    return real_result(p, raised);
 }
 
 }

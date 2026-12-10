@@ -46,7 +46,7 @@ std::optional<value> decimal_value(const number_scan &s, std::string_view lexeme
     if(!s.real)
         return leading_zero(digits) ? std::nullopt : integer_literal(digits);
     const std::optional<double> number = python_real(digits);
-    return number ? value::make_real(*number) : std::nullopt;
+    return number ? std::optional<value>(value{ *number }) : std::nullopt;
 }
 
 std::size_t significant_bits(std::string_view digits, std::uint32_t bits_per_digit)
@@ -137,7 +137,7 @@ std::size_t push_number(std::string_view src, std::size_t i, std::vector<token> 
 }
 
 // Beyond a flaw, the first fault is named: a leading zero comes before a name or digit glued to the
-// literal, and both before an overflowing real or an integer past the ceiling.
+// literal, and both before an integer past the ceiling.
 std::optional<std::string> number_fault(std::string_view text)
 {
     if(!starts_number(text))
@@ -150,10 +150,8 @@ std::optional<std::string> number_fault(std::string_view text)
         return "an integer literal other than zero is written without a leading zero: '" + std::string(text) + "'";
     if(s.at < text.size())
         return "a number is directly followed by a name or a digit: '" + std::string(text) + "'";
-    if(s.imaginary)
+    if(s.imaginary || s.real)
         return std::nullopt;
-    if(s.real)
-        return "a real literal is too large for a double: '" + std::string(text) + "'";
     if(s.base != 10)
         return "an integer literal's value has more than the " + ceiling + " decimal digits an integer holds here";
     return "an integer literal has more than the " + ceiling + " digits an integer holds here";

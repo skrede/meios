@@ -62,6 +62,8 @@ std::partial_ordering order(double a, double b)
 // 2^63 in magnitude decides by its sign, any other by its truncation and then its fraction.
 std::partial_ordering order(std::int64_t a, double b)
 {
+    if(std::isnan(b))
+        return std::partial_ordering::unordered;
     if(b >= integer_span)
         return std::partial_ordering::less;
     if(b < -integer_span)
@@ -83,10 +85,14 @@ std::partial_ordering order(const wide_integer &a, const wide_integer &b)
     return order_spellings(a.spelling(), b.spelling());
 }
 
-// A real at or past 2^63 in magnitude is a whole number, so its exact digits order it against
-// the wide integer without rounding either side.
+// A finite real at or past 2^63 in magnitude is a whole number, so its exact digits order it
+// against the wide integer without rounding either side; an infinity lies past every integer.
 std::partial_ordering order(const wide_integer &a, double b)
 {
+    if(std::isnan(b))
+        return std::partial_ordering::unordered;
+    if(std::isinf(b))
+        return b > 0.0 ? std::partial_ordering::less : std::partial_ordering::greater;
     if(b > -integer_span && b < integer_span)
         return a.negative() ? std::partial_ordering::less : std::partial_ordering::greater;
     return order_spellings(a.spelling(), integral_digits(b));

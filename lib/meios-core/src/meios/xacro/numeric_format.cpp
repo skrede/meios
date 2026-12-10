@@ -70,8 +70,7 @@ std::string print_finite_shortest(double number)
 
 #endif
 
-// The value type refuses a non-finite double, but a consumer can hand one to the public print_double directly. Both
-// spellings assume a decimal exponent, so the guard sits here rather than inside either.
+// Both spellings assume a decimal exponent, so the guard for an infinity or a NaN sits here rather than inside either.
 std::string print_double_shortest(double number)
 {
     if(std::isfinite(number))

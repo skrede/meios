@@ -124,16 +124,12 @@ TEST_CASE("a real floor division counts the whole divisors that fit, by every si
             {"530 // 0.1", "5299.0"}, {"-530 // -0.1", "5299.0"}, {"0.5 // 0.1", "4.0"}, {"2.0 // 0.2", "9.0"},
             {"(1 // 0.1) * 0.1 + 1 % 0.1", "1.0"}, {"7.5 // 2", "3.0"}, {"-7.5 // 2", "-4.0"},
             {"0.0 // 3.0", "0.0"}, {"-0.0 // 3.0", "-0.0"}, {"0 // -3.0", "-0.0"},
-            {"2**64 // 0.1", "1.844674407370955e+20"}, {"-(2**64) // 0.1", "-1.844674407370955e+20"}};
+            {"2**64 // 0.1", "1.844674407370955e+20"}, {"-(2**64) // 0.1", "-1.844674407370955e+20"}, {"1e308 // 1e-308", "inf"}};
     for(const auto &[expression, rendered] : quotients)
     {
         INFO(expression);
         CHECK(arith::evaluate(expression).rendered == rendered);
     }
-    const arith::outcome past = arith::evaluate("1e308 // 1e-308");
-    CHECK(past.failed);
-    REQUIRE(past.messages.size() == 1);
-    CHECK(past.messages.front().find("not a finite number") != std::string::npos);
 }
 
 TEST_CASE("a real remainder of exactly zero is written with the divisor's sign", "[native][arith]")

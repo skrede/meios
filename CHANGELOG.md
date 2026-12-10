@@ -21,9 +21,19 @@ changes onwards to a stable `v1.0.0` release.
 - The built-in evaluator reads a `#` outside a string literal inside an expression as a comment that
   runs to the end of its line, so `${1 + 2 # c}` renders `3` and `${1 #}` renders `1`. A `#` inside a
   literal is the literal's text.
+- `meios::value` constructs a real from any double, infinity and NaN included; `value::make_real`
+  still answers nothing for a non-finite number.
+- The built-in evaluator holds infinity and NaN as reals and follows Python's float arithmetic, so
+  `${1e999}` renders `inf`, `${1e999 - 1e999}` renders `nan`, `${-1 % 1e999}` renders `inf`, an
+  infinity orders past every integer, a NaN orders against nothing, and both are true as a condition.
+  A real literal past the double range reads as an infinity instead of refusing. A power of two finite
+  operands that leaves the reals, a zero divisor and a mathematics function whose argument or result
+  is not finite still refuse.
 
 ### Changed
 
+- The evaluator ceiling on the magnitude of an exponentiation's real operands bounds a finite operand
+  only, so `${2 ** 1e999}` renders `inf` rather than crossing the ceiling.
 - Diagnostics from the built-in evaluator and the xacro expansion are now worded in meios's own
   terms rather than repeating Python's or xacro's messages. The refusal classification is unchanged:
   every refusal keeps its diagnostic code, failure kind and location, so code that branches on the

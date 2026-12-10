@@ -116,3 +116,11 @@ TEST_CASE("a number a logical operator yields is read by its truth", "[xacro][co
     REQUIRE(takes_branch("if", " value=\"${0 or 2}\""));
     REQUIRE_FALSE(takes_branch("if", " value=\"${2 and 0}\""));
 }
+
+TEST_CASE("an infinity or a NaN a span yields is true, while the text inf refuses", "[xacro][condition]")
+{
+    REQUIRE(takes_branch("if", " value=\"${1e999}\""));
+    REQUIRE(takes_branch("if", " value=\"${1e999 - 1e999}\""));
+    REQUIRE_FALSE(takes_branch("unless", " value=\"${-1e999}\""));
+    require_structural_refusal(expand_body(conditional("if", " value=\"inf\"")), 2);
+}

@@ -56,6 +56,16 @@ TEST_CASE("a real renders through the shared double printer and refuses a non-fi
     REQUIRE_FALSE(meios::value::make_real(std::numeric_limits<double>::quiet_NaN()).has_value());
 }
 
+TEST_CASE("the real constructor holds an infinity or a NaN that make_real answers nothing for", "[native][value]")
+{
+    const meios::value infinite{std::numeric_limits<double>::infinity()};
+    REQUIRE(infinite.kind() == meios::value_kind::real);
+    REQUIRE(meios::render_scalar(infinite) == std::optional<std::string>("inf"));
+    REQUIRE(meios::render_scalar(meios::value{-std::numeric_limits<double>::infinity()}) == std::optional<std::string>("-inf"));
+    REQUIRE(meios::render_scalar(meios::value{std::numeric_limits<double>::quiet_NaN()}) == std::optional<std::string>("nan"));
+    REQUIRE_FALSE(meios::value::make_real(std::numeric_limits<double>::infinity()).has_value());
+}
+
 TEST_CASE("text that reads as a boolean is still a string", "[native][value]")
 {
     const meios::value spelled = string_value("True");

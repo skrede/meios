@@ -15,6 +15,16 @@
 namespace meios::detail
 {
 
+namespace
+{
+
+bool bounded_operand(parser &p, const std::optional<double> &operand)
+{
+    return !operand || !std::isfinite(*operand) || p.session.admits_numeric_magnitude(std::fabs(*operand), p.log, p.anchor);
+}
+
+}
+
 // Length is the byte count of the produced text, not its code points: what the ceiling bounds is
 // the memory the string occupies. The cumulative byte axis is charged the same production, so a
 // load that never builds one oversized string is still bounded in what it builds altogether.
@@ -37,15 +47,14 @@ bool admits_element(parser &p)
     return p.refuse_exhausted();
 }
 
-// Only a real operand is bounded: an integer operand of a power computed as a real costs no more
-// than the one std::pow call. An operand with no arithmetic meaning is admitted here and refuses
-// below, where the diagnostic names its kind rather than a ceiling it never reached.
+// Only a finite real operand is bounded: an integer operand of a power computed as a real, like an infinity or a NaN,
+// costs no more than the one std::pow call. An operand with no arithmetic meaning is admitted here and refuses below,
+// where the diagnostic names its kind rather than a ceiling it never reached.
 bool admits_power(parser &p, const value &a, const value &b)
 {
     const std::optional<double> base = a.real();
     const std::optional<double> exponent = b.real();
-    if((!base || p.session.admits_numeric_magnitude(std::fabs(*base), p.log, p.anchor))
-       && (!exponent || p.session.admits_numeric_magnitude(std::fabs(*exponent), p.log, p.anchor)))
+    if(bounded_operand(p, base) && bounded_operand(p, exponent))
         return true;
     return p.refuse_exhausted();
 }
