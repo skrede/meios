@@ -28,6 +28,7 @@ inline constexpr coverage form_coverage[] = {
     { form::integer_literal, "expressions", "n01", "" },
     { form::real_literal, "expressions", "n02", "" },
     { form::nonfinite_real, "expressions", "n45 n46 n47 n48 n49 n50 n51 n52 n53 n54 n55 n56 n57 n58 n59 n60 n61 n62 n63 n64 n65 n66 n67 n68 n69 n70 n71 n72 n73 n74 n75", "" },
+    { form::nonfinite_math, "expressions", "m15 m16 m17 m18 m19 m20 m21 m22 m23 m24 m25 m26 m27 m28 m29 m30 m31 m32 m33 m34 m35 m36 m37 m38 m39 m40 m41 m42 m43", "" },
     { form::string_literal, "expressions", "n03", "" },
     { form::string_literal_double_quoted, "expressions", "t34 t35 t36 t37", "" },
     { form::true_literal, "expressions", "n04", "" },

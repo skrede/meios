@@ -3,7 +3,10 @@ DOC = ('<?xml version="1.0"?>\n<robot name="probe" xmlns:xacro="http://wiki.ros.
 FIXED_PROBES = ("-0.0005", "-0.0001", "0.0004", "0.001", "0.0001", "0.00001", "1e15", "1e16",
                 "1e17", "180.0", "0.0", "-0.0")
 SCALARS = ("true", "false", "yes", "no", "y", "n", "'true'", '"1"', "1e5", "1.5e3", "1.0e+5",
-           "010", "1_000", "42", "3.5", "", "~", "null", "hello")
+           "010", "1_000", "42", "3.5", "", "~", "null", "hello",
+           ".inf", "+.inf", "-.inf", ".nan", ".NaN", "1e400",
+           "99999999999999999999", "-99999999999999999999", "0x1ffffffffffffffffff",
+           "1_0000_0000_0000_0000_0000")
 SEED_YAML = ("mesh_files:\n  base:\n    visual:\n      mesh:\n        package: ur_description\n"
              "        path: meshes/base.dae\njoint_limits:\n  shoulder_pan:\n    min: -6.28\n")
 # A second document, kept apart from the seed above so adding a sequence does not change what the
@@ -100,9 +103,19 @@ GRAMMAR_PROBES = ("42", "3.5", "'x'", "True", "False", "radius", "pi", "(1 + 2) 
 # globals carry the mathematics module and the two reducers and no builtins at all, so `abs`
 # refuses there and renders here. That is a difference in what each side accepts rather than in
 # what either renders, so it is carried by the divergence manifest and not by a row here.
+# The last rows hand a function an infinity or a NaN: the results it returns for one, the
+# inputs it refuses, and the reducers comparing a number against a NaN.
 MATH_PROBES = ("acos(1)", "asin(0)", "atan(1)", "atan2(1, 1)", "ceil(1.2)", "cos(0)",
                "degrees(pi)", "floor(1.8)", "max(1, 2, 3)", "min(1, 2, 3)", "radians(180)",
-               "sin(0)", "sqrt(4)", "tan(0)")
+               "sin(0)", "sqrt(4)", "tan(0)",
+               "sqrt(1e999)", "degrees(1e308)", "radians(1e999)", "atan(1e999)", "atan(-1e999)",
+               "degrees(1e999 - 1e999)", "sin(1e999 - 1e999)", "sqrt(1e999 - 1e999)",
+               "atan2(1e999, 1)", "atan2(1e999, -1e999)", "atan2(1e999 - 1e999, 1)",
+               "cos(-1e999)", "tan(1e999)", "sqrt(-1)", "sqrt(-1e999)", "acos(2)", "asin(1e999)",
+               "floor(1e999)", "floor(-1e999)", "ceil(1e999)", "ceil(1e999 - 1e999)",
+               "max(1e999 - 1e999, 1)", "max(1, 1e999 - 1e999)", "max(1, 1e999 - 1e999, 2)",
+               "min(1e999 - 1e999, 1)", "min(1, 1e999 - 1e999)", "min(1e999, 1)", "max(1e999, 1)",
+               "min(-1e999, 1)")
 # The dotted read of a key in a loaded document. Every other document read recorded here is
 # spelled as a subscript, so without these the one spelling upstream answers through its wrapper's
 # attribute lookup rather than through its subscript would be unmeasured.

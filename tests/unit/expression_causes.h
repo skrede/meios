@@ -40,6 +40,9 @@ inline constexpr expression_cause expression_causes[]{
         {"(34, 'Numerical result out of range')", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "is not a finite number"},
         {"zero to a negative power", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "is not a finite number"},
         {"expected a finite input", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "is not a finite number"},
+        {"expected a nonnegative input", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "is not a finite number"},
+        {"expected a number in range from -1 up to 1", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "is not a finite number"},
+        {"cannot convert float", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "has no integer to round to"},
         {"The yaml dictionary has no key", meios::eval_failure_kind::error, meios::diagnostic_code::undefined_property, "is not present"},
 };
 

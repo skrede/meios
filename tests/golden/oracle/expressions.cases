@@ -179,6 +179,35 @@ m11	radians(180)	3.141592653589793
 m12	sin(0)	0.0	
 m13	sqrt(4)	2.0	
 m14	tan(0)	0.0	
+m15	sqrt(1e999)	inf	
+m16	degrees(1e308)	inf	
+m17	radians(1e999)	inf	
+m18	atan(1e999)	1.5707963267948966	
+m19	atan(-1e999)	-1.5707963267948966	
+m20	degrees(1e999 - 1e999)	nan	
+m21	sin(1e999 - 1e999)	nan	
+m22	sqrt(1e999 - 1e999)	nan	
+m23	atan2(1e999, 1)	1.5707963267948966	
+m24	atan2(1e999, -1e999)	2.356194490192345	
+m25	atan2(1e999 - 1e999, 1)	nan	
+m26	cos(-1e999)	REFUSED	expected a finite input, got -inf 
+m27	tan(1e999)	REFUSED	expected a finite input, got inf 
+m28	sqrt(-1)	REFUSED	expected a nonnegative input, got -1.0 
+m29	sqrt(-1e999)	REFUSED	expected a nonnegative input, got -inf 
+m30	acos(2)	REFUSED	expected a number in range from -1 up to 1, got 2.0 
+m31	asin(1e999)	REFUSED	expected a number in range from -1 up to 1, got inf 
+m32	floor(1e999)	REFUSED	cannot convert float infinity to integer 
+m33	floor(-1e999)	REFUSED	cannot convert float infinity to integer 
+m34	ceil(1e999)	REFUSED	cannot convert float infinity to integer 
+m35	ceil(1e999 - 1e999)	REFUSED	cannot convert float NaN to integer 
+m36	max(1e999 - 1e999, 1)	nan	
+m37	max(1, 1e999 - 1e999)	1	
+m38	max(1, 1e999 - 1e999, 2)	2	
+m39	min(1e999 - 1e999, 1)	nan	
+m40	min(1, 1e999 - 1e999)	1	
+m41	min(1e999, 1)	1	
+m42	max(1e999, 1)	inf	
+m43	min(-1e999, 1)	-inf	
 p01	sec_mesh_files.base	{'visual': {'mesh': {'package': 'ur_description', 'path': 'meshes/base.dae'}}}	
 p02	sec_mesh_files.base.visual	{'mesh': {'package': 'ur_description', 'path': 'meshes/base.dae'}}	
 p03	sec_mesh_files.missing	REFUSED	The yaml dictionary has no key 'missing' 

@@ -20,6 +20,16 @@ n	string	n
 ~	null	None
 null	null	None
 hello	string	hello
+.inf	float	inf
++.inf	float	inf
+-.inf	float	-inf
+.nan	float	nan
+.NaN	float	nan
+1e400	string	1e400
+99999999999999999999	integer	99999999999999999999
+-99999999999999999999	integer	-99999999999999999999
+0x1ffffffffffffffffff	integer	9444732965739290427391
+1_0000_0000_0000_0000_0000	integer	100000000000000000000
 !degrees -360.0	float	-6.283185307179586
 !degrees -180.0	float	-3.141592653589793
 !degrees -90	float	-1.5707963267948966
