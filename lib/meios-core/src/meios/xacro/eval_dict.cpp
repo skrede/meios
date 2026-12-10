@@ -1,6 +1,7 @@
 #include "lexer.h"
 #include "eval_parser.h"
 #include "eval_numeric_ops.h"
+#include "eval_call_arguments.h"
 
 #include "meios/xacro/value.h"
 
@@ -20,13 +21,6 @@ value refuse_shape(parser &p)
 {
     return p.fail_unsupported("the mapping constructor takes keyword arguments only, not '"
                               + std::string(p.peek().text) + "' — use eval-python");
-}
-
-// A name is only a keyword argument when an assignment follows it; the token after a name is
-// always readable, because the stream ends with a token of its own.
-bool at_keyword(const parser &p)
-{
-    return p.at(token_kind::name) && p.tokens[p.pos + 1].kind == token_kind::assign;
 }
 
 // A repeated keyword refuses, because resolving it would render a document xacro refuses to load.

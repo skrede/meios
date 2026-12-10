@@ -2,6 +2,7 @@
 #include "reference_names.h"
 #include "eval_numeric_ops.h"
 #include "eval_xacro_helpers.h"
+#include "eval_xacro_messages.h"
 
 #include "meios/xacro/value.h"
 #include "meios/xacro/eval_scope.h"
@@ -28,24 +29,10 @@ namespace
 
 using helper_read = value (*)(parser &, const value &);
 
-struct xacro_helper
-{
-    std::string_view name;
-    helper_read read;
-};
+using helper_call = value (*)(parser &, std::string_view);
 
-constexpr xacro_helper helpers[] = {
-        {"load_yaml", load_yaml_value}, {"arg", argument_text}, {"abs_filename", joined_filename}, {"dotify", dotted_mapping}};
-
-constexpr std::string_view bare_helpers[] = {"abs_filename", "dotify"};
-
-helper_read read_of(std::string_view name)
-{
-    const xacro_helper *found = std::ranges::find(helpers, name, &xacro_helper::name);
-    return found == std::ranges::end(helpers) ? nullptr : found->read;
-}
-
-value called(parser &p, helper_read read, std::string_view spelling)
+template<helper_read read>
+value single(parser &p, std::string_view spelling)
 {
     if(!p.accept(token_kind::lparen))
         return p.fail(named_without_text(spelling, "a function") + "; call it with its arguments");
@@ -55,6 +42,31 @@ value called(parser &p, helper_read read, std::string_view spelling)
     if(!p.accept(token_kind::rparen))
         return p.fail(std::string(spelling) + " takes one argument here");
     return read(p, argument);
+}
+
+struct xacro_helper
+{
+    std::string_view name;
+    helper_call call;
+};
+
+constexpr xacro_helper helpers[] = {{"load_yaml", single<load_yaml_value>},
+                                    {"arg", single<argument_text>},
+                                    {"abs_filename", single<joined_filename>},
+                                    {"dotify", single<dotted_mapping>},
+                                    {"message", logged_message},
+                                    {"warning", logged_warning},
+                                    {"error", logged_warning},
+                                    {"print_location", logged_location},
+                                    {"fatal", fatal_stop},
+                                    {"tokenize", tokenized_text}};
+
+constexpr std::string_view bare_helpers[] = {"abs_filename", "dotify"};
+
+helper_call call_of(std::string_view name)
+{
+    const xacro_helper *found = std::ranges::find(helpers, name, &xacro_helper::name);
+    return found == std::ranges::end(helpers) ? nullptr : found->call;
 }
 
 bool locates_package(std::string_view spec)
@@ -75,7 +87,7 @@ std::filesystem::path document_directory(const eval_scope &scope)
 
 bool xacro_helper_named(std::string_view member)
 {
-    return read_of(member) != nullptr;
+    return call_of(member) != nullptr;
 }
 
 bool bare_helper_named(std::string_view name)
@@ -85,12 +97,12 @@ bool bare_helper_named(std::string_view name)
 
 value xacro_helper_member(parser &p, std::string_view member)
 {
-    return called(p, read_of(member), "xacro." + std::string(member));
+    return call_of(member)(p, "xacro." + std::string(member));
 }
 
 value bare_helper_call(parser &p, std::string_view name)
 {
-    return called(p, read_of(name), name);
+    return call_of(name)(p, name);
 }
 
 // The argument's text as the caller or its default wrote it: unlike the evaluation command, this helper never reads a

@@ -59,11 +59,11 @@ public:
             replay_one(entry, sink);
     }
 
-    void replay_warnings(log_sink &sink) const
+    void replay_notices(log_sink &sink) const
     {
         for(const buffered &entry : m_records)
         {
-            if(entry.lvl == level::warn)
+            if(entry.lvl != level::error)
                 replay_one(entry, sink);
         }
     }

@@ -53,7 +53,7 @@ std::optional<value> eval_native(subst_ctx &ctx, std::string_view expr)
     std::optional<value> out = run_core(ctx, expr, buffer);
     if(out)
     {
-        buffer.replay_warnings(loud);
+        buffer.replay_notices(loud);
         return out;
     }
     if(ctx.last_kind != eval_failure_kind::unsupported)

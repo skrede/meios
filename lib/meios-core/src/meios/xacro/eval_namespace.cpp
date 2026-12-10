@@ -105,7 +105,7 @@ value refuse_call_target(parser &p, std::string_view head, std::string_view memb
     const std::string target = "unsupported call target '" + std::string(head) + '.' + std::string(member) + "'";
     if(head != "xacro")
         return p.fail_unsupported(target + unbound_head(head));
-    return p.fail_unsupported(target + " — the xacro helpers read here are load_yaml, arg, abs_filename and dotify");
+    return p.fail_unsupported(target + " — the xacro helpers read here are load_yaml, arg, abs_filename, dotify, message, warning, error, print_location, fatal and tokenize");
 }
 
 // A namespace forwards a dot to its own lookup, which falls through to the table the include was

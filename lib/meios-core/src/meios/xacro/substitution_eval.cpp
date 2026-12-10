@@ -79,7 +79,7 @@ std::optional<std::string> run_backend(subst_ctx &ctx, const eval_scope &names, 
 
 // Under warn/skip the backend's diagnostics are captured: an error or a refusal is replayed and still fails, and an
 // unsupported failure is left to expand_span. The loud path runs through the latch, so a terminal failure carries the
-// evaluator's own code; a warning about a value that resolved survives leniency, since the value reached output.
+// evaluator's own code; a warning or a note about a value that resolved survives leniency, since the value reached output.
 std::optional<std::string> eval_expr(subst_ctx &ctx, std::string_view expression, const eval_scope &names)
 {
     std::string_view expr  = trim(expression);
@@ -96,7 +96,7 @@ std::optional<std::string> eval_expr(subst_ctx &ctx, std::string_view expression
     std::optional<std::string> out = run_backend(ctx, names, expr, buffer);
     if(out)
     {
-        buffer.replay_warnings(loud);
+        buffer.replay_notices(loud);
         return out;
     }
     if(ctx.last_kind != eval_failure_kind::unsupported)

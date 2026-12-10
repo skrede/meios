@@ -77,10 +77,25 @@ changes onwards to a stable `v1.0.0` release.
   `$(find)` name is refused. `dotify` opens a mapping to dotted member access at every depth, so
   `${dotify(dict(a=1)).a}` renders `1`. A property or an include namespace named `xacro` shadows
   these helpers, as it does in xacro.
+- The built-in evaluator reads `xacro.message`, `xacro.warning`, `xacro.error` and
+  `xacro.print_location`. Each yields the empty string and logs a record at the expression's
+  `file:line`: `message` and `print_location` at `info`, `warning` and `error` at `warn`, the text
+  arguments joined by spaces, so `<link name="l${xacro.message('hi')}x"/>` renders `lx`. A line break
+  or control character in the text is escaped by the log, so it cannot start a further record. A
+  collection among the text arguments is left to eval-python.
+- `xacro.fatal(text)` refuses the document at the expression's location with the author's text in
+  the diagnostic.
+- `xacro.tokenize(text, sep, skip_empty)` splits on commas, semicolons and spaces by default and drops
+  empty fields unless `skip_empty` is false, so `${xacro.tokenize('a, b;c')[2]}` renders `c`. The
+  separators are read as literal characters; a separator set holding a backslash, a bracket, a leading
+  `^` or a `-` between two characters is left to eval-python, and an empty one refuses. Each field
+  counts against the collection-element ceiling.
 - `eval_scope::set_unnamed_document_directory`, which an expansion sets from its include options.
 
 ### Changed
 
+- Under the `warn` and `skip` policies, an expression that resolves keeps its informational records
+  as well as its warnings, so a `xacro.message` or `xacro.print_location` record is not dropped.
 - The evaluator ceiling on the magnitude of an exponentiation's real operands bounds a finite operand
   only, so `${2 ** 1e999}` renders `inf` rather than crossing the ceiling.
 - Diagnostics from the built-in evaluator and the xacro expansion are now worded in meios's own

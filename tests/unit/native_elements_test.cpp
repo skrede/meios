@@ -75,3 +75,12 @@ TEST_CASE("the element budget accumulates across the expressions of one load",
     CHECK(session.counters.elements == 4);
     CHECK(ceiling::evaluate("'a,b'.split(',')[0]", session).refused_on("collection element"));
 }
+
+// A dropped empty field is never built, so only the fields tokenize keeps are charged.
+TEST_CASE("tokenize charges one element for each field it keeps", "[native][elements]")
+{
+    CHECK(once("xacro.tokenize('a,b,c')[2]", collection(3)).rendered == "c");
+    CHECK(once("xacro.tokenize('a,b,c')[2]", collection(2)).refused_on("collection element"));
+    CHECK(once("xacro.tokenize('a,,,,b')[1]", collection(2)).rendered == "b");
+    CHECK(once("xacro.tokenize('a,,b', skip_empty=False)[2]", collection(2)).refused_on("collection element"));
+}
