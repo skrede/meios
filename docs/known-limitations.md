@@ -60,7 +60,9 @@ absolute path, as rospkg names it, so an entry spelled `.` or ending in `..` is 
 directory's own name; the filesystem root has no such element, and discovery warns that it lists no
 package there. Such an entry is read where its text leads, with `..` taken textually, as rospkg reads
 it, while the walk below it goes where the operating system resolves it, as rospack and v0.2.2 walk
-it, so an entry spelled with `..` after a link is read at one directory and walked at another.
+it, so where the operating system follows a link before a `..` after it, as Linux and macOS do,
+an entry spelled with `..` after a link is read at one directory and walked at another; Windows
+removes the `..` first and reads and walks such an entry at the same directory.
 `AMENT_IGNORE` is not read, as neither tool reads it, so a package under a directory
 holding it is listed. A `CATKIN_IGNORE` hides its directory only when it is a regular file, or a
 link to one, as rospack reads it; rospkg also hides a directory whose `CATKIN_IGNORE` is a dangling
