@@ -43,6 +43,11 @@ std::string print_double_shortest(double number);
 // that reads back is not exact: past 2^53 it drops digits that rounding restores.
 std::string integral_digits(double number);
 
+// Correctly rounded at the given count of digits after the point, locale-free on both paths; an empty
+// result means the spelling did not fit the buffer its size was computed for.
+std::string print_fixed(double number, std::int32_t precision);
+std::string print_scientific(double number, std::int32_t precision);
+
 }
 
 #endif

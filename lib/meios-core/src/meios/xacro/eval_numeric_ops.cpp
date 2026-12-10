@@ -1,4 +1,5 @@
 #include "lexer.h"
+#include "eval_format.h"
 #include "eval_parser.h"
 #include "eval_math_result.h"
 #include "eval_numeric_ops.h"
@@ -157,6 +158,8 @@ value floor_divide(parser &p, const value &a, const value &b)
 
 value modulo(parser &p, const value &a, const value &b)
 {
+    if(const std::optional<std::string> format = a.text())
+        return format_text(p, *format, b);
     if(is_integral(a) && is_integral(b))
         return integer_modulo(p, a, b);
     double y = need_double(p, b);

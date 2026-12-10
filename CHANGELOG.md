@@ -105,6 +105,12 @@ changes onwards to a stable `v1.0.0` release.
   A split also takes a count, positionally or as `maxsplit=`, and the separator as `sep=`:
   `${'a,b,c'.split(',', 1)[1]}` renders `b,c`, a negative count means no limit, and a count that is
   not an integer refuses. Each field counts against the collection-element ceiling.
+- The built-in evaluator formats a string by `%` against one number with the real conversions
+  `f F e E g G`, the flags `- + space # 0`, a width and a precision, rounding the exact binary value,
+  so `${'%.3f' % 1.2345}` renders `1.234`, `${'%05.1f' % -2.25}` renders `-02.2` and `${'%g' % 0.00001}`
+  renders `1e-05`; `%%` is a percent sign. A format with no conversion, a malformed conversion or an
+  operand that is not a number refuses, the other conversions are still refused as unsupported, and a
+  field is charged against the string-length ceiling before it is built.
 
 ### Changed
 
@@ -112,6 +118,9 @@ changes onwards to a stable `v1.0.0` release.
   as well as its warnings, so a `xacro.message` or `xacro.print_location` record is not dropped.
 - The evaluator ceiling on the magnitude of an exponentiation's real operands bounds a finite operand
   only, so `${2 ** 1e999}` renders `inf` rather than crossing the ceiling.
+- A string left of `%` is a format rather than an operand with no arithmetic meaning, so `${'x' % 'y'}`
+  now refuses as an expression error (the format has no conversion for its operand) instead of as
+  unsupported.
 - Diagnostics from the built-in evaluator and the xacro expansion are now worded in meios's own
   terms rather than repeating Python's or xacro's messages. The refusal classification is unchanged:
   every refusal keeps its diagnostic code, failure kind and location, so code that branches on the
