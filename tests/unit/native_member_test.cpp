@@ -113,18 +113,15 @@ TEST_CASE("a loaded mapping crosses a property, a macro argument and a nested sc
     CHECK(out.find("type=\"continuous\"") != std::string::npos);
 }
 
-// The python evaluator binds the mathematics names and its builtins bare and no namespace beside
-// xacro, so only a head it binds is a reason to send the author there.
+// A head the python evaluator binds bare is a reason to send the author there; one neither evaluator binds is not.
 TEST_CASE("a call target's refusal advises the python evaluator only for a head that evaluator binds", "[native][member]")
 {
-    const outcome math = evaluate("math.pi");
+    const outcome math = evaluate("math.log(1)");
     REQUIRE(math.failed);
-    CHECK(math.messages.front().find("eval-python") == std::string::npos);
-    CHECK(math.messages.front().find("sin(x)") != std::string::npos);
-    const outcome python = evaluate("python.len");
+    CHECK(math.messages.front().find("eval-python") != std::string::npos);
+    const outcome python = evaluate("python.len('ab')");
     REQUIRE(python.failed);
-    CHECK(python.messages.front().find("eval-python") == std::string::npos);
-    CHECK(python.messages.front().find("len(x)") != std::string::npos);
+    CHECK(python.messages.front().find("eval-python") != std::string::npos);
     const outcome unbound = evaluate("nowhere.x");
     REQUIRE(unbound.failed);
     CHECK(unbound.messages.front().find("eval-python") == std::string::npos);

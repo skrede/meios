@@ -178,7 +178,7 @@ TEST_CASE("membership tests a mapping's keys and refuses every other right-hand 
 TEST_CASE("a construct outside the measured surface refuses by name", "[native][expression]")
 {
     const std::pair<std::string_view, std::string_view> refused[] = {
-        { "math.pi", "unsupported call target 'math.pi'" },
+        { "math.log(1)", "unsupported function 'math.log'" },
         { "mass.base", "not an auxiliary document" },
         { "list(1)", "the Python constructor 'list()'" },
         { "sec_mesh_files[1:2]", "unsupported subscript form" },

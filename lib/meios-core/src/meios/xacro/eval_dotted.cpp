@@ -1,5 +1,7 @@
 #include "lexer.h"
 #include "eval_parser.h"
+#include "eval_constants.h"
+#include "reference_names.h"
 #include "eval_numeric_ops.h"
 
 #include "meios/xacro/value.h"
@@ -142,8 +144,9 @@ value parse_member(parser &p, const value &base)
     return member_of(p, base, member);
 }
 
-// An include namespace is looked up first, so one named xacro shadows the load_yaml helper. A head naming nothing in
-// scope refuses by name rather than meaning something here other than it does in xacro.
+// An include namespace is looked up first, so one named xacro shadows the load_yaml helper, and a property named math
+// or python shadows that global namespace. Any other head naming nothing in scope refuses by name rather than meaning
+// something here other than it does in xacro.
 value parse_dotted(parser &p, std::string_view head)
 {
     if(!p.at(token_kind::name))
@@ -159,6 +162,8 @@ value parse_dotted(parser &p, std::string_view head)
         return p.fail_reported(bound.failure);
     if(bound.bound)
         return member_of(p, *bound.bound, member);
+    if(listed(global_heads, head))
+        return global_head_member(p, head, member);
     if(p.scope.arguments().contains(head))
         return p.fail(undefined_name(p.scope, head), diagnostic_code::undefined_property);
     return refuse_call_target(p, head, member);

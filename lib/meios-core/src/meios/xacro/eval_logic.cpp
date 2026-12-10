@@ -2,6 +2,7 @@
 #include "big_integer.h"
 #include "eval_parser.h"
 #include "numeric_order.h"
+#include "eval_constants.h"
 #include "numeric_detail.h"
 #include "reference_names.h"
 #include "eval_math_result.h"
@@ -27,18 +28,6 @@ namespace meios::detail
 {
 namespace
 {
-
-math_fn unary_math_fn(std::string_view name)
-{
-    if(name == "sin")  return [](double x) { return std::sin(x); };
-    if(name == "cos")  return [](double x) { return std::cos(x); };
-    if(name == "tan")  return [](double x) { return std::tan(x); };
-    if(name == "asin") return [](double x) { return std::asin(x); };
-    if(name == "acos") return [](double x) { return std::acos(x); };
-    if(name == "atan") return [](double x) { return std::atan(x); };
-    if(name == "sqrt") return [](double x) { return std::sqrt(x); };
-    return nullptr;
-}
 
 value math_abs(parser &p, const value &v)
 {
@@ -143,19 +132,6 @@ value call_name(parser &p, std::string_view name)
         return p.fail_unsupported("the Python constructor '" + std::string(name)
                                   + "()' — use eval-python");
     return parse_call(p, name);
-}
-
-value unbound_name(parser &p, std::string_view name)
-{
-    if(name == "pi") return real_result(p, 3.141592653589793);
-    return p.fail(undefined_name(p.scope, name), diagnostic_code::undefined_property);
-}
-
-value unbound_member(parser &p, std::string_view name)
-{
-    if(name == "pi")
-        return unbound_name(p, name);
-    return p.fail(not_defined(name), diagnostic_code::undefined_property);
 }
 
 value parse_name(parser &p)

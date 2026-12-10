@@ -14,6 +14,7 @@
 
 #include <string>
 #include <cstddef>
+#include <utility>
 #include <optional>
 #include <filesystem>
 #include <string_view>
@@ -177,18 +178,17 @@ TEST_CASE("a call to a function the global table does not list refuses through a
     CHECK(refuses_undefined(read_through(held, "n", "${n.abs(-2)}"), "abs"));
 }
 
-TEST_CASE("a global name other than pi refuses through an include namespace under the built-in evaluator, each constant as it refuses bare",
-          "[xacro][namespace]")
+TEST_CASE("every mathematical constant reads through an include namespace as it reads bare", "[xacro][namespace]")
 {
     const include_tree::tree held;
-    for(const char *constant : {"e", "tau", "inf", "nan"})
+    for(const auto &[constant, text] : {std::pair{"e", "2.718281828459045"}, {"tau", "6.283185307179586"}, {"inf", "inf"}, {"nan", "nan"}})
     {
         INFO(constant);
-        CHECK(refuses_undefined(read_through(held, "n", std::string("${n.") + constant + "}"), constant));
-        CHECK(refuses_undefined(read_through(held, "n", std::string("${") + constant + "}"), constant));
+        CHECK(renders(read_through(held, "n", std::string("${n.") + constant + "}"), std::string("l") + text));
+        CHECK(renders(read_through(held, "n", std::string("${") + constant + "}"), std::string("l") + text));
     }
-    CHECK(refuses_undefined(read_through(held, "n", "${n.n.e}"), "e"));
-    CHECK(refuses_undefined(read_through(held, "n", "${n.math.pi}"), "math"));
+    CHECK(renders(read_through(held, "n", "${n.n.e}"), "l2.718281828459045"));
+    CHECK(renders(read_through(held, "n", "${n.math.pi}"), "l3.141592653589793"));
 }
 
 TEST_CASE("a property of the including file wins over the mathematics constant", "[xacro][namespace]")

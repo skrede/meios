@@ -2,6 +2,7 @@
 #define HPP_GUARD_MEIOS_XACRO_REFERENCE_NAMES_H
 
 #include <span>
+#include <limits>
 #include <algorithm>
 #include <string_view>
 
@@ -15,6 +16,33 @@ inline constexpr std::string_view mathematics_names[] = {
         "erf",     "erfc",     "exp",   "exp2",    "expm1",     "fabs",  "factorial", "floor",  "fma",     "fmod",  "frexp",    "fsum", "gamma", "gcd",     "hypot",     "inf",
         "isclose", "isfinite", "isinf", "isnan",   "isqrt",     "lcm",   "ldexp",     "lgamma", "log",     "log10", "log1p",    "log2", "modf",  "nan",     "nextafter", "perm",
         "pi",      "pow",      "prod",  "radians", "remainder", "sin",   "sinh",      "sqrt",   "sumprod", "tan",   "tanh",     "tau",  "trunc", "ulp"};
+
+struct global_constant
+{
+    std::string_view name;
+    double number;
+};
+
+// The constants xacro's global table takes from Python's mathematics module; the built-in evaluator reads each bare,
+// through an include namespace and under math.
+inline constexpr global_constant global_constants[] = {{"pi", 3.141592653589793},
+                                                       {"e", 2.718281828459045},
+                                                       {"tau", 6.283185307179586},
+                                                       {"inf", std::numeric_limits<double>::infinity()},
+                                                       {"nan", std::numeric_limits<double>::quiet_NaN()}};
+
+// The functions the built-in evaluator calls; each other name is left to the python evaluator.
+inline constexpr std::string_view core_functions[] = {"abs",   "acos", "asin", "atan",    "atan2", "ceil", "cos", "degrees",
+                                                      "floor", "max",  "min",  "radians", "sin",   "sqrt", "tan"};
+
+// The two namespaces of xacro's global table, read as a dotted head when nothing in scope binds the name.
+inline constexpr std::string_view global_heads[] = {"math", "python"};
+
+// The python namespace of xacro's global table under the pinned interpreter.
+inline constexpr std::string_view python_namespace_names[] = {
+        "False",     "True",     "abs",   "all",        "any",        "bool",   "complex", "dict", "divmod", "enumerate", "filter", "float",
+        "frozenset", "hash",     "int",   "isinstance", "issubclass", "len",    "list",    "map",  "max",    "min",       "ord",    "range",
+        "repr",      "reversed", "round", "set",        "slice",      "sorted", "str",     "sum",  "tuple",  "type",      "vars",   "zip"};
 
 // The table of built-ins beneath every property, from xacro's create_global_symbols under the
 // pinned interpreter; tests/golden/oracle/global_symbols.cases records them.

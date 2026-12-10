@@ -33,8 +33,8 @@ void bind_reference_names(eval_scope &over)
     over.set("True", value{true});
     over.set("false", value{false});
     over.set("False", value{false});
-    over.set("e", *value::make_real(2.718281828459045));
-    over.set("tau", *value::make_real(6.283185307179586));
+    for(const global_constant &constant : global_constants)
+        over.set(constant.name, value{constant.number});
 }
 
 std::optional<std::string> refuse(subst_ctx &ctx, const std::string &message)
@@ -43,10 +43,13 @@ std::optional<std::string> refuse(subst_ctx &ctx, const std::string &message)
     return std::nullopt;
 }
 
-// Empty when the name is bound or names no argument the command reads; otherwise why it is not.
+// Empty when the name is bound or names no argument the command reads; otherwise why it is not. The command binds the
+// mathematics names bare and neither of xacro's two global namespaces, so a head naming one refuses here.
 std::optional<std::string> bind_read(const eval_scope &scope, eval_scope &over, std::string_view name)
 {
     const std::optional<value> bound = scope.arguments().lookup(name);
+    if(!bound && listed(global_heads, name))
+        return "the evaluation command binds no '" + std::string(name) + "' namespace";
     if(!bound || listed(command_names, name) || listed(mathematics_names, name))
         return std::nullopt;
     const std::string quoted              = "the evaluation command reads the argument '" + std::string(name) + "'";

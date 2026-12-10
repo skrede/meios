@@ -1,5 +1,6 @@
 #include "lexer.h"
 #include "eval_parser.h"
+#include "eval_constants.h"
 #include "reference_names.h"
 
 #include "meios/xacro/value.h"
@@ -20,13 +21,8 @@ namespace meios::detail
 namespace
 {
 
-// Neither evaluator binds xacro's math and python namespaces; both bind those names bare.
 std::string unbound_head(std::string_view head)
 {
-    if(head == "math")
-        return " — neither evaluator binds a math namespace; write the bare name, as pi or sin(x)";
-    if(head == "python")
-        return " — neither evaluator binds a python namespace; the python evaluator binds its builtins bare, as len(x)";
     if(listed(mathematics_names, head) || listed(python_builtins, head))
         return " — use eval-python";
     return " — neither evaluator binds '" + std::string(head) + "'";
@@ -65,6 +61,15 @@ private:
     std::size_t m_held;
 };
 
+value global_head_through(parser &p, std::string_view head)
+{
+    if(!p.at(token_kind::name))
+        return p.fail_unsupported("dotted access in an expression — use eval-python");
+    const std::string_view member = name_of(p.peek());
+    ++p.pos;
+    return global_head_member(p, head, member);
+}
+
 // A member no table binds is answered by the built-in names, as a bare name is, so a call
 // reaches only the functions that table lists and any other name refuses as the bare read does.
 value member_value(parser &p, const name_read &read, std::string_view name)
@@ -73,6 +78,8 @@ value member_value(parser &p, const name_read &read, std::string_view name)
         return p.fail_reported(read.failure);
     if(read.bound)
         return *read.bound;
+    if(listed(global_heads, name) && p.accept(token_kind::dot))
+        return global_head_through(p, name);
     if(!p.at(token_kind::lparen))
         return unbound_member(p, name);
     if(listed(root_symbols, name))

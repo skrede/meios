@@ -131,3 +131,15 @@ TEST_CASE("the evaluation command reads an argument holding a separator characte
     CHECK(flattened_with_argument("\x1f" "2.5", R"XML(<link name="$(eval a == 2.5)"/>)XML") == single_link("False"));
     CHECK(flattened_with_argument(" 1 ", R"XML(<link name="$(eval a + 1)"/>)XML") == single_link("2"));
 }
+
+TEST_CASE("the evaluation command binds every mathematical constant", "[xacro][eval_command]")
+{
+    CHECK(flattened(document_of(R"XML(<link name="$(eval inf)_$(eval nan)_$(eval e)_$(eval tau)"/>)XML")) == single_link("inf_nan_2.718281828459045_6.283185307179586"));
+    CHECK(flattened(document_of(R"XML(<link name="$(eval -inf)_$(eval 1 / inf)"/>)XML")) == single_link("-inf_0.0"));
+}
+
+TEST_CASE("the evaluation command binds neither the math nor the python namespace", "[xacro][eval_command]")
+{
+    CHECK(refusal(document_of(R"XML(<link name="$(eval math.pi)"/>)XML")).code == meios::diagnostic_code::expression_error);
+    CHECK(refusal(document_of(R"XML(<link name="$(eval python.min)"/>)XML")).message.find("'python' namespace") != std::string::npos);
+}

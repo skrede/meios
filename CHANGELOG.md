@@ -46,6 +46,15 @@ changes onwards to a stable `v1.0.0` release.
   64 bits, in any base, reads as that integer up to 4300 decimal digits, so `r: 99999999999999999999`
   renders `99999999999999999999`. Every NaN key of one mapping is a single key. An integer outside
   64 bits as a mapping key is still refused as unsupported.
+- The built-in evaluator binds `e`, `tau`, `inf` and `nan` beside `pi`, bare, through an include
+  namespace that does not bind the name and in the evaluation command, so `${e}_${tau}` renders
+  `2.718281828459045_6.283185307179586`, `${n.e}` renders `2.718281828459045` and `$(eval inf)`
+  renders `inf`. It reads the `math.` and `python.` namespaces for the names it binds: `${math.pi}`
+  renders `3.141592653589793`, `${math.sqrt(4)}` renders `2.0` and `${python.min(2, 1)}` renders `1`,
+  also through an include namespace, as in `${n.math.pi}`. Every other name of either namespace, such
+  as `math.log` or `python.len`, is refused as unsupported and left to eval-python, and the evaluation
+  command binds neither namespace. A property of the same name still shadows a constant or a
+  namespace.
 
 ### Changed
 
