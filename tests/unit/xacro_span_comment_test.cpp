@@ -30,15 +30,6 @@ expansion_result expand_name(const std::string &name)
     return meios::expand(document, scope, sources, "inline.xacro", meios::expansion_limits{}, meios::eval_policy::fail, {}, silent);
 }
 
-void require_refused_at_attribute(const std::string &name)
-{
-    INFO("name " << name);
-    const expansion_result out = expand_name(name);
-    REQUIRE_FALSE(out.has_value());
-    CHECK(out.error().code == meios::diagnostic_code::expression_error);
-    CHECK(out.error().loc.line == 3);
-}
-
 void require_renders(const std::string &name, std::string_view rendered)
 {
     INFO("name " << name);
@@ -71,30 +62,56 @@ TEST_CASE("a comment that reaches the end of the text leaves its span unterminat
     CHECK(out.error().code == meios::diagnostic_code::unterminated_substitution);
 }
 
-TEST_CASE("the core evaluator refuses a span a comment's brace closes, at its attribute", "[xacro][substitution][lexing]")
-{
-    require_refused_at_attribute("${1 #'}'}");
-    require_refused_at_attribute("${1 #&quot;}&quot;}");
-    require_refused_at_attribute("${x #'}x'}");
-    require_refused_at_attribute("${1 #'}");
-    require_refused_at_attribute("${(1 #'&#10;+ 2)}");
-}
-
-TEST_CASE("the core evaluator reads no comment in an expression, so a span holding one refuses loudly",
+TEST_CASE("the core evaluator renders a span a comment's brace closes, and the text after the brace follows it",
           "[xacro][substitution][lexing]")
 {
-    require_refused_at_attribute("${1 # }");
-    require_refused_at_attribute("${1 + 2 #}");
+    require_renders("${1 #'}'}", "1'}");
+    require_renders("${1 #&quot;}&quot;}", "1&quot;}");
+    require_renders("${x #'}x'}", "vx'}");
+    require_renders("${1 #'}", "1");
+    require_renders("${(1 #'&#10;+ 2)}", "3");
+}
+
+TEST_CASE("the core evaluator reads a comment in an expression to the end of its line", "[xacro][substitution][lexing]")
+{
+    require_renders("${1 # }", "1");
+    require_renders("${1 + 2 # c}_${1 #}", "3_1");
+}
+
+TEST_CASE("a comment alone leaves no expression and refuses as an empty span does", "[xacro][substitution][lexing]")
+{
+    const expansion_result alone = expand_name("${#}");
+    const expansion_result empty = expand_name("${}");
+    REQUIRE_FALSE(alone.has_value());
+    REQUIRE_FALSE(empty.has_value());
+    CHECK(alone.error().code == empty.error().code);
+    CHECK(alone.error().loc.line == 3);
 }
 
 TEST_CASE("a hash inside a string literal opens no comment", "[xacro][substitution][lexing]")
 {
     require_renders("${'#}'}", "#}");
     require_renders("${'a#'}b", "a#b");
+    require_renders("${'#'}", "#");
 }
 
 TEST_CASE("a brace inside a string literal and a nested span still steer the span as before", "[xacro][substitution][lexing]")
 {
     require_renders("${'a}b'}", "a}b");
     require_renders("${${'1 + 2'}}", "3");
+}
+
+TEST_CASE("an escaped quote inside a literal ends no literal, so the span closes at its own brace", "[xacro][substitution][lexing]")
+{
+    CHECK(meios::detail::exact_expression("${'it\\'s'}") == std::optional<std::string_view>("'it\\'s'"));
+    CHECK(meios::detail::exact_expression("${\"a\\\"}\"}") == std::optional<std::string_view>("\"a\\\"}\""));
+    CHECK_FALSE(meios::detail::exact_expression("${'a\\'}").has_value());
+}
+
+TEST_CASE("a backslash ending the text inside a literal leaves its span unterminated", "[xacro][substitution][lexing]")
+{
+    CHECK_FALSE(meios::detail::exact_expression("${'a\\").has_value());
+    const expansion_result out = expand_name("${'a\\");
+    REQUIRE_FALSE(out.has_value());
+    CHECK(out.error().code == meios::diagnostic_code::unterminated_substitution);
 }

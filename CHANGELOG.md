@@ -18,6 +18,9 @@ changes onwards to a stable `v1.0.0` release.
   `${"a"}` renders `a` and `${"b" + "c"}` renders `bc`; the other quote character inside a literal is
   ordinary text. A backslash escape in either quote style is still refused as unsupported, left to
   eval-python.
+- The built-in evaluator reads a `#` outside a string literal inside an expression as a comment that
+  runs to the end of its line, so `${1 + 2 # c}` renders `3` and `${1 #}` renders `1`. A `#` inside a
+  literal is the literal's text.
 
 ### Changed
 
@@ -106,6 +109,10 @@ changes onwards to a stable `v1.0.0` release.
 
 ### Fixed
 
+- A backslash-escaped quote inside a string literal no longer ends the literal when the end of a `${`
+  span is found, so `${'it\'s'}` renders `it's` under eval-python instead of refusing as an
+  unterminated substitution. The built-in evaluator refuses that span as unsupported, leaving the
+  escape to eval-python.
 - A `package://` include, mesh or auxiliary document whose answering source layer, a directory,
   bundle or ROS layer, finds the file outside every directory it admits no longer falls through to a
   lower layer's copy of the same name: it refuses under `uncontained_asset` at its `file:line`.

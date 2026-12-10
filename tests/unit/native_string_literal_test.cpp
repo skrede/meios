@@ -2,6 +2,11 @@
 
 #include <meios/xacro.h>
 
+#include <meios/io/source_stack.h>
+
+#include <meios/diagnostic/log_sink.h>
+#include <meios/diagnostic/diagnostic_code.h>
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
@@ -66,4 +71,18 @@ TEST_CASE("an unterminated double-quoted literal refuses as an expression fault"
     CHECK(ran.codes.front() == meios::diagnostic_code::expression_error);
     REQUIRE_FALSE(ran.messages.empty());
     CHECK(ran.messages.front().find("unterminated string") != std::string::npos);
+}
+
+TEST_CASE("a span holding an escaped quote is found whole, and the core leaves the escape to eval-python", "[native][string]")
+{
+    const std::string document = "<robot name=\"r\" xmlns:xacro=\"http://www.ros.org/wiki/xacro\">\n"
+                                 "<link name=\"l_${'it\\'s'}\"/>\n</robot>";
+    meios::log_sink_f silent{ [](auto &&...) {} };
+    meios::source_stack sources{};
+    meios::eval_scope scope;
+    const meios::expected<meios::expansion, meios::expansion_error> out =
+            meios::expand(document, scope, sources, "inline.xacro", meios::expansion_limits{}, meios::eval_policy::fail, {}, silent);
+    REQUIRE_FALSE(out.has_value());
+    CHECK(out.error().code == meios::diagnostic_code::unsupported_expression);
+    CHECK(out.error().message.find("use eval-python") != std::string::npos);
 }

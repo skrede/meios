@@ -8,8 +8,8 @@
 namespace meios::detail
 {
 
-// A backslash is no escape: the expression lexer already refuses a backslash-bearing literal, so honoring the escape
-// would only move which layer says no.
+// A backslash is find_expr_close's to read: it skips the character after one inside a literal, so an escaped quote ends
+// no literal when a span's end is found, while the built-in lexer still refuses the escape and leaves it to eval-python.
 inline char step_quote(char open, char c)
 {
     if(open != '\0')
@@ -27,6 +27,11 @@ inline std::size_t find_expr_close(std::string_view raw, std::size_t opener)
     std::int32_t depth = 1;
     for(std::size_t k = opener + 1; k < raw.size(); ++k)
     {
+        if(open != '\0' && raw[k] == '\\' && k + 1 < raw.size())
+        {
+            ++k;
+            continue;
+        }
         open = step_quote(open, raw[k]);
         if(open != '\0')
             continue;

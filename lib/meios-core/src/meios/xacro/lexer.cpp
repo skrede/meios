@@ -135,6 +135,7 @@ std::vector<token> tokenize(std::string_view source)
         if(starts_number)              { i = push_number(source, i, tokens); continue; }
         if(opens_identifier(c))        { i = push_name(source, i, tokens); continue; }
         if(c == '\'' || c == '"')      { i = push_string(source, i, tokens); continue; }
+        if(c == '#')                   { i = std::min(source.find('\n', i), source.size()); continue; }
         std::size_t consumed = push_symbol(source, i, tokens);
         if(consumed == 0) { tokens.push_back(token{ token_kind::unsupported, source.substr(i, 1) }); break; }
         i += consumed;
