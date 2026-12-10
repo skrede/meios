@@ -1,9 +1,7 @@
 # The grammar record's document probes: constructs of xacro's own grammar measured against the
 # pinned reference, each recorded as a divergence until the two sides agree.
 
-GRAMMAR_DOCUMENT_PROBES = ("property_infinity_spelling",
-                           "property_overflowing_real",
-                           "conditional_real_one",
+GRAMMAR_DOCUMENT_PROBES = ("conditional_real_one",
                            "comment_kept_in_output",
                            "attribute_under_conditional",
                            "attribute_under_macro_body",

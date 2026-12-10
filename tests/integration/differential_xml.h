@@ -3,6 +3,7 @@
 
 #include <pugixml.hpp>
 
+#include <cmath>
 #include <cctype>
 #include <string>
 #include <vector>
@@ -73,12 +74,13 @@ inline bool numeric_text(const std::string &text, double &value)
 }
 
 // Exactly, not within a tolerance: values compare as numbers where the text reads as a number, as text otherwise.
+// Two NaN readings are the same scalar, although a NaN compares unequal to itself.
 inline bool same_scalar(const std::string &a, const std::string &b)
 {
     double na = 0.0;
     double nb = 0.0;
     if(numeric_text(a, na) && numeric_text(b, nb))
-        return na == nb;
+        return na == nb || (std::isnan(na) && std::isnan(nb));
     return a == b;
 }
 

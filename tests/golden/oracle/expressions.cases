@@ -134,6 +134,37 @@ n41	'' or 'x'	x
 n42	'y' if sec_mesh_files else 'n'	y	
 n43	1 + 2 # c	3	
 n44	1 #	1	
+n45	1e999	inf	
+n46	-1e999	-inf	
+n47	1e308 * 10	inf	
+n48	1e999 - 1e999	nan	
+n49	1 / 1e999	0.0	
+n50	1e308 / 1e-10	inf	
+n51	1 % 1e999	1.0	
+n52	-1 % 1e999	inf	
+n53	1 % -1e999	-inf	
+n54	-1.0 // 1e999	-1.0	
+n55	1e999 // 1	nan	
+n56	1e999 % 1	nan	
+n57	1e308 // 1e-308	inf	
+n58	1e999 ** 2	inf	
+n59	1e999 ** 0	1.0	
+n60	2 ** 1e999	inf	
+n61	0.5 ** 1e999	0.0	
+n62	(-1e999) ** 3	-inf	
+n63	-(1e999 - 1e999)	nan	
+n64	True * 1e999	inf	
+n65	10.0 ** 400	REFUSED	(34, 'Numerical result out of range') 
+n66	0.0 ** -1	REFUSED	zero to a negative power 
+n67	1e999 / 0	REFUSED	division by zero 
+n68	sin(1e999)	REFUSED	expected a finite input, got inf 
+n69	10**400 < 1e999	True	
+n70	-10**400 > -1e999	True	
+n71	10**400 == 1e999	False	
+n72	1e999 == 1e999	True	
+n73	(1e999 - 1e999) != (1e999 - 1e999)	True	
+n74	(1e999 - 1e999) < 1	False	
+n75	10**400 > (1e999 - 1e999)	False	
 m01	acos(1)	0.0	
 m02	asin(0)	0.0	
 m03	atan(1)	0.7853981633974483	

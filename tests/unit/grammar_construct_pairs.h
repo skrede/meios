@@ -102,7 +102,7 @@ inline constexpr pairing element_pairings[] = {
         {"attrs.xacro_property", carrier::agreement, "property_wide_integer_forwarded property_wide_integer_forwarded_eager", standing::agrees},
         {"attrs.xacro_property", carrier::agreement, "property_flag_empty", standing::agrees},
         {"attrs.xacro_property", carrier::agreement, "property_padded_span", standing::agrees},
-        {"attrs.xacro_property", carrier::manifest, "property_infinity_spelling property_overflowing_real", standing::open},
+        {"attrs.xacro_property", carrier::agreement, "property_infinity_spelling property_overflowing_real", standing::agrees},
         {"attrs.xacro_call", carrier::agreement, "call_empty_macro macro_called_by_name_attribute", standing::agrees},
         {"attrs.xacro_insert_block", carrier::corpus, "ur_type=ur5e", standing::agrees},
         {"attrs.xacro_insert_block", carrier::agreement, "insert_block_undefined block_evaluated_where_inserted", standing::agrees},

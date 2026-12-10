@@ -69,8 +69,10 @@ STRING_PROBES = ("'x' + 'y'", "'' + 'y'", "'x' + ''", "'' + ''", "name + '_' + t
 # stays an integer beside a division whose result does not, a floor and a remainder taken over a
 # negative operand, a logical operator whose second operand names nothing -- the only spelling
 # that says out loud whether the operand was evaluated -- and a logical operator yielding one of
-# its operands rather than a boolean, a loaded collection read by its truth among them. The last
-# rows close an expression with a comment, which reads to the end of its line.
+# its operands rather than a boolean, a loaded collection read by its truth among them. Then two
+# rows close an expression with a comment, which reads to the end of its line, and the last rows
+# reach an infinity or a NaN: a real literal past the double range, each operator over one, the
+# overflows that refuse because Python's float raises there, and the orderings against both.
 GRAMMAR_PROBES = ("42", "3.5", "'x'", "True", "False", "radius", "pi", "(1 + 2) * 3",
                   "-42", "+42", "+3.5",
                   "2 + 3", "5 - 3", "3 * 4", "7 / 2",
@@ -84,7 +86,16 @@ GRAMMAR_PROBES = ("42", "3.5", "'x'", "True", "False", "radius", "pi", "(1 + 2) 
                   "1 / 0",
                   "1 or 2", "0 or 2", "2 and 3", "0 and 3", "'' or 'x'",
                   "'y' if sec_mesh_files else 'n'",
-                  "1 + 2 # c", "1 #")
+                  "1 + 2 # c", "1 #",
+                  "1e999", "-1e999", "1e308 * 10", "1e999 - 1e999", "1 / 1e999", "1e308 / 1e-10",
+                  "1 % 1e999", "-1 % 1e999", "1 % -1e999",
+                  "-1.0 // 1e999", "1e999 // 1", "1e999 % 1", "1e308 // 1e-308",
+                  "1e999 ** 2", "1e999 ** 0", "2 ** 1e999", "0.5 ** 1e999", "(-1e999) ** 3",
+                  "-(1e999 - 1e999)", "True * 1e999",
+                  "10.0 ** 400", "0.0 ** -1", "1e999 / 0", "sin(1e999)",
+                  "10**400 < 1e999", "-10**400 > -1e999", "10**400 == 1e999", "1e999 == 1e999",
+                  "(1e999 - 1e999) != (1e999 - 1e999)", "(1e999 - 1e999) < 1",
+                  "10**400 > (1e999 - 1e999)")
 # The mathematics the grammar calls by bare name. `abs` is not here: upstream's expression
 # globals carry the mathematics module and the two reducers and no builtins at all, so `abs`
 # refuses there and renders here. That is a difference in what each side accepts rather than in

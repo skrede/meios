@@ -37,6 +37,9 @@ inline constexpr expression_cause expression_causes[]{
         {"empty separator", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "an empty separator does not split"},
         {"must be str or None", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "the separator must be text"},
         {"division by zero", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "the divisor of '/' is zero"},
+        {"(34, 'Numerical result out of range')", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "is not a finite number"},
+        {"zero to a negative power", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "is not a finite number"},
+        {"expected a finite input", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "is not a finite number"},
         {"The yaml dictionary has no key", meios::eval_failure_kind::error, meios::diagnostic_code::undefined_property, "is not present"},
 };
 

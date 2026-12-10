@@ -12,6 +12,7 @@ enum class form : std::uint32_t
 {
     integer_literal,
     real_literal,
+    nonfinite_real,
     string_literal,
     string_literal_double_quoted,
     true_literal,

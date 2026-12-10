@@ -22,6 +22,7 @@ struct form_spelling
 inline constexpr form_spelling form_spellings[] = {
     { form::integer_literal, "integer-literal" },
     { form::real_literal, "real-literal" },
+    { form::nonfinite_real, "nonfinite-real" },
     { form::string_literal, "string-literal" },
     { form::string_literal_double_quoted, "string-literal-double-quoted" },
     { form::true_literal, "true-literal" },

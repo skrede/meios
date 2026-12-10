@@ -12,6 +12,8 @@ namespace differential
 inline const std::vector<agreement_probe> expression_agreement_probes{
         agreement_probe{"string_literal_double_quoted", "string_literal_double_quoted", {}},
         agreement_probe{"expression_comment", "expression_comment", {}},
+        agreement_probe{"property_infinity_spelling", "property_infinity_spelling", {}},
+        agreement_probe{"property_overflowing_real", "property_overflowing_real", {}},
 };
 
 }
