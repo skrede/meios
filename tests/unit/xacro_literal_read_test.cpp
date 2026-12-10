@@ -166,11 +166,11 @@ TEST_CASE("arithmetic on a forwarded wide integer computes exactly", "[xacro][li
     CHECK(renders(forwarded + R"(<link name="[${c * 2}]"/>)", "[199999999999999999998]"));
 }
 
-TEST_CASE("a real beyond the double range and an infinity spelling keep their text", "[xacro][literal]")
+TEST_CASE("a real beyond the double range and an infinity spelling read as infinity", "[xacro][literal]")
 {
-    CHECK(renders(bracketed("INFINITY", ""), "[INFINITY]"));
-    CHECK(renders(bracketed("1e400", ""), "[1e400]"));
-    CHECK(renders(bracketed("1e400", R"( lazy_eval="false")"), "[1e400]"));
+    CHECK(renders(bracketed("INFINITY", ""), "[inf]"));
+    CHECK(renders(bracketed("1e400", ""), "[inf]"));
+    CHECK(renders(bracketed("1e400", R"( lazy_eval="false")"), "[inf]"));
 }
 
 TEST_CASE("an argument is bound as written, not read as a literal", "[xacro][literal]")

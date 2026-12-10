@@ -95,11 +95,9 @@ TEST_CASE("the evaluation command ends at its first closing parenthesis", "[xacr
     REQUIRE(flattened(document_of(R"XML(<xacro:arg name="p" default="A"/><link name="$(eval '(' + p)"/>)XML")) == single_link("(A"));
 }
 
-TEST_CASE("an argument the evaluation command reads and cannot carry refuses by name", "[xacro][eval_command]")
+TEST_CASE("the evaluation command reads an argument's real beyond the double range as infinity", "[xacro][eval_command]")
 {
-    const meios::expansion_error error = refusal(document_of(R"XML(<xacro:arg name="q" default="1.0e400"/><link name="$(eval q + 1)"/>)XML"));
-    REQUIRE(error.code == meios::diagnostic_code::expression_error);
-    REQUIRE(error.message.find("'q'") != std::string::npos);
+    CHECK(flattened(document_of(R"XML(<xacro:arg name="q" default="1.0e400"/><link name="$(eval q + 1)"/>)XML")) == single_link("inf"));
 }
 
 TEST_CASE("the evaluation command reads an argument's integer wider than 64 bits", "[xacro][eval_command]")

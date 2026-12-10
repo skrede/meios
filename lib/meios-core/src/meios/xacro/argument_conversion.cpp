@@ -27,7 +27,7 @@ std::optional<value> integer_spelling(std::string_view text)
 std::optional<value> real_spelling(std::string_view text)
 {
     const std::optional<double> number = python_real(text);
-    return number ? value::make_real(*number) : std::optional<value>(value{std::string(text)});
+    return number ? value{*number} : value{std::string(text)};
 }
 
 std::string lowered(std::string_view text)

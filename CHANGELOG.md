@@ -29,6 +29,10 @@ changes onwards to a stable `v1.0.0` release.
   A real literal past the double range reads as an infinity instead of refusing. A power of two finite
   operands that leaves the reals, a zero divisor and a mathematics function whose argument or result
   is not finite still refuse.
+- A property's text, a macro parameter's text and an argument the evaluation command reads as a real
+  keep the infinity or NaN that text spells, so a property `INFINITY` or `1e400` renders `inf` and
+  `nan` renders `nan` wherever it is read, and `$(eval a * 2)` over an argument `1.0e400` renders `inf`.
+  An expression that yields the text `inf` or `nan` keeps it as text, so a condition over it refuses.
 
 ### Changed
 

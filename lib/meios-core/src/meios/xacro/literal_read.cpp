@@ -58,8 +58,7 @@ value read_literal(std::string_view text)
     if(const std::optional<std::string> digits = python_int(text))
         return integer_literal(*digits).value_or(value{ *digits });
     if(const std::optional<double> real = python_real(text))
-        if(std::optional<value> number = value::make_real(*real))
-            return *number;
+        return value{ *real };
     if(text == "true" || text == "True")
         return value{ true };
     if(text == "false" || text == "False")
