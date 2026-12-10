@@ -1,0 +1,4 @@
+<robot name="probe" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="e" default="1"/>
+  <link name="l$(eval inf)_$(eval nan)_$(eval -inf)_$(eval 1 / inf)_$(eval e)_$(eval tau)"/>
+</robot>

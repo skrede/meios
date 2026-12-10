@@ -1,0 +1,4 @@
+<robot name="probe" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="include_namespace_reads_math.d/part.xacro" ns="n"/>
+  <link name="l${n.e}_${n.tau}_${n.inf}_${n.nan}_${n.math.pi}_${n.math.sqrt(4)}_${n.python.min(2, 1)}_${n.n.e}_${n.c}"/>
+</robot>

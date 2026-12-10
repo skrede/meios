@@ -2,4 +2,7 @@
 EXPRESSION_AGREEMENT_PROBES = (("string_literal_double_quoted", "string_literal_double_quoted", None),
                                ("expression_comment", "expression_comment", None),
                                ("property_infinity_spelling", "property_infinity_spelling", None),
-                               ("property_overflowing_real", "property_overflowing_real", None))
+                               ("property_overflowing_real", "property_overflowing_real", None),
+                               ("include_namespace_reads_global_constant", "include_namespace_reads_global_constant", None),
+                               ("include_namespace_reads_math", "include_namespace_reads_math", None),
+                               ("eval_command_constants", "eval_command_constants", None))

@@ -517,3 +517,6 @@ string_literal_double_quoted	agreement
 expression_comment	agreement
 property_infinity_spelling	agreement
 property_overflowing_real	agreement
+include_namespace_reads_global_constant	agreement
+include_namespace_reads_math	agreement
+eval_command_constants	agreement
