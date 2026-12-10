@@ -16,6 +16,7 @@ enum class form : std::uint32_t
     string_literal_double_quoted,
     true_literal,
     false_literal,
+    expression_comment,
     parenthesized_group,
     name_reference,
     pi_constant,

@@ -26,6 +26,7 @@ inline constexpr form_spelling form_spellings[] = {
     { form::string_literal_double_quoted, "string-literal-double-quoted" },
     { form::true_literal, "true-literal" },
     { form::false_literal, "false-literal" },
+    { form::expression_comment, "expression-comment" },
     { form::parenthesized_group, "parenthesized-group" },
     { form::name_reference, "name-reference" },
     { form::pi_constant, "pi-constant" },

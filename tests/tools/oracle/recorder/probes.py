@@ -69,7 +69,8 @@ STRING_PROBES = ("'x' + 'y'", "'' + 'y'", "'x' + ''", "'' + ''", "name + '_' + t
 # stays an integer beside a division whose result does not, a floor and a remainder taken over a
 # negative operand, a logical operator whose second operand names nothing -- the only spelling
 # that says out loud whether the operand was evaluated -- and a logical operator yielding one of
-# its operands rather than a boolean, a loaded collection read by its truth among them.
+# its operands rather than a boolean, a loaded collection read by its truth among them. The last
+# rows close an expression with a comment, which reads to the end of its line.
 GRAMMAR_PROBES = ("42", "3.5", "'x'", "True", "False", "radius", "pi", "(1 + 2) * 3",
                   "-42", "+42", "+3.5",
                   "2 + 3", "5 - 3", "3 * 4", "7 / 2",
@@ -82,7 +83,8 @@ GRAMMAR_PROBES = ("42", "3.5", "'x'", "True", "False", "radius", "pi", "(1 + 2) 
                   "True or False", "True or undefined_probe_name",
                   "1 / 0",
                   "1 or 2", "0 or 2", "2 and 3", "0 and 3", "'' or 'x'",
-                  "'y' if sec_mesh_files else 'n'")
+                  "'y' if sec_mesh_files else 'n'",
+                  "1 + 2 # c", "1 #")
 # The mathematics the grammar calls by bare name. `abs` is not here: upstream's expression
 # globals carry the mathematics module and the two reducers and no builtins at all, so `abs`
 # refuses there and renders here. That is a difference in what each side accepts rather than in

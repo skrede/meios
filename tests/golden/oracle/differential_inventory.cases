@@ -122,6 +122,8 @@ n39	expression
 n40	expression
 n41	expression
 n42	expression
+n43	expression
+n44	expression
 m01	expression
 m02	expression
 m03	expression
@@ -452,3 +454,4 @@ include_find_climbs_into_layer_subdirectory	agreement
 include_absolute_in_layer_subdirectory	agreement
 include_package_parent_after_link	agreement
 string_literal_double_quoted	agreement
+expression_comment	agreement
