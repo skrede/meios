@@ -82,6 +82,12 @@ t36	expression
 t37	expression
 t38	expression
 t39	expression
+t40	expression
+t41	expression
+t42	expression
+t43	expression
+t44	expression
+t45	expression
 n01	expression
 n02	expression
 n03	expression
@@ -559,3 +565,5 @@ include_namespace_read_as_value	agreement
 include_namespace_truth	agreement
 argument_helper_call	agreement
 argument_helper_forms	agreement
+xacro_message_helpers	agreement
+xacro_fatal_helper	agreement

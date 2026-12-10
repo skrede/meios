@@ -72,6 +72,12 @@ TEST_CASE("an upstream cause maps to the code given here for it", "[refusal_caus
     REQUIRE(differential::mapped_cause("NoSuchError", "-", "x") == std::nullopt);
 }
 
+TEST_CASE("an author's own refusal inside an expression maps to the expression code", "[refusal_causes]")
+{
+    REQUIRE(differential::mapped_cause("XacroException", "XacroException", "stop") == diagnostic_code::expression_error);
+    REQUIRE(differential::mapped_cause("XacroException", "XacroException", "name 'x' is not defined") == diagnostic_code::undefined_property);
+}
+
 TEST_CASE("a missing auxiliary document and a missing include map to their own codes", "[refusal_causes]")
 {
     REQUIRE(differential::mapped_cause("XacroException", "FileNotFoundError", "[Errno 2] No such file or directory: '/d/v.yaml'") == diagnostic_code::unresolved_asset);

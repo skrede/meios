@@ -92,6 +92,12 @@ t36	"x" == 'x'	True
 t37	"it's"	it's	
 t38	'a' not in 'abc'	False	
 t39	'z' not in 'abc'	True	
+t40	xacro.tokenize('a, b;c')[2]	c	
+t41	xacro.tokenize('a b')[1]	b	
+t42	xacro.tokenize('a,,b')[1]	b	
+t43	xacro.tokenize('a,,b', ',', False)[2]	b	
+t44	xacro.tokenize('a-b', sep='-')[1]	b	
+t45	xacro.tokenize('a1b', 1)[1]	b	
 n01	42	42	
 n02	3.5	3.5	
 n03	'x'	x	

@@ -22,6 +22,8 @@ inline const std::vector<agreement_probe> expression_agreement_probes{
         agreement_probe{"include_namespace_truth", "include_namespace_truth", {}},
         agreement_probe{"argument_helper_call", "argument_helper_call", {}},
         agreement_probe{"argument_helper_forms", "argument_helper_forms", {}},
+        agreement_probe{"xacro_message_helpers", "xacro_message_helpers", {}},
+        agreement_probe{"xacro_fatal_helper", "xacro_fatal_helper", {}, meios::diagnostic_code::expression_error},
 };
 
 }

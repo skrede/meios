@@ -117,7 +117,7 @@ inline constexpr coverage form_coverage[] = {
     { form::none_literal, "expressions", "n98 n99 n100 n101 n102", "" },
     { form::not_in, "expressions", "t38 t39", "" },
     { form::is_none, "expressions", "n103 n104 n105", "" },
-    { form::xacro_helper, "expressions", "n106 n107", "" }
+    { form::xacro_helper, "expressions", "n106 n107 t40 t41 t42 t43 t44 t45", "" }
 };
 
 inline constexpr std::size_t form_coverage_count = std::size(form_coverage);

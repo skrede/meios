@@ -1,0 +1,3 @@
+<robot name="probe" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <link name="l${xacro.message('hi')}${xacro.warning('w')}${xacro.error('e')}${xacro.print_location()}${xacro.message('hi', 2, 3.5, None, True)}${xacro.message('hi', color='red')}${xacro.message('hi', whatever=1)}${xacro.message(msg='hi')}${xacro.warning('a', print_location=False)}${xacro.error('a', alt_text='x', print_location=True)}${xacro.print_location(file=1)}${xacro.print_location(print_location=True)}${xacro.message('hi',)}x${'a' if True else xacro.fatal('never')}"/>
+</robot>

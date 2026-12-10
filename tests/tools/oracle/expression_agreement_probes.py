@@ -10,4 +10,6 @@ EXPRESSION_AGREEMENT_PROBES = (("string_literal_double_quoted", "string_literal_
                                ("include_namespace_read_as_value", "include_namespace_read_as_value", None),
                                ("include_namespace_truth", "include_namespace_truth", None),
                                ("argument_helper_call", "argument_helper_call", None),
-                               ("argument_helper_forms", "argument_helper_forms", None))
+                               ("argument_helper_forms", "argument_helper_forms", None),
+                               ("xacro_message_helpers", "xacro_message_helpers", None),
+                               ("xacro_fatal_helper", "xacro_fatal_helper", None))
