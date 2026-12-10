@@ -55,6 +55,12 @@ changes onwards to a stable `v1.0.0` release.
   as `math.log` or `python.len`, is refused as unsupported and left to eval-python, and the evaluation
   command binds neither namespace. A property of the same name still shadows a constant or a
   namespace.
+- The built-in evaluator reads `None` as the null value, so `${None}` renders `None`, `${None == None}`
+  renders `True` and `${1 == None}` renders `False`; an ordering against `None` is refused as an
+  ordering against any non-number is. It reads `not in` as the negation of `in`, refusing what `in`
+  refuses, so `${'a' not in 'abc'}` renders `False`, and it reads `is None` and `is not None`, so a
+  property bound to `${None}` compares equal to `None` and `${1 is not None}` renders `True`. An
+  identity test against anything but `None` is refused as unsupported and left to eval-python.
 
 ### Changed
 

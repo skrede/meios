@@ -22,12 +22,14 @@ token classify_name(std::string_view word)
 {
     if(word == "True")  return token{ token_kind::kw_true, word };
     if(word == "False") return token{ token_kind::kw_false, word };
+    if(word == "None")  return token{ token_kind::kw_none, word };
     if(word == "and")   return token{ token_kind::kw_and, word };
     if(word == "or")    return token{ token_kind::kw_or, word };
     if(word == "not")   return token{ token_kind::kw_not, word };
     if(word == "if")    return token{ token_kind::kw_if, word };
     if(word == "else")  return token{ token_kind::kw_else, word };
     if(word == "in")    return token{ token_kind::kw_in, word };
+    if(word == "is")    return token{ token_kind::kw_is, word };
     return token{ token_kind::name, word };
 }
 

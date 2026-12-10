@@ -91,6 +91,7 @@ value parse_atom(parser &p)
     if(p.accept(token_kind::string))   return here.leaf;
     if(p.accept(token_kind::kw_true))  return value{ true };
     if(p.accept(token_kind::kw_false)) return value{ false };
+    if(p.accept(token_kind::kw_none))  return value{};
     if(p.accept(token_kind::lparen))
     {
         value inner = parse_ternary(p);

@@ -23,7 +23,7 @@ bool one_of(token_kind kind, std::initializer_list<token_kind> set)
 bool starts_value(token_kind kind)
 {
     return one_of(kind, { token_kind::number, token_kind::string, token_kind::name,
-                          token_kind::kw_true, token_kind::kw_false });
+                          token_kind::kw_true, token_kind::kw_false, token_kind::kw_none });
 }
 
 // None of these can begin an operand. The argument separator belongs here too: an argument still owing its operand is as
@@ -34,7 +34,7 @@ bool follows_operand(token_kind kind)
                           token_kind::percent, token_kind::star_star, token_kind::less,
                           token_kind::less_equal, token_kind::greater, token_kind::greater_equal,
                           token_kind::equal_equal, token_kind::not_equal, token_kind::kw_and,
-                          token_kind::kw_or, token_kind::kw_in, token_kind::kw_if,
+                          token_kind::kw_or, token_kind::kw_in, token_kind::kw_is, token_kind::kw_if,
                           token_kind::kw_else, token_kind::comma });
 }
 
@@ -75,8 +75,8 @@ std::optional<std::size_t> first_malformed(const std::vector<token> &tokens)
             return operand_expected && i > 0 ? std::optional<std::size_t>(i) : std::nullopt;
         if(operand_expected ? follows_operand(kind) : starts_value(kind)) return i;
         if(operand_expected && closes_group(kind) && !admits_close(tokens, i)) return i;
-        // `not` reads the same in either position: leading an operand, or opening the `not in`
-        // spelling the membership parser refuses on its own terms.
+        // `not` reads the same in either position: leading an operand, or inside the `not in` and
+        // `is not` operators.
         if(kind != token_kind::kw_not) operand_expected = !yields_value(kind);
     }
     return std::nullopt;
