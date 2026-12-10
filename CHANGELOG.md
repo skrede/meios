@@ -33,6 +33,19 @@ changes onwards to a stable `v1.0.0` release.
   keep the infinity or NaN that text spells, so a property `INFINITY` or `1e400` renders `inf` and
   `nan` renders `nan` wherever it is read, and `$(eval a * 2)` over an argument `1.0e400` renders `inf`.
   An expression that yields the text `inf` or `nan` keeps it as text, so a condition over it refuses.
+- The built-in mathematics functions follow Python's rule for infinity and NaN: a function renders an
+  infinity it computes from an infinite input and passes a NaN input through, so `${sqrt(1e999)}`
+  renders `inf`, `${atan(1e999)}` renders `1.5707963267948966` and `${sin(1e999 - 1e999)}` renders
+  `nan`; `degrees` and `radians` overflow to an infinity like any product. A function that computes a
+  NaN from an input that is not one, or an infinity from a finite input, still refuses, as do
+  `floor` and `ceil` of an input that is not finite.
+- `max` and `min` keep the operand they hold when a comparison is unordered, so
+  `${max(1e999 - 1e999, 1)}` renders `nan` and `${max(1, 1e999 - 1e999)}` renders `1`, and either
+  renders an infinity it selects.
+- An auxiliary document's `.inf`, `-.inf` and `.nan` scalars read as reals, and its integer outside
+  64 bits, in any base, reads as that integer up to 4300 decimal digits, so `r: 99999999999999999999`
+  renders `99999999999999999999`. Every NaN key of one mapping is a single key. An integer outside
+  64 bits as a mapping key is still refused as unsupported.
 
 ### Changed
 

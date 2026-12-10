@@ -114,9 +114,9 @@ TEST_CASE("every other tag refuses by name", "[native][yaml]")
     }
 }
 
-TEST_CASE("a number outside the value contract refuses rather than resolving", "[native][yaml]")
+TEST_CASE("a tagged quantity outside the reals refuses rather than resolving", "[native][yaml]")
 {
-    for(std::string_view spelling : { ".inf", "-.inf", ".nan", "!degrees 1e400", "!inches 1e400" })
+    for(std::string_view spelling : { "!degrees 1e400", "!inches 1e400" })
     {
         INFO("source [" << spelling << ']');
         const scalar_probe::outcome refused = scalar_probe::resolve(std::string(spelling));

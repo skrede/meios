@@ -28,24 +28,22 @@ namespace meios::detail
 namespace
 {
 
-using math_fn = double (*)(double);
-
 math_fn unary_math_fn(std::string_view name)
 {
-    if(name == "sin")  return static_cast<math_fn>(std::sin);
-    if(name == "cos")  return static_cast<math_fn>(std::cos);
-    if(name == "tan")  return static_cast<math_fn>(std::tan);
-    if(name == "asin") return static_cast<math_fn>(std::asin);
-    if(name == "acos") return static_cast<math_fn>(std::acos);
-    if(name == "atan") return static_cast<math_fn>(std::atan);
-    if(name == "sqrt") return static_cast<math_fn>(std::sqrt);
+    if(name == "sin")  return [](double x) { return std::sin(x); };
+    if(name == "cos")  return [](double x) { return std::cos(x); };
+    if(name == "tan")  return [](double x) { return std::tan(x); };
+    if(name == "asin") return [](double x) { return std::asin(x); };
+    if(name == "acos") return [](double x) { return std::acos(x); };
+    if(name == "atan") return [](double x) { return std::atan(x); };
+    if(name == "sqrt") return [](double x) { return std::sqrt(x); };
     return nullptr;
 }
 
 value math_abs(parser &p, const value &v)
 {
     if(v.kind() == value_kind::real)
-        return math_result(p, std::fabs(*v.real()));
+        return real_result(p, std::fabs(*v.real()));
     if(is_integral(v))
         return integer_abs(p, v);
     return value{ need_int(p, v) };
@@ -56,8 +54,9 @@ value rounded_integer(parser &p, const value &v, math_fn rounding)
 {
     if(is_integral(v))
         return v.kind() == value_kind::boolean ? value{ *as_int(v) } : v;
-    const double whole = rounding(need_double(p, v));
-    if(!std::isfinite(whole)) return math_result(p, whole);
+    const double number = need_double(p, v);
+    if(!std::isfinite(number)) return p.fail("a number that is not finite has no integer to round to");
+    const double whole = rounding(number);
     if(const std::optional<std::int64_t> narrow = int_from_double(whole))
         return value{ *narrow };
     return integer_result(p, *big_integer::from_spelling(integral_digits(whole)), "rounding");
@@ -80,7 +79,7 @@ value math_reduce(parser &p, std::string_view name, const std::vector<value> &ar
         }
         if(*order == wanted) best = args[i];
     }
-    return best.kind() == value_kind::real ? math_result(p, *best.real()) : best;
+    return best;
 }
 
 value call_unary(parser &p, std::string_view name, const value &arg)
@@ -88,10 +87,10 @@ value call_unary(parser &p, std::string_view name, const value &arg)
     if(name == "abs")     return math_abs(p, arg);
     if(name == "floor")   return rounded_integer(p, arg, [](double x) { return std::floor(x); });
     if(name == "ceil")    return rounded_integer(p, arg, [](double x) { return std::ceil(x); });
-    if(name == "radians") return math_result(p, need_double(p, arg) * (3.141592653589793 / 180.0));
-    if(name == "degrees") return math_result(p, need_double(p, arg) * (180.0 / 3.141592653589793));
-    math_fn fn = unary_math_fn(name);
-    if(fn != nullptr) return math_result(p, fn(need_double(p, arg)));
+    if(name == "radians") return real_result(p, need_double(p, arg) * (3.141592653589793 / 180.0));
+    if(name == "degrees") return real_result(p, need_double(p, arg) * (180.0 / 3.141592653589793));
+    const math_fn fn = unary_math_fn(name);
+    if(fn != nullptr) return math_result(p, fn, need_double(p, arg));
     return p.fail_unsupported("unsupported function '" + std::string(name) + "' — use eval-python");
 }
 
@@ -178,7 +177,7 @@ value call_math(parser &p, std::string_view name, const std::vector<value> &args
 {
     if(name == "min" || name == "max") return math_reduce(p, name, args);
     if(name == "atan2" && args.size() == 2)
-        return math_result(p, std::atan2(need_double(p, args[0]), need_double(p, args[1])));
+        return math_result(p, [](double y, double x) { return std::atan2(y, x); }, need_double(p, args[0]), need_double(p, args[1]));
     if(args.size() == 1) return call_unary(p, name, args[0]);
     return p.fail_unsupported("unsupported function '" + std::string(name) + "' — use eval-python");
 }

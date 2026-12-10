@@ -8,9 +8,14 @@
 namespace meios::detail
 {
 
-// The result of a mathematics function, or of a power of two finite operands: refuses an infinity or a NaN, where an
-// operator's real_result holds one.
-value math_result(parser &p, double number);
+using math_fn = double (*)(double);
+using binary_math_fn = double (*)(double, double);
+
+// CPython's rule for a mathematics function (math_1 and math_2 in Modules/mathmodule.c): a NaN computed from no NaN
+// input, or an infinity computed from finite input only, refuses; any other result is held.
+value math_result(parser &p, math_fn fn, double input);
+
+value math_result(parser &p, binary_math_fn fn, double first, double second);
 
 }
 

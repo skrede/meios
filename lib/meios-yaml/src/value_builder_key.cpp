@@ -15,23 +15,20 @@
 
 namespace meios::detail
 {
-namespace
-{
 
-// The scalar resolver yields no collection, so text is the only kind left once the four
+// The scalar resolver yields no collection, so text is the only kind left once the five
 // others are ruled out.
-scalar_key key_of(const value &one)
+scalar_key value_builder::key_of(const value &one, const YAML::Mark &mark)
 {
     switch(one.kind())
     {
-        case value_kind::null:    return scalar_key{};
-        case value_kind::boolean: return scalar_key{ *one.boolean() };
-        case value_kind::integer: return scalar_key{ *one.integer() };
-        case value_kind::real:    return scalar_key{ *one.real() };
-        default:                  return scalar_key{ *one.text() };
+        case value_kind::null:         return scalar_key{};
+        case value_kind::boolean:      return scalar_key{ *one.boolean() };
+        case value_kind::integer:      return scalar_key{ *one.integer() };
+        case value_kind::real:         return scalar_key{ *one.real() };
+        case value_kind::wide_integer: throw stopped("an integer outside 64 bits as a mapping key", mark, yaml_failure::unsupported);
+        default:                       return scalar_key{ *one.text() };
     }
-}
-
 }
 
 void value_builder::admit_key(scalar_key key)
@@ -55,7 +52,7 @@ void value_builder::take_key(const std::string &text, const std::string &tag,
         m_frames.back().merging = true;
         return;
     }
-    admit_key(key_of(made));
+    admit_key(key_of(made, mark));
 }
 
 // A collection is unrepresentable as a key, so an alias standing where a key belongs is the
@@ -68,7 +65,7 @@ void value_builder::share(const anchored &source, const YAML::Mark &mark)
         throw stopped("a sequence as a mapping key", mark, yaml_failure::refused);
     if(source.held.kind() == value_kind::mapping)
         throw stopped("a mapping as a mapping key", mark, yaml_failure::refused);
-    admit_key(key_of(source.held));
+    admit_key(key_of(source.held, mark));
 }
 
 // A merge source that is a sequence contributes its elements in reverse, so an earlier element

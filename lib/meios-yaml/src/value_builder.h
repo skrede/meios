@@ -107,6 +107,7 @@ private:
     void admit_depth(std::size_t depth);
     void place(frame &top, value produced);
     void admit_key(scalar_key key);
+    scalar_key key_of(const value &one, const YAML::Mark &mark);
     void hold(frame done);
     void refuse_held();
     void refuse_keyless(const YAML::Mark &mark);

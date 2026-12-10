@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <utility>
 #include <optional>
+#include <algorithm>
 #include <string_view>
 
 namespace meios
@@ -37,15 +38,18 @@ inline value value::make_sequence(std::vector<value> items)
 }
 
 // A repeated key keeps its first position and its last value, which is what a Python
-// dict holds for the same authored mapping.
+// dict holds for the same authored mapping. Every NaN key is one key: PyYAML reads each NaN
+// spelling as one shared object, and a dict matches a key by identity before equality.
 inline value value::make_mapping(std::vector<entry> entries)
 {
+    const auto nan_key = [](const detail::scalar_key &key) { return key.real() && std::isnan(*key.real()); };
     std::vector<detail::scalar_key> keys;
     std::vector<value> items;
     for(entry &incoming : entries)
     {
-        const std::vector<detail::scalar_key>::iterator seen =
-            std::ranges::find(keys, incoming.first);
+        const std::vector<detail::scalar_key>::iterator seen = std::ranges::find_if(keys, [&](const detail::scalar_key &held) {
+            return held == incoming.first || (nan_key(held) && nan_key(incoming.first));
+        });
         if(seen == keys.end())
         {
             keys.push_back(std::move(incoming.first));

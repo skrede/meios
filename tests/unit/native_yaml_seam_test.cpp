@@ -103,7 +103,7 @@ TEST_CASE("a diagnostic sink that throws does not escape the module", "[native][
 
 TEST_CASE("a scalar a fuller backend reads is retained where leniency was asked for", "[native][yaml]")
 {
-    const std::string_view spellings[] = { "a: .inf\n", "a: -.inf\n", "a: .nan\n", "a: 1.0e+400\n", "a: 99999999999999999999\n" };
+    const std::string_view spellings[] = { "a: 1.0e+400\n", "a: 1.0e-400\n" };
     for(std::string_view document : spellings)
     {
         INFO("document [" << document << ']');

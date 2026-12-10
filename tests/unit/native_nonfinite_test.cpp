@@ -79,9 +79,9 @@ TEST_CASE("a NaN is unordered against every number, itself included", "[native][
                      {"(1e999 - 1e999) >= 10**400", "False"}});
 }
 
-TEST_CASE("a mathematics function still refuses a non-finite argument or result", "[native][nonfinite]")
+TEST_CASE("a mathematics function refuses an argument outside its domain", "[native][nonfinite]")
 {
-    require_refuses({"sin(1e999)", "sqrt(1e999)", "floor(1e999)", "ceil(1e999 - 1e999)", "abs(-1e999)", "max(1e999, 1)"});
+    require_refuses({"sin(1e999)", "floor(1e999)", "ceil(1e999 - 1e999)"});
 }
 
 TEST_CASE("an infinity or a NaN is true", "[native][nonfinite]")

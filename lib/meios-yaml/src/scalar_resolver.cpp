@@ -3,8 +3,12 @@
 
 #include "meios/xacro/value.h"
 #include "meios/xacro/detail/numeric.h"
+#include "meios/xacro/detail/wide_integer.h"
 
+#include <limits>
 #include <string>
+#include <vector>
+#include <cstddef>
 #include <cstdint>
 #include <charconv>
 #include <optional>
@@ -35,22 +39,75 @@ scalar_result real_from(std::string_view text)
     // The spelling already matched the float pattern, so a refusal here is a magnitude outside double's range.
     if(!ok)
         return declines("a number outside the range this evaluator reads");
-    const std::optional<value> made = value::make_real(number);
-    if(!made)
-        return declines("a number that is not finite");
-    return yields(*made);
+    return yields(value{ number });
+}
+
+// PyYAML reads every NaN spelling as one shared object, so a NaN carries no sign.
+double non_finite_from(std::string_view text)
+{
+    const std::size_t dot = text.find('.');
+    if(text[dot + 1] == 'n' || text[dot + 1] == 'N')
+        return std::numeric_limits<double>::quiet_NaN();
+    return text.front() == '-' ? -std::numeric_limits<double>::infinity() : std::numeric_limits<double>::infinity();
+}
+
+std::uint32_t digit_of(char c)
+{
+    if(c >= '0' && c <= '9') return static_cast<std::uint32_t>(c - '0');
+    return static_cast<std::uint32_t>((c | 0x20) - 'a' + 10);
+}
+
+std::string spelled(const std::vector<std::uint32_t> &limbs)
+{
+    std::string text = std::to_string(limbs.back());
+    for(std::size_t at = limbs.size() - 1; at > 0; --at)
+    {
+        const std::string part = std::to_string(limbs[at - 1]);
+        text += std::string(9 - part.size(), '0') + part;
+    }
+    return text;
+}
+
+// Schoolbook base conversion into limbs of nine decimal digits, least significant first; it stops once the
+// value has more limbs than the digit ceiling allows, which bounds the work of an arbitrarily long spelling.
+std::optional<std::string> decimal_digits(std::string_view digits, std::int32_t base)
+{
+    constexpr std::uint64_t limb_base = 1'000'000'000;
+    std::vector<std::uint32_t> limbs{ 0 };
+    for(char c : digits)
+    {
+        std::uint64_t carry = digit_of(c);
+        for(std::uint32_t &limb : limbs)
+        {
+            const std::uint64_t next = limb * static_cast<std::uint64_t>(base) + carry;
+            limb = static_cast<std::uint32_t>(next % limb_base);
+            carry = next / limb_base;
+        }
+        if(carry != 0) limbs.push_back(static_cast<std::uint32_t>(carry));
+        if(limbs.size() > wide_digit_ceiling / 9 + 1) return std::nullopt;
+    }
+    return spelled(limbs);
+}
+
+scalar_result wide_from(bool negative, std::string_view digits, std::int32_t base)
+{
+    const std::optional<std::string> decimal = decimal_digits(digits, base);
+    const std::optional<wide_integer> wide = decimal ? wide_integer::from_spelling((negative ? "-" : "") + *decimal) : std::nullopt;
+    if(!wide)
+        return declines("an integer of more than " + std::to_string(wide_digit_ceiling) + " digits");
+    return yields(value{ *wide });
 }
 
 scalar_result integer_from(std::string_view text, const integer_shape &shape)
 {
-    std::string cleaned = text[0] == '-' ? "-" : "";
-    cleaned += without_separators(text.substr(shape.first_digit));
+    const bool negative = text[0] == '-';
+    const std::string digits = without_separators(text.substr(shape.first_digit));
+    const std::string cleaned = (negative ? "-" : "") + digits;
     std::int64_t number = 0;
     const char *last = cleaned.data() + cleaned.size();
-    const std::from_chars_result read =
-        std::from_chars(cleaned.data(), last, number, shape.base);
+    const std::from_chars_result read = std::from_chars(cleaned.data(), last, number, shape.base);
     if(read.ec == std::errc::result_out_of_range)
-        return declines("a number this evaluator cannot represent");
+        return wide_from(negative, digits, shape.base);
     if(read.ec != std::errc{} || read.ptr != last)
         return rejects("a number this evaluator cannot read");
     return yields(value{ number });
@@ -65,7 +122,7 @@ scalar_result resolve_plain(std::string_view text)
     if(sexagesimal_shape(text))
         return declines("a sexagesimal number '" + std::string(text) + '\'');
     if(non_finite_shape(text))
-        return declines("a number that is not finite");
+        return yields(value{ non_finite_from(text) });
     if(float_shape(text))
         return real_from(text);
     if(const std::optional<integer_shape> shape = integer_spelling(text))

@@ -176,10 +176,7 @@ value power(parser &p, const value &a, const value &b)
     if(!admits_power(p, a, b))
         return value{};
     const double base = need_double(p, a), exponent = need_double(p, b);
-    const double raised = std::pow(base, exponent);
-    if(std::isfinite(base) && std::isfinite(exponent))
-        return math_result(p, raised);
-    return real_result(p, raised);
+    return math_result(p, [](double x, double y) { return std::pow(x, y); }, base, exponent);
 }
 
 }
