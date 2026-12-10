@@ -142,18 +142,18 @@ TEST_CASE("a string compares only against another string and never becomes a num
     CHECK(evaluate("wrist_3_joint_type == 3").rendered == "False");
     CHECK(evaluate("'2' == 2").rendered == "False");
 
-    const outcome ordered = evaluate("'a' < 'b'");
+    const outcome ordered = evaluate("'a' < 1");
     CHECK(ordered.failed);
     CHECK(ordered.messages.front().find("ordering comparison") != std::string::npos);
 }
 
-// Repetition is real Python the CPython backend can run, so it stays in the one category a
-// lenient policy may soften; a missing key or an unsubscriptable value stays terminal.
+// A string's type mismatch is real Python the CPython backend can run, so it stays in the one
+// category a lenient policy may soften; a missing key or an unsubscriptable value stays terminal.
 TEST_CASE("a string reaching the arithmetic it has no meaning for is unsupported, not a fault",
           "[native][expression]")
 {
     CHECK(evaluate("wrist_3_joint_type + 'x'").rendered == "continuousx");
-    CHECK(evaluate("wrist_3_joint_type * 2").kind == meios::eval_failure_kind::unsupported);
+    CHECK(evaluate("wrist_3_joint_type * 2.0").kind == meios::eval_failure_kind::unsupported);
     CHECK(evaluate("wrist_3_joint_type + 2").kind == meios::eval_failure_kind::unsupported);
     CHECK(evaluate("sec_mesh_files['missing']").kind == meios::eval_failure_kind::error);
     CHECK(evaluate("sec_mesh_files + 1").kind == meios::eval_failure_kind::error);

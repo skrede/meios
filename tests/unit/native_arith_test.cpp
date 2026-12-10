@@ -106,13 +106,13 @@ TEST_CASE("a float literal written with a trailing point evaluates beside expone
     CHECK(arith::evaluate(".5 + 1").rendered == "1.5");
 }
 
-TEST_CASE("two strings add where every other operator on a string still refuses",
+TEST_CASE("two strings add and a string repeats where every other operator on a string still refuses",
           "[native][arith]")
 {
     CHECK(arith::evaluate("'mesh.' + 'stl'").rendered == "mesh.stl");
     CHECK(arith::evaluate("'a' + '' + 'b'").rendered == "ab");
     CHECK(arith::evaluate("'x' + 1").failed);
-    CHECK(arith::evaluate("'x' * 2").failed);
+    CHECK(arith::evaluate("'x' * 2").rendered == "xx");
     CHECK(arith::evaluate("'x' - 'y'").failed);
     CHECK(arith::evaluate("-'x'").failed);
 }

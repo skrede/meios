@@ -57,6 +57,7 @@ TEST_CASE("xacro.arg yields the argument's text where the expression reads it", 
     CHECK(renders_link(expanded(declared("A") + "<link name=\"${xacro.arg('p')}arm\"/>"), "Aarm"));
     CHECK(renders_link(expanded(declared("1") + link_of("xacro.arg('p') + '1'")), "11"));
     CHECK(renders_link(expanded(declared("1") + link_of("xacro.arg('p') == '1'")), "True"));
+    CHECK(renders_link(expanded(declared("2") + link_of("xacro.arg('p') * 2")), "22"));
 }
 
 TEST_CASE("xacro.arg reads an argument a caller supplied as text", "[xacro][arg][helper]")

@@ -92,9 +92,7 @@ TEST_CASE("a single-quoted macro default is evaluated before its quotes go, so a
     require_link(expand_macro("p:='${x}'", call, "<link name=\"[${p}]\"/>"), "[1]");
 }
 
-TEST_CASE("a single-quoted number default binds text, which the core evaluator refuses in arithmetic", "[xacro][structural][macro]")
+TEST_CASE("a single-quoted number default binds text, which arithmetic repeats rather than multiplies", "[xacro][structural][macro]")
 {
-    const expansion_result out = expand_macro("p:='1'", "<xacro:m/>", "<link name=\"[${p*2}]\"/>");
-    REQUIRE_FALSE(out.has_value());
-    REQUIRE(out.error().code == meios::diagnostic_code::unsupported_expression);
+    require_link(expand_macro("p:='1'", "<xacro:m/>", "<link name=\"[${p*2}]\"/>"), "[11]");
 }

@@ -21,8 +21,8 @@ namespace meios::detail
 namespace
 {
 
-// Concatenation is a string's one arithmetic meaning here and repetition stays outside the measured surface, so a string
-// reaching another operator refuses as unsupported, which a lenient policy may retain. Any other kind is a genuine fault.
+// Concatenation and repetition are a string's only arithmetic meanings here, so a string reaching another operator
+// refuses as unsupported, which a lenient policy may retain. Any other kind is a genuine fault.
 value refuse_kind(parser &p, const value &v)
 {
     const std::string message = with_article(kind_name(v.kind())) + " operand has no arithmetic meaning here";

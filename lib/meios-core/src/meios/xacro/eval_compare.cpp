@@ -2,6 +2,7 @@
 #include "eval_parser.h"
 #include "numeric_order.h"
 #include "eval_membership.h"
+#include "eval_string_ops.h"
 #include "eval_numeric_ops.h"
 
 #include "meios/xacro/value.h"
@@ -23,6 +24,20 @@ bool is_comparison(token_kind k)
         || k == token_kind::not_equal || k == token_kind::kw_is;
 }
 
+bool holds(token_kind op, std::partial_ordering order)
+{
+    switch(op)
+    {
+        case token_kind::less:          return order <  0;
+        case token_kind::less_equal:    return order <= 0;
+        case token_kind::greater:       return order >  0;
+        case token_kind::greater_equal: return order >= 0;
+        case token_kind::equal_equal:   return order == 0;
+        case token_kind::not_equal:     return order != 0;
+        default:                        return false;
+    }
+}
+
 bool compare_numbers(parser &p, token_kind op, const value &a, const value &b)
 {
     const std::optional<std::partial_ordering> order = numeric_order(a, b);
@@ -31,30 +46,25 @@ bool compare_numbers(parser &p, token_kind op, const value &a, const value &b)
         need_double(p, is_number(a) ? b : a);
         return false;
     }
-    switch(op)
-    {
-        case token_kind::less:          return *order <  0;
-        case token_kind::less_equal:    return *order <= 0;
-        case token_kind::greater:       return *order >  0;
-        case token_kind::greater_equal: return *order >= 0;
-        case token_kind::equal_equal:   return *order == 0;
-        case token_kind::not_equal:     return *order != 0;
-        default:                        return false;
-    }
+    return holds(op, *order);
 }
 
-// A string compares only for equality, and only ever against another string's text: the
-// closure measures no ordering between strings, and coercing one to a number is how a
-// description quietly means something other than it says.
+// A string is equal only to another string's text and orders only against another string:
+// coercing one to a number is how a description quietly means something other than it says.
 bool compare_text(parser &p, token_kind op, const value &a, const value &b)
 {
-    if(op != token_kind::equal_equal && op != token_kind::not_equal)
+    if(op == token_kind::equal_equal || op == token_kind::not_equal)
+    {
+        const bool same = a.kind() == b.kind() && a.text() == b.text();
+        return op == token_kind::equal_equal ? same : !same;
+    }
+    const std::optional<std::strong_ordering> order = text_order(a, b);
+    if(!order)
     {
         p.fail_unsupported("ordering comparison against a string — use eval-python");
         return false;
     }
-    const bool same = a.kind() == b.kind() && a.text() == b.text();
-    return op == token_kind::equal_equal ? same : !same;
+    return holds(op, *order);
 }
 
 bool compare_pair(parser &p, token_kind op, const value &a, const value &b)

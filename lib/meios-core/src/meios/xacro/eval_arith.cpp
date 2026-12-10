@@ -1,6 +1,7 @@
 #include "lexer.h"
 #include "eval_parser.h"
 #include "number_token.h"
+#include "eval_string_ops.h"
 #include "identifier_text.h"
 #include "eval_numeric_ops.h"
 
@@ -84,6 +85,13 @@ std::string unsupported_message(std::string_view text)
     return "unsupported expression at '" + std::string(text) + "' — use eval-python";
 }
 
+value multiply(parser &p, const value &a, const value &b)
+{
+    if(a.kind() == value_kind::string || b.kind() == value_kind::string)
+        return repeat_text(p, a, b);
+    return add_sub_mul(p, a, b, token_kind::star);
+}
+
 }
 
 value parse_atom(parser &p)
@@ -133,7 +141,7 @@ value parse_mul(parser &p)
     for(;;)
     {
         token_kind op = p.peek().kind;
-        if(op == token_kind::star)              { ++p.pos; left = add_sub_mul(p, left, parse_unary(p), op); }
+        if(op == token_kind::star)              { ++p.pos; left = multiply(p, left, parse_unary(p)); }
         else if(op == token_kind::slash)        { ++p.pos; left = divide(p, left, parse_unary(p)); }
         else if(op == token_kind::slash_slash)  { ++p.pos; left = floor_divide(p, left, parse_unary(p)); }
         else if(op == token_kind::percent)      { ++p.pos; left = modulo(p, left, parse_unary(p)); }

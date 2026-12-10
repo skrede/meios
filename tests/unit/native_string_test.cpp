@@ -33,9 +33,9 @@ TEST_CASE("a string added to any other kind refuses, naming the kind it met", "[
     }
 }
 
-TEST_CASE("every arithmetic operator but addition refuses a string operand", "[native][string]")
+TEST_CASE("every arithmetic operator but addition and repetition refuses a string operand", "[native][string]")
 {
-    for(std::string_view form : { "'x' - 'y'", "'x' * 2", "2 * 'x'", "'x' / 'y'", "'x' // 'y'",
+    for(std::string_view form : { "'x' - 'y'", "'x' - 2", "2 / 'x'", "'x' / 'y'", "'x' // 'y'",
                                   "'x' % 'y'", "'x' ** 'y'", "-prefix" })
     {
         INFO("expression: " << form);

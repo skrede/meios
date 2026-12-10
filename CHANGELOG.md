@@ -91,6 +91,15 @@ changes onwards to a stable `v1.0.0` release.
   `^` or a `-` between two characters is left to eval-python, and an empty one refuses. Each field
   counts against the collection-element ceiling.
 - `eval_scope::set_unnamed_document_directory`, which an expansion sets from its include options.
+- The built-in evaluator repeats a string by an integer count written on either side of `*`, so
+  `${'ab' * 3}` renders `ababab`, a count at or below zero renders the empty string and a boolean
+  count reads as 0 or 1; a single-quoted macro default `p:='1'` therefore renders `11` under
+  `${p*2}`. The produced length is charged against the string-length ceiling before the string is
+  built. A real, string or null count is still refused as unsupported, and a count past 64 bits
+  refuses.
+- The built-in evaluator orders two strings by their code points, so `${'a' < 'b'}` renders `True`
+  and `${'B' >= 'a'}` renders `False`, chained comparisons included. Ordering a string against any
+  other kind is still refused as unsupported.
 
 ### Changed
 
