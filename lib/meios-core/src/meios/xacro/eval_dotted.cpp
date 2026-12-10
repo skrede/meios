@@ -1,4 +1,5 @@
 #include "lexer.h"
+#include "eval_split.h"
 #include "eval_parser.h"
 #include "eval_constants.h"
 #include "reference_names.h"
@@ -17,9 +18,6 @@
 
 #include <span>
 #include <string>
-#include <vector>
-#include <cstddef>
-#include <utility>
 #include <optional>
 #include <algorithm>
 #include <string_view>
@@ -52,53 +50,6 @@ value refuse_operation(parser &p, std::string_view member)
     if(!p.at(token_kind::lparen))
         return p.fail(named_without_text(member, "a mapping operation") + "; a key of that name reads as " + key);
     return p.fail_unsupported("'" + std::string(member) + "' names a mapping operation rather than a key — write it as " + key + " — use eval-python");
-}
-
-bool push_field(parser &p, std::vector<value> &fields, std::string text)
-{
-    if(!admits_element(p))
-        return false;
-    fields.push_back(text_result(p, std::move(text)));
-    return p.ok;
-}
-
-// The separator form splits on every occurrence and keeps the field between two adjacent
-// separators and at either end, so the field count is one more than the separator count. The
-// no-argument form collapses runs of whitespace instead, which is a different algorithm.
-value split_text(parser &p, const std::string &text, const std::string &separator)
-{
-    std::vector<value> fields;
-    std::size_t at = 0;
-    for(std::size_t found = text.find(separator); found != std::string::npos;
-        found = text.find(separator, at))
-    {
-        if(!push_field(p, fields, text.substr(at, found - at)))
-            return value{};
-        at = found + separator.size();
-    }
-    if(!push_field(p, fields, text.substr(at)))
-        return value{};
-    p.exercised(evaluator_construct::named_split);
-    return value::make_sequence(std::move(fields));
-}
-
-value parse_split(parser &p, const std::string &text)
-{
-    p.accept(token_kind::lparen);
-    if(p.at(token_kind::rparen))
-        return p.fail_unsupported("split with no separator collapses whitespace — write the "
-                                  "separator, as split(' ') — use eval-python");
-    const value argument = parse_ternary(p);
-    if(!p.ok)
-        return value{};
-    if(!p.accept(token_kind::rparen))
-        return p.fail_unsupported("split takes one separator here — use eval-python");
-    const std::optional<std::string> separator = argument.text();
-    if(!separator)
-        return p.fail("the separator must be text, not " + with_article(kind_name(argument.kind())));
-    if(separator->empty())
-        return p.fail("an empty separator does not split a string");
-    return split_text(p, text, *separator);
 }
 
 // Text, not privilege: the origin mark does not gate this, because a string carries the same

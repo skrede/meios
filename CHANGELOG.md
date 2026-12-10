@@ -100,6 +100,11 @@ changes onwards to a stable `v1.0.0` release.
 - The built-in evaluator orders two strings by their code points, so `${'a' < 'b'}` renders `True`
   and `${'B' >= 'a'}` renders `False`, chained comparisons included. Ordering a string against any
   other kind is still refused as unsupported.
+- The built-in evaluator splits a string with no separator or with `None` on runs of whitespace,
+  the Unicode spaces included, and keeps no empty field, so `${'  a  b '.split()[1]}` renders `b`.
+  A split also takes a count, positionally or as `maxsplit=`, and the separator as `sep=`:
+  `${'a,b,c'.split(',', 1)[1]}` renders `b,c`, a negative count means no limit, and a count that is
+  not an integer refuses. Each field counts against the collection-element ceiling.
 
 ### Changed
 

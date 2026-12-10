@@ -39,11 +39,9 @@ TEST_CASE("a split result is read by the subscript layer and by nothing of its o
     CHECK(strings::evaluate("'a b'.split(' ')['0']").failed);
 }
 
-TEST_CASE("the split refuses every argument form but the one separator", "[native][string]")
+TEST_CASE("the split refuses a separator that is neither text nor None, and an empty one", "[native][string]")
 {
     const std::pair<std::string_view, std::string_view> refused[] = {
-        { "'a b'.split()", "split with no separator" },
-        { "'a b'.split(' ', 1)", "split takes one separator" },
         { "'a b'.split(1)", "the separator must be text" },
         { "'a b'.split(table)", "the separator must be text" },
         { "'a b'.split('')", "an empty separator" }

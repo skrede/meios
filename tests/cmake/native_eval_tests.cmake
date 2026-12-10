@@ -91,7 +91,7 @@ foreach(stem IN ITEMS native_value native_value_key native_value_scope native_re
                       native_wide_integer native_exact_compare native_big_integer
                       native_wide_real native_number_literal native_prefixed_literal native_malformed_literal
                       native_string_literal native_nonfinite native_nonfinite_math native_constants
-                      native_null native_string_ops)
+                      native_null native_string_ops native_split_forms)
     meios_add_native_test(${stem} evaluator)
 endforeach()
 
