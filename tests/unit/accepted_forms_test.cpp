@@ -1,4 +1,5 @@
 #include "oracle_records.h"
+#include "accepted_form_spellings.h"
 #include "accepted_forms_coverage.h"
 
 #include "meios/xacro/evaluator_constructs.h"

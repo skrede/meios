@@ -2,6 +2,7 @@
 #define HPP_GUARD_MEIOS_UNIT_ACCEPTED_FORMS_COVERAGE_H
 
 #include "accepted_forms.h"
+#include "accepted_form_spellings.h"
 
 #include <cstddef>
 #include <iterator>
