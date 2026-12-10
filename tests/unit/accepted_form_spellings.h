@@ -89,7 +89,10 @@ inline constexpr form_spelling form_spellings[] = {
     { form::alias, "alias" },
     { form::merge_key, "merge-key" },
     { form::duplicate_key, "duplicate-key" },
-    { form::non_string_key, "non-string-key" }
+    { form::non_string_key, "non-string-key" },
+    { form::global_constant, "global-constant" },
+    { form::math_head, "math-head" },
+    { form::python_head, "python-head" }
 };
 
 inline constexpr std::size_t form_count = std::size(form_spellings);
@@ -104,7 +107,7 @@ constexpr bool form_spellings_are_paired()
 }
 
 static_assert(form_spellings_are_paired(), "each spelling sits at the index of the form it names");
-static_assert(static_cast<std::size_t>(form::non_string_key) + 1 == form_count,
+static_assert(static_cast<std::size_t>(form::python_head) + 1 == form_count,
               "every accepted form carries a spelling");
 
 inline std::string_view form_name(form one)

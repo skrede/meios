@@ -75,7 +75,8 @@ STRING_PROBES = ("'x' + 'y'", "'' + 'y'", "'x' + ''", "'' + ''", "name + '_' + t
 # its operands rather than a boolean, a loaded collection read by its truth among them. Then two
 # rows close an expression with a comment, which reads to the end of its line, and the last rows
 # reach an infinity or a NaN: a real literal past the double range, each operator over one, the
-# overflows that refuse because Python's float raises there, and the orderings against both.
+# overflows that refuse because Python's float raises there, and the orderings against both. The
+# last rows read the global constants by bare name and through the math and python namespaces.
 GRAMMAR_PROBES = ("42", "3.5", "'x'", "True", "False", "radius", "pi", "(1 + 2) * 3",
                   "-42", "+42", "+3.5",
                   "2 + 3", "5 - 3", "3 * 4", "7 / 2",
@@ -98,7 +99,13 @@ GRAMMAR_PROBES = ("42", "3.5", "'x'", "True", "False", "radius", "pi", "(1 + 2) 
                   "10.0 ** 400", "0.0 ** -1", "1e999 / 0", "sin(1e999)",
                   "10**400 < 1e999", "-10**400 > -1e999", "10**400 == 1e999", "1e999 == 1e999",
                   "(1e999 - 1e999) != (1e999 - 1e999)", "(1e999 - 1e999) < 1",
-                  "10**400 > (1e999 - 1e999)")
+                  "10**400 > (1e999 - 1e999)",
+                  "e", "tau", "inf", "-inf", "nan", "1 / inf", "inf - inf", "nan != nan",
+                  "10**400 < inf",
+                  "math.pi", "math.e", "math.inf", "math.tau", "math.nan", "math.sqrt(4)",
+                  "math.floor(2.5)", "math.cos(0)", "math.atan2(1, 1)",
+                  "python.min(2, 1)", "python.max(1, 2)", "python.abs(-3)",
+                  "python.dict(a=1)['a']")
 # The mathematics the grammar calls by bare name. `abs` is not here: upstream's expression
 # globals carry the mathematics module and the two reducers and no builtins at all, so `abs`
 # refuses there and renders here. That is a difference in what each side accepts rather than in

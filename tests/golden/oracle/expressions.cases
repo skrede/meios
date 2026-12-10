@@ -165,6 +165,28 @@ n72	1e999 == 1e999	True
 n73	(1e999 - 1e999) != (1e999 - 1e999)	True	
 n74	(1e999 - 1e999) < 1	False	
 n75	10**400 > (1e999 - 1e999)	False	
+n76	e	2.718281828459045	
+n77	tau	6.283185307179586	
+n78	inf	inf	
+n79	-inf	-inf	
+n80	nan	nan	
+n81	1 / inf	0.0	
+n82	inf - inf	nan	
+n83	nan != nan	True	
+n84	10**400 < inf	True	
+n85	math.pi	3.141592653589793	
+n86	math.e	2.718281828459045	
+n87	math.inf	inf	
+n88	math.tau	6.283185307179586	
+n89	math.nan	nan	
+n90	math.sqrt(4)	2.0	
+n91	math.floor(2.5)	2	
+n92	math.cos(0)	1.0	
+n93	math.atan2(1, 1)	0.7853981633974483	
+n94	python.min(2, 1)	1	
+n95	python.max(1, 2)	2	
+n96	python.abs(-3)	3	
+n97	python.dict(a=1)['a']	1	
 m01	acos(1)	0.0	
 m02	asin(0)	0.0	
 m03	atan(1)	0.7853981633974483	

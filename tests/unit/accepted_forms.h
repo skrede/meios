@@ -80,6 +80,9 @@ enum class form : std::uint32_t
     merge_key,
     duplicate_key,
     non_string_key,
+    global_constant,
+    math_head,
+    python_head,
 };
 
 }
