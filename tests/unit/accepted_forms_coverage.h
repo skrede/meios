@@ -119,7 +119,8 @@ inline constexpr coverage form_coverage[] = {
     { form::is_none, "expressions", "n103 n104 n105", "" },
     { form::xacro_helper, "expressions", "n106 n107 t40 t41 t42 t43 t44 t45", "" },
     { form::string_repetition, "expressions", "t46 t47 t48 t49 t50 t51 t52 t53 t54 t55 t56 t57 t58 t59 t60 t61 t62 t63", "" },
-    { form::string_ordering, "expressions", "t64 t65 t66 t67 t68 t69 t70 t71 t72 t73 t74 t75 t78 t79 t80", "" }
+    { form::string_ordering, "expressions", "t64 t65 t66 t67 t68 t69 t70 t71 t72 t73 t74 t75 t78 t79 t80", "" },
+    { form::split_count, "expressions", "t81 t82 t83 t84 t85 t86 t87 t88 t89 t90 t91 t92 t93 t94 t95 t96 t97 t98 t99 t100 t101 t102 t103 t104 t105 t106 t107 t108 t109 t110 t111 t112 t113 t114 t115 t116 t117 t118 t119 t120 t121 t122 t123 t124 t125 t126 t127 t128 t129 t130 t131", "" }
 };
 
 inline constexpr std::size_t form_coverage_count = std::size(form_coverage);

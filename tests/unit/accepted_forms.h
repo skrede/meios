@@ -89,6 +89,7 @@ enum class form : std::uint32_t
     xacro_helper,
     string_repetition,
     string_ordering,
+    split_count,
 };
 
 }

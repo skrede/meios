@@ -133,6 +133,57 @@ t77	'a' != 1	True
 t78	'a' < 1	REFUSED	'<' not supported between instances of 'str' and 'int' 
 t79	1 >= 'a'	REFUSED	'>=' not supported between instances of 'int' and 'str' 
 t80	'a' < 1.5	REFUSED	'<' not supported between instances of 'str' and 'float' 
+t81	'  a  b '.split()	['a', 'b']	
+t82	'a b　c'.split()[2]	c	
+t83	'a b'.split()	['a', 'b']	
+t84	''.split()	[]	
+t85	'a  b'.split(None)	['a', 'b']	
+t86	'  a  b '.split()[1]	b	
+t87	'  a  b '.split()[-2]	a	
+t88	'a  b'.split(None)[-1]	b	
+t89	'ab'.split()[0]	ab	
+t90	'a b'.split()[1]	b	
+t91	'é ü'.split()[1]	ü	
+t92	'a b'.split()[1]	b	
+t93	'a b'.split(sep=None)[-1]	b	
+t94	' a '.split()[-1]	a	
+t95	'a​b'.split()[0]	a​b	
+t96	'yes' if ''.split() else 'no'	no	
+t97	'yes' if ' 　 '.split() else 'no'	no	
+t98	'yes' if ' a'.split() else 'no'	yes	
+t99	'  a  b '.split()[2]	REFUSED	list index out of range 
+t100	'  a  b '.split()[-3]	REFUSED	list index out of range 
+t101	'   '.split()[0]	REFUSED	list index out of range 
+t102	'a b c'.split(' ', 1)	['a', 'b c']	
+t103	'a b c'.split(' ', 1)[1]	b c	
+t104	'a,b,c'.split(',', 1)[1]	b,c	
+t105	'a b c'.split(' ', -1)[2]	c	
+t106	'a b'.split(' ', 0)[0]	a b	
+t107	'a b c'.split(' ', 1)[0]	a	
+t108	' a  b c'.split(None, 1)[1]	b c	
+t109	' a  b c '.split(None, 1)[-1]	b c 	
+t110	'a b c'.split(sep=' ', maxsplit=1)[1]	b c	
+t111	'a b c'.split(maxsplit=1)[1]	b c	
+t112	'a b c'.split(' ', True)[1]	b c	
+t113	'a b c'.split(' ', False)[0]	a b c	
+t114	'  a b '.split(None, 0)[0]	a b 	
+t115	'a b c'.split(maxsplit=-5)[2]	c	
+t116	'a,,b'.split(',', 1)[1]	,b	
+t117	'a b'.split(' ', 9)[1]	b	
+t118	'a b'.split(None, 9)[-1]	b	
+t119	'a b c'.split(' ', 9223372036854775807)[2]	c	
+t120	'yes' if '   '.split(None, 0) else 'no'	no	
+t121	'yes' if ''.split(' ', 0) else 'no'	yes	
+t122	'a  b'.split(sep=None, maxsplit=1)[1]	b	
+t123	'a'.split(' ', 1.5)	REFUSED	'float' object cannot be interpreted as an integer 
+t124	'a'.split(' ', 'x')	REFUSED	'str' object cannot be interpreted as an integer 
+t125	'a'.split(' ', None)	REFUSED	'NoneType' object cannot be interpreted as an integer 
+t126	'a b'.split(' ', 99999999999999999999)[0]	REFUSED	Python int too large to convert to C ssize_t 
+t127	'a b'.split(' ', -99999999999999999999)[0]	REFUSED	Python int too large to convert to C ssize_t 
+t128	'a'.split(nope=1)	REFUSED	split() got an unexpected keyword argument 'nope' 
+t129	'a'.split(' ', 1, 2)	REFUSED	split() takes at most 2 arguments (3 given) 
+t130	'a'.split(' ', sep=' ')	REFUSED	argument for split() given by name ('sep') and position (1) 
+t131	'a b c'.split(' ', 1)[2]	REFUSED	list index out of range 
 n01	42	42	
 n02	3.5	3.5	
 n03	'x'	x	

@@ -58,8 +58,13 @@ CONSTRUCTOR_PROBES = ("dict(a=1, b=2)", "dict(a=1, b=2)['a']", "dict()",
 # separators, a kept empty field, and a separator set given by keyword or as a number, then rows
 # repeat a string by an integer count on either side, a boolean or a count at or below zero among
 # them, beside the counts both sides refuse: a real, a string, a null and one past 64 bits. The
-# last rows order two strings by code point, chained too, beside a string compared for equality
-# with a number, which both sides answer, and ordered against one, which both refuse.
+# next rows order two strings by code point, chained too, beside a string compared for equality
+# with a number, which both sides answer, and ordered against one, which both refuse. Then rows
+# split on runs of whitespace, ASCII and wider spaces alike, with nothing kept at either end,
+# beside the indices past the fields, which both sides refuse. The last rows split with a count,
+# by position or as a keyword, a negative count meaning no limit, beside the counts and argument
+# shapes both sides refuse: a real, a string, a null, one past 64 bits, an unknown keyword, a
+# third argument and a separator given twice.
 STRING_PROBES = ("'x' + 'y'", "'' + 'y'", "'x' + ''", "'' + ''", "name + '_' + type",
                  "'x' + 1", "1 + 'x'", "'x' - 'y'", "'x' / 'y'", "'x' // 'y'", "'x' % 'y'",
                  "'x' ** 'y'",
@@ -83,7 +88,27 @@ STRING_PROBES = ("'x' + 'y'", "'' + 'y'", "'x' + ''", "'' + ''", "name + '_' + t
                  "'a' < 'b'", "'b' <= 'a'", "'abc' > 'ab'", "'B' >= 'a'", "'é' > 'z'",
                  "'a' < 'b' < 'c'", "'' < 'a'", "'a' <= 'a'", "'a' > 'a'", "'b' > 'a' > 'b'",
                  "'Z' < 'a'", "'€' < '😀'", "'a' == 1", "'a' != 1", "'a' < 1", "1 >= 'a'",
-                 "'a' < 1.5")
+                 "'a' < 1.5",
+                 "'  a  b '.split()", "'a b\u3000c'.split()[2]", "'a b'.split()", "''.split()",
+                 "'a  b'.split(None)", "'  a  b '.split()[1]", "'  a  b '.split()[-2]",
+                 "'a\u1680 b'.split(None)[-1]", "'ab'.split()[0]", "'a\xa0b'.split()[1]",
+                 "'é ü'.split()[1]", "'a\u205fb'.split()[1]", "'a b'.split(sep=None)[-1]",
+                 "' a '.split()[-1]", "'a\u200bb'.split()[0]", "'yes' if ''.split() else 'no'",
+                 "'yes' if ' \u3000 '.split() else 'no'", "'yes' if ' a'.split() else 'no'",
+                 "'  a  b '.split()[2]", "'  a  b '.split()[-3]", "'   '.split()[0]",
+                 "'a b c'.split(' ', 1)", "'a b c'.split(' ', 1)[1]", "'a,b,c'.split(',', 1)[1]",
+                 "'a b c'.split(' ', -1)[2]", "'a b'.split(' ', 0)[0]", "'a b c'.split(' ', 1)[0]",
+                 "' a  b c'.split(None, 1)[1]", "' a  b c '.split(None, 1)[-1]",
+                 "'a b c'.split(sep=' ', maxsplit=1)[1]", "'a b c'.split(maxsplit=1)[1]",
+                 "'a b c'.split(' ', True)[1]", "'a b c'.split(' ', False)[0]",
+                 "'  a b '.split(None, 0)[0]", "'a b c'.split(maxsplit=-5)[2]", "'a,,b'.split(',', 1)[1]",
+                 "'a b'.split(' ', 9)[1]", "'a b'.split(None, 9)[-1]",
+                 "'a b c'.split(' ', 9223372036854775807)[2]", "'yes' if '   '.split(None, 0) else 'no'",
+                 "'yes' if ''.split(' ', 0) else 'no'", "'a  b'.split(sep=None, maxsplit=1)[1]",
+                 "'a'.split(' ', 1.5)", "'a'.split(' ', 'x')", "'a'.split(' ', None)",
+                 "'a b'.split(' ', 99999999999999999999)[0]", "'a b'.split(' ', -99999999999999999999)[0]",
+                 "'a'.split(nope=1)", "'a'.split(' ', 1, 2)", "'a'.split(' ', sep=' ')",
+                 "'a b c'.split(' ', 1)[2]")
 # The arithmetic, comparison and logical spellings the grammar admits that no pinned description
 # writes and no family above reaches, each reduced to the smallest expression exercising one of
 # them. Three groups earn their place beyond the bare spelling: an integer operation whose result

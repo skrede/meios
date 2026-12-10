@@ -98,7 +98,8 @@ inline constexpr form_spelling form_spellings[] = {
     { form::is_none, "is-none" },
     { form::xacro_helper, "xacro-helper" },
     { form::string_repetition, "string-repetition" },
-    { form::string_ordering, "string-ordering" }
+    { form::string_ordering, "string-ordering" },
+    { form::split_count, "split-count" }
 };
 
 inline constexpr std::size_t form_count = std::size(form_spellings);
@@ -113,7 +114,7 @@ constexpr bool form_spellings_are_paired()
 }
 
 static_assert(form_spellings_are_paired(), "each spelling sits at the index of the form it names");
-static_assert(static_cast<std::size_t>(form::string_ordering) + 1 == form_count,
+static_assert(static_cast<std::size_t>(form::split_count) + 1 == form_count,
               "every accepted form carries a spelling");
 
 inline std::string_view form_name(form one)

@@ -96,12 +96,10 @@ struct probe
     std::string_view expression;
 };
 
-inline constexpr std::array<probe, 9> divergence_probes{
+inline constexpr std::array<probe, 7> divergence_probes{
     probe{ driven::document, "div_self_reference", "xacro.load_yaml('recursive.yaml')['a']" },
     probe{ driven::grammar, "div_dict_pair_sequence", "dict([('a', 1)])" },
     probe{ driven::grammar, "div_dict_mixed_arguments", "dict([('a', 1)], b=2)" },
-    probe{ driven::grammar, "div_string_split_whitespace", "'a b'.split()" },
-    probe{ driven::grammar, "div_string_split_limit", "'a b c'.split(' ', 1)" },
     probe{ driven::grammar, "div_absolute_value", "abs(-3)" },
     probe{ driven::span, "div_span_closing_brace_in_literal", "'a}b'" },
     probe{ driven::span, "div_span_format_operator", "'%.3f' % 1.2345" },
