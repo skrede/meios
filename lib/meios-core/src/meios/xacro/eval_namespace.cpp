@@ -98,17 +98,14 @@ std::string walked_spelling(const parser &p, std::string_view head, std::string_
 
 }
 
-// Both python evaluators bind the xacro namespace to load_yaml alone, so advising one for any
-// other helper would send the reader to an evaluator that refuses the same call.
+// The python evaluator binds the xacro namespace to load_yaml alone, so advising it for any other helper would send the
+// reader to an evaluator that refuses the same call.
 value refuse_call_target(parser &p, std::string_view head, std::string_view member)
 {
     const std::string target = "unsupported call target '" + std::string(head) + '.' + std::string(member) + "'";
     if(head != "xacro")
         return p.fail_unsupported(target + unbound_head(head));
-    std::string message = target + " — xacro.load_yaml is the only helper either evaluator exposes";
-    if(member == "arg")
-        message += "; an argument is read with the $(arg) command";
-    return p.fail_unsupported(message);
+    return p.fail_unsupported(target + " — the xacro helpers read here are load_yaml, arg, abs_filename and dotify");
 }
 
 // A namespace forwards a dot to its own lookup, which falls through to the table the include was

@@ -68,6 +68,16 @@ changes onwards to a stable `v1.0.0` release.
   stored only a macro, and `math`, `python` and `xacro` are true. A property of the same name is read
   as the property. Any other read of a namespace still refuses, and the evaluation command, which
   binds none of the three global namespaces, now refuses `xacro` as it refuses `math` and `python`.
+- The built-in evaluator reads `xacro.arg`, `xacro.abs_filename` and `xacro.dotify`, and the bare
+  `abs_filename` and `dotify` xacro still binds. `xacro.arg('p')` yields the argument's text as written,
+  never a number, so `${xacro.arg('p') + '1'}` renders `11` for a default of `1`; an argument with no
+  value refuses naming it. `abs_filename` joins a relative name with the directory of the document
+  that writes it, or with the configured directory for a document read under no name, writes it with
+  `/` separators and opens nothing; an absolute name is returned as written, and a `package://` or
+  `$(find)` name is refused. `dotify` opens a mapping to dotted member access at every depth, so
+  `${dotify(dict(a=1)).a}` renders `1`. A property or an include namespace named `xacro` shadows
+  these helpers, as it does in xacro.
+- `eval_scope::set_unnamed_document_directory`, which an expansion sets from its include options.
 
 ### Changed
 

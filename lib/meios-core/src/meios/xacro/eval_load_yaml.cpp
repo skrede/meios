@@ -1,6 +1,6 @@
-#include "lexer.h"
 #include "eval_parser.h"
 #include "eval_session.h"
+#include "eval_xacro_helpers.h"
 
 #include "meios/xacro/value.h"
 #include "meios/xacro/eval_scope.h"
@@ -15,7 +15,6 @@
 
 #include <string>
 #include <optional>
-#include <string_view>
 
 namespace meios::detail
 {
@@ -58,6 +57,10 @@ value refuse_unread(parser &p, const std::string &spec, text_resource_failure wh
     return value{};
 }
 
+}
+
+// The argument is an ordinary expression, so the vendor spelling, a package-locating command in a literal concatenated
+// with a property, arrives as text; the scope's document-relative loader stays the only way to the bytes behind it.
 value load_yaml_value(parser &p, const value &argument)
 {
     const std::optional<std::string> spec = argument.text();
@@ -70,23 +73,6 @@ value load_yaml_value(parser &p, const value &argument)
     if(!parsed.parsed)
         return refuse_parsed(p, parsed.failure);
     return *parsed.parsed;
-}
-
-}
-
-// The argument is an ordinary expression, so the vendor spelling, a package-locating command in a literal concatenated
-// with a property, arrives as text; the scope's document-relative loader stays the only way to the bytes behind it.
-value parse_load_yaml(parser &p)
-{
-    if(!p.accept(token_kind::lparen))
-        return p.fail("expected '(' after xacro.load_yaml");
-    const value argument = parse_ternary(p);
-    if(!p.ok)
-        return value{};
-    if(!p.accept(token_kind::rparen))
-        return p.fail_unsupported("xacro.load_yaml reads one argument yielding text"
-                                  " — use eval-python");
-    return load_yaml_value(p, argument);
 }
 
 }

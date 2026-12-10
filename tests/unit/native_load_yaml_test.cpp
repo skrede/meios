@@ -93,7 +93,7 @@ TEST_CASE("a missing closing parenthesis and a second argument each refuse",
         INFO(spelling);
         const reading got = evaluate(spelling);
         CHECK(got.failed);
-        CHECK(names(got, "one argument yielding text"));
+        CHECK(names(got, "xacro.load_yaml takes one argument"));
     }
 }
 

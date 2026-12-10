@@ -120,13 +120,10 @@ TEST_CASE("a dotted read whose head is an argument refuses and names the argumen
   <link name="dot_${flag.x}"/>)XML");
 }
 
-TEST_CASE("the xacro.arg helper refuses and names the one helper either evaluator exposes", "[xacro][arg][domain]")
+TEST_CASE("the xacro.arg helper reads an argument's text where a bare name refuses", "[xacro][arg][domain]")
 {
-    const expansion_result out = refused(R"XML(  <xacro:arg name="p" default="A"/>
+    const std::string out = rendered(R"XML(  <xacro:arg name="p" default="A"/>
   <link name="${xacro.arg('p')}arm"/>)XML");
 
-    REQUIRE(out.error().code == meios::diagnostic_code::unsupported_expression);
-    REQUIRE(out.error().message.find("xacro.load_yaml") != std::string::npos);
-    REQUIRE(out.error().message.find("$(arg") != std::string::npos);
-    CHECK(out.error().message.find("eval-python") == std::string::npos);
+    CHECK(out.find("<link name=\"Aarm\"") != std::string::npos);
 }

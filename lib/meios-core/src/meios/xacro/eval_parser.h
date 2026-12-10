@@ -163,7 +163,6 @@ value parse_dotted(parser &p, std::string_view head);
 value namespace_member(parser &p, const scope_namespace &space, std::string_view spelling, std::string_view member);
 value refuse_namespace_read(parser &p, std::string_view spelling);
 value refuse_call_target(parser &p, std::string_view head, std::string_view member);
-value parse_load_yaml(parser &p);
 value parse_member(parser &p, const value &base);
 value member_of(parser &p, const value &base, std::string_view member);
 value index_into(parser &p, const value &container, const value &key);

@@ -8,6 +8,7 @@
 #include "eval_math_result.h"
 #include "eval_numeric_ops.h"
 #include "eval_truth_operand.h"
+#include "eval_xacro_helpers.h"
 
 #include "meios/xacro/value.h"
 
@@ -126,6 +127,7 @@ value refuse_namespace_read(parser &p, std::string_view spelling)
 value call_name(parser &p, std::string_view name)
 {
     if(name == "dict") return parse_dict(p);
+    if(bare_helper_named(name)) return bare_helper_call(p, name);
     if(is_constructor(name))
         return p.fail_unsupported("the Python constructor '" + std::string(name)
                                   + "()' — use eval-python");

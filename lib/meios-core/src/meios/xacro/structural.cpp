@@ -50,6 +50,7 @@ void seed_document(detail::expand_ctx &ctx, std::string_view source, const std::
     std::filesystem::path canonical_key = std::filesystem::weakly_canonical(document, canon_ec);
     ctx.include_stack.push_back(canon_ec ? document : canonical_key);
     ctx.scope.set_active_document(document);
+    ctx.scope.set_unnamed_document_directory(ctx.includes.unnamed_document_directory);
     ctx.origins.push_back(detail::emit_origin{ document, source });
     ctx.admitted = expansion_roots(ctx, document);
 }

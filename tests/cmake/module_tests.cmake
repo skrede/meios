@@ -8,7 +8,7 @@ set(meios_module_test_stems
         xacro_include_spelling xacro_include_bytes xacro_include_resolution xacro_include_unnamed xacro_include_uncontained
         xacro_include_precedence xacro_include_identity xacro_include_target xacro_subst xacro_exact_offset xacro_padded_span
         xacro_subst_command xacro_dirname_command xacro_subst_order xacro_binding
-        xacro_budget xacro_depth xacro_arg xacro_arg_declaration xacro_arg_domain xacro_eval_command xacro_unsupported
+        xacro_budget xacro_depth xacro_arg xacro_arg_declaration xacro_arg_domain xacro_arg_helper xacro_eval_command xacro_unsupported
         xacro_unsupported_location xacro_command_body xacro_command_words
         xacro_corpus
         forward_scan

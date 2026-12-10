@@ -50,6 +50,7 @@ public:
             , m_arguments()
             , m_chain()
             , m_active_document()
+            , m_unnamed_document_directory()
     {
     }
 
@@ -144,6 +145,17 @@ public:
         return m_active_document;
     }
 
+    // The directory a document expanded under no name reads beside, set from the expansion's include options.
+    void set_unnamed_document_directory(std::filesystem::path directory)
+    {
+        m_unnamed_document_directory = std::move(directory);
+    }
+
+    const std::filesystem::path &unnamed_document_directory() const
+    {
+        return m_unnamed_document_directory;
+    }
+
     text_resource_result load_text(std::string_view spec) const
     {
         if(!m_load_text_cb.valid())
@@ -172,6 +184,7 @@ private:
     // plain values remain, so contains and lookup agree.
     mutable detail::table_chain m_chain;
     std::filesystem::path m_active_document;
+    std::filesystem::path m_unnamed_document_directory;
 };
 
 }
