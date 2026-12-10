@@ -197,6 +197,8 @@ n102	not None	True
 n103	None is None	True	
 n104	1 is not None	True	
 n105	None is not None	False	
+n106	dotify(dict(a=1)).a	1	
+n107	xacro.dotify(dict(a=dict(b=2))).a.b	2	
 m01	acos(1)	0.0	
 m02	asin(0)	0.0	
 m03	atan(1)	0.7853981633974483	

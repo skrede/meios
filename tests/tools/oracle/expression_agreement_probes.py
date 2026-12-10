@@ -8,4 +8,6 @@ EXPRESSION_AGREEMENT_PROBES = (("string_literal_double_quoted", "string_literal_
                                ("eval_command_constants", "eval_command_constants", None),
                                ("property_none_compared", "property_none_compared", None),
                                ("include_namespace_read_as_value", "include_namespace_read_as_value", None),
-                               ("include_namespace_truth", "include_namespace_truth", None))
+                               ("include_namespace_truth", "include_namespace_truth", None),
+                               ("argument_helper_call", "argument_helper_call", None),
+                               ("argument_helper_forms", "argument_helper_forms", None))

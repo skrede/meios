@@ -95,7 +95,8 @@ inline constexpr form_spelling form_spellings[] = {
     { form::python_head, "python-head" },
     { form::none_literal, "none-literal" },
     { form::not_in, "not-in" },
-    { form::is_none, "is-none" }
+    { form::is_none, "is-none" },
+    { form::xacro_helper, "xacro-helper" }
 };
 
 inline constexpr std::size_t form_count = std::size(form_spellings);
@@ -110,7 +111,7 @@ constexpr bool form_spellings_are_paired()
 }
 
 static_assert(form_spellings_are_paired(), "each spelling sits at the index of the form it names");
-static_assert(static_cast<std::size_t>(form::is_none) + 1 == form_count,
+static_assert(static_cast<std::size_t>(form::xacro_helper) + 1 == form_count,
               "every accepted form carries a spelling");
 
 inline std::string_view form_name(form one)

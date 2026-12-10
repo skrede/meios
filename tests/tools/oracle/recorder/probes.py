@@ -78,8 +78,9 @@ STRING_PROBES = ("'x' + 'y'", "'' + 'y'", "'x' + ''", "'' + ''", "name + '_' + t
 # rows close an expression with a comment, which reads to the end of its line, and the last rows
 # reach an infinity or a NaN: a real literal past the double range, each operator over one, the
 # overflows that refuse because Python's float raises there, and the orderings against both. Then
-# rows read the global constants by bare name and through the math and python namespaces, and the
-# last rows write the null value, compare against it, and test identity with it.
+# rows read the global constants by bare name and through the math and python namespaces, then
+# rows write the null value, compare against it, and test identity with it, and the last rows read
+# a mapping opened to dotted access by the dotify helper, bare and through the xacro namespace.
 GRAMMAR_PROBES = ("42", "3.5", "'x'", "True", "False", "radius", "pi", "(1 + 2) * 3",
                   "-42", "+42", "+3.5",
                   "2 + 3", "5 - 3", "3 * 4", "7 / 2",
@@ -110,7 +111,8 @@ GRAMMAR_PROBES = ("42", "3.5", "'x'", "True", "False", "radius", "pi", "(1 + 2) 
                   "python.min(2, 1)", "python.max(1, 2)", "python.abs(-3)",
                   "python.dict(a=1)['a']",
                   "None", "None == None", "1 == None", "None != 0", "not None",
-                  "None is None", "1 is not None", "None is not None")
+                  "None is None", "1 is not None", "None is not None",
+                  "dotify(dict(a=1)).a", "xacro.dotify(dict(a=dict(b=2))).a.b")
 # The mathematics the grammar calls by bare name. `abs` is not here: upstream's expression
 # globals carry the mathematics module and the two reducers and no builtins at all, so `abs`
 # refuses there and renders here. That is a difference in what each side accepts rather than in

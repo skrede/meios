@@ -86,6 +86,7 @@ enum class form : std::uint32_t
     none_literal,
     not_in,
     is_none,
+    xacro_helper,
 };
 
 }

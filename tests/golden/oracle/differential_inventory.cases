@@ -187,6 +187,8 @@ n102	expression
 n103	expression
 n104	expression
 n105	expression
+n106	expression
+n107	expression
 m01	expression
 m02	expression
 m03	expression
@@ -555,3 +557,5 @@ eval_command_constants	agreement
 property_none_compared	agreement
 include_namespace_read_as_value	agreement
 include_namespace_truth	agreement
+argument_helper_call	agreement
+argument_helper_forms	agreement

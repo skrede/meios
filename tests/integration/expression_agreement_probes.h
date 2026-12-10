@@ -20,6 +20,8 @@ inline const std::vector<agreement_probe> expression_agreement_probes{
         agreement_probe{"property_none_compared", "property_none_compared", {}},
         agreement_probe{"include_namespace_read_as_value", "include_namespace_read_as_value", {}},
         agreement_probe{"include_namespace_truth", "include_namespace_truth", {}},
+        agreement_probe{"argument_helper_call", "argument_helper_call", {}},
+        agreement_probe{"argument_helper_forms", "argument_helper_forms", {}},
 };
 
 }

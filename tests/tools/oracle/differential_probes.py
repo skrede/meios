@@ -35,7 +35,6 @@ RECURSIVE_YAML = "a: &a [1, *a]\n"
 # only: the document is the fixture, and repeating it here is what a rename would silently defeat.
 DOCUMENT_PROBES = ("non_text_mapping_key",
                    "argument_without_default",
-                   "argument_helper_call",
                    "dirname_command",
                    "include_outside_link",
                    "include_package_filename",

@@ -1,0 +1,6 @@
+<robot name="probe" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="p" default="A"/>
+  <xacro:arg name="q" default="1"/>
+  <xacro:property name="d" value="${dotify(dict(a=1))}"/>
+  <link name="${xacro.arg('p')}arm_${xacro.arg('q') + '1'}_${xacro.arg('q') == '1'}_${dotify(dict(a=1)).a}_${xacro.dotify(dict(a=dict(b=2))).a.b}_${dotify(dict(a=1))['a']}_${d.a}_${xacro.abs_filename('/abs/x.yaml')}"/>
+</robot>
