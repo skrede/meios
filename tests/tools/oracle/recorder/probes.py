@@ -54,8 +54,12 @@ CONSTRUCTOR_PROBES = ("dict(a=1, b=2)", "dict(a=1, b=2)['a']", "dict()",
 # implementation can also name -- an operand mismatch, a needle that is not text, an index past
 # the last field, an empty separator, and a separator that is not text. Then rows spell a
 # literal between double quotes, which reads as the single-quoted literal does, then rows negate
-# substring containment, and the last rows split text with the tokenize helper over its default
-# separators, a kept empty field, and a separator set given by keyword or as a number.
+# substring containment, then rows split text with the tokenize helper over its default
+# separators, a kept empty field, and a separator set given by keyword or as a number, then rows
+# repeat a string by an integer count on either side, a boolean or a count at or below zero among
+# them, beside the counts both sides refuse: a real, a string, a null and one past 64 bits. The
+# last rows order two strings by code point, chained too, beside a string compared for equality
+# with a number, which both sides answer, and ordered against one, which both refuse.
 STRING_PROBES = ("'x' + 'y'", "'' + 'y'", "'x' + ''", "'' + ''", "name + '_' + type",
                  "'x' + 1", "1 + 'x'", "'x' - 'y'", "'x' / 'y'", "'x' // 'y'", "'x' % 'y'",
                  "'x' ** 'y'",
@@ -71,7 +75,15 @@ STRING_PROBES = ("'x' + 'y'", "'' + 'y'", "'x' + ''", "'' + ''", "name + '_' + t
                  "'a' not in 'abc'", "'z' not in 'abc'",
                  "xacro.tokenize('a, b;c')[2]", "xacro.tokenize('a b')[1]", "xacro.tokenize('a,,b')[1]",
                  "xacro.tokenize('a,,b', ',', False)[2]", "xacro.tokenize('a-b', sep='-')[1]",
-                 "xacro.tokenize('a1b', 1)[1]")
+                 "xacro.tokenize('a1b', 1)[1]",
+                 "'ab' * 3", "3 * 'ab'", "'ab' * 0", "'ab' * -1", "'ab' * True", "'ab' * 1.0",
+                 "True * 'ab'", "'ab' * False", "-1 * 'ab'", "'' * 5", "'é' * 2", "('a' + 'b') * 2",
+                 "'ab' * 2 + 'c'", "'' * 9223372036854775807", "'ab' * 'c'", "'ab' * None",
+                 "'' * 99999999999999999999", "'ab' * 99999999999999999999",
+                 "'a' < 'b'", "'b' <= 'a'", "'abc' > 'ab'", "'B' >= 'a'", "'é' > 'z'",
+                 "'a' < 'b' < 'c'", "'' < 'a'", "'a' <= 'a'", "'a' > 'a'", "'b' > 'a' > 'b'",
+                 "'Z' < 'a'", "'€' < '😀'", "'a' == 1", "'a' != 1", "'a' < 1", "1 >= 'a'",
+                 "'a' < 1.5")
 # The arithmetic, comparison and logical spellings the grammar admits that no pinned description
 # writes and no family above reaches, each reduced to the smallest expression exercising one of
 # them. Three groups earn their place beyond the bare spelling: an integer operation whose result

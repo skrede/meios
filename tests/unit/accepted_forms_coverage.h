@@ -54,7 +54,7 @@ inline constexpr coverage form_coverage[] = {
     { form::numeric_equality, "expressions", "n28", "" },
     { form::numeric_inequality, "expressions", "n29", "" },
     { form::chained_comparison, "expressions", "n30 n31", "" },
-    { form::string_equality, "expressions", "e11", "" },
+    { form::string_equality, "expressions", "e11 t76 t77", "" },
     { form::logical_and, "expressions", "n32 n33 n39 n40", "" },
     { form::logical_or, "expressions", "n34 n35 n37 n38 n41", "" },
     { form::conditional, "expressions", "t15 t16 t17 n42", "" },
@@ -117,7 +117,9 @@ inline constexpr coverage form_coverage[] = {
     { form::none_literal, "expressions", "n98 n99 n100 n101 n102", "" },
     { form::not_in, "expressions", "t38 t39", "" },
     { form::is_none, "expressions", "n103 n104 n105", "" },
-    { form::xacro_helper, "expressions", "n106 n107 t40 t41 t42 t43 t44 t45", "" }
+    { form::xacro_helper, "expressions", "n106 n107 t40 t41 t42 t43 t44 t45", "" },
+    { form::string_repetition, "expressions", "t46 t47 t48 t49 t50 t51 t52 t53 t54 t55 t56 t57 t58 t59 t60 t61 t62 t63", "" },
+    { form::string_ordering, "expressions", "t64 t65 t66 t67 t68 t69 t70 t71 t72 t73 t74 t75 t78 t79 t80", "" }
 };
 
 inline constexpr std::size_t form_coverage_count = std::size(form_coverage);

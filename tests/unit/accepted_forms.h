@@ -87,6 +87,8 @@ enum class form : std::uint32_t
     not_in,
     is_none,
     xacro_helper,
+    string_repetition,
+    string_ordering,
 };
 
 }

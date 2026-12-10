@@ -10,18 +10,15 @@ from probe_roots import (RELATIVE_ROOT_PROBES, DOTTED_ROOT_PROBES, PACKAGE_ROOT_
                          probe_root, probe_mappings)
 
 # The known divergences, measured and deliberately not changed: an alias inside the node it names,
-# the two mapping-constructor argument shapes upstream accepts that are refused here, the four
-# string meanings upstream carries that this grammar does not -- repetition, ordering, and the
-# split's two further argument shapes -- the one mathematics name this grammar answers and
-# upstream does not, and three differences in what the span scanner hands the evaluator,
-# upstream's own span pattern being ^\$\{[^\}]*\} and so neither quote-aware nor nesting. None
-# needs the expressions.cases seed scope -- the first reads only the document written beside the
-# probe, which load_yaml resolves relative to the probe itself.
+# the two mapping-constructor argument shapes upstream accepts that are refused here, the split's
+# two further argument shapes upstream carries that this grammar does not, the one mathematics
+# name this grammar answers and upstream does not, and three differences in what the span scanner
+# hands the evaluator, upstream's own span pattern being ^\$\{[^\}]*\} and so neither quote-aware
+# nor nesting. None needs the expressions.cases seed scope -- the first reads only the document
+# written beside the probe, which load_yaml resolves relative to the probe itself.
 DIVERGENCE_PROBES = (("div_self_reference", "xacro.load_yaml('recursive.yaml')['a']"),
                      ("div_dict_pair_sequence", "dict([('a', 1)])"),
                      ("div_dict_mixed_arguments", "dict([('a', 1)], b=2)"),
-                     ("div_string_repetition", "'ab' * 3"),
-                     ("div_string_ordering", "'a' < 'b'"),
                      ("div_string_split_whitespace", "'a b'.split()"),
                      ("div_string_split_limit", "'a b c'.split(' ', 1)"),
                      ("div_absolute_value", "abs(-3)"),

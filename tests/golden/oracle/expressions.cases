@@ -98,6 +98,41 @@ t42	xacro.tokenize('a,,b')[1]	b
 t43	xacro.tokenize('a,,b', ',', False)[2]	b	
 t44	xacro.tokenize('a-b', sep='-')[1]	b	
 t45	xacro.tokenize('a1b', 1)[1]	b	
+t46	'ab' * 3	ababab	
+t47	3 * 'ab'	ababab	
+t48	'ab' * 0		
+t49	'ab' * -1		
+t50	'ab' * True	ab	
+t51	'ab' * 1.0	REFUSED	can't multiply sequence by non-int of type 'float' 
+t52	True * 'ab'	ab	
+t53	'ab' * False		
+t54	-1 * 'ab'		
+t55	'' * 5		
+t56	'é' * 2	éé	
+t57	('a' + 'b') * 2	abab	
+t58	'ab' * 2 + 'c'	ababc	
+t59	'' * 9223372036854775807		
+t60	'ab' * 'c'	REFUSED	can't multiply sequence by non-int of type 'str' 
+t61	'ab' * None	REFUSED	can't multiply sequence by non-int of type 'NoneType' 
+t62	'' * 99999999999999999999	REFUSED	cannot fit 'int' into an index-sized integer 
+t63	'ab' * 99999999999999999999	REFUSED	cannot fit 'int' into an index-sized integer 
+t64	'a' < 'b'	True	
+t65	'b' <= 'a'	False	
+t66	'abc' > 'ab'	True	
+t67	'B' >= 'a'	False	
+t68	'é' > 'z'	True	
+t69	'a' < 'b' < 'c'	True	
+t70	'' < 'a'	True	
+t71	'a' <= 'a'	True	
+t72	'a' > 'a'	False	
+t73	'b' > 'a' > 'b'	False	
+t74	'Z' < 'a'	True	
+t75	'€' < '😀'	True	
+t76	'a' == 1	False	
+t77	'a' != 1	True	
+t78	'a' < 1	REFUSED	'<' not supported between instances of 'str' and 'int' 
+t79	1 >= 'a'	REFUSED	'>=' not supported between instances of 'int' and 'str' 
+t80	'a' < 1.5	REFUSED	'<' not supported between instances of 'str' and 'float' 
 n01	42	42	
 n02	3.5	3.5	
 n03	'x'	x	
