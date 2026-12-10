@@ -7,6 +7,7 @@
 #include "reference_names.h"
 #include "eval_math_result.h"
 #include "eval_numeric_ops.h"
+#include "eval_truth_operand.h"
 
 #include "meios/xacro/value.h"
 
@@ -162,8 +163,9 @@ value parse_not(parser &p)
 {
     const level_guard level(p);
     if(!level.admitted()) return value{};
-    if(p.accept(token_kind::kw_not)) return value{ !need_truth(p, parse_not(p)) };
-    return parse_membership(p);
+    if(!p.accept(token_kind::kw_not)) return parse_membership(p);
+    if(const std::optional<bool> bare = truth_operand(p)) return value{ !*bare };
+    return value{ !need_truth(p, parse_not(p)) };
 }
 
 }

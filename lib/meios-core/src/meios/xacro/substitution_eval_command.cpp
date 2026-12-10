@@ -44,11 +44,11 @@ std::optional<std::string> refuse(subst_ctx &ctx, const std::string &message)
 }
 
 // Empty when the name is bound or names no argument the command reads; otherwise why it is not. The command binds the
-// mathematics names bare and neither of xacro's two global namespaces, so a head naming one refuses here.
+// mathematics names bare and none of xacro's global namespaces, so a name naming one refuses here.
 std::optional<std::string> bind_read(const eval_scope &scope, eval_scope &over, std::string_view name)
 {
     const std::optional<value> bound = scope.arguments().lookup(name);
-    if(!bound && listed(global_heads, name))
+    if(!bound && listed(global_namespaces, name))
         return "the evaluation command binds no '" + std::string(name) + "' namespace";
     if(!bound || listed(command_names, name) || listed(mathematics_names, name))
         return std::nullopt;

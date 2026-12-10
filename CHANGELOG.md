@@ -61,6 +61,13 @@ changes onwards to a stable `v1.0.0` release.
   refuses, so `${'a' not in 'abc'}` renders `False`, and it reads `is None` and `is not None`, so a
   property bound to `${None}` compares equal to `None` and `${1 is not None}` renders `True`. An
   identity test against anything but `None` is refused as unsupported and left to eval-python.
+- The built-in evaluator takes the truth of a bare include namespace where a truth is taken: the
+  condition of a conditional expression, the operand of `not`, and an `xacro:if` or `xacro:unless`
+  value written as that one name. A namespace is true when it binds at least one property, so
+  `${'a' if n else 'b'}` renders `a` over an include that stored a property and `b` over one that
+  stored only a macro, and `math`, `python` and `xacro` are true. A property of the same name is read
+  as the property. Any other read of a namespace still refuses, and the evaluation command, which
+  binds none of the three global namespaces, now refuses `xacro` as it refuses `math` and `python`.
 
 ### Changed
 

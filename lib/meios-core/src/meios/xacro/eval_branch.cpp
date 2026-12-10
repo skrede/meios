@@ -1,10 +1,12 @@
 #include "lexer.h"
 #include "eval_parser.h"
 #include "eval_numeric_ops.h"
+#include "eval_truth_operand.h"
 
 #include "meios/xacro/value.h"
 
 #include <cstddef>
+#include <optional>
 
 namespace meios::detail
 {
@@ -63,7 +65,8 @@ value parse_ternary(parser &p)
     if(conditional == entry) return parse_or(p);
     const std::size_t after = p.spans.group_end(entry);
     p.pos = conditional + 1;
-    const value condition = parse_or(p);
+    const std::optional<bool> bare = truth_operand(p);
+    const value condition = bare ? value{ *bare } : parse_or(p);
     if(!p.accept(token_kind::kw_else)) return p.fail("expected 'else' in conditional");
     if(!p.ok) return value{};
     const bool taken = need_truth(p, condition);

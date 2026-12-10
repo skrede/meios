@@ -49,6 +49,11 @@ public:
         m_entries.insert_or_assign(std::string(name), std::move(entry));
     }
 
+    bool empty() const
+    {
+        return m_entries.empty();
+    }
+
     bool contains(std::string_view name) const
     {
         return m_entries.find(std::string(name)) != m_entries.end();

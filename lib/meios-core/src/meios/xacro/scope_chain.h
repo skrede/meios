@@ -44,6 +44,11 @@ struct chain_access
         return found ? std::optional(found->table) : std::nullopt;
     }
 
+    static bool holds_names(const eval_scope &scope, std::size_t table)
+    {
+        return !scope.m_chain.table(table).empty();
+    }
+
     static table_mark mark(const eval_scope &scope)
     {
         return scope.m_chain.mark();

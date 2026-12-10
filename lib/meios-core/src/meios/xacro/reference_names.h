@@ -38,6 +38,9 @@ inline constexpr std::string_view core_functions[] = {"abs",   "acos", "asin", "
 // The two namespaces of xacro's global table, read as a dotted head when nothing in scope binds the name.
 inline constexpr std::string_view global_heads[] = {"math", "python"};
 
+// Every namespace of xacro's global table, each of which holds names.
+inline constexpr std::string_view global_namespaces[] = {"math", "python", "xacro"};
+
 // The python namespace of xacro's global table under the pinned interpreter.
 inline constexpr std::string_view python_namespace_names[] = {
         "False",     "True",     "abs",   "all",        "any",        "bool",   "complex", "dict", "divmod", "enumerate", "filter", "float",

@@ -3,6 +3,7 @@
 #include "namespace_lift.h"
 #include "xacro_attributes.h"
 #include "structural_detail.h"
+#include "eval_truth_operand.h"
 
 #include "meios/xacro/value.h"
 #include "meios/xacro/structural.h"
@@ -24,6 +25,16 @@ namespace meios::detail
 namespace
 {
 
+// Under the built-in evaluator a bare namespace yields its truth here, having no value to substitute.
+value condition_value(expand_ctx &ctx, pugi::xml_node in, const std::string &authored,
+                      const std::filesystem::path &document, bool &ok)
+{
+    if(!ctx.backend)
+        if(const std::optional<bool> truth = condition_namespace_truth(ctx.scope, authored))
+            return value{ *truth };
+    return substitute_condition_value(ctx, in, authored, document, ok, attr_dom_index(in, "value"));
+}
+
 bool conditional(expand_ctx &ctx, const dispatch_view &view, pugi::xml_node out,
                  const std::filesystem::path &document)
 {
@@ -31,7 +42,7 @@ bool conditional(expand_ctx &ctx, const dispatch_view &view, pugi::xml_node out,
     const std::string_view tag = view.name;
     const std::string authored = strip_authored_markers(in.attribute("value").value());
     bool ok                    = true;
-    const value read           = substitute_condition_value(ctx, in, authored, document, ok, attr_dom_index(in, "value"));
+    const value read           = condition_value(ctx, in, authored, document, ok);
     if(!ok)
         return false;
     const std::optional<bool> truth = get_boolean_value(read);
