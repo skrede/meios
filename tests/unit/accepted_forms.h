@@ -13,6 +13,7 @@ enum class form : std::uint32_t
     integer_literal,
     real_literal,
     string_literal,
+    string_literal_double_quoted,
     true_literal,
     false_literal,
     parenthesized_group,

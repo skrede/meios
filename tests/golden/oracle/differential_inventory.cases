@@ -76,6 +76,10 @@ t30	expression
 t31	expression
 t32	expression
 t33	expression
+t34	expression
+t35	expression
+t36	expression
+t37	expression
 n01	expression
 n02	expression
 n03	expression
@@ -447,3 +451,4 @@ include_absolute_at_layer_root	agreement
 include_find_climbs_into_layer_subdirectory	agreement
 include_absolute_in_layer_subdirectory	agreement
 include_package_parent_after_link	agreement
+string_literal_double_quoted	agreement

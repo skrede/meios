@@ -28,6 +28,7 @@ inline constexpr coverage form_coverage[] = {
     { form::integer_literal, "expressions", "n01", "" },
     { form::real_literal, "expressions", "n02", "" },
     { form::string_literal, "expressions", "n03", "" },
+    { form::string_literal_double_quoted, "expressions", "t34 t35 t36 t37", "" },
     { form::true_literal, "expressions", "n04", "" },
     { form::false_literal, "expressions", "n05", "" },
     { form::parenthesized_group, "expressions", "e16 n08", "" },

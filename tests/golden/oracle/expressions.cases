@@ -86,6 +86,10 @@ t30	'a b c'.split(' ')[3]	REFUSED	list index out of range
 t31	'abc'.split('')	REFUSED	empty separator 
 t32	'a b'.split(1)	REFUSED	must be str or None, not int 
 t33	sec_mesh_files['base']['visual']['mesh']['path'].split('/')[-1]	base.dae	
+t34	"x"	x	
+t35	"x" + 'y'	xy	
+t36	"x" == 'x'	True	
+t37	"it's"	it's	
 n01	42	42	
 n02	3.5	3.5	
 n03	'x'	x	

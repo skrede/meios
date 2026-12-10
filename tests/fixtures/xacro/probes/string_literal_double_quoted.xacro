@@ -1,0 +1,4 @@
+<robot name="probe" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="w" value="x"/>
+  <link name='l_${"a"}_${"b" + "c"}_${"x" == &apos;x&apos;}_${"it&apos;s"}_${"a" + &apos;b&apos;}_${&apos;say "hi"&apos;}_${w + "y"}_${"" + w}'/>
+</robot>

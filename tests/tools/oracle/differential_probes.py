@@ -5,6 +5,7 @@ from recorder.corpus import REPO
 from grammar_probes import GRAMMAR_DOCUMENT_PROBES
 from grammar_agreement_probes import GRAMMAR_AGREEMENT_PROBES
 from number_agreement_probes import NUMBER_AGREEMENT_PROBES
+from expression_agreement_probes import EXPRESSION_AGREEMENT_PROBES
 from probe_roots import (RELATIVE_ROOT_PROBES, DOTTED_ROOT_PROBES, PACKAGE_ROOT_PROBES,  # noqa: F401
                          probe_root, probe_mappings)
 
@@ -150,4 +151,4 @@ AGREEMENT_PROBES = (("property_default_over_argument", "property_default_over_ar
                     ("include_absolute_path", "include_absolute_path", {"probe_directory": "@STAGE@"}),
                     ("include_find_climbs_out_of_package", "include_find_climbs_out_of_package", None),
                     ("find_relative_root", "find_relative_root", None),
-                    ("find_dotted_root", "find_dotted_root", None)) + GRAMMAR_AGREEMENT_PROBES + NUMBER_AGREEMENT_PROBES
+                    ("find_dotted_root", "find_dotted_root", None)) + GRAMMAR_AGREEMENT_PROBES + NUMBER_AGREEMENT_PROBES + EXPRESSION_AGREEMENT_PROBES

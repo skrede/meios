@@ -49,7 +49,8 @@ CONSTRUCTOR_PROBES = ("dict(a=1, b=2)", "dict(a=1, b=2)['a']", "dict()",
 # strings added, a string's truth value, substring containment, and the one named split. The
 # refusing probes are the ones whose refusal upstream names something an independent
 # implementation can also name -- an operand mismatch, a needle that is not text, an index past
-# the last field, an empty separator, and a separator that is not text.
+# the last field, an empty separator, and a separator that is not text. The last rows spell a
+# literal between double quotes, which reads as the single-quoted literal does.
 STRING_PROBES = ("'x' + 'y'", "'' + 'y'", "'x' + ''", "'' + ''", "name + '_' + type",
                  "'x' + 1", "1 + 'x'", "'x' - 'y'", "'x' / 'y'", "'x' // 'y'", "'x' % 'y'",
                  "'x' ** 'y'",
@@ -60,7 +61,8 @@ STRING_PROBES = ("'x' + 'y'", "'' + 'y'", "'x' + ''", "'' + ''", "name + '_' + t
                  "'a  b'.split(' ')", "' a '.split(' ')", "''.split(' ')", "'abc'.split('x')",
                  "'ab'.split('b')", "'a b c'.split(' ')[3]", "'abc'.split('')",
                  "'a b'.split(1)",
-                 "sec_mesh_files['base']['visual']['mesh']['path'].split('/')[-1]")
+                 "sec_mesh_files['base']['visual']['mesh']['path'].split('/')[-1]",
+                 '"x"', "\"x\" + 'y'", "\"x\" == 'x'", '"it\'s"')
 # The arithmetic, comparison and logical spellings the grammar admits that no pinned description
 # writes and no family above reaches, each reduced to the smallest expression exercising one of
 # them. Three groups earn their place beyond the bare spelling: an integer operation whose result
