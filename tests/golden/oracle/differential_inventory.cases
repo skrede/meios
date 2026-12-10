@@ -553,3 +553,5 @@ include_namespace_reads_global_constant	agreement
 include_namespace_reads_math	agreement
 eval_command_constants	agreement
 property_none_compared	agreement
+include_namespace_read_as_value	agreement
+include_namespace_truth	agreement

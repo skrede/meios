@@ -11,7 +11,7 @@ namespace differential
 #ifdef MEIOS_TEST_HAS_YAML
 
 // Spelled exactly as grammar_probes.py spells them, at the same positions.
-inline const std::array<document_probe, 25> grammar_document_probes{
+inline const std::array<document_probe, 24> grammar_document_probes{
         document_probe{false, "conditional_real_one"},
         document_probe{false, "comment_kept_in_output", false, {}, false, {}, {}, false, true},
         document_probe{false, "attribute_under_conditional"},
@@ -26,7 +26,6 @@ inline const std::array<document_probe, 25> grammar_document_probes{
         document_probe{false, "comment_evaluation_switched_off", false, {}, false, {}, {}, false, true},
         document_probe{false, "find_without_package_index"},
         document_probe{false, "property_chain_deeper_than_depth_ceiling"},
-        document_probe{false, "include_namespace_read_as_value"},
         document_probe{false, "sum_not_a_reference_global"},
         document_probe{false, "include_optional_from_expression"},
         document_probe{false, "include_optional_nested_missing"},

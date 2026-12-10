@@ -1,0 +1,10 @@
+<robot name="probe" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="include_namespace_truth.d/macro_only.xacro" ns="n"/>
+  <xacro:include filename="include_namespace_truth.d/one_property.xacro" ns="p"/>
+  <xacro:if value="${n}">
+    <link name="taken"/>
+  </xacro:if>
+  <xacro:unless value="${n}">
+    <link name="l${'a' if n else 'b'}_${not n}_${not p}_${'y' if not p else 'z'}_${'a' if not n and True else 'b'}"/>
+  </xacro:unless>
+</robot>
