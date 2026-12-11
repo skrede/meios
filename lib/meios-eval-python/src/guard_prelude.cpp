@@ -9,30 +9,6 @@ namespace meios::detail
 namespace
 {
 
-std::string_view name_tables()
-{
-    return "import ast, math, builtins\n"
-           "\n"
-           "_ALLOWED = ('abs', 'min', 'max', 'round', 'len', 'str', 'int', 'float', 'bool', 'list',\n"
-           "            'dict', 'tuple', 'set', 'sum', 'sorted', 'range', 'enumerate', 'zip', 'any', 'all')\n"
-           "_MATH = tuple(n for n in dir(math) if n[0] != '_')\n"
-           "_WITHHELD = frozenset(dir(builtins)) - frozenset(_ALLOWED) - frozenset(_MATH)\n"
-           "_TRAVERSAL = ('format', 'format_map')\n"
-           "_UNITS = (('!radians', 1.0),\n"
-           "          ('!degrees', math.pi / 180.0),\n"
-           "          ('!meters', 1.0),\n"
-           "          ('!millimeters', 0.001),\n"
-           "          ('!foot', 0.3048),\n"
-           "          ('!inches', 0.0254))\n"
-           "\n"
-           "def allowed_builtins():\n"
-           "    return {n: getattr(builtins, n) for n in _ALLOWED}\n"
-           "\n"
-           "def math_names():\n"
-           "    return {n: getattr(math, n) for n in _MATH}\n"
-           "\n";
-}
-
 std::string_view dunder_walk()
 {
     return "def _named(node):\n"
@@ -116,7 +92,7 @@ std::string_view expression_check()
 std::string guard_source()
 {
     std::string text;
-    for(const std::string_view part : {name_tables(), dunder_walk(), traversal_walk(), builtin_walk(), expression_check()})
+    for(const std::string_view part : {dunder_walk(), traversal_walk(), builtin_walk(), expression_check()})
         text += part;
     return text;
 }
@@ -125,7 +101,7 @@ std::string guard_source()
 
 std::string_view guard_prelude_source()
 {
-    static const std::string text = guard_source() + scope_prelude_source();
+    static const std::string text = global_tables_source() + guard_source() + scope_prelude_source();
     return text;
 }
 

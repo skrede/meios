@@ -41,7 +41,9 @@ to widen them are stated in [asset resolution](asset-resolution.md#containment).
 - **A description written to escape on purpose.** A description built to probe for a way past the
   rule is the case the trusted-author assumption excludes.
 - **The non-path surfaces.** `$(env)`, `$(optenv)`, the command layer and the Python evaluator are
-  not covered here.
+  not covered here. The Python evaluator binds xacro's global names but leaves `vars` unbound and
+  admits `type` with one argument only, since either would otherwise reach an object's members
+  through string keys that its expression check does not inspect.
 
 ## Review policy
 

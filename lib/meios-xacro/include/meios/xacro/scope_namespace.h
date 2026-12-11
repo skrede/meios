@@ -14,6 +14,7 @@ class scope_namespace;
 
 namespace detail
 {
+struct chain_access;
 inline name_read read_member(const eval_scope &scope, const scope_namespace &space, std::string_view name,
                              std::size_t carried = 0);
 }
@@ -23,6 +24,7 @@ inline name_read read_member(const eval_scope &scope, const scope_namespace &spa
 class scope_namespace
 {
     friend class eval_scope;
+    friend struct detail::chain_access;
     friend detail::name_read detail::read_member(const eval_scope &scope, const scope_namespace &space,
                                                  std::string_view name, std::size_t carried);
 

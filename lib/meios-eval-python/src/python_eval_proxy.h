@@ -5,6 +5,7 @@
 #include "python_eval_namespace.h"
 
 #include "meios/xacro/eval_scope.h"
+#include "meios/xacro/scope_chain.h"
 #include "meios/xacro/scope_namespace.h"
 #include "meios/xacro/eval_failure_kind.h"
 
@@ -75,13 +76,31 @@ inline pybind11::object namespace_proxy(const pybind11::dict &priv, yaml_context
     pybind11::object proxy           = priv["_ScopeNamespace"]();
     proxy.attr("__meios_member__")   = namespace_member_reader(priv, ctx, space, fallback);
     proxy.attr("__meios_fallback__") = fallback;
+    proxy.attr("__meios_truth__")    = pybind11::bool_(chain_access::holds_names(ctx.scope, space));
     return proxy;
+}
+
+// Compiled, so the python. namespace hands out no function whose defining globals are the privileged namespace. A
+// class's own type is the metaclass, whose three-argument call builds a class from string-keyed members, so a call of
+// any arity but one fails its signature and the type of a class is refused.
+inline pybind11::cpp_function one_argument_type()
+{
+    return pybind11::cpp_function(
+            [](const pybind11::object &of)
+            {
+                pybind11::type answer = pybind11::type::of(of);
+                if(PyType_IsSubtype(reinterpret_cast<PyTypeObject *>(answer.ptr()), &PyType_Type))
+                    throw pybind11::type_error("meios answers the type of a value, never of a class");
+                return answer;
+            });
 }
 
 inline pybind11::dict fallback_names(const pybind11::dict &priv, yaml_context &ctx)
 {
     pybind11::dict names    = priv["math_names"]().cast<pybind11::dict>();
     pybind11::object helper = yaml_helper(priv, ctx);
+    names["math"]           = priv["math_namespace"]();
+    names["python"]         = priv["python_namespace"](one_argument_type());
     names["load_yaml"]      = helper;
     names["xacro"]          = pybind11::module_::import("types").attr("SimpleNamespace")(pybind11::arg("load_yaml") = helper);
     return names;

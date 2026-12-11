@@ -145,6 +145,15 @@ changes onwards to a stable `v1.0.0` release.
   evaluation is charged to the load's own ceilings. A parser call that lends no evaluator still
   refuses every tagged text but a numeric literal.
 
+- eval-python binds xacro's global names: the `python.` namespace, holding `len`, `map`, `filter`,
+  `isinstance`, `repr` and the other builtins xacro lists there, the `math.` namespace beside the bare
+  mathematics names, and bare `map` beside the bare `sorted` and `range`, so `${python.len('ab')}`
+  renders `2`, `${math.pi}` renders `3.141592653589793` and `${list(map(int, ['1', '2']))[1]}` renders
+  `2`. `vars` is bound nowhere, and `python.type` answers the type of one argument and refuses any
+  other number of arguments; bare `type` is still refused. A whole `xacro:if` or `xacro:unless`
+  value naming `math`, `python`, `xacro` or an include namespace takes that namespace's truth under
+  eval-python as under the built-in evaluator.
+
 ### Changed
 
 - Under the `warn` and `skip` policies, an expression that resolves keeps its informational records
@@ -327,6 +336,8 @@ changes onwards to a stable `v1.0.0` release.
 - A path that ends in a separator after a file, a mesh `meshes/m.stl/` or an include
   `$(find p)/urdf/c.xacro/`, refuses on every platform, macOS included, where the operating system
   resolves such a spelling to the file itself.
+- An include namespace read for its truth under eval-python, as in `${'a' if n else 'b'}`, is false
+  when the include stored no property, as under the built-in evaluator; before, it was always true.
 
 ## v0.2.2
 

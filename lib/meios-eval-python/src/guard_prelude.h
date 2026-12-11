@@ -7,6 +7,8 @@
 namespace meios::detail
 {
 
+std::string global_tables_source();
+
 std::string scope_prelude_source();
 
 std::string_view guard_prelude_source();

@@ -3,6 +3,7 @@
 
 #include "meios/xacro/value.h"
 #include "meios/xacro/eval_scope.h"
+#include "meios/xacro/scope_namespace.h"
 
 #include "meios/xacro/detail/scope_entry.h"
 #include "meios/xacro/detail/table_chain.h"
@@ -47,6 +48,11 @@ struct chain_access
     static bool holds_names(const eval_scope &scope, std::size_t table)
     {
         return !scope.m_chain.table(table).empty();
+    }
+
+    static bool holds_names(const eval_scope &scope, const scope_namespace &space)
+    {
+        return scope.m_chain.live(space.m_entry) && holds_names(scope, space.m_entry.table);
     }
 
     static table_mark mark(const eval_scope &scope)

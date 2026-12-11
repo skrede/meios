@@ -53,7 +53,7 @@ TEST_CASE("python evaluator matches the golden CPython corpus", "[eval_python]")
     }
 }
 
-TEST_CASE("a mathematics name is bound bare and carries no math namespace", "[eval_python]")
+TEST_CASE("a mathematics name is bound bare and under the math namespace", "[eval_python]")
 {
     const meios::eval_scope scope;
     const std::optional<std::string> bare = evaluate("sqrt(2)", scope);
@@ -63,10 +63,10 @@ TEST_CASE("a mathematics name is bound bare and carries no math namespace", "[ev
     tally counts;
     meios::log_sink_f sink{ std::ref(counts) };
     meios::python_evaluator evaluator;
-    const meios::text_outcome guarded = evaluator.eval_to_text("math.sqrt(2)", scope, sink);
-    REQUIRE_FALSE(guarded.text);
-    REQUIRE(guarded.failure == meios::eval_failure_kind::error);
-    REQUIRE(counts.last.find("NameError") != std::string::npos);
+    const meios::text_outcome spaced = evaluator.eval_to_text("math.sqrt(2)", scope, sink);
+    REQUIRE(spaced.text);
+    REQUIRE(*spaced.text == "1.4142135623730951");
+    REQUIRE(counts.errors == 0);
 }
 
 TEST_CASE("a string-producing expression returns its python str", "[eval_python]")

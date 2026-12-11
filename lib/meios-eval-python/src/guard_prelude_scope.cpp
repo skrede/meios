@@ -35,7 +35,10 @@ std::string_view scope_reads()
 std::string_view scope_namespace_class()
 {
     return "class _ScopeNamespace:\n"
-           "    __slots__ = ('__meios_member__', '__meios_fallback__')\n"
+           "    __slots__ = ('__meios_member__', '__meios_fallback__', '__meios_truth__')\n"
+           "\n"
+           "    def __bool__(self):\n"
+           "        return object.__getattribute__(self, '__meios_truth__')\n"
            "\n"
            "    def __getattr__(self, item):\n"
            "        found = object.__getattribute__(self, '__meios_member__')(item)\n"
