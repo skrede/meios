@@ -90,6 +90,7 @@ enum class form : std::uint32_t
     string_repetition,
     string_ordering,
     split_count,
+    format_operator,
 };
 
 }

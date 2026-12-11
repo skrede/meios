@@ -3,8 +3,9 @@ import sys
 
 from recorder.rendering import render, escape, refusal_text
 from recorder.probes import (SEEDS, LIMIT_SEEDS, SEED_YAML, SEQUENCE_YAML, COLLISION_YAML,
-                             SEQUENCE_PROBES, COLLISION_PROBES, CONSTRUCTOR_PROBES, STRING_PROBES,
+                             SEQUENCE_PROBES, COLLISION_PROBES, CONSTRUCTOR_PROBES,
                              GRAMMAR_PROBES, MATH_PROBES, MEMBER_PROBES)
+from recorder.probe_families import STRING_PROBES
 
 
 def closure_expressions(share):

@@ -11,7 +11,7 @@ from probe_roots import (RELATIVE_ROOT_PROBES, DOTTED_ROOT_PROBES, PACKAGE_ROOT_
 
 # The known divergences, measured and deliberately not changed: an alias inside the node it names,
 # the two mapping-constructor argument shapes upstream accepts that are refused here, the one
-# mathematics name this grammar answers and upstream does not, and three differences in what the
+# mathematics name this grammar answers and upstream does not, and two differences in what the
 # span scanner hands the evaluator, upstream's own span pattern being ^\$\{[^\}]*\} and so neither
 # quote-aware nor nesting. None needs the expressions.cases seed scope -- the first reads only the document
 # written beside the probe, which load_yaml resolves relative to the probe itself.
@@ -20,7 +20,6 @@ DIVERGENCE_PROBES = (("div_self_reference", "xacro.load_yaml('recursive.yaml')['
                      ("div_dict_mixed_arguments", "dict([('a', 1)], b=2)"),
                      ("div_absolute_value", "abs(-3)"),
                      ("div_span_closing_brace_in_literal", "'a}b'"),
-                     ("div_span_format_operator", "'%.3f' % 1.2345"),
                      ("div_span_nested_expression", "${'1 + 2'}"))
 RECURSIVE_YAML = "a: &a [1, *a]\n"
 

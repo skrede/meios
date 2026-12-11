@@ -47,70 +47,8 @@ CONSTRUCTOR_PROBES = ("dict(a=1, b=2)", "dict(a=1, b=2)['a']", "dict()",
                       "dict(radius=radius, length=length)['radius']", "dict(a=dict(b=2)['b'])",
                       "dict(mesh=sec_mesh_files['base'])", "'a' in dict(a=1)",
                       "dict()['missing']", "dict(a=1, a=2)", "dict(a=)")
-# The four string meanings a real vendor description evaluates on its default render, driven
-# through a minimized document because the pinned files carrying them are macro fragments: two
-# strings added, a string's truth value, substring containment, and the one named split. The
-# refusing probes are the ones whose refusal upstream names something an independent
-# implementation can also name -- an operand mismatch, a needle that is not text, an index past
-# the last field, an empty separator, and a separator that is not text. Then rows spell a
-# literal between double quotes, which reads as the single-quoted literal does, then rows negate
-# substring containment, then rows split text with the tokenize helper over its default
-# separators, a kept empty field, and a separator set given by keyword or as a number, then rows
-# repeat a string by an integer count on either side, a boolean or a count at or below zero among
-# them, beside the counts both sides refuse: a real, a string, a null and one past 64 bits. The
-# next rows order two strings by code point, chained too, beside a string compared for equality
-# with a number, which both sides answer, and ordered against one, which both refuse. Then rows
-# split on runs of whitespace, ASCII and wider spaces alike, with nothing kept at either end,
-# beside the indices past the fields, which both sides refuse. The last rows split with a count,
-# by position or as a keyword, a negative count meaning no limit, beside the counts and argument
-# shapes both sides refuse: a real, a string, a null, one past 64 bits, an unknown keyword, a
-# third argument and a separator given twice.
-STRING_PROBES = ("'x' + 'y'", "'' + 'y'", "'x' + ''", "'' + ''", "name + '_' + type",
-                 "'x' + 1", "1 + 'x'", "'x' - 'y'", "'x' / 'y'", "'x' // 'y'", "'x' % 'y'",
-                 "'x' ** 'y'",
-                 "not ''", "not 'a'", "'' if '' else name + type + '_'",
-                 "name + '_' if name else ''", "'' if name else name + type + '_'",
-                 "'x' in 'axb'", "'' in 'abc'", "'z' in 'abc'", "1 in 'abc'",
-                 "'a b c'.split(' ')", "'a b c'.split(' ')[0]", "'a b c'.split(' ')[-1]",
-                 "'a  b'.split(' ')", "' a '.split(' ')", "''.split(' ')", "'abc'.split('x')",
-                 "'ab'.split('b')", "'a b c'.split(' ')[3]", "'abc'.split('')",
-                 "'a b'.split(1)",
-                 "sec_mesh_files['base']['visual']['mesh']['path'].split('/')[-1]",
-                 '"x"', "\"x\" + 'y'", "\"x\" == 'x'", '"it\'s"',
-                 "'a' not in 'abc'", "'z' not in 'abc'",
-                 "xacro.tokenize('a, b;c')[2]", "xacro.tokenize('a b')[1]", "xacro.tokenize('a,,b')[1]",
-                 "xacro.tokenize('a,,b', ',', False)[2]", "xacro.tokenize('a-b', sep='-')[1]",
-                 "xacro.tokenize('a1b', 1)[1]",
-                 "'ab' * 3", "3 * 'ab'", "'ab' * 0", "'ab' * -1", "'ab' * True", "'ab' * 1.0",
-                 "True * 'ab'", "'ab' * False", "-1 * 'ab'", "'' * 5", "'é' * 2", "('a' + 'b') * 2",
-                 "'ab' * 2 + 'c'", "'' * 9223372036854775807", "'ab' * 'c'", "'ab' * None",
-                 "'' * 99999999999999999999", "'ab' * 99999999999999999999",
-                 "'a' < 'b'", "'b' <= 'a'", "'abc' > 'ab'", "'B' >= 'a'", "'é' > 'z'",
-                 "'a' < 'b' < 'c'", "'' < 'a'", "'a' <= 'a'", "'a' > 'a'", "'b' > 'a' > 'b'",
-                 "'Z' < 'a'", "'€' < '😀'", "'a' == 1", "'a' != 1", "'a' < 1", "1 >= 'a'",
-                 "'a' < 1.5",
-                 "'  a  b '.split()", "'a b\u3000c'.split()[2]", "'a b'.split()", "''.split()",
-                 "'a  b'.split(None)", "'  a  b '.split()[1]", "'  a  b '.split()[-2]",
-                 "'a\u1680 b'.split(None)[-1]", "'ab'.split()[0]", "'a\xa0b'.split()[1]",
-                 "'é ü'.split()[1]", "'a\u205fb'.split()[1]", "'a b'.split(sep=None)[-1]",
-                 "' a '.split()[-1]", "'a\u200bb'.split()[0]", "'yes' if ''.split() else 'no'",
-                 "'yes' if ' \u3000 '.split() else 'no'", "'yes' if ' a'.split() else 'no'",
-                 "'  a  b '.split()[2]", "'  a  b '.split()[-3]", "'   '.split()[0]",
-                 "'a b c'.split(' ', 1)", "'a b c'.split(' ', 1)[1]", "'a,b,c'.split(',', 1)[1]",
-                 "'a b c'.split(' ', -1)[2]", "'a b'.split(' ', 0)[0]", "'a b c'.split(' ', 1)[0]",
-                 "' a  b c'.split(None, 1)[1]", "' a  b c '.split(None, 1)[-1]",
-                 "'a b c'.split(sep=' ', maxsplit=1)[1]", "'a b c'.split(maxsplit=1)[1]",
-                 "'a b c'.split(' ', True)[1]", "'a b c'.split(' ', False)[0]",
-                 "'  a b '.split(None, 0)[0]", "'a b c'.split(maxsplit=-5)[2]", "'a,,b'.split(',', 1)[1]",
-                 "'a b'.split(' ', 9)[1]", "'a b'.split(None, 9)[-1]",
-                 "'a b c'.split(' ', 9223372036854775807)[2]", "'yes' if '   '.split(None, 0) else 'no'",
-                 "'yes' if ''.split(' ', 0) else 'no'", "'a  b'.split(sep=None, maxsplit=1)[1]",
-                 "'a'.split(' ', 1.5)", "'a'.split(' ', 'x')", "'a'.split(' ', None)",
-                 "'a b'.split(' ', 99999999999999999999)[0]", "'a b'.split(' ', -99999999999999999999)[0]",
-                 "'a'.split(nope=1)", "'a'.split(' ', 1, 2)", "'a'.split(' ', sep=' ')",
-                 "'a b c'.split(' ', 1)[2]")
 # The arithmetic, comparison and logical spellings the grammar admits that no pinned description
-# writes and no family above reaches, each reduced to the smallest expression exercising one of
+# writes and no other family reaches, each reduced to the smallest expression exercising one of
 # them. Three groups earn their place beyond the bare spelling: an integer operation whose result
 # stays an integer beside a division whose result does not, a floor and a remainder taken over a
 # negative operand, a logical operator whose second operand names nothing -- the only spelling
