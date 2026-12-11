@@ -34,7 +34,7 @@ std::string_view scope_namespace_class()
            "\n";
 }
 
-std::string_view yaml_loading()
+std::string_view tagged_scalars()
 {
     return "class _Tagged:\n"
            "    __slots__ = ('text', 'factor')\n"
@@ -54,8 +54,12 @@ std::string_view yaml_loading()
            "    for tag, factor in _UNITS:\n"
            "        yaml.SafeLoader.add_constructor(tag, _unit(factor))\n"
            "    return yaml.load(text, Loader=yaml.SafeLoader)\n"
-           "\n"
-           "def _key_hint(keys):\n"
+           "\n";
+}
+
+std::string_view key_hint()
+{
+    return "def _key_hint(keys):\n"
            "    names = sorted(str(k) for k in keys)\n"
            "    if not names:\n"
            "        return 'it is empty'\n"
@@ -123,7 +127,7 @@ std::string_view yaml_dict_class()
 std::string scope_prelude_source()
 {
     std::string text;
-    for(const std::string_view part : {scope_reads(), scope_namespace_class(), yaml_loading(), container_reading(), yaml_list_class(), yaml_dict_class()})
+    for(const std::string_view part : {scope_reads(), scope_namespace_class(), tagged_scalars(), key_hint(), container_reading(), yaml_list_class(), yaml_dict_class()})
         text += part;
     return text;
 }
