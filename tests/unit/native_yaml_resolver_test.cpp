@@ -1,5 +1,6 @@
 #include "scalar_probe.h"
 #include "oracle_records.h"
+#include "unit_expression_probe.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -57,21 +58,32 @@ TEST_CASE("every recorded unit tag converts to the value upstream produced", "[n
     const std::vector<oracle::row> rows = oracle::load_rows("unit_tags.cases");
     REQUIRE_FALSE(rows.empty());
 
-    std::size_t exercised = 0;
     for(const oracle::row &one : rows)
     {
         REQUIRE(one.fields.size() == 3);
         INFO("source [" << one.fields[0] << ' ' << one.fields[1] << ']');
-        const scalar_probe::outcome read =
-            scalar_probe::resolve(one.fields[0] + ' ' + one.fields[1]);
+        CHECK(unit_expression::rendered(one.fields[0] + ' ' + one.fields[1]) == one.fields[2]);
+    }
+}
+
+// Without a lent evaluator the reader converts a decimal literal alone, so only those rows are read on that path.
+TEST_CASE("every recorded decimal operand converts without an evaluator", "[native][yaml]")
+{
+    std::size_t exercised = 0;
+    for(const oracle::row &one : oracle::load_rows("unit_tags.cases"))
+    {
+        REQUIRE(one.fields.size() == 3);
+        if(one.fields[1].find_first_not_of("-.0123456789") != std::string::npos)
+            continue;
+        INFO("source [" << one.fields[0] << ' ' << one.fields[1] << ']');
+        const scalar_probe::outcome read = scalar_probe::resolve(one.fields[0] + ' ' + one.fields[1]);
         REQUIRE(read.resolved.has_value());
         CHECK(read.resolved->kind() == meios::value_kind::real);
-        CHECK(meios::render_scalar(*read.resolved).value_or("<no scalar spelling>")
-              == one.fields[2]);
+        CHECK(meios::render_scalar(*read.resolved).value_or("<no scalar spelling>") == one.fields[2]);
         ++exercised;
     }
 
-    CHECK(exercised == rows.size());
+    CHECK(exercised > 0);
 }
 
 TEST_CASE("a quoted scalar is text whatever it spells", "[native][yaml]")

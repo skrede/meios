@@ -1,18 +1,32 @@
 # tag <TAB> operand <TAB> the text upstream renders the converted value
-# as. The operand is written after the tag exactly as recorded. Every
-# operand measured here is a decimal literal; upstream evaluates the tagged
-# text as an expression and so also accepts a name, a call or a
-# hexadecimal literal, none of which are measured here.
+# as. The operand is written after the tag exactly as recorded. Upstream
+# evaluates the tagged text as an expression, so the operands include
+# expressions -- a name, a call, a math member, a power, a hexadecimal or
+# digit-separated integer, a boolean, a quoted text, a padded text and the
+# non-finite readings -- after each tag's decimal literals.
 !radians	1	1.0
 !radians	0.5	0.5
 !radians	-2	-2.0
+!radians	pi/2	1.5707963267948966
+!radians	radians(90)	1.5707963267948966
+!radians	math.pi	3.141592653589793
+!radians	True	1.0
+!radians	"'1'"	1.0
+!radians	1_0	10.0
+!radians	inf	inf
 !degrees	1	0.017453292519943295
 !degrees	45	0.7853981633974483
 !degrees	90	1.5707963267948966
 !degrees	-180.0	-3.141592653589793
+!degrees	0x10	0.2792526803190927
 !meters	1	1.0
 !meters	2	2.0
 !meters	-0.75	-0.75
+!meters	e	2.718281828459045
+!meters	2**3	8.0
+!meters	' 2 '	2.0
+!meters	1e400	inf
+!meters	nan	nan
 !millimeters	1	0.001
 !millimeters	1500	1.5
 !millimeters	-25.4	-0.0254

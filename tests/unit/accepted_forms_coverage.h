@@ -135,7 +135,9 @@ inline constexpr coverage form_coverage[] = {
       "t284 t285 t286 t287 t288 t289 t290 t291 t292 t293 t294 t295 t296 t297 "
       "t298 t299 t300 t301 t302 t303 t304 t305 t306 t307 t308 t309 t310",
       "" },
-    { form::format_mapping, "expressions", "t311 t312 t313 t314 t315 t316 t317 t318 t319 t320 t321 t322", "" }
+    { form::format_mapping, "expressions", "t311 t312 t313 t314 t315 t316 t317 t318 t319 t320 t321 t322", "" },
+    // The unit-tag record keys its rows by tag, so this form names the tags whose rows carry an expression operand.
+    { form::unit_tag_expression, "unit_tags", "!radians !degrees !meters", "" }
 };
 
 inline constexpr std::size_t form_coverage_count = std::size(form_coverage);

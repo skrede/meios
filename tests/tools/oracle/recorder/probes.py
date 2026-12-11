@@ -15,12 +15,16 @@ SEQUENCE_YAML = "bounds:\n  - -6.28\n  - 0.0\n  - 6.28\n"
 # A third, kept apart for the same reason: two keys the mapping wrapper answers itself and one it
 # does not, so the subscript spelling of each can be rendered beside the other.
 COLLISION_YAML = "keys: 5\nvalues: 6\nplain: 7\n"
-# Upstream registers exactly these six tags and converts each by multiplying the tagged text by
-# its constant. An operand of 1 makes a row carry the constant itself; the wider operands separate
-# the constants from one another and pin the multiplication order.
-UNIT_TAGS = (("!radians", ("1", "0.5", "-2")),
-             ("!degrees", ("1", "45", "90", "-180.0")),
-             ("!meters", ("1", "2", "-0.75")),
+# Upstream registers exactly these six tags and converts each by evaluating the tagged text as an
+# expression and multiplying the result by its constant. An operand of 1 makes a row carry the
+# constant itself; the wider literals separate the constants from one another and pin the
+# multiplication order; the operands after them are expressions -- a global constant or call, a
+# math member, a power, a boolean, a quoted text, a digit separator, padding and the non-finite
+# readings -- each converted as a real number converts.
+UNIT_TAGS = (("!radians", ("1", "0.5", "-2", "pi/2", "radians(90)", "math.pi", "True", "\"'1'\"",
+                           "1_0", "inf")),
+             ("!degrees", ("1", "45", "90", "-180.0", "0x10")),
+             ("!meters", ("1", "2", "-0.75", "e", "2**3", "' 2 '", "1e400", "nan")),
              ("!millimeters", ("1", "1500", "-25.4")),
              ("!foot", ("1", "3", "-0.5")),
              ("!inches", ("1", "12", "-6")))
