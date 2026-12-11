@@ -2,6 +2,8 @@
 #include "substitution_lex.h"
 #include "substitution_detail.h"
 
+#include "meios/xacro/container_marker.h"
+
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/diagnostic_code.h"
@@ -103,7 +105,7 @@ bool expand_span(subst_ctx &ctx, std::string_view raw, std::size_t dollar, std::
     std::string_view inner = raw.substr(dollar + 2, close - dollar - 2);
     std::optional<std::string> result = resolve_span(ctx, opener, inner, span_offset);
     if(result)
-        out.append(*result);
+        out.append(marks_null(*result) ? "None" : *result);
     else if(!leave_verbatim(ctx, raw.substr(dollar, close - dollar + 1), span_offset, out))
         return false;
     cursor = close + 1;

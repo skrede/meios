@@ -4,7 +4,22 @@
 
 #include <memory>
 #include <string>
+#include <utility>
 #include <optional>
+#include <string_view>
+
+namespace
+{
+
+bool renders_after(std::string_view declared, std::string_view expression, std::string_view expected)
+{
+    INFO(declared << " then " << expression);
+    const auto handle = std::make_shared<meios::evaluator_handle>(meios::python_evaluator{});
+    const std::string document = std::string(header) + std::string(declared) + "<l>" + std::string(expression) + "</l></robot>";
+    return leaves(run(document, meios::eval_policy::fail, handle), "<l>" + std::string(expected) + "</l>");
+}
+
+}
 
 TEST_CASE("a dict crossing a xacro:property boundary is re-hydrated for nested subscripts",
           "[eval_python]")
@@ -111,4 +126,36 @@ TEST_CASE("an authored literal-shaped property value stays a string under subscr
     REQUIRE(resolved.expanded.has_value());
     REQUIRE(leaves(resolved, "<l>[</l>"));
     REQUIRE_FALSE(leaves(resolved, "<l>1</l>"));
+}
+
+TEST_CASE("a non-finite real bound to a property stays a real", "[eval_python]")
+{
+    CHECK(renders_after(R"(<xacro:property name="a" value="${float('inf')}" lazy_eval="false"/>)", "${a + 1}", "inf"));
+    CHECK(renders_after(R"(<xacro:property name="a" value="${-float('inf')}"/>)", "${a - 1}", "-inf"));
+    CHECK(renders_after(R"(<xacro:property name="a" value="${float('nan')}"/>)", "${a != a}", "True"));
+    CHECK(renders_after("", "${float('nan')}", "nan"));
+}
+
+TEST_CASE("a container holding non-finite reals crosses a property as a container", "[eval_python]")
+{
+    CHECK(renders_after(R"(<xacro:property name="c" value="${[float('inf'), 1]}" lazy_eval="false"/>)", "${c[0] + 1}", "inf"));
+    CHECK(renders_after(R"(<xacro:property name="c" value="${[-float('inf')]}"/>)", "${c[0]}", "-inf"));
+    CHECK(renders_after(R"(<xacro:property name="c" value="${ {'k': float('nan')} }"/>)", "${c['k'] != c['k']}", "True"));
+    CHECK(renders_after("", "${[float('nan')][0]}", "nan"));
+}
+
+TEST_CASE("a yaml mapping holding an infinity keeps it across a property", "[eval_python]")
+{
+    const auto handle = std::make_shared<meios::evaluator_handle>(meios::python_evaluator{});
+    const std::string document = std::string(header)
+        + "<xacro:property name=\"config\" value=\"${xacro.load_yaml('limits.yaml')}\"/>"
+        + "<xacro:property name=\"section\" value=\"${config['shoulder']}\"/>"
+        + "<l>${section.max + 1}</l></robot>";
+    const outcome resolved = run(document, meios::eval_policy::fail, handle, "shoulder:\n  max: .inf\n");
+    REQUIRE(leaves(resolved, "<l>inf</l>"));
+}
+
+TEST_CASE("an authored property spelling a list of infinities stays a string", "[eval_python]")
+{
+    CHECK(renders_after(R"(<xacro:property name="x" value="[inf]"/>)", "${x[0]}", "["));
 }

@@ -31,9 +31,9 @@
 -	config['joints'][0:2][1].name	accept	beta	A slice comes back wrapped too, so indexing it yields a mapping that answers a dotted read.
 # A key whose name collides with a mapping method, as a pair.
 -	config['items']	accept	7	Subscript is the item hook and nothing shadows it, so the key is reachable.
--	config.items	refuse	a builtin_function_or_method is not a serializable expression result	Normal attribute lookup finds the method first, so the key is shadowed under a dot exactly as it is on the compatibility target.
+-	config.items	refuse	names a bound operation, which has no text form	Normal attribute lookup finds the method first, so the key is shadowed under a dot exactly as it is on the compatibility target.
 # A key written with no value.
--	config['empty']	accept	None	A yaml key with nothing after it parses to a null, which serializes as the text None and warns at its position.
+-	config['empty']	accept	None	A yaml key with nothing after it parses to a null, which is written as the text None.
 # A key that is not there at all.
 -	config.nope	refuse	key 'nope' is not present; keys are: empty, items, joints, limits	A missing key names itself and the keys that do exist, which is the whole question a bare lookup failure leaves unanswered.
 -	config['nope']	refuse	key 'nope' is not present; keys are: empty, items, joints, limits	Subscript and dot are one operation, so the same diagnostic reaches both spellings.
@@ -46,12 +46,12 @@ ${dict(a=1)}	subject.a	refuse	'dict' object has no attribute 'a'	A container the
 \x01[1, 2]\x01	subject.a	refuse	'str' object has no attribute 'a'	A hand-written plain marker is erased before the value becomes a binding; were it honored the subject would be a list and the diagnostic would say so.
 \x02{'a': 1}\x02	subject.a	refuse	'str' object has no attribute 'a'	A hand-written provenance marker buys nothing; were it honored the read would render 1.
 &#x02;{'a': 1}&#x02;	subject.a	refuse	'str' object has no attribute 'a'	The character-reference spelling of the same byte, which the XML parser resolves before any of this code sees the text.
-# Results that cannot be serialized at all.
--	config.values()	refuse	a dict_values is not a serializable expression result	Refusing by type name keeps the configuration's own keys and values out of the message.
--	set([1, 2])	refuse	a set is not a serializable expression result	Rendered as text it looks like a container, but it round-trips across a property boundary as a string.
--	zip([1], [2])	refuse	a zip is not a serializable expression result	Rendering it would write a live heap address into a document a consumer commits and diffs.
--	enumerate([1])	refuse	enumerate is not a serializable expression result	The same address in a second spelling.
--	range(3)	refuse	a range is not a serializable expression result	Readable when rendered, and still not a value a description can carry across a boundary.
--	sqrt	refuse	a builtin_function_or_method is not a serializable expression result	A mathematics name that was never called.
+# Results with no text form.
+-	config.values()	refuse	a dict_values value has no text form	Refusing by type name keeps the configuration's own keys and values out of the message.
+-	set([1, 2])	refuse	a set value has no text form	Rendered as text it looks like a container, but it round-trips across a property boundary as a string.
+-	zip([1], [2])	refuse	a zip value has no text form	Rendering it would write a live heap address into a document a consumer commits and diffs.
+-	enumerate([1])	refuse	an enumerate value has no text form	The same address in a second spelling.
+-	range(3)	refuse	a range value has no text form	Readable when rendered, and still not a value a description can carry across a boundary.
+-	sqrt	refuse	names a function, which has no text form	A mathematics name that was never called.
 # The expression guard still runs in front of a wrapped container.
 -	config.limits.__class__	refuse	dunder-identifier	A dunder reached through a wrapped mapping is refused before evaluation, so the wrapper opens no new road to the interpreter.

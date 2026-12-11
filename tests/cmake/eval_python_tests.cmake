@@ -21,7 +21,8 @@ if(TARGET meios_eval-python)
         add_executable(eval_python_container_test ${eval_python_container_src}
             ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_emit_test.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_result_type_test.cpp
-            ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_null_test.cpp)
+            ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_null_test.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_text_form_test.cpp)
         target_link_libraries(eval_python_container_test
             PRIVATE meios::core meios::model meios::io meios::xacro meios::eval-python
                 Catch2::Catch2WithMain)

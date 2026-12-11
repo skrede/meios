@@ -14,6 +14,7 @@
 #include <pugixml.hpp>
 
 #include <string>
+#include <cstddef>
 #include <optional>
 #include <algorithm>
 #include <filesystem>
@@ -99,6 +100,8 @@ bool dispatch_element(expand_ctx &ctx, const dispatch_view &view, pugi::xml_node
 
 std::string strip_container_marker(std::string text)
 {
+    for(std::size_t at = text.find(null_marker); at != std::string::npos; at = text.find(null_marker, at))
+        text.replace(at, 1, "None");
     for(char marker : container_markers)
         text.erase(std::remove(text.begin(), text.end(), marker), text.end());
     return text;

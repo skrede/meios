@@ -25,7 +25,7 @@ namespace meios::detail
 inline std::string evaluate_in(const pybind11::dict &priv, std::string_view expr, yaml_context &ctx, const pybind11::object &builtins)
 {
     const pybind11::object globals = scope_globals(priv, ctx, builtins);
-    return format_result(priv, ctx.log, pybind11::eval(std::string(expr), globals));
+    return format_result(priv, expr, pybind11::eval(std::string(expr), globals));
 }
 
 inline text_outcome report(eval_failure_kind which, log_sink &log, const std::string &message)

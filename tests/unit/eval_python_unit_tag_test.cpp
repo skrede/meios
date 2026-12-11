@@ -76,3 +76,11 @@ TEST_CASE("an aliased or recursive document resolves each tagged scalar once und
 {
     CHECK(loads("[&t !radians 2, *t, *t]\nb: &r [*r]", "[2.0, 2.0, 2.0]"));
 }
+
+TEST_CASE("a unit-tagged scalar that evaluates to a non-finite real renders it under the python evaluator", "[eval_python][yaml][unit_tag]")
+{
+    CHECK(loads("!meters 1e400", "inf"));
+    CHECK(loads("!radians inf", "inf"));
+    CHECK(loads("!meters nan", "nan"));
+    CHECK(loads("!meters -inf", "-inf"));
+}

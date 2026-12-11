@@ -29,7 +29,7 @@ TEST_CASE("a set is refused rather than emitted as a container it is not", "[eva
 {
     const outcome resolved = expand_span("${set([1, 2])}");
     REQUIRE_FALSE(resolved.expanded.has_value());
-    REQUIRE(resolved.reported.find("failed to convert its result: a set is not a serializable expression result")
+    REQUIRE(resolved.reported.find("failed to convert its result: a set value has no text form")
             != std::string::npos);
     REQUIRE(resolved.reported.find("{1, 2}") == std::string::npos);
 }
@@ -38,15 +38,15 @@ TEST_CASE("no address-carrying result reaches a flattened document", "[eval_pyth
 {
     const outcome zipped = expand_span("${zip([1], [2])}");
     REQUIRE_FALSE(zipped.expanded.has_value());
-    CHECK(zipped.reported.find("a zip is not a serializable expression result") != std::string::npos);
+    CHECK(zipped.reported.find("a zip value has no text form") != std::string::npos);
 
     const outcome counted = expand_span("${enumerate([1, 2])}");
     REQUIRE_FALSE(counted.expanded.has_value());
-    CHECK(counted.reported.find("an enumerate is not a serializable expression result") != std::string::npos);
+    CHECK(counted.reported.find("an enumerate value has no text form") != std::string::npos);
 
     const outcome method = expand_over_yaml("${config.items}", "shoulder:\n  max: 42\n");
     REQUIRE_FALSE(method.expanded.has_value());
-    CHECK(method.reported.find("a builtin_function_or_method is not a serializable expression result")
+    CHECK(method.reported.find("'config.items' names a bound operation, which has no text form")
           != std::string::npos);
 
     for(const outcome *one : { &zipped, &counted, &method })
@@ -58,7 +58,7 @@ TEST_CASE("a dict view is refused without dumping the configuration it would hav
 {
     const outcome resolved = expand_over_yaml("${config.values()}", "limits:\n  shoulder:\n    max: 42\n");
     REQUIRE_FALSE(resolved.expanded.has_value());
-    REQUIRE(resolved.reported.find("a dict_values is not a serializable expression result")
+    REQUIRE(resolved.reported.find("a dict_values value has no text form")
             != std::string::npos);
     REQUIRE(resolved.reported.find("'max'") == std::string::npos);
     REQUIRE(resolved.reported.find("42") == std::string::npos);
@@ -68,11 +68,11 @@ TEST_CASE("a range object and a bare mathematics function are both refused", "[e
 {
     const outcome ranged = expand_span("${range(3)}");
     REQUIRE_FALSE(ranged.expanded.has_value());
-    CHECK(ranged.reported.find("a range is not a serializable expression result") != std::string::npos);
+    CHECK(ranged.reported.find("a range value has no text form") != std::string::npos);
 
     const outcome bare = expand_span("${sqrt}");
     REQUIRE_FALSE(bare.expanded.has_value());
-    CHECK(bare.reported.find("a builtin_function_or_method is not a serializable expression result")
+    CHECK(bare.reported.find("'sqrt' names a function, which has no text form")
           != std::string::npos);
 }
 
@@ -158,12 +158,14 @@ TEST_CASE("a real literal too small for a double renders zero under the Python b
     }
 }
 
-TEST_CASE("a real literal too large for a double reads as infinity inside a Python expression, and only a result still not finite refuses", "[eval_python]")
+TEST_CASE("a real literal too large for a double reads as infinity inside a Python expression and renders as one", "[eval_python]")
 {
     const std::pair<std::string_view, std::string_view> rows[] = {
             {"${str(1e999)}", "<l>inf</l>"},
             {"${1e999 > 0}", "<l>True</l>"},
             {"${1 / 1e999}", "<l>0.0</l>"},
+            {"${1e999}", "<l>inf</l>"},
+            {"${-1e999}", "<l>-inf</l>"},
     };
     for(const std::pair<std::string_view, std::string_view> &row : rows)
     {
@@ -172,18 +174,11 @@ TEST_CASE("a real literal too large for a double reads as infinity inside a Pyth
         REQUIRE(python.expanded.has_value());
         CHECK(leaves(python, row.second));
     }
-    for(const std::pair<std::string_view, std::string_view> &row : {rows[1], rows[2]})
+    for(const std::pair<std::string_view, std::string_view> &row : {rows[1], rows[2], rows[3], rows[4]})
     {
         INFO(row.first);
         const outcome native = run(span_document(row.first), meios::eval_policy::fail, nullptr);
         REQUIRE(native.expanded.has_value());
         CHECK(leaves(native, row.second));
-    }
-    for(const std::string_view bare : {"${1e999}", "${-1e999}"})
-    {
-        INFO(bare);
-        const outcome python = expand_span(bare);
-        REQUIRE_FALSE(python.expanded.has_value());
-        CHECK(python.reported.find("a non-finite float is not a serializable expression result") != std::string::npos);
     }
 }

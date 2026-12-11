@@ -267,6 +267,11 @@ changes onwards to a stable `v1.0.0` release.
   `$(arg)` reads, now names eval-python, which writes it as text. Written into text it refuses as
   `unsupported_expression`, so the `warn` and `skip` policies keep its expression verbatim; before, it
   refused as `expression_error` under every policy.
+- eval-python writes a null result as `None` without a warning, as the built-in evaluator does, and
+  refuses a value with no text form in the built-in evaluator's wording: a namespace (`${math}`, an
+  include namespace `${n}`), a function or type named without a call (`${len}`, `${int}`), an
+  operation bound to a value (`${(1).bit_length}`) and any other value with no text form, such as a
+  bytes value, a set or a range, are each refused as having no text form, without a memory address.
 
 ### Fixed
 
@@ -350,6 +355,13 @@ changes onwards to a stable `v1.0.0` release.
   resolves such a spelling to the file itself.
 - An include namespace read for its truth under eval-python, as in `${'a' if n else 'b'}`, is false
   when the include stored no property, as under the built-in evaluator; before, it was always true.
+- Under eval-python a null bound to a property or a macro parameter stays null instead of becoming the
+  text `None`, so `${a == None}` over a property `a` bound to `${None}` renders `True`, and a condition
+  over null reads as false, so `<xacro:if value="${None}">` is not taken instead of refusing.
+- Under eval-python an infinity or NaN keeps its value across a property, also inside a list or
+  mapping and as a unit-tagged scalar of an auxiliary document, so `${a + 1}` over a property bound to
+  `${float('inf')}` renders `inf` and `!meters 1e400` reads as `inf`; before, a non-finite result
+  refused.
 
 ## v0.2.2
 

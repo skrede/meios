@@ -83,6 +83,21 @@ std::string_view yaml_loading()
            "\n";
 }
 
+// repr() writes a non-finite float as a bare name, so a container holding one is read back by turning those two names
+// into constants first; literal_eval then reads the tree, and nothing in the text is evaluated.
+std::string_view container_reading()
+{
+    return "class _NonFiniteNames(ast.NodeTransformer):\n"
+           "    def visit_Name(self, node):\n"
+           "        if node.id in ('inf', 'nan'):\n"
+           "            return ast.copy_location(ast.Constant(float(node.id)), node)\n"
+           "        return node\n"
+           "\n"
+           "def _read_container(text):\n"
+           "    return ast.literal_eval(_NonFiniteNames().visit(ast.parse(text, mode='eval')))\n"
+           "\n";
+}
+
 std::string_view yaml_list_class()
 {
     return "# Ported near-verbatim from ros/xacro at revision\n"
@@ -125,7 +140,7 @@ std::string_view yaml_dict_class()
 std::string scope_prelude_source()
 {
     std::string text;
-    for(const std::string_view part : {scope_reads(), scope_namespace_class(), yaml_loading(), yaml_list_class(), yaml_dict_class()})
+    for(const std::string_view part : {scope_reads(), scope_namespace_class(), yaml_loading(), container_reading(), yaml_list_class(), yaml_dict_class()})
         text += part;
     return text;
 }
