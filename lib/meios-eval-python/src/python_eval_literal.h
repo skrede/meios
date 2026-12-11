@@ -31,6 +31,8 @@ inline pybind11::object rehydrate(const pybind11::dict &priv, const std::string 
 {
     if(marks_null(text))
         return pybind11::none();
+    if(marks_nonfinite(text))
+        return pybind11::float_(nonfinite_real(text));
     if(text.size() < 2 || text.front() != text.back() || !delimits_container(text.front()))
         return pybind11::str(text);
     const std::string inner = text.substr(1, text.size() - 2);

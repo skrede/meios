@@ -88,6 +88,13 @@ std::optional<std::string> resolve_span(subst_ctx &ctx, char opener, std::string
     return dispatch(ctx, resolved);
 }
 
+std::string_view written_span(const std::string &result)
+{
+    if(marks_null(result))
+        return "None";
+    return marks_nonfinite(result) ? std::string_view(result).substr(1) : std::string_view(result);
+}
+
 }
 
 bool expand_span(subst_ctx &ctx, std::string_view raw, std::size_t dollar, std::string &out,
@@ -105,7 +112,7 @@ bool expand_span(subst_ctx &ctx, std::string_view raw, std::size_t dollar, std::
     std::string_view inner = raw.substr(dollar + 2, close - dollar - 2);
     std::optional<std::string> result = resolve_span(ctx, opener, inner, span_offset);
     if(result)
-        out.append(marks_null(*result) ? "None" : *result);
+        out.append(written_span(*result));
     else if(!leave_verbatim(ctx, raw.substr(dollar, close - dollar + 1), span_offset, out))
         return false;
     cursor = close + 1;

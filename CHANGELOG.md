@@ -407,7 +407,9 @@ changes onwards to a stable `v1.0.0` release.
 - Under eval-python an infinity or NaN keeps its value across a property, also inside a list or
   mapping and as a unit-tagged scalar of an auxiliary document, so `${a + 1}` over a property bound to
   `${float('inf')}` renders `inf` and `!meters 1e400` reads as `inf`; before, a non-finite result
-  refused.
+  refused. A condition over one is taken as xacro takes it, so `<xacro:if value="${1e999}">` takes
+  its body, as does one over `${float('nan')}`, where it refused as not a boolean; the value still
+  writes as `inf`, `-inf` or `nan`.
 - A property that `meios::eval-python`'s restricted evaluator evaluates while another expression reads
   it no longer runs above a frame of the evaluator's own setup, through which an expression could
   reach the unrestricted builtins.

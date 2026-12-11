@@ -14,6 +14,7 @@
 
 #include <pybind11/embed.h>
 
+#include <cmath>
 #include <string>
 #include <cstdint>
 #include <optional>
@@ -76,9 +77,15 @@ inline std::string without_text_form(const pybind11::dict &priv, std::string_vie
     return with_article(pybind11::type::handle_of(result).attr("__name__").cast<std::string>()) + " value " + std::string(no_text_form);
 }
 
+inline std::string real_text(double number)
+{
+    std::string spelled = *render_scalar(value{ number });
+    return std::isfinite(number) ? spelled : nonfinite_marker + spelled;
+}
+
 // bool precedes int, as Python's bool subtypes int, and the yaml wrappers precede the plain containers, whose
 // checks match subclasses. Any other type refuses, since its str() can write heap addresses into a document. A null
-// crosses as the lone null marker, so a property bound to it stays null.
+// crosses as the lone null marker and a non-finite real behind the non-finite marker, so each keeps its kind.
 inline std::string format_result(const pybind11::dict &priv, std::string_view expr, const pybind11::object &result)
 {
     if(result.is_none())
@@ -88,7 +95,7 @@ inline std::string format_result(const pybind11::dict &priv, std::string_view ex
     if(pybind11::isinstance<pybind11::bool_>(result))
         return *render_scalar(value{ result.cast<bool>() });
     if(pybind11::isinstance<pybind11::float_>(result))
-        return *render_scalar(value{ result.cast<double>() });
+        return real_text(result.cast<double>());
     if(is_yaml_wrapper(priv, result))
         return yaml_container_marker + pybind11::str(result).cast<std::string>() + yaml_container_marker;
     if(pybind11::isinstance<pybind11::list>(result) || pybind11::isinstance<pybind11::dict>(result)

@@ -20,6 +20,8 @@ value classify(std::string_view text)
 {
     if(marks_null(text))
         return value{};
+    if(marks_nonfinite(text))
+        return value{ nonfinite_real(text) };
     if(std::optional<value> integer = integer_literal(text))
         return *integer;
     bool ok = false;

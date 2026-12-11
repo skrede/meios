@@ -141,7 +141,7 @@ TEST_CASE("a yaml real past the double range reads as an infinity or a zero", "[
     for(const std::pair<const char *, const char *> &c : {std::pair{"r: 1.0e+400\n", "inf"}, std::pair{"r: 1.0e-400\n", "0.0"}})
     {
         INFO(c.first);
-        const std::optional<std::string> got = evaluate("xacro.load_yaml('r.yaml')['r']", serving(c.first));
+        const std::optional<std::string> got = evaluate("str(xacro.load_yaml('r.yaml')['r'])", serving(c.first));
         REQUIRE(got);
         CHECK(*got == c.second);
     }
