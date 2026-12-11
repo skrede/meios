@@ -96,7 +96,7 @@ TEST_CASE("a namespace read for its value still refuses", "[xacro][namespace]")
 {
     const include_tree::tree held;
     write_spaces(held);
-    for(const char *read : {"l${n}", "${n and 1}", "${'a' if n == 1 else 'b'}"})
+    for(const char *read : {"l${n}", "${n or 1}", "${0 or n}"})
     {
         DYNAMIC_SECTION(read)
         {

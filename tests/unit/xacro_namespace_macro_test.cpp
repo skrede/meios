@@ -137,7 +137,7 @@ TEST_CASE("a namespace read as a value refuses under every policy, naming the do
     held.write("c.xacro", include_tree::robot(property("c", "lC")));
     const std::string spaced = include_as("c.xacro", "n");
     for(const meios::eval_policy policy : { meios::eval_policy::fail, meios::eval_policy::warn })
-        for(const std::string_view read : { "${n}", "${n and 1}" })
+        for(const std::string_view read : { "${n}", "${n or 1}" })
         {
             const std::string body = spaced + "<link name=\"" + std::string(read) + "\"/>";
             const expansion_result out = expand_top(held, body, policy);

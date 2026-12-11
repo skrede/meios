@@ -6,6 +6,7 @@
 #include "reference_names.h"
 #include "eval_truth_operand.h"
 #include "substitution_detail.h"
+#include "eval_namespace_operand.h"
 
 #include "meios/xacro/eval_scope.h"
 
@@ -20,13 +21,42 @@ namespace meios::detail
 namespace
 {
 
-// A token that cannot continue an operand of `not` or a condition, so a name before it is the whole operand.
-constexpr token_kind operand_ends[] = {token_kind::end,     token_kind::kw_and, token_kind::kw_or,    token_kind::kw_if,
-                                       token_kind::kw_else, token_kind::rparen, token_kind::rbracket, token_kind::comma};
-
-bool ends_operand(token_kind kind)
+// Python's tokenizer allows a space, a tab or a form feed on either side of a dot.
+std::optional<std::string> segment_name(std::string_view segment)
 {
-    return std::ranges::find(operand_ends, kind) != std::ranges::end(operand_ends);
+    const std::size_t first = segment.find_first_not_of(" \t\f");
+    if(first == std::string_view::npos)
+        return std::nullopt;
+    return read_spelling(segment.substr(first, segment.find_last_not_of(" \t\f") + 1 - first));
+}
+
+// Each segment of a dotted spelling names a namespace inside the one before, the first one in scope.
+std::optional<std::size_t> dotted_table(const eval_scope &scope, std::string_view spelling)
+{
+    std::optional<std::size_t> table = chain_access::cursor(scope);
+    for(std::size_t from = 0; table;)
+    {
+        const std::size_t dot                 = std::min(spelling.find('.', from), spelling.size());
+        const std::optional<std::string> name = segment_name(spelling.substr(from, dot - from));
+        if(!name)
+            return std::nullopt;
+        table = chain_access::namespace_table(scope, *table, *name);
+        if(dot == spelling.size())
+            return table;
+        from = dot + 1;
+    }
+    return std::nullopt;
+}
+
+std::optional<bool> taken_run(parser &p, std::size_t end, bool whole)
+{
+    if(end == p.pos || !whole)
+        return std::nullopt;
+    const std::optional<namespace_run> run = namespace_run_at(p, p.pos, end);
+    if(!run)
+        return std::nullopt;
+    p.pos = end;
+    return run_truth(p.scope, *run);
 }
 
 }
@@ -43,12 +73,14 @@ std::optional<bool> namespace_truth(const eval_scope &scope, std::string_view na
 
 std::optional<bool> truth_operand(parser &p)
 {
-    if(!p.at(token_kind::name) || !ends_operand(p.tokens[p.pos + 1].kind))
-        return std::nullopt;
-    const std::optional<bool> truth = namespace_truth(p.scope, name_of(p.peek()));
-    if(truth)
-        ++p.pos;
-    return truth;
+    const std::size_t end = run_end(p, p.pos);
+    return taken_run(p, end, ends_operand(p.tokens[end].kind));
+}
+
+std::optional<bool> condition_operand(parser &p)
+{
+    const std::size_t end = run_end(p, p.pos);
+    return taken_run(p, end, p.tokens[end].kind == token_kind::kw_else);
 }
 
 std::optional<bool> condition_namespace_truth(const eval_scope &scope, std::string_view condition)
@@ -56,7 +88,10 @@ std::optional<bool> condition_namespace_truth(const eval_scope &scope, std::stri
     const std::optional<std::string_view> inner = exact_expression(trim(condition));
     if(!inner)
         return std::nullopt;
-    const std::optional<std::string> name = read_spelling(python_stripped(*inner));
+    const std::string_view spelling = python_stripped(*inner);
+    if(const std::optional<std::size_t> table = dotted_table(scope, spelling))
+        return chain_access::holds_names(scope, *table);
+    const std::optional<std::string> name = read_spelling(spelling);
     return name ? namespace_truth(scope, *name) : std::nullopt;
 }
 

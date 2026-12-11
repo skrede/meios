@@ -4,6 +4,7 @@
 #include "eval_membership.h"
 #include "eval_string_ops.h"
 #include "eval_numeric_ops.h"
+#include "eval_namespace_operand.h"
 
 #include "meios/xacro/value.h"
 
@@ -16,13 +17,6 @@ namespace meios::detail
 {
 namespace
 {
-
-bool is_comparison(token_kind k)
-{
-    return k == token_kind::less || k == token_kind::less_equal || k == token_kind::greater
-        || k == token_kind::greater_equal || k == token_kind::equal_equal
-        || k == token_kind::not_equal || k == token_kind::kw_is;
-}
 
 bool holds(token_kind op, std::partial_ordering order)
 {
@@ -83,13 +77,23 @@ bool compare_step(parser &p, bool earlier, const value &left, value &right)
     ++p.pos;
     const bool negated = op == token_kind::kw_is && p.accept(token_kind::kw_not);
     right = parse_add(p);
-    if(!earlier)
-        return false;
+    return earlier && compare_link(p, op, negated, left, right);
+}
+
+}
+
+bool is_comparison(token_kind kind)
+{
+    return kind == token_kind::less || kind == token_kind::less_equal || kind == token_kind::greater
+        || kind == token_kind::greater_equal || kind == token_kind::equal_equal
+        || kind == token_kind::not_equal || kind == token_kind::kw_is;
+}
+
+bool compare_link(parser &p, token_kind op, bool negated, const value &left, const value &right)
+{
     if(op == token_kind::kw_is)
         return identical(p, negated, left, right);
     return compare_pair(p, op, left, right);
-}
-
 }
 
 value parse_comparison(parser &p)
@@ -97,12 +101,16 @@ value parse_comparison(parser &p)
     const level_guard level(p);
     if(!level.admitted())
         return value{};
+    if(namespace_comparand_at(p, p.pos))
+        return namespace_comparison(p);
     value left = parse_add(p);
     if(!is_comparison(p.peek().kind))
         return left;
     bool result = true;
     while(is_comparison(p.peek().kind))
     {
+        if(namespace_comparand_at(p, p.pos + 1))
+            return namespace_comparison(p, result, left);
         value right;
         result = compare_step(p, result, left, right);
         left = std::move(right);

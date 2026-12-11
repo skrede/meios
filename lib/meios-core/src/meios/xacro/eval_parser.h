@@ -148,6 +148,8 @@ value parse_and(parser &p);
 value parse_not(parser &p);
 value parse_membership(parser &p);
 value parse_comparison(parser &p);
+bool is_comparison(token_kind kind);
+bool compare_link(parser &p, token_kind op, bool negated, const value &left, const value &right);
 value parse_add(parser &p);
 value parse_mul(parser &p);
 value parse_unary(parser &p);

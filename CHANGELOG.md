@@ -61,12 +61,20 @@ changes onwards to a stable `v1.0.0` release.
   refuses, so `${'a' not in 'abc'}` renders `False`, and it reads `is None` and `is not None`, so a
   property bound to `${None}` compares equal to `None` and `${1 is not None}` renders `True`. An
   identity test against anything but `None` is refused as unsupported and left to eval-python.
-- The built-in evaluator takes the truth of a bare include namespace where a truth is taken: the
-  condition of a conditional expression, the operand of `not`, and an `xacro:if` or `xacro:unless`
-  value written as that one name. A namespace is true when it binds at least one property, so
-  `${'a' if n else 'b'}` renders `a` over an include that stored a property and `b` over one that
-  stored only a macro, and `math`, `python` and `xacro` are true. A property of the same name is read
-  as the property. Any other read of a namespace still refuses, and the evaluation command, which
+- The built-in evaluator takes the truth of an include namespace where a truth is taken: the
+  condition of a conditional expression, the operand of `not`, an `xacro:if` or `xacro:unless`
+  value written as the namespace alone, and the left operand of `and` or `or` when its truth carries
+  the chain on, so `${n and 1}` renders `1`. A namespace nested in another is read through a dot in
+  each of these places, so `${'a' if o.i else 'b'}` renders `b` when `o.i` stored only a macro. A
+  namespace is true when it binds at least one property, so `${'a' if n else 'b'}` renders `a` over
+  an include that stored a property and `b` over one that stored only a macro, and `math`, `python`
+  and `xacro` are true. `==` and `!=` find a namespace equal to itself and unequal to any value that
+  is not a namespace or a mapping, so `${'a' if n == 1 else 'b'}` renders `b`; two different
+  namespaces are equal when both bind nothing and unequal when only one binds names. Where only the
+  names bound could decide, between two namespaces that both bind names or a namespace and a
+  mapping, the comparison is refused as unsupported, and ordering a namespace refuses as an
+  expression error. A property of the same name is read as the property. A namespace that would
+  itself be the result, or is read any other way, still refuses, and the evaluation command, which
   binds none of the three global namespaces, now refuses `xacro` as it refuses `math` and `python`.
 - The built-in evaluator reads `xacro.arg`, `xacro.abs_filename` and `xacro.dotify`, and the bare
   `load_yaml`, `abs_filename` and `dotify` xacro still binds. A bare `load_yaml` reads the document

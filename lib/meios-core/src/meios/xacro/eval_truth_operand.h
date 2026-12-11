@@ -16,11 +16,14 @@ struct parser;
 // answers for a name a property binds, so a property shadows a namespace here as everywhere.
 std::optional<bool> namespace_truth(const eval_scope &scope, std::string_view name);
 
-// Consumes the operand and answers its truth only when it is one bare name of a namespace, the
-// whole operand where a truth is taken.
+// Consumes the operand of `not` and answers its truth only when it is a run of names joined by dots
+// that names a namespace.
 std::optional<bool> truth_operand(parser &p);
 
-// The truth of a condition written as exactly one expression that is one bare name of a namespace.
+// The same for a conditional's condition, which such a run is the whole of only when `else` follows it.
+std::optional<bool> condition_operand(parser &p);
+
+// The truth of a condition written as exactly one expression that is such a run.
 std::optional<bool> condition_namespace_truth(const eval_scope &scope, std::string_view condition);
 
 }
