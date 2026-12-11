@@ -53,9 +53,17 @@ std::string_view scope_namespace_class()
 
 std::string_view yaml_loading()
 {
-    return "def _unit(factor):\n"
+    return "class _Tagged:\n"
+           "    __slots__ = ('text', 'factor')\n"
+           "\n"
+           "    def __init__(self, text, factor):\n"
+           "        self.text = text\n"
+           "        self.factor = factor\n"
+           "\n"
+           "# A tagged text is only recorded here; it is evaluated once the whole document is parsed.\n"
+           "def _unit(factor):\n"
            "    def _construct(loader, node):\n"
-           "        return factor * float(loader.construct_scalar(node))\n"
+           "        return _Tagged(loader.construct_scalar(node), factor)\n"
            "    return _construct\n"
            "\n"
            "def parse_yaml(text):\n"

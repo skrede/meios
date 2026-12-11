@@ -2,7 +2,10 @@ if(TARGET meios_eval-python)
     set(eval_python_src ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_test.cpp)
     if(EXISTS ${eval_python_src})
         add_executable(eval_python_test ${eval_python_src} ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_render_test.cpp
-            ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_literal_test.cpp)
+            ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_literal_test.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_unit_tag_test.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_xacro_helpers_test.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_xacro_messages_test.cpp)
         target_link_libraries(eval_python_test
             PRIVATE meios::core meios::model meios::io meios::xacro meios::eval-python
                 Catch2::Catch2WithMain)

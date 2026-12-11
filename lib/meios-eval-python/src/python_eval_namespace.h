@@ -2,10 +2,10 @@
 #define HPP_GUARD_MEIOS_EVAL_PYTHON_EVAL_NAMESPACE_H
 
 #include "guard_prelude.h"
-#include "python_eval_convert.h"
 
 #include "meios/xacro/eval_scope.h"
 #include "meios/xacro/core_evaluator.h"
+#include "meios/xacro/eval_failure_kind.h"
 
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
@@ -51,38 +51,19 @@ inline std::string refusal_rule(const pybind11::dict &priv, std::string_view exp
     return rule.cast<std::string>();
 }
 
-inline eval_failure_kind report_unread(log_sink &log, const std::string &spec, text_resource_failure why)
+inline pybind11::error_already_set raised(const pybind11::handle &type, const std::string &message)
 {
-    if(why == text_resource_failure::exhausted)
-    {
-        log.log(level::error, diagnostic_code::expansion_budget_exceeded, source_location{},
-                "the auxiliary document \"" + spec + "\" is larger than its loader's read ceiling; this load cannot continue");
-        return eval_failure_kind::exhausted;
-    }
-    log.log(level::error, diagnostic_code::unresolved_asset, source_location{}, "cannot reach the auxiliary document \"" + spec + '"');
-    return eval_failure_kind::error;
+    pybind11::set_error(type, message.c_str());
+    return pybind11::error_already_set();
 }
 
-// The cause is recorded before the throw, so the outer handler classifies it without reading the exception's
-// text; a containment refusal is reported there, any other unread document here, as the failure's one record.
-inline pybind11::object fetch_and_parse(const pybind11::dict &priv, const pybind11::object &parse, yaml_context &ctx, const std::string &spec)
+// The helper's record is the failure's one record, so the raise it returns ends the evaluation on the recorded kind
+// even where the expression would otherwise go on.
+inline pybind11::error_already_set refused_helper(yaml_context &ctx, diagnostic_code code, const std::string &message)
 {
-    const text_resource_result text = ctx.scope.load_text(spec);
-    if(text)
-        return wrap_yaml(priv, parse(pybind11::str(*text)));
-    if(text.error() == text_resource_failure::uncontained)
-        ctx.rule = std::string(uncontained_rule);
-    else
-        ctx.reported = report_unread(ctx.log, spec, text.error());
-    throw pybind11::value_error("cannot read the auxiliary document \"" + spec + '"');
-}
-
-// A compiled callable carries no defining-globals attribute, so the privileged namespace holding the real
-// builtins and the yaml module is out of reach from the user namespace, not merely guarded.
-inline pybind11::object yaml_helper(const pybind11::dict &priv, yaml_context &ctx)
-{
-    pybind11::object parse = priv["parse_yaml"];
-    return pybind11::cpp_function([priv, parse, &ctx](const std::string &spec) { return fetch_and_parse(priv, parse, ctx, spec); });
+    ctx.log.log(level::error, code, source_location{}, message);
+    ctx.reported = eval_failure_kind::error;
+    return raised(PyExc_ValueError, message);
 }
 
 // These two are the whole axis of variation between the evaluators: everything else an

@@ -153,6 +153,18 @@ changes onwards to a stable `v1.0.0` release.
   other number of arguments; bare `type` is still refused. A whole `xacro:if` or `xacro:unless`
   value naming `math`, `python`, `xacro` or an include namespace takes that namespace's truth under
   eval-python as under the built-in evaluator.
+- eval-python binds the rest of xacro's helpers beside `xacro.load_yaml`: `xacro.arg` yields an
+  argument's text and refuses one with no value; `xacro.abs_filename` and bare `abs_filename` join a
+  relative name with the document's directory and refuse a package-locating one; `xacro.dotify` and
+  bare `dotify` open a mapping to dotted access; `xacro.message`, `xacro.warning`, `xacro.error` and
+  `xacro.print_location` log one record at the expression and yield nothing; `xacro.fatal` stops the
+  expansion at the expression with the author's text; and `xacro.tokenize` splits text on xacro's
+  character class of separators, refusing a separator set that would close the class before its end.
+- eval-python evaluates a unit-tagged YAML scalar as an expression over the global names and the
+  arguments, as the built-in evaluator does, so `!radians pi/2` loads `1.5707963267948966`. The tagged
+  text passes the same guard as an expression first, so a dunder name or a withheld builtin there
+  refuses; it reads no property and loads no further document, and it is evaluated only once the
+  whole document is parsed.
 
 ### Changed
 

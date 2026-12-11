@@ -11,7 +11,7 @@ namespace
 
 std::string_view allowed_tables()
 {
-    return "import ast, math, types, builtins\n"
+    return "import ast, math, re, types, builtins\n"
            "\n"
            "_ALLOWED = ('abs', 'min', 'max', 'round', 'len', 'str', 'int', 'float', 'bool', 'list', 'dict',\n"
            "            'map', 'tuple', 'set', 'sum', 'sorted', 'range', 'enumerate', 'zip', 'any', 'all')\n"

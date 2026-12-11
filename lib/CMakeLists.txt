@@ -122,7 +122,7 @@ if(MEIOS_EVAL_PYTHON_SUPPORT)
     if(Python3_FOUND)
         meios_add_enrichment(eval-python
             LINK_PUBLIC meios::xacro
-            LINK_PRIVATE pybind11::embed
+            LINK_PRIVATE meios::io pybind11::embed
             NOT_EXPORTABLE
                 "its embedded-interpreter link edge cannot be re-resolved from an installed tree")
         # The evaluator words its refusals with the core's own private text helpers, which are not
