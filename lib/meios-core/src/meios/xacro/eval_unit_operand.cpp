@@ -31,6 +31,8 @@ public:
             , m_caller(caller)
             , m_cost(caller.nesting)
     {
+        if(m_entered)
+            ++m_caller.session.operand_depth;
     }
 
     operand_level(const operand_level &)            = delete;
@@ -38,8 +40,10 @@ public:
 
     ~operand_level()
     {
-        if(m_entered)
-            m_caller.session.leave_span(m_cost);
+        if(!m_entered)
+            return;
+        --m_caller.session.operand_depth;
+        m_caller.session.leave_span(m_cost);
     }
 
     bool admitted() const

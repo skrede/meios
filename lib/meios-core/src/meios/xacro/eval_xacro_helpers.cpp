@@ -61,7 +61,7 @@ constexpr xacro_helper helpers[] = {{"load_yaml", single<load_yaml_value>},
                                     {"fatal", fatal_stop},
                                     {"tokenize", tokenized_text}};
 
-constexpr std::string_view bare_helpers[] = {"abs_filename", "dotify"};
+constexpr std::string_view bare_helpers[] = {"load_yaml", "abs_filename", "dotify"};
 
 helper_call call_of(std::string_view name)
 {

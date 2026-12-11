@@ -33,6 +33,7 @@ struct eval_session
             : limits(ceilings)
             , counters()
             , span_depth(0)
+            , operand_depth(0)
             , failure(eval_failure_kind::none)
             , terminal()
             , anchors()
@@ -47,6 +48,8 @@ struct eval_session
     // Carried here rather than on the scanner because an argument default resolves through a substitution context of its
     // own, where a depth would restart at every argument and an argument nested in its own default would exhaust the stack.
     std::size_t span_depth;
+    // A unit-tagged operand evaluates on its caller's session, so a load reached beneath one sees this nonzero.
+    std::size_t operand_depth;
     eval_failure_kind failure;
     std::optional<expansion_error> terminal;
     // Innermost last. A deferred property resolved beneath one names it as the read site and reports a refusal into its

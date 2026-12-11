@@ -3,6 +3,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
+#include <string_view>
 
 #ifdef MEIOS_TEST_HAS_YAML
 
@@ -118,11 +119,17 @@ TEST_CASE("a tagged text evaluating to a string that spells no number refuses", 
     CHECK(got.records.front().message.find("\"abc\"") != std::string::npos);
 }
 
-TEST_CASE("a tagged text loading a further document refuses, since the operand scope holds no loader", "[native][yaml]")
+TEST_CASE("a tagged text loading a further document refuses as an error naming that no document loads there", "[native][yaml]")
 {
-    const reading got = load("!radians xacro.load_yaml('c.yaml')['r']");
-    refuses_once(got);
-    CHECK(got.records.front().code == meios::diagnostic_code::unresolved_asset);
+    for(std::string_view tagged : {"!radians xacro.load_yaml('c.yaml')['r']", "!radians load_yaml('c.yaml')['r']"})
+    {
+        INFO(tagged);
+        const reading got = load(std::string(tagged));
+        refuses_once(got);
+        CHECK(got.kind == meios::eval_failure_kind::error);
+        CHECK(got.records.front().code == meios::diagnostic_code::expression_error);
+        CHECK(got.records.front().message.find("no auxiliary document is loaded inside a unit-tagged value") != std::string::npos);
+    }
 }
 
 TEST_CASE("a tagged text nested past the expression-depth ceiling refuses as exhausted", "[native][yaml]")

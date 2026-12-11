@@ -64,6 +64,8 @@ value refuse_unread(parser &p, const std::string &spec, text_resource_failure wh
 // with a property, arrives as text; the scope's document-relative loader stays the only way to the bytes behind it.
 value load_yaml_value(parser &p, const value &argument)
 {
+    if(p.session.operand_depth > 0)
+        return p.fail("no auxiliary document is loaded inside a unit-tagged value");
     const std::optional<std::string> spec = argument.text();
     if(!spec)
         return p.fail("an auxiliary document is named by text, not by " + with_article(kind_name(argument.kind())));

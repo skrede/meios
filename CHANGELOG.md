@@ -69,7 +69,8 @@ changes onwards to a stable `v1.0.0` release.
   as the property. Any other read of a namespace still refuses, and the evaluation command, which
   binds none of the three global namespaces, now refuses `xacro` as it refuses `math` and `python`.
 - The built-in evaluator reads `xacro.arg`, `xacro.abs_filename` and `xacro.dotify`, and the bare
-  `abs_filename` and `dotify` xacro still binds. `xacro.arg('p')` yields the argument's text as written,
+  `load_yaml`, `abs_filename` and `dotify` xacro still binds. A bare `load_yaml` reads the document
+  `xacro.load_yaml` reads, through the same loader, containment and ceilings. `xacro.arg('p')` yields the argument's text as written,
   never a number, so `${xacro.arg('p') + '1'}` renders `11` for a default of `1`; an argument with no
   value refuses naming it. `abs_filename` joins a relative name with the directory of the document
   that writes it, or with the configured directory for a document read under no name, writes it with
@@ -141,8 +142,9 @@ changes onwards to a stable `v1.0.0` release.
   the tag's constant, so `!radians pi/2` loads `1.5707963267948966`, `!degrees 0x10` and
   `!radians radians(90)` convert, a text such as `'1'` reads by its spelling, and `!meters 1e400`,
   `!radians inf` and `!meters nan` load `inf`, `inf` and `nan`. A property name, an empty text, an
-  undeclared argument, a value that is not a number and a further `xacro.load_yaml` refuse; the
-  evaluation is charged to the load's own ceilings. A parser call that lends no evaluator still
+  undeclared argument and a value that is not a number refuse, and a further `xacro.load_yaml` or
+  `load_yaml` refuses as an expression error stating that no auxiliary document is loaded inside a
+  unit-tagged value; the evaluation is charged to the load's own ceilings. A parser call that lends no evaluator still
   refuses every tagged text but a numeric literal.
 
 - eval-python binds xacro's global names: the `python.` namespace, holding `len`, `map`, `filter`,

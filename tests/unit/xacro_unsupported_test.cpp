@@ -60,7 +60,6 @@ TEST_CASE("out-of-subset forms loud-fail with an error diagnostic", "[xacro][uns
         "[x for x in y]",
         "[1, 2, 3]",
         "{'a': 1}",
-        "load_yaml('robot.yaml')",
         "foo(1, 2)",
         "python::eval",
     };
