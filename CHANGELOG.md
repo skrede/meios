@@ -389,6 +389,12 @@ changes onwards to a stable `v1.0.0` release.
 - A property that `meios::eval-python`'s restricted evaluator evaluates while another expression reads
   it no longer runs above a frame of the evaluator's own setup, through which an expression could
   reach the unrestricted builtins.
+- The built-in evaluator refuses a line break, LF or CR, between two tokens outside brackets, also
+  one that ends a comment, and a raw line break inside a string literal, as Python's expression
+  grammar does, in `${}` and in `$(eval)` alike: `${1&#10;+ 2}` refuses as a line break outside
+  brackets and `${'a&#10;b'}` as an unterminated string. Before, the first rendered `3` and the
+  second rendered the break into the text. A break inside brackets, as in `${(1&#10;+ 2)}`, or only
+  at either end of the expression still reads.
 
 ## v0.2.2
 

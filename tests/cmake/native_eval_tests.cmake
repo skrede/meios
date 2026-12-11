@@ -88,6 +88,7 @@ foreach(stem IN ITEMS native_value native_value_key native_value_scope native_re
                       native_ceiling_location native_elements native_scope_chain
                       native_boolean_value native_root_symbols native_identifier
                       native_identifier_read native_identifier_fault native_expression_space
+                      native_expression_line_break
                       native_wide_integer native_exact_compare native_big_integer
                       native_wide_real native_number_literal native_prefixed_literal native_malformed_literal
                       native_string_literal native_nonfinite native_nonfinite_math native_constants

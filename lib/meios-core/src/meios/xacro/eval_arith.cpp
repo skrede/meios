@@ -66,6 +66,8 @@ namespace
 
 std::string lexical_message(std::string_view text)
 {
+    if(text == "\n" || text == "\r")
+        return "a line break outside brackets cannot continue an expression";
     if(bytes_literal(text))
         return "the bytes literal " + std::string(text) + ' ' + std::string(no_text_form);
     if(const std::optional<std::string> fault = identifier_fault(text))
