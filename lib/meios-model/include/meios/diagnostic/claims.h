@@ -75,8 +75,9 @@ constexpr completeness cleared_by(diagnostic_code code) noexcept
         case diagnostic_code::missing_geometry:          return completeness::parsed;
         case diagnostic_code::unknown_geometry_shape:    return completeness::parsed;
         case diagnostic_code::missing_limit:             return completeness::parsed;
+        // A zero axis reaches the model exactly as authored, so the warning leaves every claim standing.
+        case diagnostic_code::zero_axis:                 return completeness::none;
         // Accepting either would mean reinterpreting authored content, so neither reached the model.
-        case diagnostic_code::zero_axis:                 return completeness::parsed;
         case diagnostic_code::invalid_mass:              return completeness::parsed;
         case diagnostic_code::invalid_inertia:           return completeness::parsed;
     }

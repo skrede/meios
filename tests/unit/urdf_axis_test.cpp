@@ -1,12 +1,16 @@
 #include "field_probe.h"
+#include "profile_fixture.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
+#include <vector>
+#include <cstddef>
+#include <algorithm>
 
-using probe::carries;
 using probe::errors;
 using probe::fixture;
+using probe::mentions;
 using probe::outcome;
 using probe::walk;
 
@@ -25,17 +29,41 @@ meios::expected<meios::load_result, meios::load_error> load_profile(const std::s
     return meios::load(fixture(name));
 }
 
+template <typename Record>
+std::size_t zero_axis_warnings(const std::vector<Record> &records)
+{
+    return static_cast<std::size_t>(std::count_if(records.begin(), records.end(), [](const Record &r) {
+        return r.lvl == meios::level::warn && r.code == meios::diagnostic_code::zero_axis;
+    }));
 }
 
-TEST_CASE("every joint kind that uses its axis refuses a zero one", "[urdf][axis]")
+profile::outcome load_under(const std::string &name, meios::strictness strict)
+{
+    meios::load_options opts;
+    opts.strict = strict;
+    return profile::load_fixture(name, opts);
+}
+
+bool is_zero(const meios::vector3<double> &axis)
+{
+    return axis.x == 0.0 && axis.y == 0.0 && axis.z == 0.0;
+}
+
+}
+
+TEST_CASE("every joint kind that uses its axis loads a zero one with one warning", "[urdf][axis]")
 {
     for(const char *kind : { "revolute", "continuous", "prismatic", "planar" })
     {
-        INFO(kind);
-        const outcome out = walk(joint_of(kind, "    <axis xyz=\"0 0 0\"/>\n"),
-                                 meios::strictness::fail);
-        REQUIRE(carries(out, meios::level::error, meios::diagnostic_code::zero_axis));
-        REQUIRE(out.robot.joints.empty());
+        for(meios::strictness strict :
+            { meios::strictness::fail, meios::strictness::warn, meios::strictness::skip })
+        {
+            INFO(kind);
+            const outcome out = walk(joint_of(kind, "    <axis xyz=\"0 0 0\"/>\n"), strict);
+            REQUIRE(errors(out) == 0);
+            REQUIRE(zero_axis_warnings(out.notes) == 1);
+            REQUIRE(is_zero(out.robot.joints.at(0).axis));
+        }
     }
 }
 
@@ -48,7 +76,20 @@ TEST_CASE("the two kinds the wiki excludes from the axis field accept a zero axi
         const outcome out = walk(joint_of(kind, "    <axis xyz=\"0 0 0\"/>\n"),
                                  meios::strictness::fail);
         REQUIRE(errors(out) == 0);
+        REQUIRE_FALSE(mentions(out, meios::diagnostic_code::zero_axis));
         REQUIRE(out.robot.joints.size() == 1);
+    }
+}
+
+TEST_CASE("the two kinds the wiki excludes from the axis field accept a coordinate-less one silently",
+          "[urdf][axis]")
+{
+    for(const char *kind : { "fixed", "floating" })
+    {
+        INFO(kind);
+        const outcome out = walk(joint_of(kind, "    <axis/>\n"), meios::strictness::fail);
+        REQUIRE(out.notes.empty());
+        REQUIRE(is_zero(out.robot.joints.at(0).axis));
     }
 }
 
@@ -62,16 +103,21 @@ TEST_CASE("a zero axis on a fixed joint loads clean through the whole entry poin
     REQUIRE(loaded->robot.joints.size() == 1);
 }
 
-TEST_CASE("a zero axis on a turning joint is refused at a real location", "[urdf][axis]")
+TEST_CASE("a zero axis on a turning joint loads with one warning at a real location",
+          "[urdf][axis]")
 {
     for(const char *name : { "zero_axis_revolute.urdf", "zero_axis_prismatic.urdf" })
     {
-        INFO(name);
-        const meios::expected<meios::load_result, meios::load_error> loaded = load_profile(name);
-        REQUIRE_FALSE(loaded);
-        REQUIRE(loaded.error().code == meios::diagnostic_code::zero_axis);
-        REQUIRE_FALSE(loaded.error().loc.file.empty());
-        REQUIRE(loaded.error().loc.line > 0);
+        for(meios::strictness strict : { meios::strictness::fail, meios::strictness::warn })
+        {
+            INFO(name);
+            const profile::outcome loaded = load_under(name, strict);
+            REQUIRE(loaded.succeeded);
+            REQUIRE(profile::errors(loaded.diagnostics) == 0);
+            REQUIRE(zero_axis_warnings(loaded.diagnostics) == 1);
+            REQUIRE(profile::located(loaded.diagnostics, meios::level::warn, "zero_axis"));
+            REQUIRE(meios::has(loaded.claims, meios::completeness::parsed));
+        }
     }
 }
 
@@ -88,15 +134,16 @@ TEST_CASE("a non-unit axis reaches the record with the components the author wro
     REQUIRE(axis.z == 2.0);
 }
 
-TEST_CASE("an axis element carrying no coordinates is refused rather than left at zero",
+TEST_CASE("an axis element carrying no coordinates loads the zero vector with the same warning",
           "[urdf][axis]")
 {
-    const meios::expected<meios::load_result, meios::load_error> loaded =
-        load_profile("axis_no_xyz.urdf");
+    const profile::outcome loaded = load_under("axis_no_xyz.urdf", meios::strictness::fail);
 
-    REQUIRE_FALSE(loaded);
-    REQUIRE(loaded.error().code == meios::diagnostic_code::missing_required_field);
-    REQUIRE(loaded.error().loc.line > 0);
+    REQUIRE(loaded.succeeded);
+    REQUIRE(profile::errors(loaded.diagnostics) == 0);
+    REQUIRE(zero_axis_warnings(loaded.diagnostics) == 1);
+    REQUIRE(profile::located(loaded.diagnostics, meios::level::warn, "zero_axis"));
+    REQUIRE(is_zero(loaded.robot.joints.at(0).axis));
 }
 
 TEST_CASE("a joint declaring no axis element at all keeps the documented default",

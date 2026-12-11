@@ -2,6 +2,8 @@
 
 #include "meios/records/joint.h"
 
+#include "meios/diagnostic/level.h"
+#include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/diagnostic_code.h"
 
 #include <string>
@@ -99,52 +101,43 @@ bool uses_axis(joint_kind kind)
         || kind == joint_kind::prismatic || kind == joint_kind::planar;
 }
 
-void check_axis(pugi::xml_node axis, const vector3<double> &read, const std::string &owner,
-                parse_context &ctx, const source_location &loc, bool &ok)
+bool names_no_direction(const vector3<double> &axis)
 {
-    if(!axis.attribute("xyz"))
-        report_structural(ctx, loc, diagnostic_code::missing_required_field,
-                          "<axis> on joint '" + owner + "' declares no 'xyz'", ok);
-    else if(read.x == 0.0 && read.y == 0.0 && read.z == 0.0)
-        report_structural(ctx, loc, diagnostic_code::zero_axis,
-                          "joint '" + owner + "' turns or slides about its axis and declares "
-                                              "a zero axis, which names no direction",
-                          ok);
+    return axis.x == 0.0 && axis.y == 0.0 && axis.z == 0.0;
 }
 
-// The wiki states that fixed and floating joints do not use the axis field, so the rules
-// are applied only where the axis decides what the joint does. Both are read verbatim: a
-// non-unit axis is what the author wrote, and rescaling it here would invent a value.
-vector3<double> read_axis(pugi::xml_node node, joint_kind kind, parse_context &ctx,
-                          const source_location &loc, bool &ok)
+// The wiki states that fixed and floating joints do not use the axis field, so the warning is
+// raised only where the axis decides what the joint does. The axis is read verbatim: a non-unit
+// axis is what the author wrote, and rescaling it here would invent a value.
+vector3<double> read_axis(pugi::xml_node node, joint_kind kind, std::string_view text,
+                          parse_context &ctx, const source_location &loc)
 {
     const pugi::xml_node axis = node.child("axis");
     if(!axis)
         return vector3<double>{ 1.0, 0.0, 0.0 };
-    // A present element seeds the zero vector rather than the wiki default, so an xyz that
-    // is absent or that the reader refuses reaches the zero-axis rule instead of passing as
-    // a direction nothing wrote.
+    // A present element seeds the zero vector, as urdfdom does, rather than the wiki default, so an
+    // xyz that is absent or unreadable is reported as naming no direction instead of passing as one.
     vector3<double> out{ 0.0, 0.0, 0.0 };
     read_vec3(axis.attribute("xyz").value(), out, ctx, loc, "axis");
-    if(uses_axis(kind))
-        check_axis(axis, out, node.attribute("name").value(), ctx, loc, ok);
+    if(uses_axis(kind) && names_no_direction(out))
+        ctx.log.log(level::warn, diagnostic_code::zero_axis, node_location(axis, text, loc.file),
+                    "joint '" + std::string(node.attribute("name").value())
+                        + "' moves about an <axis> that names no direction");
     return out;
 }
 
 // A joint is structural and is never dropped, so an unreadable <origin> is refused under
 // the strict setting and disclosed under the permissive ones; there is no element to drop.
-bool read_detail(pugi::xml_node node, joint<double> &out, parse_context &ctx,
-                 const source_location &loc)
+void read_detail(pugi::xml_node node, std::string_view text, joint<double> &out,
+                 parse_context &ctx, const source_location &loc)
 {
-    bool ok = true;
     read_transform(node.child("origin"), out.origin, ctx, loc);
-    out.axis = read_axis(node, out.kind, ctx, loc, ok);
+    out.axis = read_axis(node, out.kind, text, ctx, loc);
     out.limits = read_limits(node, ctx, loc);
     out.couple = read_mimic(node, ctx, loc);
     out.dyn = read_dynamics(node, ctx, loc);
     out.safety = read_safety(node, ctx, loc);
     out.calib = read_calibration(node, ctx, loc);
-    return ok;
 }
 
 std::optional<joint<double>> refuse_unbounded(const std::string &owner, parse_context &ctx,
@@ -169,8 +162,7 @@ std::optional<joint<double>> extract_joint(pugi::xml_node node, std::string_view
         return std::nullopt;
     out.parent = node.child("parent").attribute("link").value();
     out.child = node.child("child").attribute("link").value();
-    if(!read_detail(node, out, ctx, loc))
-        return std::nullopt;
+    read_detail(node, text, out, ctx, loc);
     out.closes_loop = false;
     out.origin_loc = loc;
     if(requires_limit(out.kind) && !out.limits)

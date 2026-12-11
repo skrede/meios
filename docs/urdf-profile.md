@@ -275,12 +275,14 @@ accepted rather than refused.
 **Four joint kinds use the `<axis>` field, and two do not.** The joint page says plainly: "Fixed and
 floating joints do not use the axis field." A `revolute` or `continuous` joint turns about its axis, a
 `prismatic` joint slides along it, and a `planar` joint is normal to it, so on those four an axis of
-all zeros names no direction and describes a motion that cannot happen — meios refuses it. On `fixed`
-and `floating` the element is not read, so an `<axis>` there is neither a violation nor a value: real
-shipped descriptions carry one, and refusing it would refuse working hardware over an element the
-specification says is unused. The wiki does not say what a zero axis on the other four kinds means, so
-the refusal is this profile's decision; it is the only reading that does not silently accept a joint
-that moves about nothing.
+all zeros names no direction and describes a motion that cannot happen. meios loads it anyway, keeps
+the zero vector the document wrote, and logs one `zero_axis` warning at the `<axis>` element: urdfdom
+and xacro both load such a joint, so refusing it would refuse files that work with the reference
+tools, while the warning keeps the defect visible to a consumer that normalizes the axis. The warning
+clears no completeness claim, because the model holds exactly what the document authored. On `fixed`
+and `floating` the element is not read, so an `<axis>` there is neither a violation nor a value and
+loads silently: real shipped descriptions carry one, and the specification says the kind does not use
+it.
 
 **On a `fixed` or `floating` joint, the axis member on the record carries no meaning.** meios's reader
 fills the member for every kind — with the components the document authored if an `<axis>` was present,
@@ -288,10 +290,11 @@ and with the `(1, 0, 0)` the wiki states if it was not — so a consumer reading
 joint receives a value the document never asked for and which the specification excludes. Do not read
 it. Branch on the joint's kind first; the member is meaningful only on the four kinds above.
 
-**An `<axis>` that carries no `xyz` is refused.** The joint page marks the attribute required on a
-present element, and there is no third reading: leaving the axis at zero — which is what urdfdom does —
-is a silently wrong axis, and substituting the absent-element default would treat writing the element
-and omitting it as the same act.
+**An `<axis>` that carries no `xyz` reads as the zero vector.** The joint page marks the attribute
+required on a present element, but urdfdom leaves the axis at all zeros and loads the joint, and
+substituting the absent-element default would treat writing the element and omitting it as the same
+act. meios reads the zero vector as urdfdom does; on the four kinds that use the axis this is the zero
+axis above, and it carries the same `zero_axis` warning, so the reading is never silent.
 
 **An axis is stored with exactly the components the document authored, and is never rescaled to unit
 length.** The wiki's own examples are unit vectors and it says the axis is "specified in the joint
@@ -343,11 +346,11 @@ message; the load fails later, during the tree build, attributed to the tree rat
 that caused it. The wiki calls both `link` attributes mandatory. meios refuses at the attribute, so
 the diagnostic points at the element the author has to fix.
 
-**urdfdom is more permissive than the wiki about a coordinate-less `<axis>`, and meios is not.** An
-`<axis>` element with no `xyz` leaves urdfdom's axis at all zeros — not the `(1,0,0)` the wiki states
-as the default for an absent element, and not anything the document asked for. meios refuses it: the
-wiki marks `xyz` required on a present element, and substituting the absent-element default would
-treat writing the element and omitting it as the same act.
+**urdfdom is more permissive than the wiki about a coordinate-less `<axis>`, and meios follows
+urdfdom.** An `<axis>` element with no `xyz` leaves urdfdom's axis at all zeros — not the `(1,0,0)` the
+wiki states as the default for an absent element. meios loads the same zero vector, and on a joint that
+moves about its axis it logs a `zero_axis` warning at the element, since the axis then names no
+direction.
 
 **urdfdom refuses a `<dynamics>` that sets neither `damping` nor `friction`; meios accepts it.** That
 refusal is urdfdom's own invention — the wiki gives both attributes a stated default of zero, so an
@@ -398,8 +401,8 @@ this page would stand without it.
 | `<limit>` | the `effort` attribute | refuse when absent | `missing_required_field` | `rule:limit-effort-required` |
 | `<limit>` | the `velocity` attribute | refuse when absent | `missing_required_field` | `rule:limit-velocity-required` |
 | `<origin>`, `<axis>`, `<mimic>` | a default the wiki states | accept and keep the default | — | `rule:wiki-defaults-preserved` |
-| `<axis>` | the `xyz` attribute on a present element | refuse when absent | `missing_required_field` | `rule:axis-xyz-required` |
-| `<axis>` | an axis of all zeros on a kind that uses it | refuse | `zero_axis` | `rule:axis-nonzero-when-used` |
+| `<axis>` | the `xyz` attribute on a present element | load the zero vector when absent, and warn on a kind that uses it | `zero_axis` | `rule:axis-no-xyz-reads-zero` |
+| `<axis>` | an axis of all zeros on a kind that uses it | load and warn; clears no claim | `zero_axis` | `rule:axis-zero-warns-when-used` |
 | `<axis>` | an element on a `fixed` or `floating` joint | accept, and read nothing from it | — | `rule:axis-not-used-on-fixed-floating` |
 | `<axis>` | an axis whose length is not one | accept exactly as authored | — | `rule:axis-passthrough-non-unit` |
 | `<mass>` | a `value` below zero | refuse | `invalid_mass` | `rule:mass-non-negative` |

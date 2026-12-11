@@ -117,7 +117,6 @@ TEST_CASE("every defect the refused document carries answers to a published rule
         meios::diagnostic_code::unknown_attribute,       // tpye="revolute" on <joint>
         meios::diagnostic_code::missing_joint_type,      // and so the joint has no type
         meios::diagnostic_code::vector_arity,            // <origin xyz="1 2 3 4"/>
-        meios::diagnostic_code::zero_axis,               // <axis xyz="0 0 0"/>
         meios::diagnostic_code::dangling_mimic,          // <mimic joint="does_not_exist"/>
     };
     for(meios::diagnostic_code code : defects)

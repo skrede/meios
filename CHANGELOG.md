@@ -272,6 +272,11 @@ changes onwards to a stable `v1.0.0` release.
   include namespace `${n}`), a function or type named without a call (`${len}`, `${int}`), an
   operation bound to a value (`${(1).bit_length}`) and any other value with no text form, such as a
   bytes value, a set or a range, are each refused as having no text form, without a memory address.
+- A `revolute`, `continuous`, `prismatic` or `planar` joint whose `<axis>` is all zeros, or gives no
+  `xyz`, now loads with the zero vector and one `zero_axis` warning located at the `<axis>` element,
+  instead of being refused under the strict setting (as `zero_axis` or `missing_required_field`).
+  `cleared_by(diagnostic_code::zero_axis)` is now `completeness::none`, so the warning clears no
+  claim. On a `fixed` or `floating` joint either axis still loads silently.
 
 ### Fixed
 
