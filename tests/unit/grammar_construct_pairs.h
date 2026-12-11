@@ -34,7 +34,7 @@ inline constexpr pairing element_pairings[] = {
         {"tag.xacro_property", carrier::agreement, "property_empty_read_as_value property_empty_inserted_as_block", standing::agrees},
         {"tag.xacro_property", carrier::agreement, "block_property_local_gone_after_call", standing::agrees},
         {"tag.xacro_property", carrier::agreement, "property_quoted_value", standing::agrees},
-        {"tag.xacro_property", carrier::manifest, "property_chain_deeper_than_depth_ceiling", standing::refuses_listed},
+        {"tag.xacro_property", carrier::agreement, "property_chain_deeper_than_depth_ceiling", standing::agrees},
         {"tag.xacro_macro", carrier::corpus, "ur_type=ur5e", standing::agrees},
         {"tag.xacro_macro", carrier::agreement, "property_parent_scope_in_macro global_property_over_argument macro_defined_in_macro_used_after_call", standing::agrees},
         {"tag.xacro_macro", carrier::agreement, "argument_lent_from_uncalled_macro", standing::agrees},
