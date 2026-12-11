@@ -109,8 +109,17 @@ changes onwards to a stable `v1.0.0` release.
   `f F e E g G`, the flags `- + space # 0`, a width and a precision, rounding the exact binary value,
   so `${'%.3f' % 1.2345}` renders `1.234`, `${'%05.1f' % -2.25}` renders `-02.2` and `${'%g' % 0.00001}`
   renders `1e-05`; `%%` is a percent sign. A format with no conversion, a malformed conversion or an
-  operand that is not a number refuses, the other conversions are still refused as unsupported, and a
-  field is charged against the string-length ceiling before it is built.
+  operand that is not a number refuses, and a field is charged against the string-length ceiling
+  before it is built.
+- The `%` format in the built-in evaluator also writes integers, strings and characters against one
+  value. `d i u` write an integer, or a real's integer part, so `${'%05d' % -42}` renders `-0042` and
+  `${'%d' % 3.7}` renders `3`; `x X o` write an integer in hexadecimal or octal, `#` prefixing `0x`,
+  `0X` or `0o`, and an integer of any width writes exactly, so `${'%x' % 2**64}` renders
+  `10000000000000000`. `s` writes the text a `${}` writes and `c` one character from a code point or
+  a one-character string; their width and precision count characters, so `${'%.1s' % 'éa'}` renders
+  `é`. An operand of the wrong kind, a code point outside Unicode or a surrogate, and an infinite or
+  NaN real under `d` refuse; a sequence or mapping under `s`, and the `r` and `a` conversions, are
+  refused as unsupported, left to eval-python.
 
 ### Changed
 

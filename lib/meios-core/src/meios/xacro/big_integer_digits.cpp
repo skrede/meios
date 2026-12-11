@@ -1,5 +1,6 @@
 #include "big_integer.h"
 
+#include <string>
 #include <vector>
 #include <cstddef>
 #include <cstdint>
@@ -38,6 +39,21 @@ std::optional<big_integer> big_integer::from_power_of_two_digits(std::string_vie
         if((placed >> 32) != 0) magnitude[bit / 32 + 1] |= static_cast<std::uint32_t>(placed >> 32);
     }
     return big_integer(std::move(magnitude), false);
+}
+
+std::string big_integer::power_of_two_spelling(std::uint32_t bits_per_digit) const
+{
+    constexpr std::string_view symbols = "0123456789abcdef";
+    const std::uint64_t mask = (std::uint64_t{ 1 } << bits_per_digit) - 1;
+    std::string reversed;
+    for(std::size_t bit = 0; bit < bit_length() || reversed.empty(); bit += bits_per_digit)
+    {
+        const std::size_t limb = bit / 32;
+        std::uint64_t window = limb < m_limbs.size() ? m_limbs[limb] : 0;
+        if(limb + 1 < m_limbs.size()) window |= std::uint64_t{ m_limbs[limb + 1] } << 32;
+        reversed += symbols[(window >> (bit % 32)) & mask];
+    }
+    return std::string(reversed.rbegin(), reversed.rend());
 }
 
 }

@@ -28,6 +28,9 @@ public:
 
     std::string spelling() const;
 
+    // The magnitude's digits in base 2**bits_per_digit, lowercase, for bits_per_digit 1 to 4.
+    std::string power_of_two_spelling(std::uint32_t bits_per_digit) const;
+
     std::optional<std::int64_t> int64() const;
 
     bool negative() const { return m_negative; }

@@ -18,7 +18,9 @@ namespace
 {
 
 constexpr std::string_view real_conversions = "fFeEgG";
-constexpr std::string_view other_conversions = "diouxXcsra";
+constexpr std::string_view integer_conversions = "diuxXo";
+constexpr std::string_view text_conversions = "sc";
+constexpr std::string_view other_conversions = "ra";
 constexpr std::size_t refused = std::string_view::npos;
 
 struct format_walk
@@ -47,11 +49,20 @@ value refuse_spec(parser &p, spec_fault fault, const value &operand)
     return p.fail("a conversion naming a key needs a mapping operand");
 }
 
+bool one_of(std::string_view letters, char conversion)
+{
+    return conversion != '\0' && letters.find(conversion) != std::string_view::npos;
+}
+
 std::optional<std::string> convert(parser &p, const format_spec &spec, const value &operand)
 {
-    if(spec.conversion != '\0' && real_conversions.find(spec.conversion) != std::string_view::npos)
+    if(one_of(real_conversions, spec.conversion))
         return format_real(p, spec, operand);
-    if(spec.conversion != '\0' && other_conversions.find(spec.conversion) != std::string_view::npos)
+    if(one_of(integer_conversions, spec.conversion))
+        return format_integer(p, spec, operand);
+    if(one_of(text_conversions, spec.conversion))
+        return format_string(p, spec, operand);
+    if(one_of(other_conversions, spec.conversion))
         p.fail_unsupported("the " + spelled_letter(spec.conversion) + "conversion is not formatted by the built-in evaluator — use eval-python");
     else
         p.fail(spelled_letter(spec.conversion) + "is not a format conversion");

@@ -36,6 +36,7 @@ if(MEIOS_BUILD_PROPERTY_TESTS)
     if(EXISTS ${native_form_prop_src})
         add_executable(native_form_prop ${native_form_prop_src})
         target_sources(native_form_prop PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/property/native_split_prop.cpp)
+        target_sources(native_form_prop PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/property/native_format_prop.cpp)
         target_link_libraries(native_form_prop
             PRIVATE meios::core meios::model meios::xacro
                 rapidcheck rapidcheck_catch Catch2::Catch2WithMain)

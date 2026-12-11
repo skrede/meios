@@ -128,7 +128,7 @@ TEST_CASE("a malformed format, a mismatched operand count or a non-number operan
 TEST_CASE("a conversion the built-in evaluator does not format refuses as unsupported", "[native][format_real]")
 {
     refuses(meios::eval_failure_kind::unsupported,
-            { { "'%d' % 3", "'d' conversion" }, { "'%s' % 1.5", "'s' conversion" }, { "'%x' % 255", "'x' conversion" },
+            { { "'%r' % 3", "'r' conversion" }, { "'%a' % 1.5", "'a' conversion" }, { "'%s' % dict(a=1)", "'s' conversion" },
               { "'%(a)f' % dict(a=1.0)", "naming a key" } });
 }
 
