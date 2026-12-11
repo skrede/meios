@@ -63,9 +63,23 @@ TEST_CASE("an auxiliary document's integer outside 64 bits reads as that integer
                      {"r: 1_0000_0000_0000_0000_0000\n", read_r, "100000000000000000000"}});
 }
 
-TEST_CASE("a real spelled without a point stays text", "[native][yaml]")
+TEST_CASE("an auxiliary document's real past the double range reads as an infinity or a zero of its sign", "[native][yaml]")
 {
-    require_renders({{"r: 1e400\n", read_r, "1e400"}});
+    require_renders({{"r: 1.0e+400\n", read_r, "inf"},
+                     {"r: -1.0e+400\n", read_r, "-inf"},
+                     {"r: +1.0e+400\n", read_r, "inf"},
+                     {"r: 1.0E+400\n", read_r, "inf"},
+                     {"r: .5e+400\n", read_r, "inf"},
+                     {"r: 1_0.0e+400\n", read_r, "inf"},
+                     {"r: 1.0e-400\n", read_r, "0.0"},
+                     {"r: -1.0e-400\n", read_r, "-0.0"},
+                     {"r: 0.0e+400\n", read_r, "0.0"},
+                     {"r: 1.0e+400\n", "${xacro.load_yaml(params_file)['r'] > 1e308}", "True"}});
+}
+
+TEST_CASE("a real spelled without a point or an exponent sign stays text", "[native][yaml]")
+{
+    require_renders({{"r: 1e400\n", read_r, "1e400"}, {"r: 1.0e400\n", read_r, "1.0e400"}});
 }
 
 TEST_CASE("an integer past the digit ceiling is refused rather than truncated", "[native][yaml]")

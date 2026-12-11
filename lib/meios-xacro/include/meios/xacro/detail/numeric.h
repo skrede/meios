@@ -18,6 +18,8 @@ double parse_double(std::string_view text, bool &ok);
 
 std::int64_t parse_int(std::string_view text, bool &ok);
 
+double out_of_range_real(std::string_view spelled);
+
 notation choose_notation(std::int32_t exponent);
 
 std::string print_double(double number);

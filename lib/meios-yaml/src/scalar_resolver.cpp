@@ -36,10 +36,8 @@ scalar_result real_from(std::string_view text)
     const std::string cleaned = without_separators(text);
     bool ok = false;
     const double number = parse_double(cleaned, ok);
-    // The spelling already matched the float pattern, so a refusal here is a magnitude outside double's range.
-    if(!ok)
-        return declines("a number outside the range this evaluator reads");
-    return yields(value{ number });
+    // The spelling already matched the float pattern, so parse_double refuses only a magnitude outside double's range.
+    return yields(value{ ok ? number : out_of_range_real(cleaned) });
 }
 
 // PyYAML reads every NaN spelling as one shared object, so a NaN carries no sign.

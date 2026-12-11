@@ -3,10 +3,13 @@
 #include "meios/xacro/detail/numeric.h"
 
 #include <cmath>
+#include <limits>
 #include <string>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <charconv>
+#include <algorithm>
 #include <string_view>
 #include <system_error>
 
@@ -84,6 +87,26 @@ std::int64_t parse_int(std::string_view text, bool &ok)
     std::from_chars_result result = std::from_chars(first, last, number);
     ok = result.ec == std::errc{} && result.ptr == last;
     return ok ? number : 0;
+}
+
+// A well-formed decimal spelling parse_double refuses rounds to an infinity or to zero; the decimal
+// exponent of its leading significant digit decides which.
+double out_of_range_real(std::string_view spelled)
+{
+    const bool negative             = spelled.starts_with('-');
+    const std::string_view body     = spelled.substr(negative || spelled.starts_with('+') ? 1 : 0);
+    const std::size_t mark          = std::min(body.find_first_of("eE"), body.size());
+    const std::string_view mantissa = body.substr(0, mark);
+    std::string_view exponent       = mark < body.size() ? body.substr(mark + 1) : "0";
+    exponent.remove_prefix(exponent.starts_with('+') ? 1 : 0);
+    const std::size_t point    = std::min(mantissa.find('.'), mantissa.size());
+    const std::size_t lead     = mantissa.find_first_not_of("0.");
+    const std::int64_t leading = static_cast<std::int64_t>(point) - static_cast<std::int64_t>(lead) - (lead < point ? 1 : 0);
+    bool ok                    = false;
+    const std::int64_t power   = parse_int(exponent, ok);
+    const bool large           = lead != std::string_view::npos && (ok ? power > -leading : !exponent.starts_with('-'));
+    const double magnitude     = large ? std::numeric_limits<double>::infinity() : 0.0;
+    return negative ? -magnitude : magnitude;
 }
 
 std::string print_double(double number)

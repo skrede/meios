@@ -8,7 +8,6 @@
 #include <limits>
 #include <string>
 #include <cstddef>
-#include <cstdint>
 #include <optional>
 #include <algorithm>
 #include <string_view>
@@ -102,24 +101,6 @@ std::size_t decimal(std::string_view text, std::size_t at, std::string &out)
     return next;
 }
 
-// A well-formed spelling from_chars refuses rounds to an infinity or to zero; the decimal exponent
-// of its leading significant digit decides which.
-double out_of_range(std::string_view spelled)
-{
-    const bool negative             = spelled.starts_with('-');
-    const std::size_t mark          = std::min(spelled.find('e'), spelled.size());
-    const std::string_view mantissa = spelled.substr(negative ? 1 : 0, mark - (negative ? 1 : 0));
-    const std::string_view exponent = mark < spelled.size() ? spelled.substr(mark + 1) : "0";
-    const std::size_t point         = std::min(mantissa.find('.'), mantissa.size());
-    const std::size_t lead          = mantissa.find_first_not_of("0.");
-    const std::int64_t leading      = static_cast<std::int64_t>(point) - static_cast<std::int64_t>(lead) - (lead < point ? 1 : 0);
-    bool ok                         = false;
-    const std::int64_t power        = parse_int(exponent, ok);
-    const bool large                = lead != none && (ok ? power > -leading : !exponent.starts_with('-'));
-    const double magnitude          = large ? std::numeric_limits<double>::infinity() : 0.0;
-    return negative ? -magnitude : magnitude;
-}
-
 }
 
 std::optional<std::string> python_int(std::string_view text)
@@ -147,7 +128,7 @@ std::optional<double> python_real(std::string_view text)
         return std::nullopt;
     bool ok             = false;
     const double number = parse_double(spelled, ok);
-    return ok ? number : out_of_range(spelled);
+    return ok ? number : out_of_range_real(spelled);
 }
 
 }

@@ -103,8 +103,8 @@ TEST_CASE("a diagnostic sink that throws does not escape the module", "[native][
 
 TEST_CASE("a scalar a fuller backend reads is retained where leniency was asked for", "[native][yaml]")
 {
-    const std::string_view spellings[] = { "a: 1.0e+400\n", "a: 1.0e-400\n" };
-    for(std::string_view document : spellings)
+    const std::string spellings[] = { "a: 1:30.5\n", "a: " + std::string(4301, '9') + "\n" };
+    for(const std::string &document : spellings)
     {
         INFO("document [" << document << ']');
         for(meios::eval_policy policy : { meios::eval_policy::warn, meios::eval_policy::skip })

@@ -409,6 +409,11 @@ changes onwards to a stable `v1.0.0` release.
   brackets and `${'a&#10;b'}` as an unterminated string. Before, the first rendered `3` and the
   second rendered the break into the text. A break inside brackets, as in `${(1&#10;+ 2)}`, or only
   at either end of the expression still reads.
+- Under the built-in evaluator an auxiliary document's real past the double range reads as an
+  infinity or a zero of its sign, as PyYAML reads it, so `r: 1.0e+400` renders `inf`,
+  `r: -1.0e+400` renders `-inf` and `r: -1.0e-400` renders `-0.0`, instead of refusing as a number
+  outside the range the evaluator reads. A real whose exponent carries no sign, such as `1.0e400`,
+  is still text.
 
 ## v0.2.2
 
