@@ -14,4 +14,5 @@ EXPRESSION_AGREEMENT_PROBES = (("string_literal_double_quoted", "string_literal_
                                ("xacro_message_helpers", "xacro_message_helpers", None),
                                ("xacro_fatal_helper", "xacro_fatal_helper", None),
                                ("format_mapping_loaded", "format_mapping_loaded", None),
-                               ("property_chain_deeper_than_depth_ceiling", "property_chain_deeper_than_depth_ceiling", None))
+                               ("property_chain_deeper_than_depth_ceiling", "property_chain_deeper_than_depth_ceiling", None),
+                               ("property_chain_arithmetic_deep", "property_chain_arithmetic_deep", None))
