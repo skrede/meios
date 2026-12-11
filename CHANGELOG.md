@@ -292,6 +292,10 @@ changes onwards to a stable `v1.0.0` release.
   expression), and the interpreter's stack use no longer grows with the chain's length. A property of
   a long chain may be evaluated more than once, so a document it loads with `xacro.load_yaml` may be
   read again, but its records are logged once.
+- Under `meios::eval-python`'s restricted evaluator, an attribute whose name opens with `f_`, `co_`,
+  `tb_`, `gi_`, `cr_` or `ag_` refuses under the rule `frame-attribute`, so an expression cannot walk
+  a frame, code object, traceback, generator or coroutine. A mapping key spelled that way still reads
+  by subscript, as in `${m['f_max']}`. The unrestricted evaluator is unchanged.
 
 ### Fixed
 
@@ -382,6 +386,9 @@ changes onwards to a stable `v1.0.0` release.
   mapping and as a unit-tagged scalar of an auxiliary document, so `${a + 1}` over a property bound to
   `${float('inf')}` renders `inf` and `!meters 1e400` reads as `inf`; before, a non-finite result
   refused.
+- A property that `meios::eval-python`'s restricted evaluator evaluates while another expression reads
+  it no longer runs above a frame of the evaluator's own setup, through which an expression could
+  reach the unrestricted builtins.
 
 ## v0.2.2
 

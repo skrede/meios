@@ -31,6 +31,20 @@ std::string_view dunder_walk()
            "\n";
 }
 
+std::string_view frame_attribute_walk()
+{
+    return "# A frame, code object, traceback, generator or coroutine leads to the globals of the code it\n"
+           "# belongs to, the evaluator's own included, so no attribute of theirs is read.\n"
+           "_FRAME_PREFIXES = ('gi_', 'cr_', 'ag_', 'f_', 'co_', 'tb_')\n"
+           "\n"
+           "def _offending_frame_attribute(tree):\n"
+           "    for node in ast.walk(tree):\n"
+           "        if isinstance(node, ast.Attribute) and node.attr.startswith(_FRAME_PREFIXES):\n"
+           "            return node.attr\n"
+           "    return ''\n"
+           "\n";
+}
+
 std::string_view traversal_walk()
 {
     return "# The formatting mini-language performs attribute access and subscripting on text\n"
@@ -66,12 +80,11 @@ std::string_view builtin_walk()
            "\n";
 }
 
+// ast.walk descends into a lambda or comprehension body, where a co_names check cannot reach: those bodies are nested
+// code objects whose names never appear in the top-level co_names tuple.
 std::string_view expression_check()
 {
-    return "# ast.walk descends into a lambda or comprehension body, where a co_names\n"
-           "# check cannot reach: those bodies are nested code objects whose names never\n"
-           "# appear in the top-level co_names tuple.\n"
-           "def check_expression(expr, bound):\n"
+    return "def check_expression(expr, bound):\n"
            "    try:\n"
            "        tree = ast.parse(expr, mode='eval')\n"
            "    except SyntaxError:\n"
@@ -79,6 +92,9 @@ std::string_view expression_check()
            "    name = _offending_dunder(tree)\n"
            "    if name:\n"
            "        return 'dunder-identifier: ' + name\n"
+           "    name = _offending_frame_attribute(tree)\n"
+           "    if name:\n"
+           "        return 'frame-attribute: ' + name\n"
            "    name = _offending_traversal(tree)\n"
            "    if name:\n"
            "        return 'format-traversal: ' + name\n"
@@ -92,7 +108,7 @@ std::string_view expression_check()
 std::string guard_source()
 {
     std::string text;
-    for(const std::string_view part : {dunder_walk(), traversal_walk(), builtin_walk(), expression_check()})
+    for(const std::string_view part : {dunder_walk(), frame_attribute_walk(), traversal_walk(), builtin_walk(), expression_check()})
         text += part;
     return text;
 }

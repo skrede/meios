@@ -31,7 +31,7 @@ inline constexpr std::size_t python_read_nesting = 29;
 
 // A failed read has already logged its one record, so it raises an error no missing-key lookup takes: Python
 // would otherwise fall back to a same-named math name or builtin and render a wrong value silently.
-inline pybind11::object read_answer(const pybind11::dict &priv, yaml_context &ctx, const name_read &read)
+inline std::optional<pybind11::object> scope_answer(const pybind11::dict &priv, yaml_context &ctx, const name_read &read)
 {
     if(read.failed())
     {
@@ -40,39 +40,56 @@ inline pybind11::object read_answer(const pybind11::dict &priv, yaml_context &ct
     }
     if(read.bound)
         return to_py_object(priv, *read.bound);
-    return priv["_ABSENT"];
+    return std::nullopt;
 }
 
+inline std::optional<pybind11::object> table_answer(const pybind11::handle &names, const std::string &name)
+{
+    if(!names.contains(name))
+        return std::nullopt;
+    return pybind11::object(names[pybind11::str(name)]);
+}
+
+// The globals mapping answers from the helper names alone: the interpreter reads the builtins itself once the
+// mapping reports the key missing.
 inline pybind11::object scope_name_reader(const pybind11::dict &priv, yaml_context &ctx, const pybind11::tuple &fallback)
 {
     return pybind11::cpp_function(
-            [priv, &ctx, fallback](const std::string &name)
+            [priv, &ctx, fallback](const std::string &name) -> pybind11::object
             {
                 const name_read read = read_name(ctx.scope, name, python_read_nesting);
                 if(const std::optional<scope_namespace> space = read.space ? ctx.scope.namespace_of(name) : std::nullopt)
                     return namespace_proxy(priv, ctx, *space, fallback);
-                return read_answer(priv, ctx, read);
+                if(std::optional<pybind11::object> found = scope_answer(priv, ctx, read))
+                    return *found;
+                if(std::optional<pybind11::object> named = table_answer(fallback[0], name))
+                    return *named;
+                throw pybind11::key_error(name);
             });
 }
 
 inline pybind11::object namespace_member_reader(const pybind11::dict &priv, yaml_context &ctx, const scope_namespace &space, const pybind11::tuple &fallback)
 {
     return pybind11::cpp_function(
-            [priv, &ctx, space, fallback](const std::string &item)
+            [priv, &ctx, space, fallback](const std::string &item) -> pybind11::object
             {
                 const name_read read = read_member(ctx.scope, space, item, python_read_nesting);
                 if(const std::optional<scope_namespace> inner = read.space ? ctx.scope.namespace_of(space, item) : std::nullopt)
                     return namespace_proxy(priv, ctx, *inner, fallback);
-                return read_answer(priv, ctx, read);
+                if(std::optional<pybind11::object> found = scope_answer(priv, ctx, read))
+                    return *found;
+                for(const pybind11::handle names : fallback)
+                    if(std::optional<pybind11::object> named = table_answer(names, item))
+                        return *named;
+                throw raised(PyExc_NameError, "nothing in scope binds '" + item + "'");
             });
 }
 
 inline pybind11::object namespace_proxy(const pybind11::dict &priv, yaml_context &ctx, const scope_namespace &space, const pybind11::tuple &fallback)
 {
-    pybind11::object proxy           = priv["_ScopeNamespace"]();
-    proxy.attr("__meios_member__")   = namespace_member_reader(priv, ctx, space, fallback);
-    proxy.attr("__meios_fallback__") = fallback;
-    proxy.attr("__meios_truth__")    = pybind11::bool_(chain_access::holds_names(ctx.scope, space));
+    pybind11::object proxy         = priv["_ScopeNamespace"]();
+    proxy.attr("__meios_member__") = namespace_member_reader(priv, ctx, space, fallback);
+    proxy.attr("__meios_truth__")  = pybind11::bool_(chain_access::holds_names(ctx.scope, space));
     return proxy;
 }
 
@@ -94,7 +111,6 @@ inline pybind11::object scope_globals(const pybind11::dict &priv, yaml_context &
     pybind11::object globals     = priv["_ScopeGlobals"]();
     globals["__builtins__"]      = builtins;
     globals.attr("_read")        = scope_name_reader(priv, ctx, pybind11::make_tuple(names, table));
-    globals.attr("_fallback")    = names;
     return globals;
 }
 

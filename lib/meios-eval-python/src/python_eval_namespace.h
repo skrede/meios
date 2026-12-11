@@ -2,6 +2,7 @@
 #define HPP_GUARD_MEIOS_EVAL_PYTHON_EVAL_NAMESPACE_H
 
 #include "guard_prelude.h"
+#include "python_eval_scope_methods.h"
 
 #include "meios/xacro/eval_scope.h"
 #include "meios/xacro/core_evaluator.h"
@@ -35,6 +36,7 @@ inline pybind11::dict privileged_namespace()
 {
     pybind11::dict priv;
     pybind11::exec(std::string(guard_prelude_source()), priv);
+    attach_scope_methods(priv);
     return priv;
 }
 

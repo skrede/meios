@@ -11,43 +11,26 @@ namespace
 
 std::string_view scope_reads()
 {
-    return "_ABSENT = object()\n"
-           "\n"
-           "class _ScopeReadFailed(Exception):\n"
+    return "class _ScopeReadFailed(Exception):\n"
            "    pass\n"
            "\n"
            "# An expression is evaluated over its table as globals, so every name read at any depth of\n"
-           "# the expression, a lambda or a generator body included, is looked up here, the scope\n"
-           "# before the mathematics names and helpers and both before the builtins.\n"
+           "# the expression, a lambda or a generator body included, is looked up in the scope, then in\n"
+           "# the mathematics names and helpers, and only then in the builtins. Its missing-key method is\n"
+           "# compiled and attached once this source has run, so no frame of this namespace lies beneath\n"
+           "# a property such a read evaluates.\n"
            "class _ScopeGlobals(dict):\n"
-           "    __slots__ = ('_read', '_fallback')\n"
-           "\n"
-           "    def __missing__(self, name):\n"
-           "        found = self._read(name)\n"
-           "        if found is not _ABSENT:\n"
-           "            return found\n"
-           "        if name in self._fallback:\n"
-           "            return self._fallback[name]\n"
-           "        raise KeyError(name)\n"
+           "    __slots__ = ('_read',)\n"
            "\n";
 }
 
 std::string_view scope_namespace_class()
 {
     return "class _ScopeNamespace:\n"
-           "    __slots__ = ('__meios_member__', '__meios_fallback__', '__meios_truth__')\n"
+           "    __slots__ = ('__meios_member__', '__meios_truth__')\n"
            "\n"
            "    def __bool__(self):\n"
            "        return object.__getattribute__(self, '__meios_truth__')\n"
-           "\n"
-           "    def __getattr__(self, item):\n"
-           "        found = object.__getattribute__(self, '__meios_member__')(item)\n"
-           "        if found is not _ABSENT:\n"
-           "            return found\n"
-           "        for names in object.__getattribute__(self, '__meios_fallback__'):\n"
-           "            if item in names:\n"
-           "                return names[item]\n"
-           "        raise NameError(\"nothing in scope binds '\" + item + \"'\")\n"
            "\n";
 }
 
