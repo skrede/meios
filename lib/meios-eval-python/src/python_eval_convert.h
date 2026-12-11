@@ -99,7 +99,7 @@ inline std::string format_result(const pybind11::dict &priv, std::string_view ex
     if(is_yaml_wrapper(priv, result))
         return yaml_container_marker + pybind11::str(result).cast<std::string>() + yaml_container_marker;
     if(pybind11::isinstance<pybind11::list>(result) || pybind11::isinstance<pybind11::dict>(result)
-        || pybind11::isinstance<pybind11::tuple>(result))
+        || pybind11::isinstance<pybind11::tuple>(result) || pybind11::isinstance<pybind11::set>(result))
         return plain_container_marker + pybind11::str(result).cast<std::string>() + plain_container_marker;
     if(pybind11::isinstance<pybind11::int_>(result))
         return pybind11::str(result).cast<std::string>();

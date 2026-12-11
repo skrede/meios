@@ -40,7 +40,7 @@ inline pybind11::object rehydrate(const pybind11::dict &priv, const std::string 
     {
         pybind11::object parsed = priv["_read_container"](inner);
         if(pybind11::isinstance<pybind11::dict>(parsed) || pybind11::isinstance<pybind11::list>(parsed)
-            || pybind11::isinstance<pybind11::tuple>(parsed))
+            || pybind11::isinstance<pybind11::tuple>(parsed) || pybind11::isinstance<pybind11::set>(parsed))
             return text.front() == yaml_container_marker ? wrap_yaml(priv, parsed) : parsed;
     }
     catch(pybind11::error_already_set &)

@@ -19,9 +19,10 @@ bool fails_without(const scope_probe::loaded &got, std::string_view rule)
     return !got.out.has_value() && got.out.error().message.find(rule) == std::string::npos;
 }
 
-std::string guarded(std::string_view condition)
+std::string guarded(std::string_view condition, std::string_view tag = "if")
 {
-    return "<xacro:if value=\"" + std::string(condition) + "\">" + link("t") + "</xacro:if>" + link("f");
+    const std::string element = "xacro:" + std::string(tag);
+    return "<" + element + " value=\"" + std::string(condition) + "\">" + link("t") + "</" + element + ">" + link("f");
 }
 
 bool takes_branch(const scope_probe::loaded &got)
@@ -123,4 +124,18 @@ TEST_CASE("a whole condition over an include namespace takes its truth", "[eval_
     write_spaces(held);
     REQUIRE(takes_branch(scope_probe::load_with(held, include_as("w.xacro", "n") + guarded("${n}"), scope_probe::python())));
     REQUIRE(skips_branch(scope_probe::load_with(held, include_as("m.xacro", "n") + guarded("${n}"), scope_probe::python())));
+    REQUIRE(skips_branch(scope_probe::load_with(held, include_as("w.xacro", "n") + guarded("${n}", "unless"), scope_probe::python())));
+    REQUIRE(takes_branch(scope_probe::load_with(held, include_as("m.xacro", "n") + guarded("${n}", "unless"), scope_probe::python())));
+}
+
+TEST_CASE("a whole condition over a nested include namespace takes its truth", "[eval_python][globals]")
+{
+    const include_tree::tree held;
+    write_spaces(held);
+    held.write("o.xacro", include_tree::robot(include_as("m.xacro", "i")));
+    held.write("p.xacro", include_tree::robot(include_as("w.xacro", "i")));
+    REQUIRE(skips_branch(scope_probe::load_with(held, include_as("o.xacro", "o") + guarded("${o.i}"), scope_probe::python())));
+    REQUIRE(takes_branch(scope_probe::load_with(held, include_as("p.xacro", "o") + guarded("${o.i}"), scope_probe::python())));
+    REQUIRE(takes_branch(scope_probe::load_with(held, include_as("o.xacro", "o") + guarded("${o.i}", "unless"), scope_probe::python())));
+    REQUIRE(skips_branch(scope_probe::load_with(held, include_as("p.xacro", "o") + guarded("${o.i}", "unless"), scope_probe::python())));
 }

@@ -25,13 +25,14 @@ outcome expand_over_yaml(std::string_view expression, std::string yaml)
 
 }
 
-TEST_CASE("a set is refused rather than emitted as a container it is not", "[eval_python]")
+TEST_CASE("a frozenset is refused rather than emitted as a container it is not", "[eval_python]")
 {
-    const outcome resolved = expand_span("${set([1, 2])}");
+    const outcome resolved = expand_span("${python.frozenset([1, 2])}");
     REQUIRE_FALSE(resolved.expanded.has_value());
-    REQUIRE(resolved.reported.find("failed to convert its result: a set value has no text form")
+    REQUIRE(resolved.reported.find("failed to convert its result: a frozenset value has no text form")
             != std::string::npos);
     REQUIRE(resolved.reported.find("{1, 2}") == std::string::npos);
+    REQUIRE(resolved.reported.find("0x") == std::string::npos);
 }
 
 TEST_CASE("no address-carrying result reaches a flattened document", "[eval_python]")

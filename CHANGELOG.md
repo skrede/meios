@@ -293,7 +293,7 @@ changes onwards to a stable `v1.0.0` release.
   refuses a value with no text form in the built-in evaluator's wording: a namespace (`${math}`, an
   include namespace `${n}`), a function or type named without a call (`${len}`, `${int}`), an
   operation bound to a value (`${(1).bit_length}`) and any other value with no text form, such as a
-  bytes value, a set or a range, are each refused as having no text form, without a memory address.
+  bytes value, a frozenset or a range, are each refused as having no text form, without a memory address.
 - A `revolute`, `continuous`, `prismatic` or `planar` joint whose `<axis>` is all zeros, or gives no
   `xyz`, now loads with the zero vector and one `zero_axis` warning located at the `<axis>` element,
   instead of being refused under the strict setting (as `zero_axis` or `missing_required_field`).
@@ -410,6 +410,11 @@ changes onwards to a stable `v1.0.0` release.
   refused. A condition over one is taken as xacro takes it, so `<xacro:if value="${1e999}">` takes
   its body, as does one over `${float('nan')}`, where it refused as not a boolean; the value still
   writes as `inf`, `-inf` or `nan`.
+- Under `meios::eval-python` a set crosses into a property or a macro argument as a set, so
+  `${'a' in p}` over a property `p` bound to `${python.set('a b'.split())}` renders `True` and
+  `${python.set(p) - python.set(['a'])}` renders `{'b'}`, and written into a document it writes its
+  display, as `{1, 2}` or `set()`; before, it refused as a set value with no text form. A frozenset
+  still has no text form.
 - A property that `meios::eval-python`'s restricted evaluator evaluates while another expression reads
   it no longer runs above a frame of the evaluator's own setup, through which an expression could
   reach the unrestricted builtins.
