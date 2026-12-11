@@ -158,10 +158,12 @@ if(TARGET meios_eval-python)
     if(EXISTS ${eval_python_scope_src})
         add_executable(eval_python_scope_test ${eval_python_scope_src}
             ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_scope_chain_test.cpp
-            ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_chain_branch_test.cpp)
+            ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_chain_branch_test.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_deep_chain_test.cpp)
         target_link_libraries(eval_python_scope_test
             PRIVATE meios::core meios::model meios::io meios::xacro meios::eval-python pugixml::pugixml
                 Catch2::Catch2WithMain)
+        target_include_directories(eval_python_scope_test PRIVATE ${meios_SOURCE_DIR}/lib/meios-core/src)
         meios_enable_coverage(eval_python_scope_test)
         meios_warnings(eval_python_scope_test)
         catch_discover_tests(eval_python_scope_test TEST_PREFIX "eval_python_scope.")

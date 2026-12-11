@@ -40,7 +40,7 @@ std::string arithmetic_chain(std::size_t levels, std::string_view first_read)
     return body + property("p" + std::to_string(levels), "1") + link(first_read);
 }
 
-// Stopped one past the pinned length, so a chain that grew reads one level too long.
+// Stopped at the cap, so a chain that renders every length up to it reads the cap itself.
 std::size_t longest_chain(std::size_t cap, std::string_view first_read)
 {
     std::size_t levels = 0;
@@ -141,23 +141,18 @@ TEST_CASE("a circular definition read by the backend refuses as circular", "[eva
     REQUIRE(got.out.error().code == meios::diagnostic_code::xacro_structural_error);
 }
 
-// CPython 3.14 refuses this chain with "Parser stack overflowed" at 48 levels, and earlier versions
-// have no such guard, so the ceiling's charge on each read is what keeps the thread's headroom.
-TEST_CASE("a deferred chain read by the backend refuses on the shared ceiling one level past its pin", "[eval_python][scope]")
+// CPython 3.14 refuses a chain nested 48 levels deep with "Parser stack overflowed", and earlier versions have
+// no such guard, so a long chain renders only because its deeper levels are resolved at shallow depth.
+TEST_CASE("a deferred chain read by the backend renders past the levels the shared ceiling admits nested", "[eval_python][scope]")
 {
-    const std::size_t most = longest_chain(5, "${p0}");
-    CHECK(most == 4);
-    const scope_probe::loaded refused = load(arithmetic_chain(most + 1, "${p0}"));
-    REQUIRE(scope_probe::refuses_once(refused, "expression depth ceiling"));
-    REQUIRE(refused.out.error().code == meios::diagnostic_code::expansion_budget_exceeded);
+    CHECK(longest_chain(12, "${p0}") == 12);
+    REQUIRE(scope_probe::renders(load(arithmetic_chain(60, "${p0}")), "61"));
 }
 
-TEST_CASE("a deferred chain the backend reads through an expression refuses one level sooner", "[eval_python][scope]")
+TEST_CASE("a deferred chain the backend reads through an expression renders as far as one read bare", "[eval_python][scope]")
 {
-    CHECK(longest_chain(4, "${p0 + 1}") == 3);
-    const scope_probe::loaded refused = load(arithmetic_chain(4, "${p0 + 1}"));
-    REQUIRE(scope_probe::refuses_once(refused, "expression depth ceiling"));
-    REQUIRE(refused.out.error().code == meios::diagnostic_code::expansion_budget_exceeded);
+    CHECK(longest_chain(12, "${p0 + 1}") == 12);
+    REQUIRE(scope_probe::renders(load(arithmetic_chain(60, "${p0 + 1}")), "62"));
 }
 
 // The empty chain runs once unmetered first, so statics it initializes do not count against the
@@ -169,11 +164,11 @@ TEST_CASE("a deferred chain read by the backend keeps ninefold headroom", "[eval
     constexpr std::size_t thread_stack      = 512 * 1024;
     bool rendered                           = load(arithmetic_chain(0, "${p0}")).out.has_value();
     const std::optional<std::size_t> base   = stack_meter::stack_used(thread_stack, [&] { rendered = load(arithmetic_chain(0, "${p0}")).out.has_value() && rendered; });
-    const std::optional<std::size_t> loaded = stack_meter::stack_used(thread_stack, [&] { rendered = load(arithmetic_chain(4, "${p0}")).out.has_value() && rendered; });
+    const std::optional<std::size_t> loaded = stack_meter::stack_used(thread_stack, [&] { rendered = load(arithmetic_chain(164, "${p0}")).out.has_value() && rendered; });
     REQUIRE(base);
     REQUIRE(loaded);
     CHECK(rendered);
-    INFO("stack used with no level " << *base << " bytes, with the admitted length " << *loaded);
+    INFO("stack used with no level " << *base << " bytes, with 164 levels " << *loaded);
     CHECK(stack_meter::keeps_ninefold(*base, *loaded, thread_stack));
 }
 

@@ -286,6 +286,12 @@ changes onwards to a stable `v1.0.0` release.
   any length. A refusal inside a long chain is still one record naming every property it was read
   through, but a warning raised deep in a long chain may now be logged before one raised by a
   property that reads it.
+- `meios::eval-python` resolves a chain of deferred properties as the built-in evaluator does. A
+  chain of any length now renders where it refused with `expansion_budget_exceeded` after nine bare
+  reads (four inside arithmetic or parentheses, three when the chain is itself read inside an
+  expression), and the interpreter's stack use no longer grows with the chain's length. A property of
+  a long chain may be evaluated more than once, so a document it loads with `xacro.load_yaml` may be
+  read again, but its records are logged once.
 
 ### Fixed
 
