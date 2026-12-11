@@ -299,6 +299,9 @@ changes onwards to a stable `v1.0.0` release.
   instead of being refused under the strict setting (as `zero_axis` or `missing_required_field`).
   `cleared_by(diagnostic_code::zero_axis)` is now `completeness::none`, so the warning clears no
   claim. On a `fixed` or `floating` joint either axis still loads silently.
+- The URDF profile's two axis rules carry new identifiers that say what each rule now does:
+  `rule:axis-xyz-required` is now `rule:axis-no-xyz-reads-zero` and `rule:axis-nonzero-when-used` is
+  now `rule:axis-zero-warns-when-used`. A reference to either old identifier should use the new one.
 - The built-in evaluator resolves a chain of deferred properties, each property's text reading the
   next, without nesting one evaluation inside another for every property of the chain. A chain of any
   length now renders where it refused with `expansion_budget_exceeded` after nine bare reads (fewer

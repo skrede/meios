@@ -1932,13 +1932,20 @@ parentheses, each property charged one evaluation step, so its length meets no n
 circular definition refuses the same way. A read the chain's resolution abandons and runs again
 evaluates its text again, so an auxiliary document a property of a long chain loads may be read more
 than once. A value leaves this backend for a property, a macro argument or the document as its literal
-form, which is read back on the other side: a real that is not finite crosses by name, `inf`, `-inf` or
-`nan`, inside a container as well, and a property bound to one reads it as that real, though a condition
-written directly over one, `xacro:if value="${1e999}"`, refuses here, since the crossed text is not a
-boolean; the null crosses as `None` and reads as false in a condition, and a result with no literal
-form, a set among them, refuses as having no text form, as [known
-limitations](known-limitations.md#expression-evaluation) lists. The `eval_python_scope` cases carry the
-name lookup and the chain, and run each namespace document under the built-in evaluator as well.
+form, which is read back on the other side. A real that is not finite crosses as that real and is
+written `inf`, `-inf` or `nan`: a property, a macro argument and a condition each read it as the real,
+so `xacro:if value="${1e999}"` takes its body, as under xacro, while a condition over its text,
+`${str(1e999)}`, refuses as not a boolean; inside a container it crosses by name and reads back as the
+real too. A set crosses as a set, its display read back, so a property or a macro argument bound to
+`${python.set([1, 2])}` answers membership, length and set arithmetic, and the set writes `{1, 2}`, or
+`set()` when empty. The null crosses as `None` and reads as false in a condition. A condition over a
+container result, `xacro:if value="${[]}"` or one over a property bound to a set, refuses here as not a
+boolean, where xacro takes the container's truth. A result with no literal form, a frozenset, a type, a
+`lambda` or a complex number, refuses as having no text form, as [known
+limitations](known-limitations.md#expression-evaluation) lists. A whole `xacro:if` or `xacro:unless`
+value naming an include namespace, bare, `${n}`, or through a dot, `${o.i}`, takes the namespace's truth
+under this backend as under the built-in evaluator. The `eval_python_scope` cases carry the name lookup
+and the chain, and run each namespace document under the built-in evaluator as well.
 
 The unrestricted class is reachable only from C++. The command-line tool never constructs it and
 carries no flag for it, so choosing it is a compile-time act, an include line and a construction site,
