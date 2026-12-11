@@ -1939,9 +1939,13 @@ so `xacro:if value="${1e999}"` takes its body, as under xacro, while a condition
 real too. A set crosses as a set, its display read back, so a property or a macro argument bound to
 `${python.set([1, 2])}` answers membership, length and set arithmetic, and the set writes `{1, 2}`, or
 `set()` when empty. The null crosses as `None` and reads as false in a condition. A condition over a
-container result, `xacro:if value="${[]}"` or one over a property bound to a set, refuses here as not a
-boolean, where xacro takes the container's truth. A result with no literal form, a frozenset, a type, a
-`lambda` or a complex number, refuses as having no text form, as [known
+container result reads the container's truth, as under xacro: an empty list, tuple, mapping or set,
+written `[]`, `()`, `{}` or `set()`, is false and any other container true, so `xacro:if value="${[]}"`
+skips its body and one over a property bound to `${python.set([1])}` takes it; a property's `remove`
+and `lazy_eval` and an include's `optional` read such a result the same way. The
+`eval_python_container.a condition over an empty container skips its body and over a non-empty one
+takes it` case and its `[container_truth]` siblings carry this. A result with no literal form, a
+frozenset, a type, a `lambda` or a complex number, refuses as having no text form, as [known
 limitations](known-limitations.md#expression-evaluation) lists. A whole `xacro:if` or `xacro:unless`
 value naming an include namespace, bare, `${n}`, or through a dot, `${o.i}`, takes the namespace's truth
 under this backend as under the built-in evaluator. The `eval_python_scope` cases carry the name lookup

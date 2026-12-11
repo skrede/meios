@@ -3,6 +3,7 @@
 
 #include <array>
 #include <limits>
+#include <optional>
 #include <string_view>
 
 namespace meios::detail
@@ -41,6 +42,18 @@ inline double nonfinite_real(std::string_view marked)
         return std::numeric_limits<double>::quiet_NaN();
     const double infinity = std::numeric_limits<double>::infinity();
     return marked.substr(1) == "-inf" ? -infinity : infinity;
+}
+
+// The four empty displays are what Python's str writes for an empty list, tuple, dict and set, and the YAML wrappers
+// inherit them.
+inline std::optional<bool> marked_container_truth(std::string_view text)
+{
+    if(text.size() < 2 || text.front() != text.back())
+        return std::nullopt;
+    if(text.front() != plain_container_marker && text.front() != yaml_container_marker)
+        return std::nullopt;
+    const std::string_view display = text.substr(1, text.size() - 2);
+    return display != "[]" && display != "()" && display != "{}" && display != "set()";
 }
 
 }

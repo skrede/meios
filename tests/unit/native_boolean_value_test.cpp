@@ -2,6 +2,7 @@
 #include "meios/xacro/python_number.h"
 
 #include <meios/xacro/value.h>
+#include <meios/xacro/container_marker.h>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -22,6 +23,11 @@ namespace
 std::optional<bool> spelled(const char *text)
 {
     return get_boolean_value(meios::value{ std::string(text) });
+}
+
+std::optional<bool> marked(char open, const char *display, char close)
+{
+    return get_boolean_value(meios::value{ open + std::string(display) + close });
 }
 
 }
@@ -75,6 +81,23 @@ TEST_CASE("any other spelling, a non-finite real among them, answers no boolean"
             REQUIRE_FALSE(spelled(text).has_value());
         }
     }
+}
+
+TEST_CASE("a marked container display reads by whether it is empty", "[xacro][boolean]")
+{
+    constexpr char plain = meios::detail::plain_container_marker;
+    constexpr char yaml  = meios::detail::yaml_container_marker;
+    for(const char *display : {"[]", "()", "{}", "set()"})
+        REQUIRE(marked(plain, display, plain) == std::optional<bool>(false));
+    REQUIRE(marked(yaml, "{}", yaml) == std::optional<bool>(false));
+    REQUIRE(marked(yaml, "[]", yaml) == std::optional<bool>(false));
+    for(const char *display : {"[0]", "(0,)", "{0}"})
+        REQUIRE(marked(plain, display, plain) == std::optional<bool>(true));
+    REQUIRE(marked(yaml, "{'a': 0}", yaml) == std::optional<bool>(true));
+    REQUIRE_FALSE(get_boolean_value(meios::value{ plain + std::string("[]") }).has_value());
+    REQUIRE_FALSE(marked(plain, "[]", yaml).has_value());
+    REQUIRE_FALSE(marked(meios::detail::null_marker, "[]", meios::detail::null_marker).has_value());
+    REQUIRE_FALSE(spelled("[]").has_value());
 }
 
 TEST_CASE("a typed value reads by its truth", "[xacro][boolean]")

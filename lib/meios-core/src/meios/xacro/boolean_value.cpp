@@ -1,6 +1,8 @@
 #include "boolean_value.h"
 #include "python_number.h"
 
+#include "meios/xacro/container_marker.h"
+
 #include <cmath>
 #include <string>
 #include <optional>
@@ -27,6 +29,13 @@ std::optional<bool> spelled_boolean(std::string_view text)
     return *real != 0.0;
 }
 
+std::optional<bool> text_boolean(std::string_view text)
+{
+    if(const std::optional<bool> container = marked_container_truth(text))
+        return container;
+    return spelled_boolean(text);
+}
+
 }
 
 std::optional<bool> get_boolean_value(const value &v)
@@ -37,7 +46,7 @@ std::optional<bool> get_boolean_value(const value &v)
         case value_kind::boolean:      return *v.boolean();
         case value_kind::integer:      return *v.integer() != 0;
         case value_kind::real:         return *v.real() != 0.0;
-        case value_kind::string:       return spelled_boolean(*v.text());
+        case value_kind::string:       return text_boolean(*v.text());
         case value_kind::sequence:
         case value_kind::mapping:      return v.size() != 0;
         case value_kind::wide_integer: return true;

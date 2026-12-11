@@ -418,6 +418,10 @@ changes onwards to a stable `v1.0.0` release.
   `${python.set(p) - python.set(['a'])}` renders `{'b'}`, and written into a document it writes its
   display, as `{1, 2}` or `set()`; before, it refused as a set value with no text form. A frozenset
   still has no text form.
+- Under `meios::eval-python` a condition over a container result takes the container's truth, as xacro
+  does, so `<xacro:if value="${python.set(['a']) - python.set(['a'])}">` skips its body and one over a
+  non-empty list, tuple, dict or set takes it; before, it refused as not a boolean. A property's
+  `remove` and `lazy_eval` and an include's `optional` read such a result the same way.
 - A property that `meios::eval-python`'s restricted evaluator evaluates while another expression reads
   it no longer runs above a frame of the evaluator's own setup, through which an expression could
   reach the unrestricted builtins.

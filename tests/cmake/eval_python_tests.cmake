@@ -25,6 +25,7 @@ if(TARGET meios_eval-python)
             ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_null_test.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_nonfinite_marker_test.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_set_test.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_container_truth_test.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_text_form_test.cpp)
         target_link_libraries(eval_python_container_test
             PRIVATE meios::core meios::model meios::io meios::xacro meios::eval-python
