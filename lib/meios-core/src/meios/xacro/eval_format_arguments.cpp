@@ -52,6 +52,15 @@ std::optional<std::vector<value>> parse_argument_list(parser &p)
     return values;
 }
 
+value close_parenthesized(parser &p, value inner)
+{
+    if(p.ok && p.at(token_kind::comma))
+        return p.fail_unsupported("a parenthesized list of values is a tuple, which the built-in evaluator reads only as the list a string's '%' formats against — use eval-python");
+    if(!p.accept(token_kind::rparen))
+        return p.fail("expected ')'");
+    return inner;
+}
+
 }
 
 value parse_percent_operand(parser &p, const value &left)
@@ -68,12 +77,7 @@ value parse_percent_operand(parser &p, const value &left)
 value parse_parenthesized(parser &p)
 {
     p.accept(token_kind::lparen);
-    value inner = parse_ternary(p);
-    if(p.ok && p.at(token_kind::comma))
-        return p.fail_unsupported("a parenthesized list of values is a tuple, which the built-in evaluator reads only as the list a string's '%' formats against — use eval-python");
-    if(!p.accept(token_kind::rparen))
-        return p.fail("expected ')'");
-    return inner;
+    return close_parenthesized(p, parse_ternary(p));
 }
 
 }

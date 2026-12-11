@@ -29,26 +29,42 @@ constexpr std::size_t chain_allowance = 4 * 1024;
 void skip_unless_metered()
 {
     if(!stack_meter::headroom_measured)
-        SKIP("the stack figures belong to an unoptimized, uninstrumented POSIX build");
+        SKIP("the stack figures belong to an unoptimized, uninstrumented build with a stack meter");
+}
+
+std::size_t metered(const std::function<bool()> &run, bool &rendered)
+{
+    const std::optional<std::size_t> used = stack_meter::stack_used(thread_stack, [&] { rendered = run() && rendered; });
+    REQUIRE(used);
+    return *used;
+}
+
+std::function<bool()> chain(std::size_t levels, std::string_view open = "", std::string_view close = "")
+{
+    return [=] { return load(deferred_chain(levels, open, close)).rendered; };
 }
 
 // The empty run goes once unmetered first, since a first run initializes statics whose frames
 // would otherwise count against the fixed cost alone.
 bool keeps_ninefold(const std::function<bool()> &empty, const std::function<bool()> &longest)
 {
-    bool rendered                           = empty();
-    const std::optional<std::size_t> base   = stack_meter::stack_used(thread_stack, [&] { rendered = empty() && rendered; });
-    const std::optional<std::size_t> loaded = stack_meter::stack_used(thread_stack, [&] { rendered = longest() && rendered; });
-    REQUIRE(base);
-    REQUIRE(loaded);
+    bool rendered            = empty();
+    const std::size_t base   = metered(empty, rendered);
+    const std::size_t loaded = metered(longest, rendered);
     CHECK(rendered);
-    UNSCOPED_INFO("stack used with no level " << *base << " bytes, with the admitted length " << *loaded);
-    return stack_meter::keeps_ninefold(*base, *loaded, thread_stack);
+    UNSCOPED_INFO("stack used with no level " << base << " bytes, with the admitted length " << loaded);
+    return stack_meter::keeps_ninefold(base, loaded, thread_stack);
 }
 
 bool keeps_ninefold(std::string_view open, std::string_view close, std::size_t levels)
 {
-    return keeps_ninefold([&] { return load(deferred_chain(0, open, close)).rendered; }, [&] { return load(deferred_chain(levels, open, close)).rendered; });
+    bool rendered            = chain(0, open, close)();
+    const std::size_t base   = metered(chain(0, open, close), rendered);
+    const std::size_t half   = metered(chain(levels / 2, open, close), rendered);
+    const std::size_t loaded = metered(chain(levels, open, close), rendered);
+    CHECK(rendered);
+    UNSCOPED_INFO("stack used with no level " << base << " bytes, at half the length " << half << ", with the admitted length " << loaded);
+    return stack_meter::keeps_ninefold(base, loaded, thread_stack);
 }
 
 std::string parenthesized(std::size_t depth)
@@ -145,14 +161,13 @@ TEST_CASE("deferred reads inside thirteen parentheses keep ninefold headroom at 
 TEST_CASE("a bare chain of 164 takes the stack of a chain of eight plus a fixed allowance", "[native][depth][headroom]")
 {
     skip_unless_metered();
-    bool rendered = load(deferred_chain(8)).rendered;
-    const std::optional<std::size_t> eight = stack_meter::stack_used(thread_stack, [&] { rendered = load(deferred_chain(8)).rendered && rendered; });
-    const std::optional<std::size_t> deep = stack_meter::stack_used(thread_stack, [&] { rendered = load(deferred_chain(chain_levels)).rendered && rendered; });
-    REQUIRE(eight);
-    REQUIRE(deep);
+    bool rendered           = chain(8)();
+    const std::size_t eight = metered(chain(8), rendered);
+    const std::size_t half  = metered(chain(chain_levels / 2), rendered);
+    const std::size_t deep  = metered(chain(chain_levels), rendered);
     CHECK(rendered);
-    UNSCOPED_INFO("stack used by a chain of eight " << *eight << " bytes, by a chain of " << chain_levels << " " << *deep);
-    CHECK(*deep <= *eight + chain_allowance);
+    UNSCOPED_INFO("stack used by a chain of eight " << eight << " bytes, by a chain of " << chain_levels / 2 << " " << half << ", by a chain of " << chain_levels << " " << deep);
+    CHECK(deep <= eight + chain_allowance);
 }
 
 // The reading parser's nesting and the levels beneath it share the one ceiling, so a read from

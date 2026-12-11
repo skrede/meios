@@ -129,11 +129,11 @@ value parse_unary(parser &p)
     return parse_power(p);
 }
 
-value parse_mul(parser &p)
+namespace
 {
-    const level_guard level(p);
-    if(!level.admitted()) return value{};
-    value left = parse_unary(p);
+
+value apply_mul(parser &p, value left)
+{
     for(;;)
     {
         token_kind op = p.peek().kind;
@@ -144,6 +144,15 @@ value parse_mul(parser &p)
         else break;
     }
     return left;
+}
+
+}
+
+value parse_mul(parser &p)
+{
+    const level_guard level(p);
+    if(!level.admitted()) return value{};
+    return apply_mul(p, parse_unary(p));
 }
 
 value parse_add(parser &p)

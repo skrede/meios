@@ -789,3 +789,39 @@ jobs:
 
       - name: Test
         run: cd build && ctest -C Release --output-on-failure --timeout 60
+
+  stack-meter:
+    runs-on: windows-2022
+    name: stack-meter (MSVC Debug deferred-chain figures)
+    steps:
+      - uses: actions/checkout@v4
+
+      # The stack meter reads frame sizes only from an unoptimized build, and an MSVC Debug build
+      # links the debug runtime, so pugixml is built in Debug too.
+      - name: Install pugixml
+        run: |
+          git clone https://github.com/zeux/pugixml.git pugixml-src
+          git -C pugixml-src checkout c8033ce9d039e7f9d134877c363397b3cfe20816
+          cmake -S pugixml-src -B pugixml-build -A x64 -DCMAKE_INSTALL_PREFIX="${{ github.workspace }}/deps"
+          cmake --build pugixml-build --config Debug
+          cmake --install pugixml-build --config Debug
+
+      - name: Configure
+        run: |
+          cmake . -B build -A x64 `
+            -DCMAKE_PREFIX_PATH="${{ github.workspace }}/deps" `
+            -DMEIOS_BUILD_TESTS=ON `
+            -DMEIOS_CMAKE_FETCH_DEPS=ON `
+            -DMEIOS_WERROR=ON
+
+      - name: Build
+        run: cmake --build build --config Debug --target native_span_depth_test
+
+      - name: Headroom figures
+        shell: pwsh
+        run: |
+          $test = Get-ChildItem -Path build -Recurse -Filter native_span_depth_test.exe | Select-Object -First 1
+          if ($null -eq $test) { throw "native_span_depth_test.exe was not built" }
+          Write-Host "$($test.FullName) [headroom] -s"
+          & $test.FullName "[headroom]" -s
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

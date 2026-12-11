@@ -2,10 +2,7 @@
 #define HPP_GUARD_MEIOS_UNIT_STACK_METER_H
 
 #if defined(_WIN32)
-    #ifndef NOMINMAX
-        #define NOMINMAX
-    #endif
-    #include <windows.h>
+    #include "stack_meter_windows.h"
 #else
     #include <unistd.h>
     #include <pthread.h>
@@ -21,9 +18,11 @@
 namespace stack_meter
 {
 
+#if !defined(_WIN32)
+
 // The stack figures belong to an unoptimized, uninstrumented build, since optimization and
 // sanitizer instrumentation each change the size of every frame.
-#if defined(_WIN32) || defined(__OPTIMIZE__) || defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
+#if defined(__OPTIMIZE__) || defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
 inline constexpr bool headroom_measured = false;
 #elif defined(__has_feature)
     #if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer)
@@ -34,37 +33,6 @@ inline constexpr bool headroom_measured = true;
 #else
 inline constexpr bool headroom_measured = true;
 #endif
-
-#if defined(_WIN32)
-
-namespace detail
-{
-
-inline DWORD WINAPI trampoline(LPVOID work)
-{
-    (*static_cast<const std::function<void()> *>(work))();
-    return 0;
-}
-
-}
-
-inline bool run_on_stack(std::size_t bytes, const std::function<void()> &work)
-{
-    const LPVOID handed = const_cast<std::function<void()> *>(&work);
-    const HANDLE thread = CreateThread(nullptr, bytes, detail::trampoline, handed, STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr);
-    if(thread == nullptr)
-        return false;
-    const bool joined = WaitForSingleObject(thread, INFINITE) == WAIT_OBJECT_0;
-    CloseHandle(thread);
-    return joined;
-}
-
-inline std::optional<std::size_t> stack_used(std::size_t, const std::function<void()> &)
-{
-    return std::nullopt;
-}
-
-#else
 
 namespace detail
 {
