@@ -66,18 +66,22 @@ format_spec read_letter(format_spec spec, std::string_view format, std::size_t a
     return spec;
 }
 
+// A '*' stands where a count would, and no digits are read after it.
+std::int64_t read_count_or_star(std::string_view format, std::size_t &at, bool &starred)
+{
+    starred = at_char(format, at, '*');
+    if(!starred)
+        return read_count(format, at);
+    ++at;
+    return 0;
+}
+
 format_spec read_counts(format_spec spec, std::string_view format, std::size_t at)
 {
-    if(at_char(format, at, '*'))
-        return faulted(spec, spec_fault::starred);
-    const std::int64_t width = read_count(format, at);
+    const std::int64_t width = read_count_or_star(format, at, spec.starred_width);
     std::optional<std::int64_t> precision;
     if(at_char(format, at, '.'))
-    {
-        if(at_char(format, ++at, '*'))
-            return faulted(spec, spec_fault::starred);
-        precision = read_count(format, at);
-    }
+        precision = read_count_or_star(format, ++at, spec.starred_precision);
     spec = read_letter(spec, format, at);
     if(spec.fault != spec_fault::none)
         return spec;
@@ -88,13 +92,28 @@ format_spec read_counts(format_spec spec, std::string_view format, std::size_t a
     return spec;
 }
 
+// Parentheses nest inside a key, so the key ends at the parenthesis that balances its opening one.
+format_spec read_key(format_spec spec, std::string_view format, std::size_t &at)
+{
+    const std::size_t first = ++at;
+    std::int64_t depth = 1;
+    for(; at < format.size() && depth > 0; ++at)
+        depth += format[at] == '(' ? 1 : format[at] == ')' ? -1 : 0;
+    if(depth > 0)
+        return faulted(spec, spec_fault::truncated);
+    spec.key = format.substr(first, at - 1 - first);
+    return spec;
+}
+
 }
 
 format_spec read_format_spec(std::string_view format, std::size_t at)
 {
-    format_spec spec{ format_flags{ false, false, false, false, false }, 0, std::nullopt, '\0', at, spec_fault::none };
+    format_spec spec{ format_flags{ false, false, false, false, false }, 0, std::nullopt, std::nullopt, false, false, '\0', at, spec_fault::none };
     if(at_char(format, at, '('))
-        return faulted(spec, spec_fault::keyed);
+        spec = read_key(spec, format, at);
+    if(spec.fault != spec_fault::none)
+        return spec;
     while(at < format.size() && take_flag(spec.flags, format[at]))
         ++at;
     return read_counts(spec, format, at);

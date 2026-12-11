@@ -4,6 +4,7 @@
 #include "eval_string_ops.h"
 #include "identifier_text.h"
 #include "eval_numeric_ops.h"
+#include "eval_format_arguments.h"
 
 #include "meios/xacro/value.h"
 
@@ -104,12 +105,7 @@ value parse_atom(parser &p)
     if(p.accept(token_kind::kw_true))  return value{ true };
     if(p.accept(token_kind::kw_false)) return value{ false };
     if(p.accept(token_kind::kw_none))  return value{};
-    if(p.accept(token_kind::lparen))
-    {
-        value inner = parse_ternary(p);
-        if(!p.accept(token_kind::rparen)) return p.fail("expected ')'");
-        return inner;
-    }
+    if(p.at(token_kind::lparen))       return parse_parenthesized(p);
     if(p.at(token_kind::name)) return parse_name(p);
     if(p.at(token_kind::error)) return p.fail(lexical_message(here.text));
     return p.fail_unsupported(unsupported_message(here.text));
@@ -144,7 +140,7 @@ value parse_mul(parser &p)
         if(op == token_kind::star)              { ++p.pos; left = multiply(p, left, parse_unary(p)); }
         else if(op == token_kind::slash)        { ++p.pos; left = divide(p, left, parse_unary(p)); }
         else if(op == token_kind::slash_slash)  { ++p.pos; left = floor_divide(p, left, parse_unary(p)); }
-        else if(op == token_kind::percent)      { ++p.pos; left = modulo(p, left, parse_unary(p)); }
+        else if(op == token_kind::percent)      { ++p.pos; left = parse_percent_operand(p, left); }
         else break;
     }
     return left;

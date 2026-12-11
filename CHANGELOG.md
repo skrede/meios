@@ -118,8 +118,17 @@ changes onwards to a stable `v1.0.0` release.
   `10000000000000000`. `s` writes the text a `${}` writes and `c` one character from a code point or
   a one-character string; their width and precision count characters, so `${'%.1s' % 'éa'}` renders
   `é`. An operand of the wrong kind, a code point outside Unicode or a surrogate, and an infinite or
-  NaN real under `d` refuse; a sequence or mapping under `s`, and the `r` and `a` conversions, are
-  refused as unsupported, left to eval-python.
+  NaN real under `d` refuse; a sequence or mapping under `s` is refused as unsupported, left to
+  eval-python.
+- The `%` format in the built-in evaluator takes a parenthesized list of values after a string, each
+  conversion taking the next one, so `${'%s-%d' % ('a', 3)}` renders `a-3`, `${'%s' % (1,)}` renders
+  `1` and `${'abc' % ()}` renders `abc`; a list with values left over or too few refuses. A `*` width
+  or precision takes the next integer of the list, so `${'%*d|' % (4, 3)}` renders `   3|`; a negative
+  width left-justifies, and the field is charged against the string-length ceiling before it is built.
+  A mapping, authored or loaded, fills `%(key)` conversions, so `${'%(a)s/%(b)d' % dict(a='x', b=2)}`
+  renders `x/2`, and a missing key refuses naming it. `r` and `a` write a number, a boolean or `None`
+  as `s` writes it. Only there is a parenthesized comma list read: a tuple anywhere else, and `r` or
+  `a` of a string, are refused as unsupported, left to eval-python.
 
 ### Changed
 

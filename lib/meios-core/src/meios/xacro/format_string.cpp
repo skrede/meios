@@ -40,11 +40,17 @@ std::size_t code_points(std::string_view text)
     return count;
 }
 
-std::optional<std::string> string_text(parser &p, const value &operand)
+std::optional<std::string> string_text(parser &p, char conversion, const value &operand)
 {
+    const std::string letter = std::string("'") + conversion + "'";
+    if(conversion != 's' && operand.kind() == value_kind::string)
+    {
+        p.fail_unsupported("the " + letter + " conversion of a string writes it in quotes, which the built-in evaluator does not do — use eval-python");
+        return std::nullopt;
+    }
     std::optional<std::string> text = render_scalar(operand);
     if(!text)
-        p.fail_unsupported("the 's' conversion of " + with_article(kind_name(operand.kind())) + " is not formatted by the built-in evaluator — use eval-python");
+        p.fail_unsupported("the " + letter + " conversion of " + with_article(kind_name(operand.kind())) + " is not formatted by the built-in evaluator — use eval-python");
     return text;
 }
 
@@ -82,10 +88,10 @@ std::optional<std::string> character_text(parser &p, const value &operand)
 
 std::optional<std::string> format_string(parser &p, const format_spec &spec, const value &operand)
 {
-    std::optional<std::string> text = spec.conversion == 's' ? string_text(p, operand) : character_text(p, operand);
+    std::optional<std::string> text = spec.conversion == 'c' ? character_text(p, operand) : string_text(p, spec.conversion, operand);
     if(!text)
         return std::nullopt;
-    if(spec.conversion == 's' && spec.precision)
+    if(spec.conversion != 'c' && spec.precision)
         text->resize(leading_bytes(*text, static_cast<std::size_t>(*spec.precision)));
     const std::size_t points = code_points(*text);
     const std::size_t fill = static_cast<std::size_t>(spec.width) > points ? static_cast<std::size_t>(spec.width) - points : 0;

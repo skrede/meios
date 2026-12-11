@@ -1,10 +1,12 @@
 #include "eval_format.h"
 #include "eval_parser.h"
 #include "format_spec.h"
+#include "format_operands.h"
 #include "eval_numeric_ops.h"
 
 #include "meios/xacro/value.h"
 
+#include <span>
 #include <string>
 #include <cstddef>
 #include <utility>
@@ -19,15 +21,8 @@ namespace
 
 constexpr std::string_view real_conversions = "fFeEgG";
 constexpr std::string_view integer_conversions = "diuxXo";
-constexpr std::string_view text_conversions = "sc";
-constexpr std::string_view other_conversions = "ra";
+constexpr std::string_view text_conversions = "scra";
 constexpr std::size_t refused = std::string_view::npos;
-
-struct format_walk
-{
-    std::string out;
-    bool converted;
-};
 
 std::string spelled_letter(char letter)
 {
@@ -36,17 +31,12 @@ std::string spelled_letter(char letter)
     return "this ";
 }
 
-value refuse_spec(parser &p, spec_fault fault, const value &operand)
+void refuse_spec(parser &p, spec_fault fault)
 {
     if(fault == spec_fault::truncated)
-        return p.fail("the format string ends inside a conversion");
-    if(fault == spec_fault::too_large)
-        return p.fail("a format width or precision past 2147483647 does not size a field");
-    if(fault == spec_fault::starred)
-        return p.fail("a '*' width or precision takes its value from an argument list, which a single operand does not supply");
-    if(operand.kind() == value_kind::mapping)
-        return p.fail_unsupported("a conversion naming a key of its mapping operand is not formatted by the built-in evaluator — use eval-python");
-    return p.fail("a conversion naming a key needs a mapping operand");
+        p.fail("the format string ends inside a conversion");
+    else
+        p.fail(std::string(oversized_count));
 }
 
 bool one_of(std::string_view letters, char conversion)
@@ -62,60 +52,55 @@ std::optional<std::string> convert(parser &p, const format_spec &spec, const val
         return format_integer(p, spec, operand);
     if(one_of(text_conversions, spec.conversion))
         return format_string(p, spec, operand);
-    if(one_of(other_conversions, spec.conversion))
-        p.fail_unsupported("the " + spelled_letter(spec.conversion) + "conversion is not formatted by the built-in evaluator — use eval-python");
-    else
-        p.fail(spelled_letter(spec.conversion) + "is not a format conversion");
+    p.fail(spelled_letter(spec.conversion) + "is not a format conversion");
     return std::nullopt;
 }
 
-std::size_t take_conversion(parser &p, std::string_view format, std::size_t at, const value &operand, format_walk &walk)
+std::size_t take_conversion(parser &p, std::string_view format, std::size_t at, format_operands &operands, std::string &out)
 {
-    const format_spec spec = read_format_spec(format, at);
+    format_spec spec = read_format_spec(format, at);
     if(spec.fault != spec_fault::none)
     {
-        refuse_spec(p, spec.fault, operand);
+        refuse_spec(p, spec.fault);
         return refused;
     }
-    if(walk.converted)
-    {
-        p.fail("the format string holds more conversions than its one operand fills");
-        return refused;
-    }
-    walk.converted = true;
-    const std::optional<std::string> field = convert(p, spec, operand);
+    const std::optional<value> operand = conversion_operand(p, spec, operands);
+    const std::optional<std::string> field = operand ? convert(p, spec, *operand) : std::nullopt;
     if(!field)
         return refused;
-    walk.out += *field;
+    out += *field;
     return spec.end;
 }
 
-bool may_go_unconverted(const value &operand)
+value format_walk(parser &p, std::string_view format, format_operands operands)
 {
-    return operand.kind() == value_kind::sequence || operand.kind() == value_kind::mapping;
+    std::string out;
+    for(std::size_t at = 0; p.ok && at < format.size();)
+    {
+        const std::size_t mark = format.find('%', at);
+        out.append(format.substr(at, mark == std::string_view::npos ? std::string_view::npos : mark - at));
+        if(mark == std::string_view::npos)
+            break;
+        const bool escaped = mark + 1 < format.size() && format[mark + 1] == '%';
+        if(escaped)
+            out += '%';
+        at = escaped ? mark + 2 : take_conversion(p, format, mark + 1, operands, out);
+    }
+    if(!p.ok || !all_taken(p, operands))
+        return value{};
+    return text_result(p, std::move(out));
 }
 
 }
 
 value format_text(parser &p, const std::string &format, const value &operand)
 {
-    format_walk walk{ std::string(), false };
-    for(std::size_t at = 0; p.ok && at < format.size();)
-    {
-        const std::size_t mark = format.find('%', at);
-        walk.out.append(format, at, mark == std::string::npos ? std::string::npos : mark - at);
-        if(mark == std::string::npos)
-            break;
-        const bool escaped = mark + 1 < format.size() && format[mark + 1] == '%';
-        if(escaped)
-            walk.out += '%';
-        at = escaped ? mark + 2 : take_conversion(p, format, mark + 1, operand, walk);
-    }
-    if(!p.ok)
-        return value{};
-    if(!walk.converted && !may_go_unconverted(operand))
-        return p.fail("the format string has no conversion for its operand");
-    return text_result(p, std::move(walk.out));
+    return format_walk(p, format, single_operand(operand));
+}
+
+value format_text(parser &p, const std::string &format, std::span<const value> listed)
+{
+    return format_walk(p, format, listed_operands(listed));
 }
 
 }

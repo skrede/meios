@@ -122,14 +122,13 @@ TEST_CASE("a malformed format, a mismatched operand count or a non-number operan
               { "'%f' % 10**400", "too large for a real" }, { "'abc' % 5", "no conversion for its operand" }, { "'x' % 'y'", "no conversion" }, { "'%%' % 1", "no conversion" },
               { "'%' % 5", "ends inside a conversion" }, { "'%.' % 1", "ends inside a conversion" }, { "'%y' % 5", "'y' is not a format conversion" },
               { "'%5%' % 1", "'%' is not a format conversion" }, { "'%f %f' % 1.0", "more conversions" }, { "'%(a)f' % 1", "needs a mapping operand" },
-              { "'%*f' % 5", "argument list" }, { "'%.99999999999999999999f' % 1.0", "past 2147483647" } });
+              { "'%*f' % 5", "more conversions" }, { "'%.99999999999999999999f' % 1.0", "past 2147483647" } });
 }
 
-TEST_CASE("a conversion the built-in evaluator does not format refuses as unsupported", "[native][format_real]")
+TEST_CASE("r and a write a real as s does, and a key of a mapping operand selects the real", "[native][format_real]")
 {
-    refuses(meios::eval_failure_kind::unsupported,
-            { { "'%r' % 3", "'r' conversion" }, { "'%a' % 1.5", "'a' conversion" }, { "'%s' % dict(a=1)", "'s' conversion" },
-              { "'%(a)f' % dict(a=1.0)", "naming a key" } });
+    renders({ { "'%r' % 3", "3" }, { "'%a' % 1.5", "1.5" }, { "'%(a)f' % dict(a=1.0)", "1.000000" } });
+    refuses(meios::eval_failure_kind::unsupported, { { "'%s' % dict(a=1)", "'s' conversion" } });
 }
 
 TEST_CASE("a field is charged against the string-length ceiling before it is built", "[native][format_real]")
