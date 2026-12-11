@@ -88,6 +88,7 @@ std::size_t push_name(std::string_view src, std::size_t i, std::vector<token> &o
     const std::size_t j        = identifier_run(src, i);
     const std::string_view run = src.substr(i, j - i);
     if(bytes_literal(src.substr(i, j - i + 1))) return push_bytes(src, i, j, out);
+    if(raw_literal(src.substr(i, j - i + 1)))   return push_unread_literal(src, i, j, out);
     if(ascii_text(run)) { out.push_back(classify_name(run)); return j; }
     std::optional<std::string> spelling = read_spelling(run);
     if(!spelling) return push_fault(src, run, out);

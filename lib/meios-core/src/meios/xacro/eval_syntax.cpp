@@ -1,5 +1,6 @@
 #include "lexer.h"
 #include "eval_parser.h"
+#include "lexer_string.h"
 
 #include "meios/xacro/value.h"
 
@@ -8,6 +9,7 @@
 #include <cstddef>
 #include <optional>
 #include <algorithm>
+#include <string_view>
 #include <initializer_list>
 
 namespace meios::detail
@@ -89,10 +91,41 @@ std::string malformed_message(const token &offender)
     return "unexpected '" + std::string(offender.text) + "' in expression";
 }
 
+// A literal the lexer left unread still opens with its quote or its raw prefix.
+bool string_literal(const token &one)
+{
+    if(one.kind == token_kind::string) return true;
+    return one.kind == token_kind::unsupported && !one.text.empty()
+        && (one.text.front() == '\'' || one.text.front() == '"' || raw_literal(one.text));
+}
+
+// Neither 'for' nor 'lambda' can be a Python name, so a token spelled either way always opens its construct. A lexical
+// failure anywhere answers first, as Python's tokenizer reports it ahead of any construct.
+std::optional<std::string_view> python_only(const std::vector<token> &tokens)
+{
+    if(std::ranges::any_of(tokens, [](const token &one) { return one.kind == token_kind::error; })) return std::nullopt;
+    for(std::size_t i = 0; i < tokens.size(); ++i)
+    {
+        const bool name = tokens[i].kind == token_kind::name;
+        if(name && tokens[i].text == "for")
+            return "a comprehension or generator expression is not read by the built-in evaluator — use eval-python";
+        if(name && tokens[i].text == "lambda")
+            return "a lambda is not read by the built-in evaluator — use eval-python";
+        if(i > 0 && tokens[i - 1].kind == token_kind::string && string_literal(tokens[i]))
+            return "string literals written side by side are not joined by the built-in evaluator — use eval-python";
+    }
+    return std::nullopt;
+}
+
 }
 
 bool refuse_malformed_syntax(parser &p)
 {
+    if(const std::optional<std::string_view> construct = python_only(p.tokens))
+    {
+        p.fail_unsupported(std::string(*construct));
+        return true;
+    }
     const std::optional<std::size_t> offender = first_malformed(p.tokens);
     if(!offender) return false;
     p.fail(malformed_message(p.tokens[*offender]));

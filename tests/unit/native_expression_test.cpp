@@ -182,7 +182,7 @@ TEST_CASE("a construct outside the measured surface refuses by name", "[native][
         { "mass.base", "not an auxiliary document" },
         { "list(1)", "the Python constructor 'list()'" },
         { "sec_mesh_files[1:2]", "unsupported subscript form" },
-        { "[x for x in sec_mesh_files]", "unexpected 'for' in expression" },
+        { "[x for x in sec_mesh_files]", "a comprehension or generator expression" },
         { "\"conti\\nuous\"", "unsupported expression at '\"conti\\nuous\"'" },
     };
 

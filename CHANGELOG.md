@@ -181,6 +181,12 @@ changes onwards to a stable `v1.0.0` release.
   eval-python, which refuses them too. Under the `warn` and `skip` policies they refuse instead of
   leaving the expression as written. A called `keys`, `values` or `items` on a loaded mapping still
   refuses as unsupported but no longer suggests eval-python, which writes no such view as text.
+- Comprehensions, generator expressions and lambdas, and raw, triple-quoted and side-by-side string
+  literals, as in `${[x for x in l]}`, `${(lambda: 3)()}`, `${r'a'}`, `${'''a'''}` and `${'a' 'b'}`,
+  now refuse under the built-in evaluator as unsupported and suggest eval-python, which reads them,
+  instead of refusing as malformed or as an unbound name. Under the `warn` and `skip` policies they are
+  left in the output as written, as any unsupported expression is. An unterminated raw or
+  triple-quoted literal refuses as an unterminated string.
 - Diagnostics from the built-in evaluator and the xacro expansion are now worded in meios's own
   terms rather than repeating Python's or xacro's messages. The refusal classification is unchanged:
   every refusal keeps its diagnostic code, failure kind and location, so code that branches on the

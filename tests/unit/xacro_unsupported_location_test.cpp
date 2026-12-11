@@ -101,11 +101,8 @@ TEST_CASE("a slice or a backslash escape in a string refuses as unsupported at t
     require_located_at("  <xacro:property name=\"p\" value=\"${'abc'[1:]}\"/>\n  <link name=\"${p}\"/>", 4);
 }
 
-// A comprehension is not recognized as a construct at all, so it refuses as an expression the
-// evaluator cannot read rather than as a named unsupported form; the refusal must still be located.
-TEST_CASE("a comprehension refuses as an expression error at the line it sits on", "[xacro][unsupported][location]")
+TEST_CASE("a comprehension refuses as unsupported at the line it sits on", "[xacro][unsupported][location]")
 {
-    const meios::diagnostic_code refused = meios::diagnostic_code::expression_error;
-    require_located_at("  <link name=\"${[i for i in [1, 2]]}\"/>", 4, refused);
-    require_located_at("  <link name=\"base2\">\n    <a>${[c for c in 'ab']}</a>\n  </link>", 5, refused);
+    require_located_at("  <link name=\"${[i for i in [1, 2]]}\"/>", 4);
+    require_located_at("  <link name=\"base2\">\n    <a>${[c for c in 'ab']}</a>\n  </link>", 5);
 }
