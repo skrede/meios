@@ -111,9 +111,26 @@ struct chain_access
         return block_under(scope, "*" + std::string(name));
     }
 
-    static void install(eval_scope &scope, deferred_resolve resolve, deferred_cycle cycle)
+    static void install(eval_scope &scope, deferred_resolve resolve, deferred_cycle cycle, deferred_replay replay)
     {
-        scope.m_chain.install(std::move(resolve), std::move(cycle));
+        scope.m_chain.install(std::move(resolve), std::move(cycle), std::move(replay));
+    }
+
+    static deferred_resolver &resolver(eval_scope &scope)
+    {
+        return scope.m_chain.resolver();
+    }
+
+    static name_read read_at(eval_scope &scope, std::size_t table, std::string_view name, std::size_t carried)
+    {
+        return scope.m_chain.read(table, name, carried);
+    }
+
+    static void hold_record(eval_scope &scope, std::size_t table, std::string_view name, std::size_t record)
+    {
+        name_table &holding = scope.m_chain.table(table);
+        if(const failed_read *failed = std::get_if<failed_read>(holding.find(name)))
+            holding.set(name, failed_read{ failed->kind, record });
     }
 
     static void uninstall(eval_scope &scope)

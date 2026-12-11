@@ -59,7 +59,7 @@ expand_ctx::expand_ctx(eval_scope &s, source_stack &src, const expansion_limits 
     : scope(s), sources(src), limits(lim), includes(inc), package_roots(roots), admitted(), eval_limits(), session(eval_limits), observer(lg),
       log(observer), mode(policy), backend(inject), counters(), depth(0), macros(), blocks(),
       include_stack(), served(), optional_include(false), lift_onto(), emitting(), placed(), owned(), owned_text(), origins(), insert_site(), deferred(),
-      terminal(), ok(true)
+      terminal(), ok(true), chain()
 {
 }
 

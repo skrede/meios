@@ -1,7 +1,12 @@
 #ifndef HPP_GUARD_MEIOS_XACRO_DEFERRED_READ_H
 #define HPP_GUARD_MEIOS_XACRO_DEFERRED_READ_H
 
+#include "eval_session.h"
 #include "macro_tables.h"
+
+#include "meios/xacro/detail/scope_entry.h"
+
+#include "meios/diagnostic/log_sink.h"
 
 #include <pugixml.hpp>
 
@@ -33,6 +38,9 @@ struct deferred_origin
 
 std::size_t record_origin(expand_ctx &ctx, pugi::xml_node host, const char *attribute,
                           const std::filesystem::path &document, std::string_view name);
+
+name_read report_level(expand_ctx &ctx, const deferred_text &deferred, std::size_t carried,
+                       const std::optional<read_anchor> &reader, log_sink &to);
 
 // Lets the scope evaluate deferred texts for as long as one expansion runs. The scope outlives the
 // context the evaluation needs, so every return from expand has to detach it, and it leaves the

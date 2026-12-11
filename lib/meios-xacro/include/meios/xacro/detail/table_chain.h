@@ -114,9 +114,14 @@ public:
         return *found;
     }
 
-    void install(deferred_resolve resolve, deferred_cycle cycle)
+    void install(deferred_resolve resolve, deferred_cycle cycle, deferred_replay replay)
     {
-        m_resolver.attach(std::move(resolve), std::move(cycle));
+        m_resolver.attach(std::move(resolve), std::move(cycle), std::move(replay));
+    }
+
+    deferred_resolver &resolver()
+    {
+        return m_resolver;
     }
 
     // Only plain values outlive the expansion, so a later one reads every other entry as absent and
@@ -137,7 +142,7 @@ public:
         if(const value *bound = std::get_if<value>(&entry))
             return name_read{ *bound, eval_failure_kind::none, std::nullopt };
         if(const failed_read *failed = std::get_if<failed_read>(&entry))
-            return name_read{ std::nullopt, failed->kind, std::nullopt };
+            return m_resolver.replayed(*m_tables[*at], name, *failed);
         if(const deferred_text *deferred = std::get_if<deferred_text>(&entry))
             return resolve(*at, name, *deferred, carried);
         const namespace_entry *space = std::get_if<namespace_entry>(&entry);
@@ -167,10 +172,12 @@ private:
             return name_read{ std::nullopt, *refused, std::nullopt };
         const scoped_exchange<std::size_t> reader(m_cursor, table);
         name_read answer = m_resolver.evaluate(table, name, deferred, carried);
+        if(m_resolver.demanding())
+            return answer;
         if(answer.bound)
-            m_tables[table]->set(name, *answer.bound);
+            m_resolver.memoize(*m_tables[table], name, *answer.bound);
         else
-            m_tables[table]->set(name, failed_read{ answer.failure });
+            m_resolver.memoize(*m_tables[table], name, failed_read{ answer.failure, std::nullopt });
         return answer;
     }
 };

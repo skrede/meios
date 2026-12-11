@@ -277,6 +277,15 @@ changes onwards to a stable `v1.0.0` release.
   instead of being refused under the strict setting (as `zero_axis` or `missing_required_field`).
   `cleared_by(diagnostic_code::zero_axis)` is now `completeness::none`, so the warning clears no
   claim. On a `fixed` or `floating` joint either axis still loads silently.
+- The built-in evaluator resolves a chain of deferred properties, each property's text reading the
+  next, without nesting one evaluation inside another for every property of the chain. A chain of any
+  length now renders where it refused with `expansion_budget_exceeded` after nine bare reads (fewer
+  inside arithmetic or parentheses), and its stack use no longer grows with its length. A chain deeper
+  than the 164 properties xacro resolves also renders, an extension, since xacro refuses it. Each
+  deferred property evaluated is charged one evaluation step, so the step ceiling bounds a chain of
+  any length. A refusal inside a long chain is still one record naming every property it was read
+  through, but a warning raised deep in a long chain may now be logged before one raised by a
+  property that reads it.
 
 ### Fixed
 

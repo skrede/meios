@@ -3,6 +3,7 @@
 #include "literal_read.h"
 #include "deferred_read.h"
 #include "expand_context.h"
+#include "deferred_demand.h"
 #include "deferred_message.h"
 #include "structural_detail.h"
 #include "substitution_detail.h"
@@ -100,11 +101,14 @@ std::optional<value> substitute_level(expand_ctx &ctx, const deferred_origin &fr
 }
 
 // A refusal is located inside the definition's own text, but the active document stays the file
-// being processed: a relative path resolves when the property is read, not where it was written.
+// being processed: a relative path resolves when the property is read, not where it was written. A
+// bare read spends no evaluation step of its own, so each level is charged one and a chain stays bounded.
 name_read evaluate_level(expand_ctx &ctx, const deferred_text &deferred, std::size_t carried, log_sink &log)
 {
-    const resolution_level level(ctx, carried + deferred_read_cost, definition_at(ctx, deferred.origin), log);
-    if(!level.admitted())
+    const scoped_exchange<std::size_t> frame(ctx.chain.frames, ctx.chain.frames + 1);
+    const source_location defined = definition_at(ctx, deferred.origin);
+    const resolution_level level(ctx, carried + deferred_read_cost, defined, log);
+    if(!level.admitted() || !ctx.session.charge_steps(1, log, defined))
         return name_read{ std::nullopt, eval_failure_kind::exhausted };
     const deferred_origin from = ctx.deferred[deferred.origin];
     const scoped_push<std::vector<emit_origin>> defining(ctx.origins, from.origin);
@@ -113,24 +117,6 @@ name_read evaluate_level(expand_ctx &ctx, const deferred_text &deferred, std::si
         return name_read{ std::move(*bound), eval_failure_kind::none };
     const bool exhausted = ctx.session.failure == eval_failure_kind::exhausted;
     return name_read{ std::nullopt, exhausted ? eval_failure_kind::exhausted : eval_failure_kind::error };
-}
-
-// A read outside any substitution has no reader to latch the composed cause, so this level is the
-// one that records it.
-name_read resolve_deferred(expand_ctx &ctx, const deferred_text &deferred, std::size_t carried)
-{
-    const std::optional<read_anchor> reader = ctx.session.reading();
-    deferred_level_sink level_log(reader ? reader->sink.get() : ctx.log);
-    const name_read answer = evaluate_level(ctx, deferred, carried, level_log);
-    if(!answer.failed())
-        return answer;
-    ctx.ok = false;
-    const std::optional<source_location> read = reader ? std::optional<source_location>(reader->at) : std::nullopt;
-    const std::optional<expansion_error> composed =
-        level_log.report(ctx.deferred[deferred.origin].name, definition_at(ctx, deferred.origin), read);
-    if(!reader && composed)
-        record_terminal(ctx, *composed);
-    return answer;
 }
 
 eval_failure_kind refuse_cycle(expand_ctx &ctx, const std::vector<resolve_step> &path,
@@ -149,6 +135,24 @@ eval_failure_kind refuse_cycle(expand_ctx &ctx, const std::vector<resolve_step> 
 
 }
 
+// A read outside any substitution has no reader to latch the composed cause, so this level is the
+// one that records it. A level a pending demand abandoned reports nothing: its attempt is retried.
+name_read report_level(expand_ctx &ctx, const deferred_text &deferred, std::size_t carried,
+                       const std::optional<read_anchor> &reader, log_sink &to)
+{
+    deferred_level_sink level_log(to);
+    const name_read answer = evaluate_level(ctx, deferred, carried, level_log);
+    if(!answer.failed() || ctx.chain.demand)
+        return answer;
+    ctx.ok = false;
+    const std::optional<source_location> read = reader ? std::optional<source_location>(reader->at) : std::nullopt;
+    const std::optional<expansion_error> composed =
+        level_log.report(ctx.deferred[deferred.origin].name, definition_at(ctx, deferred.origin), read);
+    if(!reader && composed)
+        record_terminal(ctx, *composed);
+    return answer;
+}
+
 std::size_t record_origin(expand_ctx &ctx, pugi::xml_node host, const char *attribute,
                           const std::filesystem::path &document, std::string_view name)
 {
@@ -165,7 +169,8 @@ resolver_guard::resolver_guard(expand_ctx &ctx)
         [&ctx](const deferred_text &deferred, std::size_t carried) { return resolve_deferred(ctx, deferred, carried); },
         [&ctx](const std::vector<resolve_step> &path, std::string_view repeated) {
             return refuse_cycle(ctx, path, repeated);
-        });
+        },
+        [&ctx](std::size_t record) { replay(ctx, record); });
 }
 
 resolver_guard::~resolver_guard()

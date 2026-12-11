@@ -25,10 +25,12 @@ struct deferred_text
 };
 
 // A deferred text whose evaluation refused. Its record is already logged, so a later read answers
-// the kind without evaluating, or reporting, again.
+// the kind without evaluating, or reporting, again; unless it was resolved on demand, when the record
+// waits, by index, for the read that demanded it.
 struct failed_read
 {
     eval_failure_kind kind;
+    std::optional<std::size_t> record;
 };
 
 // An include namespace bound under its name: the table it opened, and that table's serial. No later

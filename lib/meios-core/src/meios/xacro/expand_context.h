@@ -6,6 +6,7 @@
 #include "block_entries.h"
 #include "deferred_read.h"
 #include "include_locate.h"
+#include "deferred_demand.h"
 
 #include "meios/xacro/budget.h"
 #include "meios/xacro/eval_scope.h"
@@ -132,6 +133,7 @@ struct expand_ctx
     // The first terminal failure: a later one neither replaces it nor emits a second error-level diagnostic.
     std::optional<expansion_error> terminal;
     bool ok;
+    chain_state chain;
 
     bool charge_work(pugi::xml_node in);
     bool charge_output(pugi::xml_node in);
