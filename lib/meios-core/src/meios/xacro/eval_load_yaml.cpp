@@ -1,5 +1,6 @@
 #include "eval_parser.h"
 #include "eval_session.h"
+#include "eval_unit_operand.h"
 #include "eval_xacro_helpers.h"
 
 #include "meios/xacro/value.h"
@@ -69,7 +70,8 @@ value load_yaml_value(parser &p, const value &argument)
     const text_resource_result bytes = p.scope.load_text(*spec);
     if(!bytes)
         return refuse_unread(p, *spec, bytes.error());
-    const yaml_outcome parsed = p.scope.parse_yaml(*bytes, p.session.limits, p.session.counters, p.log, p.anchor);
+    const unit_operand_reader operands(p);
+    const yaml_outcome parsed = p.scope.parse_yaml(*bytes, p.session.limits, p.session.counters, p.log, p.anchor, operands);
     if(!parsed.parsed)
         return refuse_parsed(p, parsed.failure);
     return *parsed.parsed;

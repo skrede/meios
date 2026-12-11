@@ -136,6 +136,14 @@ changes onwards to a stable `v1.0.0` release.
   forwards to `parse` and ignores the evaluator, so an existing parser implementation compiles and
   reads as before; one compiled against an earlier header must be rebuilt, since the class gains a
   virtual function.
+- A unit-tagged YAML scalar loaded by the built-in evaluator is evaluated as an expression over the
+  global names and the arguments, converted to a real as Python's `float()` converts and multiplied by
+  the tag's constant, so `!radians pi/2` loads `1.5707963267948966`, `!degrees 0x10` and
+  `!radians radians(90)` convert, a text such as `'1'` reads by its spelling, and `!meters 1e400`,
+  `!radians inf` and `!meters nan` load `inf`, `inf` and `nan`. A property name, an empty text, an
+  undeclared argument, a value that is not a number and a further `xacro.load_yaml` refuse; the
+  evaluation is charged to the load's own ceilings. A parser call that lends no evaluator still
+  refuses every tagged text but a numeric literal.
 
 ### Changed
 

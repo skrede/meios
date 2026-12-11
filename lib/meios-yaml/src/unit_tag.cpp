@@ -75,10 +75,7 @@ scalar_result resolve_unit_tag(std::string_view text, std::string_view tag, cons
         return reported();
     if(operand.answer == unit_operand_answer::declined)
         return declines("a '" + std::string(tag) + "' value that is not a finite numeric literal");
-    const std::optional<value> converted = value::make_real(operand.magnitude * *constant);
-    if(!converted)
-        return rejects("a tagged quantity that is not a finite number");
-    return yields(*converted);
+    return yields(value{ operand.magnitude * *constant });
 }
 
 }

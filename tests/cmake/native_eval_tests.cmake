@@ -98,7 +98,8 @@ endforeach()
 
 foreach(stem IN ITEMS native_yaml native_yaml_ceiling native_yaml_resolver native_yaml_seam native_yaml_sweep
                       native_yaml_alias native_yaml_merge native_yaml_empty_key native_load_yaml native_sequence
-                      native_sequence_edge native_constructs native_yaml_nonfinite native_unit_operand)
+                      native_sequence_edge native_constructs native_yaml_nonfinite native_unit_operand
+                      native_unit_expression)
     meios_add_native_test(${stem} yaml)
 endforeach()
 

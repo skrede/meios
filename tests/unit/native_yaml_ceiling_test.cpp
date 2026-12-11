@@ -84,18 +84,18 @@ TEST_CASE("a crossed auxiliary ceiling is terminal under every evaluation policy
 }
 
 // A construct a fuller backend would read is unsupported syntax a lenient policy may retain, while a malformed document
-// is invalid input and terminates under any policy. A fuller backend evaluates a tagged value, so a tag this evaluator
-// cannot read is the unsupported half.
+// is invalid input and terminates under any policy. A tagged text holding a construct this evaluator leaves to a fuller
+// backend, here a backslash escape, is the unsupported half.
 TEST_CASE("a malformed document terminates where an unread construct may be retained", "[native][yaml]")
 {
     const meios::evaluator_limits roomy;
 
     CHECK_FALSE(substitute("a: *nope\n", roomy, meios::eval_policy::skip).survived);
 
-    const run retained = substitute("a: !degrees pi/2\n", roomy, meios::eval_policy::skip);
+    const run retained = substitute("a: !degrees len('\\n')\n", roomy, meios::eval_policy::skip);
     CHECK(retained.survived);
     CHECK(retained.text.find("xacro.load_yaml") != std::string::npos);
-    CHECK_FALSE(substitute("a: !degrees pi/2\n", roomy, meios::eval_policy::fail).survived);
+    CHECK_FALSE(substitute("a: !degrees len('\\n')\n", roomy, meios::eval_policy::fail).survived);
 }
 
 // A construct no fuller backend reads is terminal, so no leniency setting leaves partial output standing.
