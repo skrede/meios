@@ -22,7 +22,7 @@ namespace meios::detail
 {
 
 value_builder::value_builder(const evaluator_limits &ceilings, evaluator_counters &tally, log_sink &sink, const source_location &origin, std::string_view bytes,
-                             std::span<const separator> separators)
+                             std::span<const separator> separators, const unit_operand_evaluator &operands)
         : m_log(sink)
         , m_at(origin)
         , m_bytes(bytes)
@@ -31,6 +31,7 @@ value_builder::value_builder(const evaluator_limits &ceilings, evaluator_counter
         , m_counters(tally)
         , m_limits(ceilings)
         , m_separators(separators)
+        , m_operands(operands)
         , m_anchors()
 {
 }

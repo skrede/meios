@@ -118,7 +118,9 @@ void value_builder::place(frame &top, value produced)
 value value_builder::resolved(const std::string &text, const std::string &tag,
                               const YAML::Mark &mark)
 {
-    const scalar_result made = resolve_scalar(text, tag);
+    const scalar_result made = resolve_scalar(text, tag, m_operands);
+    if(!made.resolved && made.refusal.empty())
+        throw parse_stopped{ made.failure };
     if(!made.resolved)
         throw stopped(made.refusal, mark, made.failure);
     // A scalar without a tag carries one of the two non-specific tags, so any other tag here is a

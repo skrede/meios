@@ -38,6 +38,15 @@ yaml_outcome refused(log_sink &log, const source_location &at, const std::string
     return yaml_outcome{std::nullopt, yaml_failure::refused};
 }
 
+// The five-argument entry lends no evaluator, so a unit-tagged operand that is not a numeric literal declines there.
+struct declining_operands final : unit_operand_evaluator
+{
+    unit_operand evaluate(std::string_view) const override
+    {
+        return unit_operand{0.0, unit_operand_answer::declined};
+    }
+};
+
 struct character
 {
     std::uint32_t point;
@@ -99,7 +108,8 @@ yaml_outcome read_events(std::istream &in, value_builder &builder, log_sink &log
 }
 
 // The seam hands over bytes and never a path, so nothing here opens, resolves or names a file.
-yaml_outcome read_document(std::string_view bytes, const evaluator_limits &limits, evaluator_counters &counters, log_sink &log, const source_location &at)
+yaml_outcome read_document(std::string_view bytes, const evaluator_limits &limits, evaluator_counters &counters, log_sink &log, const source_location &at,
+                           const unit_operand_evaluator &operands)
 {
     if(bytes.size() > limits.bytes - counters.bytes)
         return over_byte_ceiling(log, at);
@@ -108,17 +118,18 @@ yaml_outcome read_document(std::string_view bytes, const evaluator_limits &limit
     if(const std::optional<std::string> why = character_refusal(read.text))
         return refused(log, at, *why);
     std::istringstream in{parser_input(read.text)};
-    value_builder builder(limits, counters, log, at, read.text, read.separators);
+    value_builder builder(limits, counters, log, at, read.text, read.separators, operands);
     return read_events(in, builder, log, at);
 }
 
 // Nothing raised beneath this call may leave it: the module returns an outcome and the third-party parser
 // drives the walk. parse_stopped derives from nothing, so only its own handler takes it.
-yaml_outcome contained_parse(std::string_view bytes, const evaluator_limits &limits, evaluator_counters &counters, log_sink &log, const source_location &at)
+yaml_outcome contained_parse(std::string_view bytes, const evaluator_limits &limits, evaluator_counters &counters, log_sink &log, const source_location &at,
+                             const unit_operand_evaluator &operands)
 {
     try
     {
-        return read_document(bytes, limits, counters, log, at);
+        return read_document(bytes, limits, counters, log, at, operands);
     }
     catch(const parse_stopped &stop)
     {
@@ -142,8 +153,14 @@ yaml_outcome contained_parse(std::string_view bytes, const evaluator_limits &lim
 
 yaml_outcome yaml_document_reader::parse(std::string_view bytes, const evaluator_limits &limits, evaluator_counters &counters, log_sink &log, const source_location &at) const
 {
+    return parse_with_evaluator(bytes, limits, counters, log, at, declining_operands{});
+}
+
+yaml_outcome yaml_document_reader::parse_with_evaluator(std::string_view bytes, const evaluator_limits &limits, evaluator_counters &counters, log_sink &log, const source_location &at,
+                                                        const unit_operand_evaluator &operands) const
+{
     contained_sink guarded(log);
-    return contained_parse(bytes, limits, counters, guarded, at);
+    return contained_parse(bytes, limits, counters, guarded, at, operands);
 }
 
 }

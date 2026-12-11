@@ -134,14 +134,14 @@ scalar_result resolve_plain(std::string_view text)
 
 }
 
-scalar_result resolve_scalar(std::string_view text, std::string_view tag)
+scalar_result resolve_scalar(std::string_view text, std::string_view tag, const unit_operand_evaluator &operands)
 {
     // A quoted, literal or folded scalar never resolves implicitly, and the
     // non-specific tag is the only place that distinction survives into the node stream.
     if(tag == "!")
         return yields(value{ std::string(text) });
     if(tag != "?")
-        return resolve_unit_tag(text, tag);
+        return resolve_unit_tag(text, tag, operands);
     return resolve_plain(text);
 }
 

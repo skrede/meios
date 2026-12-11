@@ -36,9 +36,15 @@ inline scalar_result rejects(std::string construct)
     return scalar_result{ std::nullopt, std::move(construct), yaml_failure::refused };
 }
 
-scalar_result resolve_scalar(std::string_view text, std::string_view tag);
+// An empty refusal marks one whose record the unit-operand evaluator already logged, so the reader logs none.
+inline scalar_result reported()
+{
+    return scalar_result{ std::nullopt, std::string(), yaml_failure::refused };
+}
 
-scalar_result resolve_unit_tag(std::string_view text, std::string_view tag);
+scalar_result resolve_scalar(std::string_view text, std::string_view tag, const unit_operand_evaluator &operands);
+
+scalar_result resolve_unit_tag(std::string_view text, std::string_view tag, const unit_operand_evaluator &operands);
 
 }
 

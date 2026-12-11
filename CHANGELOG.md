@@ -129,6 +129,13 @@ changes onwards to a stable `v1.0.0` release.
   renders `x/2`, and a missing key refuses naming it. `r` and `a` write a number, a boolean or `None`
   as `s` writes it. Only there is a parenthesized comma list read: a tuple anywhere else, and `r` or
   `a` of a string, are refused as unsupported, left to eval-python.
+- `meios::unit_operand_evaluator` and `yaml_parser_handle::parser::parse_with_evaluator`, through
+  which a YAML parser may take an evaluator for the operand of a unit tag, with a matching overload of
+  `yaml_parser_handle`'s call operator and of `eval_scope::parse_yaml`. The evaluator answers a
+  number, a refusal it has already logged, or a decline the parser reports itself. The default
+  forwards to `parse` and ignores the evaluator, so an existing parser implementation compiles and
+  reads as before; one compiled against an earlier header must be rebuilt, since the class gains a
+  virtual function.
 
 ### Changed
 

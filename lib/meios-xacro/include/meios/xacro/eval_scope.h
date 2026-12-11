@@ -163,17 +163,15 @@ public:
         return m_load_text_cb(spec, m_active_document);
     }
 
-    yaml_outcome parse_yaml(std::string_view bytes, const evaluator_limits &limits,
-                            evaluator_counters &counters, log_sink &log,
-                            const source_location &at) const
+    yaml_outcome parse_yaml(std::string_view bytes, const evaluator_limits &limits, evaluator_counters &counters, log_sink &log, const source_location &at) const
     {
-        if(!m_parse_yaml_cb || !m_parse_yaml_cb->valid())
-        {
-            log.log(level::error, diagnostic_code::unsupported_expression, at,
-                    "this build resolves no auxiliary document format — use eval-python");
-            return yaml_outcome{ std::nullopt, yaml_failure::unavailable };
-        }
-        return (*m_parse_yaml_cb)(bytes, limits, counters, log, at);
+        return m_parse_yaml_cb && m_parse_yaml_cb->valid() ? (*m_parse_yaml_cb)(bytes, limits, counters, log, at) : refuse_without_yaml_parser(log, at);
+    }
+
+    yaml_outcome parse_yaml(std::string_view bytes, const evaluator_limits &limits, evaluator_counters &counters, log_sink &log, const source_location &at,
+                            const unit_operand_evaluator &operands) const
+    {
+        return m_parse_yaml_cb && m_parse_yaml_cb->valid() ? (*m_parse_yaml_cb)(bytes, limits, counters, log, at, operands) : refuse_without_yaml_parser(log, at);
     }
 
 private:
@@ -185,6 +183,12 @@ private:
     mutable detail::table_chain m_chain;
     std::filesystem::path m_active_document;
     std::filesystem::path m_unnamed_document_directory;
+
+    static yaml_outcome refuse_without_yaml_parser(log_sink &log, const source_location &at)
+    {
+        log.log(level::error, diagnostic_code::unsupported_expression, at, "this build resolves no auxiliary document format — use eval-python");
+        return yaml_outcome{ std::nullopt, yaml_failure::unavailable };
+    }
 };
 
 }

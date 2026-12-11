@@ -18,6 +18,10 @@ public:
     yaml_outcome parse(std::string_view bytes, const evaluator_limits &limits,
                        evaluator_counters &counters, log_sink &log,
                        const source_location &at) const override;
+
+    yaml_outcome parse_with_evaluator(std::string_view bytes, const evaluator_limits &limits,
+                                      evaluator_counters &counters, log_sink &log,
+                                      const source_location &at, const unit_operand_evaluator &operands) const override;
 };
 
 }

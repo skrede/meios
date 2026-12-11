@@ -34,6 +34,34 @@ struct yaml_outcome
     yaml_failure failure;
 };
 
+// A refused operand's record is already logged, so the reader adds none; a declined one it reports as it reports
+// any text it cannot read.
+enum class unit_operand_answer
+{
+    evaluated,
+    refused,
+    declined,
+};
+
+struct unit_operand
+{
+    double magnitude;
+    unit_operand_answer answer;
+};
+
+// The text comes from the document, so an evaluator treats it as untrusted.
+struct unit_operand_evaluator
+{
+    unit_operand_evaluator() = default;
+    unit_operand_evaluator(const unit_operand_evaluator &) = default;
+    unit_operand_evaluator &operator=(const unit_operand_evaluator &) = default;
+    unit_operand_evaluator(unit_operand_evaluator &&) = default;
+    unit_operand_evaluator &operator=(unit_operand_evaluator &&) = default;
+    virtual ~unit_operand_evaluator() = default;
+
+    virtual unit_operand evaluate(std::string_view text) const = 0;
+};
+
 // No evaluator opens a path: the bytes arrive from the scope's contained loader. The handle keeps no state, the
 // ceilings, counters and sink arriving per call, so one parser is safe to share across concurrent loads.
 class yaml_parser_handle
@@ -51,6 +79,15 @@ public:
         virtual yaml_outcome parse(std::string_view bytes, const evaluator_limits &limits,
                                    evaluator_counters &counters, log_sink &log,
                                    const source_location &at) const = 0;
+
+        // Named apart from parse so an implementation overriding parse alone hides no overload of it; this default
+        // reads no operand.
+        virtual yaml_outcome parse_with_evaluator(std::string_view bytes, const evaluator_limits &limits,
+                                                  evaluator_counters &counters, log_sink &log,
+                                                  const source_location &at, const unit_operand_evaluator &) const
+        {
+            return parse(bytes, limits, counters, log, at);
+        }
     };
 
     yaml_parser_handle() = default;
@@ -71,6 +108,14 @@ public:
     {
         assert(valid() && "parse on a moved-from yaml_parser_handle");
         return m_impl->parse(bytes, limits, counters, log, at);
+    }
+
+    yaml_outcome operator()(std::string_view bytes, const evaluator_limits &limits,
+                            evaluator_counters &counters, log_sink &log,
+                            const source_location &at, const unit_operand_evaluator &operands) const
+    {
+        assert(valid() && "parse on a moved-from yaml_parser_handle");
+        return m_impl->parse_with_evaluator(bytes, limits, counters, log, at, operands);
     }
 
 private:

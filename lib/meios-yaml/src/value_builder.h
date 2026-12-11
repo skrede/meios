@@ -72,7 +72,7 @@ class value_builder final : public YAML::EventHandler
 
 public:
     value_builder(const evaluator_limits &ceilings, evaluator_counters &tally, log_sink &sink, const source_location &origin, std::string_view bytes,
-                  std::span<const separator> separators);
+                  std::span<const separator> separators, const unit_operand_evaluator &operands);
 
     void OnDocumentStart(const YAML::Mark &mark) override;
     void OnDocumentEnd() override;
@@ -98,6 +98,7 @@ private:
     evaluator_counters &m_counters;
     const evaluator_limits &m_limits;
     std::span<const separator> m_separators;
+    const unit_operand_evaluator &m_operands;
     std::vector<std::pair<YAML::anchor_t, anchored>> m_anchors;
 
     bool expecting_key() const;

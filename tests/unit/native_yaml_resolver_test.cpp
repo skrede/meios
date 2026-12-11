@@ -3,9 +3,11 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <memory>
 #include <string>
 #include <vector>
 #include <cstddef>
+#include <functional>
 #include <string_view>
 
 TEST_CASE("the recorded scalar measurements are present and non-empty", "[native][yaml]")
@@ -135,6 +137,46 @@ TEST_CASE("a sexagesimal number is refused rather than guessed", "[native][yaml]
     CHECK_FALSE(refused.resolved.has_value());
     CHECK(refused.messages.size() == 1);
     CHECK(refused.messages.front().find("sexagesimal") != std::string::npos);
+}
+
+namespace
+{
+
+class counting_operands final : public meios::unit_operand_evaluator
+{
+public:
+    explicit counting_operands(std::size_t &asked) : m_asked(asked) {}
+
+    meios::unit_operand evaluate(std::string_view) const override
+    {
+        ++m_asked;
+        return meios::unit_operand{ 0.0, meios::unit_operand_answer::declined };
+    }
+
+private:
+    std::size_t &m_asked;
+};
+
+}
+
+TEST_CASE("a numeric literal, an untagged number and a quoted text never reach a lent evaluator", "[native][yaml]")
+{
+    const std::shared_ptr<const meios::yaml_parser_handle> parser = meios::make_yaml_parser();
+    const meios::evaluator_limits ceilings;
+    meios::evaluator_counters counters;
+    scalar_probe::recorder heard;
+    meios::log_sink_f sink{ std::ref(heard) };
+    std::size_t asked = 0;
+    const counting_operands operands(asked);
+
+    const meios::yaml_outcome out = (*parser)("a: !radians 1.5\nb: 1.5\nc: 'q'\n", ceilings, counters, sink, {}, operands);
+
+    REQUIRE(out.parsed.has_value());
+    CHECK(out.parsed->at("a")->real() == 1.5);
+    CHECK(out.parsed->at("b")->real() == 1.5);
+    CHECK(out.parsed->at("c")->kind() == meios::value_kind::string);
+    CHECK(heard.messages.empty());
+    CHECK(asked == 0);
 }
 
 #endif
