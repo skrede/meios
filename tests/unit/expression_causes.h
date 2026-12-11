@@ -7,6 +7,8 @@
 
 #include <string>
 #include <vector>
+#include <cstddef>
+#include <iterator>
 #include <optional>
 #include <string_view>
 
@@ -22,10 +24,12 @@ struct expression_cause
 };
 
 // Upstream's recorded line is classified as tests/refusal_causes.h classifies a document's, and this side is held to its own failure for that cause.
+// A stem with several rows is one upstream text for refusals this side tells apart; each row is its own cause.
 inline constexpr expression_cause expression_causes[]{
         {"list index out of range", meios::eval_failure_kind::error, meios::diagnostic_code::undefined_property, "is outside the sequence"},
         {"list indices must be integers", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "a sequence index must be an integer"},
         {"'", meios::eval_failure_kind::error, meios::diagnostic_code::undefined_property, "is not present"},
+        {"'", meios::eval_failure_kind::error, meios::diagnostic_code::undefined_property, "the mapping operand has no key"},
         {"keyword argument repeated", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "a keyword argument is repeated"},
         {"expected argument value expression", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "unexpected ')'"},
         {"can only concatenate str", meios::eval_failure_kind::unsupported, meios::diagnostic_code::unsupported_expression, "concatenates only with another string"},
@@ -37,7 +41,12 @@ inline constexpr expression_cause expression_causes[]{
         {"'>=' not supported between instances of", meios::eval_failure_kind::unsupported, meios::diagnostic_code::unsupported_expression, "ordering comparison against a string"},
         {"not all arguments converted during string formatting", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error,
          "the format string has no conversion for its operand"},
+        {"not all arguments converted during string formatting", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error,
+         "converts fewer values than its argument list of"},
         {"not enough arguments for format string", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "more conversions than its one operand fills"},
+        {"not enough arguments for format string", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "more conversions than its argument list of"},
+        {"not enough arguments for format string", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "takes that key's value alone"},
+        {"* wants int", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "a '*' width or precision takes an integer"},
         {"incomplete format", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "the format string ends inside a conversion"},
         {"unsupported format character", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "is not a format conversion"},
         {"format requires a mapping", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "a conversion naming a key needs a mapping operand"},
@@ -58,6 +67,7 @@ inline constexpr expression_cause expression_causes[]{
         {"'str' object cannot be interpreted as an integer", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "the split count must be an integer"},
         {"'NoneType' object cannot be interpreted as an integer", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "the split count must be an integer"},
         {"Python int too large to convert to C ssize_t", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "a split count past 64 bits"},
+        {"Python int too large to convert to C ssize_t", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "a format width or precision past 2147483647"},
         {"split() got an unexpected keyword argument", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "split has no parameter"},
         {"split() takes at most 2 arguments", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "split takes at most 2 arguments"},
         {"argument for split() given by name", meios::eval_failure_kind::error, meios::diagnostic_code::expression_error, "twice, by position and by keyword"},
@@ -71,26 +81,41 @@ inline constexpr expression_cause expression_causes[]{
         {"The yaml dictionary has no key", meios::eval_failure_kind::error, meios::diagnostic_code::undefined_property, "is not present"},
 };
 
-inline std::optional<expression_cause> cause_of(std::string_view recorded)
+inline std::size_t longest_stem(std::string_view recorded)
 {
-    std::optional<expression_cause> best;
+    std::size_t longest = 0;
     for(const expression_cause &row : expression_causes)
+        if(recorded.starts_with(row.stem) && row.stem.size() > longest)
+            longest = row.stem.size();
+    return longest;
+}
+
+inline bool names_cause(const expression_cause &row, meios::eval_failure_kind kind, const std::vector<meios::diagnostic_code> &codes, const std::vector<std::string> &messages)
+{
+    if(kind != row.kind || codes.size() != 1 || codes.front() != row.code)
+        return false;
+    for(const std::string &message : messages)
+        if(message.find(row.naming) != std::string::npos)
+            return true;
+    return false;
+}
+
+inline std::optional<std::size_t> matched_cause(std::string_view recorded, meios::eval_failure_kind kind, const std::vector<meios::diagnostic_code> &codes,
+                                                const std::vector<std::string> &messages)
+{
+    const std::size_t longest = longest_stem(recorded);
+    for(std::size_t at = 0; at < std::size(expression_causes); ++at)
     {
-        if(recorded.starts_with(row.stem) && (!best || row.stem.size() > best->stem.size()))
-            best = row;
+        const expression_cause &row = expression_causes[at];
+        if(longest != 0 && row.stem.size() == longest && recorded.starts_with(row.stem) && names_cause(row, kind, codes, messages))
+            return at;
     }
-    return best;
+    return std::nullopt;
 }
 
 inline bool refuses_as_recorded(std::string_view recorded, meios::eval_failure_kind kind, const std::vector<meios::diagnostic_code> &codes, const std::vector<std::string> &messages)
 {
-    const std::optional<expression_cause> cause = cause_of(recorded);
-    if(!cause || kind != cause->kind || codes.size() != 1 || codes.front() != cause->code)
-        return false;
-    for(const std::string &message : messages)
-        if(message.find(cause->naming) != std::string::npos)
-            return true;
-    return false;
+    return matched_cause(recorded, kind, codes, messages).has_value();
 }
 
 }

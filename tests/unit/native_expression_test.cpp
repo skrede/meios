@@ -84,7 +84,7 @@ TEST_CASE("every measured expression evaluates to the value upstream produced",
     REQUIRE_FALSE(rows.empty());
 
     std::size_t rendered = 0;
-    std::set<std::string_view> causes;
+    std::set<std::size_t> causes;
     for(const oracle::row &one : rows)
     {
         REQUIRE(one.fields.size() == 4);
@@ -95,8 +95,8 @@ TEST_CASE("every measured expression evaluates to the value upstream produced",
             REQUIRE_FALSE(one.fields[3].empty());
             REQUIRE(ran.failed);
             CHECK(oracle::refuses_as_recorded(one.fields[3], ran.kind, ran.codes, ran.messages));
-            if(const std::optional<oracle::expression_cause> cause = oracle::cause_of(one.fields[3]))
-                causes.insert(cause->stem);
+            if(const std::optional<std::size_t> cause = oracle::matched_cause(one.fields[3], ran.kind, ran.codes, ran.messages))
+                causes.insert(*cause);
             continue;
         }
         CHECK_FALSE(ran.failed);

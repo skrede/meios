@@ -336,6 +336,53 @@ t280	'%c' % 2**70	REFUSED	%c arg not in range(0x110000)
 t281	'%d %d' % 5	REFUSED	not enough arguments for format string 
 t282	'%d' % None	REFUSED	%d format: a real number is required, not NoneType 
 t283	'%o' % 'a'	REFUSED	%o format: an integer is required, not str 
+t284	'%s-%d' % ('a', 3)	a-3	
+t285	'%s' % (1,)	1	
+t286	'abc' % ()	abc	
+t287	'%s %s' % ('a', 'b')	a b	
+t288	'%s' % (1) + 'x'	1x	
+t289	'%s %%' % ('a',)	a %	
+t290	'%%' % ()	%	
+t291	'%s%s' % ((1), 2)	12	
+t292	'%s-%s' % ('a' if 1 else 'b', 2 * 3)	a-6	
+t293	'%*d|' % (4, 3)	   3|	
+t294	'%-*d|' % (4, 3)	3   |	
+t295	'%*d|' % (-4, 3)	3   |	
+t296	'%.*f' % (2, 1.005)	1.00	
+t297	'%.*f' % (-2, 1.005)	1	
+t298	'%*d' % (True, 1)	1	
+t299	'%-*.*f|%s' % (8, 2, 1.5, 'k')	1.50    |k	
+t300	'%s' % (1, 2,)	REFUSED	not all arguments converted during string formatting 
+t301	'%s' % ('a', 'b')	REFUSED	not all arguments converted during string formatting 
+t302	'%s %s' % ('a',)	REFUSED	not enough arguments for format string 
+t303	'x' % (1, 2)	REFUSED	not all arguments converted during string formatting 
+t304	'%s' % (1, 2)	REFUSED	not all arguments converted during string formatting 
+t305	'%*d' % 3	REFUSED	not enough arguments for format string 
+t306	'%*f' % 5	REFUSED	not enough arguments for format string 
+t307	'%*d' % ('a', 3)	REFUSED	* wants int 
+t308	'%*d' % (2.5, 1)	REFUSED	* wants int 
+t309	'%.*f' % ('a', 1.0)	REFUSED	* wants int 
+t310	'%*d' % (10**30, 1)	REFUSED	Python int too large to convert to C ssize_t 
+t311	'%(a)s/%(b)d' % dict(a='x', b=2)	x/2	
+t312	'abc' % dict(a=1)	abc	
+t313	'%(a)s %(a)s' % dict(a=1)	1 1	
+t314	'%(a)05.1f|' % dict(a=2.25)	002.2|	
+t315	'%(z)s' % dict(a=1)	REFUSED	'z' 
+t316	'%(a(b))s' % dict(a=1)	REFUSED	'a(b)' 
+t317	'%(a)s %s' % dict(a=1)	REFUSED	not enough arguments for format string 
+t318	'%(a)*d' % dict(a=1)	REFUSED	not enough arguments for format string 
+t319	'%(a)s' % ('x',)	REFUSED	format requires a mapping 
+t320	'%(a)s' % 'x'	REFUSED	format requires a mapping 
+t321	'%(a)s' % 1	REFUSED	format requires a mapping 
+t322	'%(a' % dict(a=1)	REFUSED	incomplete format key 
+t323	'%r' % 1.5	1.5	
+t324	'%a' % 2	2	
+t325	'%r' % None	None	
+t326	'%r' % True	True	
+t327	'%5r|' % 1.5	  1.5|	
+t328	'%.2r' % 1.5	1.	
+t329	'%r' % 10**30	1000000000000000000000000000000	
+t330	'%r' % (1,)	1	
 n01	42	42	
 n02	3.5	3.5	
 n03	'x'	x	

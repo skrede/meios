@@ -15,15 +15,20 @@
 # beside the indices past the fields, which both sides refuse. Then rows split with a count,
 # by position or as a keyword, a negative count meaning no limit, beside the counts and argument
 # shapes both sides refuse: a real, a string, a null, one past 64 bits, an unknown keyword, a
-# third argument and a separator given twice. The last rows format a string by % against one
+# third argument and a separator given twice. Then rows format a string by % against one
 # operand: the real conversions first, ties rounding by the exact binary value (1.2345, 0.125 and
 # 2.675) or to even when exact, precisions far past the digits a double carries, an infinity and
 # a NaN; then the integer conversions, exact at any width and in every base; then s and c, width
 # and precision counting code points. Beside them are the operands, conversions and format strings
-# both sides refuse. Three refusals are left to the unit cases: the surrogate code point under c,
+# both sides refuse. Two refusals are left to the unit cases: the surrogate code point under c,
 # which upstream builds and fails on only when writing its output, so no row can be written; and
-# a '*' width and a non-finite real under d, whose upstream text another row's cause already maps
-# to a different refusal here.
+# a non-finite real under d, whose upstream text another row's cause already maps to a different
+# refusal here. The last rows format against a parenthesized list of values, '*' widths and
+# precisions taken from it, then against a mapping by key, then r and a of a number, a boolean and
+# None; beside them are the lists too short or too long, the '*' values that are not an integer or
+# past the range, the missing keys and the keyed and positional conversions mixed, which both
+# sides refuse. A list outside the right operand of a string's % is left out: upstream refuses it
+# for the operation and this side for the tuple, which is not the same cause.
 STRING_PROBES = ("'x' + 'y'", "'' + 'y'", "'x' + ''", "'' + ''", "name + '_' + type",
                  "'x' + 1", "1 + 'x'", "'x' - 'y'", "'x' / 'y'", "'x' // 'y'", "'x' % 'y'",
                  "'x' ** 'y'",
@@ -102,4 +107,17 @@ STRING_PROBES = ("'x' + 'y'", "'' + 'y'", "'x' + ''", "'' + ''", "name + '_' + t
                  "'%+s' % 'a'", "'%.0s|' % 'ab'", "'%s' % 2**64", "'%s' % 1e16", "'%3s|' % 'éé'",
                  "'%c' % 8364", "'%c' % 128512", "'%s' % 'a b'", "'%d' % 'a'", "'%x' % 1.5",
                  "'%x' % 2.0", "'%c' % 'ab'", "'%c' % ''", "'%c' % 3.0", "'%c' % 1114112",
-                 "'%c' % -1", "'%c' % 2**70", "'%d %d' % 5", "'%d' % None", "'%o' % 'a'")
+                 "'%c' % -1", "'%c' % 2**70", "'%d %d' % 5", "'%d' % None", "'%o' % 'a'",
+                 "'%s-%d' % ('a', 3)", "'%s' % (1,)", "'abc' % ()", "'%s %s' % ('a', 'b')",
+                 "'%s' % (1) + 'x'", "'%s %%' % ('a',)", "'%%' % ()", "'%s%s' % ((1), 2)",
+                 "'%s-%s' % ('a' if 1 else 'b', 2 * 3)", "'%*d|' % (4, 3)", "'%-*d|' % (4, 3)",
+                 "'%*d|' % (-4, 3)", "'%.*f' % (2, 1.005)", "'%.*f' % (-2, 1.005)", "'%*d' % (True, 1)",
+                 "'%-*.*f|%s' % (8, 2, 1.5, 'k')", "'%s' % (1, 2,)", "'%s' % ('a', 'b')",
+                 "'%s %s' % ('a',)", "'x' % (1, 2)", "'%s' % (1, 2)", "'%*d' % 3", "'%*f' % 5",
+                 "'%*d' % ('a', 3)", "'%*d' % (2.5, 1)", "'%.*f' % ('a', 1.0)", "'%*d' % (10**30, 1)",
+                 "'%(a)s/%(b)d' % dict(a='x', b=2)", "'abc' % dict(a=1)", "'%(a)s %(a)s' % dict(a=1)",
+                 "'%(a)05.1f|' % dict(a=2.25)", "'%(z)s' % dict(a=1)", "'%(a(b))s' % dict(a=1)",
+                 "'%(a)s %s' % dict(a=1)", "'%(a)*d' % dict(a=1)", "'%(a)s' % ('x',)", "'%(a)s' % 'x'",
+                 "'%(a)s' % 1", "'%(a' % dict(a=1)",
+                 "'%r' % 1.5", "'%a' % 2", "'%r' % None", "'%r' % True", "'%5r|' % 1.5", "'%.2r' % 1.5",
+                 "'%r' % 10**30", "'%r' % (1,)")

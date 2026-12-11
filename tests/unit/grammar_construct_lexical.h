@@ -31,6 +31,7 @@ inline constexpr pairing lexical_pairings[] = {
         {"token.expr", carrier::agreement, "property_none_compared", standing::agrees},
         {"token.expr", carrier::agreement, "argument_helper_call argument_helper_forms", standing::agrees},
         {"token.expr", carrier::agreement, "xacro_message_helpers xacro_fatal_helper", standing::agrees},
+        {"token.expr", carrier::agreement, "format_mapping_loaded", standing::agrees},
         {"token.expr", carrier::manifest, "sum_not_a_reference_global", standing::refuses_listed},
         {"token.expr", carrier::manifest, "integer_intermediate_past_digit_ceiling", standing::deliberate},
         {"token.expr", carrier::manifest, "number_literal_imaginary", standing::refuses_listed},

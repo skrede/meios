@@ -24,6 +24,7 @@ inline const std::vector<agreement_probe> expression_agreement_probes{
         agreement_probe{"argument_helper_forms", "argument_helper_forms", {}},
         agreement_probe{"xacro_message_helpers", "xacro_message_helpers", {}},
         agreement_probe{"xacro_fatal_helper", "xacro_fatal_helper", {}, meios::diagnostic_code::expression_error},
+        agreement_probe{"format_mapping_loaded", "format_mapping_loaded", {}},
 };
 
 }

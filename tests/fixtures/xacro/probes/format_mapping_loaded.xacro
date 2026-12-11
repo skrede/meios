@@ -1,0 +1,4 @@
+<robot name="probe" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="m" value="${xacro.load_yaml('format_mapping_loaded.d/values.yaml')}"/>
+  <link name="l${'%(name)s_%(size).2f' % xacro.load_yaml('format_mapping_loaded.d/values.yaml')}_${'%(name)s/%(size)d' % m}_${'%(name)s' % m}x"/>
+</robot>
