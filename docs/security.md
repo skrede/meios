@@ -41,9 +41,15 @@ to widen them are stated in [asset resolution](asset-resolution.md#containment).
 - **A description written to escape on purpose.** A description built to probe for a way past the
   rule is the case the trusted-author assumption excludes.
 - **The non-path surfaces.** `$(env)`, `$(optenv)`, the command layer and the Python evaluator are
-  not covered here. The Python evaluator binds xacro's global names but leaves `vars` unbound and
-  admits `type` with one argument only, since either would otherwise reach an object's members
-  through string keys that its expression check does not inspect.
+  not covered here. The Python evaluator's restricted class checks an expression's syntax tree
+  against named rules and refuses a double-underscore name, a traversal through string formatting, a
+  builtin outside its table, a frame or code attribute and an auxiliary path outside containment; its
+  table withholds names as well, leaving `vars` unbound and admitting `type` with one argument only.
+  That check is a guard against an expression reaching further than its author meant.
+  It is not a sandbox: a list of refused shapes cannot be shown to cover every route through the
+  interpreter, so a description from an author you do not trust is not to be loaded under
+  `meios::eval-python` at all, under either class. The
+  [evaluation guide](evaluation.md#meioseval-python-an-explicit-backend) states the rules.
 
 ## Review policy
 

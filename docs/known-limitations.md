@@ -498,15 +498,18 @@ to matter is better served by loading and walking in two explicit steps you cont
 
 **The Python evaluator runs a restricted subset, and the restriction has false refusals.**
 `meios::eval-python` refuses an expression that reaches past arithmetic, comprehensions, the
-mathematics names, twenty-one builtins and xacro's own `math.`, `python.` and `xacro.` names — the
-import machinery, the filesystem and the process are not reachable through it. `vars` is bound nowhere,
-and `python.type` answers the type of one value, never of a class, and refuses any other number of
-arguments. That costs coverage: every
-use of the string formatting method is refused including an innocent one, and a description property
-named `format` is refused the moment it enters a composed expression. This backend is off by
-default and nothing reaches it unless a build asks for it: the [evaluation
+mathematics names, twenty-one builtins and xacro's own `math.`, `python.` and `xacro.` names. Its
+rules refuse each known route from an expression to the import machinery, the filesystem and the
+process, which is not every route there may be: they are a guard against an expression reaching further
+than its author meant, not a sandbox, and a description from an author you do not trust is not to be
+loaded under this backend at all. `vars` is bound nowhere, and `python.type` answers the type of one
+value, never of a class, and refuses any other number of arguments. That costs coverage: every use of
+the string formatting method is refused including an innocent one, a description property named
+`format` is refused the moment it enters a composed expression, and an attribute whose name opens
+`f_`, `co_`, `tb_`, `gi_`, `cr_` or `ag_` is refused whatever object it is read from. This backend is
+off by default and nothing reaches it unless a build asks for it: the [evaluation
 guide](evaluation.md) leads with the built-in grammar that actually runs, and carries this backend's
-subset, its four refusal rules and `meios::unrestricted_python_evaluator` — which applies none of
+subset, its five refusal rules and `meios::unrestricted_python_evaluator` — which applies none of
 those rules and is reachable only from C++ — in a section of its own at the end. The built-in
 evaluator has no such exposure. Its grammar is closed rather than restricted: it has no interpreter to
 widen, no object protocol and no way to name a file, and it loud-fails on anything outside what it
@@ -1345,7 +1348,7 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 | An empty fixed-length numeric attribute is silently accepted | **Nothing**, for the same reason. The wrong-*count* half is carried by `urdf_fields.a non-finite value is refused under a code rather than under none` and the profile table's own rows; the empty case is not. |
 | Under a permissive setting a partially-valid element is lost whole | `profile_permissive.a visual whose origin the reader refuses is dropped whole` and `urdf_fields.a required part that is missing drops its containing element at every setting`. |
 | `load_into` stages the model before it pushes | `load_into.a failed load leaves every counter on the sink at zero`, `load_into.an unopenable path leaves the sink untouched too`, `load_into.the success summary agrees with the entry point it delegates to`. |
-| The Python evaluator runs a restricted subset with false refusals | `eval_python_refusal.a scope-bound name spelled format is refused all the same`, `eval_python_refusal.an expression reaching past arithmetic refuses under a named rule`, the `eval_python_abuse.*` stem, `eval_python_refusal.map is bound bare and a map object fails only where Python fails it`, `eval_python_refusal.vars is bound nowhere and bare type stays withheld`, `eval_python_refusal.python.type answers the type of one argument and refuses any other arity` and `eval_python_refusal.python.type refuses the type of a class, which is the metaclass`. |
+| The Python evaluator runs a restricted subset with false refusals | `eval_python_refusal.a scope-bound name spelled format is refused all the same`, `eval_python_refusal.an expression reaching past arithmetic refuses under a named rule`, the `eval_python_abuse.*` stem, `eval_python_refusal.map is bound bare and a map object fails only where Python fails it`, `eval_python_refusal.vars is bound nowhere and bare type stays withheld`, `eval_python_refusal.python.type answers the type of one argument and refuses any other arity`, `eval_python_refusal.python.type refuses the type of a class, which is the metaclass`, `eval_python_refusal.a property walking a generator's frame to the evaluator's own globals refuses with its line`, `eval_python_refusal.an attribute reaching a frame, code object, traceback, generator or coroutine refuses by its name`, `eval_python_refusal.a name or a mapping key spelled with a frame attribute's prefix still reads` and `eval_python_refusal.the unrestricted class still reads a generator's frame`. |
 | The Python evaluator renders `sum` | `eval_python_scope.a name read inside a generator expression reads the property`, which pins `l9` for the generator sum, and `eval_python_refusal.the allowlisted names a description actually uses still evaluate`, which pins `sum(range(4))` and `abs(-3.5)`. xacro's refusal is the `upstream` column of the `sum_not_a_reference_global` row of the divergence manifest, driven as a whole document through both implementations, whose other column is the built-in evaluator's refusal. |
 | The Python backend has no bound on resource exhaustion | **Nothing** — there is no bound to drive. The contrast is carried: `native_ceilings.*` and `native_limits.*` drive the built-in evaluator's eleven, and `xacro_depth.*` and `xacro_budget.*` the expansion three. |
 | Python xacro expressions are recovered by literal re-parsing | `eval_python_container.an authored literal-shaped property value stays a string under subscript`, `eval_python_container.a set is refused rather than emitted as a container it is not`, and the `eval_python_container_table` stem. The two values the seam carries besides a literal: `eval_python_container.a container holding non-finite reals crosses a property as a container`, `eval_python_container.a real literal too large for a double reads as infinity inside a Python expression and renders as one`, `eval_python_container.a null result renders None and reports nothing` and `eval_python_container.a null bound to a lazy property stays null`. |

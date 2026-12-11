@@ -1871,14 +1871,21 @@ and signal handling included, never finalizes it, and takes the interpreter lock
 the program must not hold that lock on another thread while a load runs. An interpreter that cannot
 start makes every Python evaluation of the process refuse as an `error` naming the failed start, and the
 start is not tried again. Its default class, `meios::python_evaluator`, is restricted: it evaluates a
-documented subset and refuses anything outside it with a `file:line` diagnostic naming one of four rules
-— `dunder-identifier`, `format-traversal`, `non-allowlisted-builtin`, `uncontained-yaml-path`. Its
-global table holds every public name of Python's `math` module bare, twenty-one builtins, the `math`,
-`python` and `xacro` heads with the names xacro's own table gives them, and the bare `abs_filename`,
-`dotify` and `load_yaml`. `vars` is bound nowhere, since it would hand out an object's members, and
-`python.type` answers the type of one value, never builds a class, and refuses any other number of
-arguments. Its sibling `meios::unrestricted_python_evaluator` applies none of those rules and evaluates
-whatever CPython evaluates, `${__import__('os').getcwd()}` included.
+documented subset and refuses anything outside it with a `file:line` diagnostic naming one of five rules
+— `dunder-identifier`, `format-traversal`, `frame-attribute`, `non-allowlisted-builtin`,
+`uncontained-yaml-path`. `frame-attribute` refuses an attribute whose name opens `f_`, `co_`, `tb_`,
+`gi_`, `cr_` or `ag_`, the prefixes of the members that lead to a frame, a code object, a traceback, a
+generator or a coroutine. It refuses such an attribute whatever object it is read from, a loaded
+mapping's key read through a dot among them; a bare name of such a spelling still reads, and so does a
+mapping key of that spelling read by subscript, `${m['tb_y']}`. Its global table holds every public name of Python's `math` module bare, twenty-one
+builtins, the `math`, `python` and `xacro` heads with the names xacro's own table gives them, and the
+bare `abs_filename`, `dotify` and `load_yaml`. `vars` is bound nowhere, since it would hand out an
+object's members, and `python.type` answers the type of one value, never builds a class, and refuses
+any other number of arguments. These rules are a guard against an expression reaching further than its
+author meant. They are not a sandbox: they refuse each known route out of the subset, and a list of
+refused shapes cannot be shown to cover every route through the interpreter. Its sibling
+`meios::unrestricted_python_evaluator` applies none of those rules and evaluates whatever CPython
+evaluates, `${__import__('os').getcwd()}` included.
 
 **Under both classes a name is read when Python evaluates it**, at any depth of the expression: the
 expression is evaluated over a mapping that reads the scope as its globals, so a name inside a lambda, a
@@ -1913,15 +1920,16 @@ limitations](known-limitations.md#expression-evaluation) lists. The `eval_python
 name lookup and the chain, and run each namespace document under the built-in evaluator as well.
 
 The unrestricted class is reachable only from C++. The command-line tool never constructs it and
-carries no flag for it, so arbitrary code execution is never one flag away from an ad-hoc invocation
-on a file somebody sent you; choosing it is a compile-time act, an include line and a construction
-site, both visible in review. What you accept by choosing it is that every expression in every
-description you load — including ones pulled in by an include, from a package you did not write —
-runs with your process's authority. Choose it for descriptions you would be willing to run as a
-script. Both classes share one resolution and containment implementation with each other and with
-the built-in evaluator, so the helper's containment holds under all three; what the unrestricted
-class widens is the expression itself, which is enough to reach the filesystem directly, `open`
-included.
+carries no flag for it, so choosing it is a compile-time act, an include line and a construction site,
+both visible in review. What you accept by choosing it is that every expression in every description
+you load — including ones pulled in by an include, from a package you did not write — runs with your
+process's authority. What separates the two classes is how far an expression reaches by accident, not
+whether a hostile description is contained: the restricted class refuses the known routes past its
+subset and the unrestricted class refuses none, and neither is for a description you would not be
+willing to run as a script. Both classes share one resolution and containment implementation with
+each other and with the built-in evaluator, so the helper's containment holds under all three; what
+the unrestricted class widens is the expression itself, which is enough to reach the filesystem
+directly, `open` included.
 
 Resource exhaustion is unbounded under this backend, where the built-in evaluator's eleven ceilings do
 not apply: `${10**10**10}` and `${[0]*10**12}` are refused by nothing there and will burn processor
