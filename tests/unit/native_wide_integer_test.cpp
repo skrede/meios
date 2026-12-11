@@ -187,7 +187,7 @@ TEST_CASE("a wide integer equals no string and concatenates with none", "[xacro]
 {
     CHECK(rendered(wide_digits + " == 'x'") == "False");
     CHECK(rendered(wide_digits + " != 'x'") == "True");
-    CHECK(evaluate("'x' + " + wide_digits).failure == meios::eval_failure_kind::unsupported);
+    CHECK(evaluate("'x' + " + wide_digits).failure == meios::eval_failure_kind::error);
 }
 
 TEST_CASE("a wide sequence index refuses as an index outside the sequence", "[xacro][wide]")

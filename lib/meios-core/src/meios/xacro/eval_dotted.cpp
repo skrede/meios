@@ -38,18 +38,24 @@ constexpr std::string_view colliding[] = { "clear",      "copy",   "fromkeys", "
                                            "items",      "keys",   "pop",      "popitem",
                                            "setdefault", "update", "values" };
 
+constexpr std::string_view views[] = { "items", "keys", "values" };
+
 bool collides(std::string_view member)
 {
     return std::ranges::find(colliding, member) != std::ranges::end(colliding);
 }
 
-// Named alone, the operation is a bound method with no text form; called, it is Python's to answer.
+// Named alone, the operation is a bound method with no text form. Called, a view does not name eval-python, which
+// writes no view as text either, though it tests membership in one; any other operation is Python's to answer.
 value refuse_operation(parser &p, std::string_view member)
 {
     const std::string key = "['" + std::string(member) + "']";
     if(!p.at(token_kind::lparen))
         return p.fail(named_without_text(member, "a mapping operation") + "; a key of that name reads as " + key);
-    return p.fail_unsupported("'" + std::string(member) + "' names a mapping operation rather than a key — write it as " + key + " — use eval-python");
+    const std::string message = "'" + std::string(member) + "' names a mapping operation rather than a key — write it as " + key;
+    if(std::ranges::find(views, member) != std::ranges::end(views))
+        return p.fail_unsupported(message);
+    return p.fail_unsupported(message + " — use eval-python");
 }
 
 // Text, not privilege: the origin mark does not gate this, because a string carries the same

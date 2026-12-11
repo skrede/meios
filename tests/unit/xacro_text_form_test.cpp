@@ -60,6 +60,15 @@ bool left_to_python(std::string_view body)
     return refuses_with(body, meios::diagnostic_code::unsupported_expression, "use eval-python");
 }
 
+bool refuses_without_python(std::string_view body, std::string_view phrase)
+{
+    const expansion_result out = expand_body(body);
+    if(out.has_value() || out.error().code != meios::diagnostic_code::unsupported_expression)
+        return false;
+    const std::string_view message = out.error().message;
+    return message.find(phrase) != std::string_view::npos && message.find("use eval-python") == std::string_view::npos;
+}
+
 }
 
 TEST_CASE("an include namespace written as text has no text form", "[xacro][text_form]")
@@ -116,9 +125,21 @@ TEST_CASE("a name spelled like a bytes prefix but not followed by a quote reads 
     REQUIRE(include_tree::renders_link(expand_body("<xacro:property name=\"b\" value=\"2\"/><link name=\"l${b}\"/>"), "l2"));
 }
 
-TEST_CASE("a called mapping operation is left to eval-python", "[xacro][text_form]")
+TEST_CASE("a called mapping view refuses without naming eval-python", "[xacro][text_form]")
 {
-    REQUIRE(left_to_python(std::string(loaded) + "<link name=\"l${c.keys()}\"/>"));
+    for(const char *view : {"keys", "values", "items"})
+    {
+        DYNAMIC_SECTION(view)
+        {
+            const std::string spelling = "['" + std::string(view) + "']";
+            REQUIRE(refuses_without_python(std::string(loaded) + "<link name=\"l${c." + view + "()}\"/>", spelling));
+        }
+    }
+}
+
+TEST_CASE("a called mapping operation that is not a view is left to eval-python", "[xacro][text_form]")
+{
+    REQUIRE(left_to_python(std::string(loaded) + "<link name=\"l${c.get('a')}\"/>"));
 }
 
 TEST_CASE("a loaded collection written into text is left to eval-python", "[xacro][text_form]")

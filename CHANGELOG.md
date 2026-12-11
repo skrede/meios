@@ -175,6 +175,12 @@ changes onwards to a stable `v1.0.0` release.
 - A string left of `%` is a format rather than an operand with no arithmetic meaning, so `${'x' % 'y'}`
   now refuses as an expression error (the format has no conversion for its operand) instead of as
   unsupported.
+- A string added to an operand that is not a string, a string repeated by a count that is not an
+  integer, and a string ordered against an operand that is not a string, as in `${'mesh.' + 2}`,
+  `${'ab' * 1.0}` and `${'a' < 1}`, now refuse as expression errors and no longer suggest
+  eval-python, which refuses them too. Under the `warn` and `skip` policies they refuse instead of
+  leaving the expression as written. A called `keys`, `values` or `items` on a loaded mapping still
+  refuses as unsupported but no longer suggests eval-python, which writes no such view as text.
 - Diagnostics from the built-in evaluator and the xacro expansion are now worded in meios's own
   terms rather than repeating Python's or xacro's messages. The refusal classification is unchanged:
   every refusal keeps its diagnostic code, failure kind and location, so code that branches on the

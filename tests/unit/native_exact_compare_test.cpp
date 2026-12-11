@@ -115,5 +115,5 @@ TEST_CASE("min and max order exactly and answer the first of equal arguments", "
 TEST_CASE("a wide integer beside a string compares only for equality", "[xacro][wide]")
 {
     CHECK(rendered("99999999999999999999 == '99999999999999999999'") == "False");
-    CHECK(failure_of("99999999999999999999 < 'a'") == meios::eval_failure_kind::unsupported);
+    CHECK(failure_of("99999999999999999999 < 'a'") == meios::eval_failure_kind::error);
 }

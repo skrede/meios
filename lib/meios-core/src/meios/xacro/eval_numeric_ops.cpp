@@ -43,7 +43,7 @@ value concatenate(parser &p, const value &a, const value &b)
         p.exercised(evaluator_construct::string_concatenation);
         return text_result(p, *left + *right);
     }
-    return p.fail_unsupported("a string concatenates only with another string operand, not with " + with_article(kind_name(left ? b.kind() : a.kind())) + " — use eval-python");
+    return p.fail("a string concatenates only with another string operand, not with " + with_article(kind_name(left ? b.kind() : a.kind())));
 }
 
 // Counts the divisor from the exact remainder so the quotient never rounds up across a whole

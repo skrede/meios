@@ -21,8 +21,7 @@ namespace meios::detail
 namespace
 {
 
-// A count of another kind is a type mismatch, left in the category a lenient policy may soften as
-// concatenation leaves its own; a count past 64 bits is a fault even beside the empty string.
+// A count past 64 bits is a fault even beside the empty string.
 std::optional<std::int64_t> repetition_count(parser &p, const value &count)
 {
     if(const std::optional<bool> flag = count.boolean())
@@ -32,7 +31,7 @@ std::optional<std::int64_t> repetition_count(parser &p, const value &count)
     if(count.kind() == value_kind::wide_integer)
         p.fail("a repetition count past 64 bits does not size a string");
     else
-        p.fail_unsupported("a string repeats only by an integer count, not by " + with_article(kind_name(count.kind())) + " — use eval-python");
+        p.fail("a string repeats only by an integer count, not by " + with_article(kind_name(count.kind())));
     return std::nullopt;
 }
 

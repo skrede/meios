@@ -61,7 +61,7 @@ bool compare_text(parser &p, token_kind op, const value &a, const value &b)
     const std::optional<std::strong_ordering> order = text_order(a, b);
     if(!order)
     {
-        p.fail_unsupported("ordering comparison against a string — use eval-python");
+        p.fail("ordering comparison against a string");
         return false;
     }
     return holds(op, *order);

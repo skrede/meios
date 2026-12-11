@@ -46,7 +46,7 @@ TEST_CASE("a repeated string joins the rest of the expression as text", "[native
               { "'' * 9223372036854775807", "" }, { "-1 * 'ab'", "" }, { "'ab' * 3 + 'c' * 0", "ababab" } });
 }
 
-TEST_CASE("a string repeated by a count that is not an integer refuses, naming the count's kind", "[native][string_ops]")
+TEST_CASE("a string repeated by a count that is not an integer refuses as an error, naming the count's kind", "[native][string_ops]")
 {
     const std::pair<std::string_view, std::string_view> refused[] = {
         { "'ab' * 1.0", "real" }, { "'ab' * 'c'", "string" }, { "None * 'ab'", "null" }
@@ -55,10 +55,11 @@ TEST_CASE("a string repeated by a count that is not an integer refuses, naming t
     {
         INFO("expression: " << one.first);
         const ceiling::outcome ran = once(one.first);
-        CHECK(ran.kind == meios::eval_failure_kind::unsupported);
+        CHECK(ran.kind == meios::eval_failure_kind::error);
         REQUIRE(ran.messages.size() == 1);
         CHECK(ran.messages.front().find("repeats only by an integer") != std::string::npos);
         CHECK(ran.messages.front().find(one.second) != std::string::npos);
+        CHECK(ran.messages.front().find("use eval-python") == std::string::npos);
     }
 }
 
@@ -89,12 +90,15 @@ TEST_CASE("two strings order by their code points, in a chain too", "[native][st
               { "'B' >= 'a'", "False" }, { "'é' > 'z'", "True" }, { "'a' < 'b' < 'c'", "True" } });
 }
 
-TEST_CASE("a string ordered against another kind refuses, while equality still answers", "[native][string_ops]")
+TEST_CASE("a string ordered against another kind refuses as an error, while equality still answers", "[native][string_ops]")
 {
     for(std::string_view form : { "'a' < 1", "1 >= 'a'", "'a' > 1.5", "'a' <= True" })
     {
         INFO("expression: " << form);
-        CHECK(once(form).kind == meios::eval_failure_kind::unsupported);
+        const ceiling::outcome ran = once(form);
+        CHECK(ran.kind == meios::eval_failure_kind::error);
+        REQUIRE(ran.messages.size() == 1);
+        CHECK(ran.messages.front().find("use eval-python") == std::string::npos);
     }
     CHECK(once("'a' == 1").rendered == "False");
     CHECK(once("'a' != 1").rendered == "True");

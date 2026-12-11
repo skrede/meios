@@ -15,7 +15,7 @@ TEST_CASE("two strings add to their concatenation, either of them empty", "[nati
     CHECK(strings::evaluate("prefix + '_' + config['path']").rendered == "arm_meshes/base.dae");
 }
 
-TEST_CASE("a string added to any other kind refuses, naming the kind it met", "[native][string]")
+TEST_CASE("a string added to any other kind refuses as an error, naming the kind it met", "[native][string]")
 {
     const std::pair<std::string_view, std::string_view> refused[] = {
         { "'x' + 1", "integer" },   { "1 + 'x'", "integer" },  { "'x' + 1.5", "real" },
@@ -27,9 +27,11 @@ TEST_CASE("a string added to any other kind refuses, naming the kind it met", "[
         INFO("expression: " << one.first);
         const strings::outcome ran = strings::evaluate(std::string(one.first));
         CHECK(ran.failed);
+        CHECK(ran.kind == meios::eval_failure_kind::error);
         REQUIRE_FALSE(ran.messages.empty());
         CHECK(ran.messages.front().find("concatenates only") != std::string::npos);
         CHECK(ran.messages.front().find(one.second) != std::string::npos);
+        CHECK(ran.messages.front().find("use eval-python") == std::string::npos);
     }
 }
 
