@@ -806,13 +806,16 @@ jobs:
           cmake --build pugixml-build --config Debug
           cmake --install pugixml-build --config Debug
 
+      # The frames are measured without the /RTC1 runtime checks CMake adds to MSVC Debug flags by default.
       - name: Configure
         run: |
           cmake . -B build -A x64 `
             -DCMAKE_PREFIX_PATH="${{ github.workspace }}/deps" `
             -DMEIOS_BUILD_TESTS=ON `
             -DMEIOS_CMAKE_FETCH_DEPS=ON `
-            -DMEIOS_WERROR=ON
+            -DMEIOS_WERROR=ON `
+            "-DCMAKE_CXX_FLAGS_DEBUG=/Ob0 /Od"
+          Select-String -Path build/CMakeCache.txt -Pattern '^CMAKE_CXX_FLAGS_DEBUG:'
 
       - name: Build
         run: cmake --build build --config Debug --target native_span_depth_test
