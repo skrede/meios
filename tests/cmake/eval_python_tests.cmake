@@ -5,7 +5,8 @@ if(TARGET meios_eval-python)
             ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_literal_test.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_unit_tag_test.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_xacro_helpers_test.cpp
-            ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_xacro_messages_test.cpp)
+            ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_xacro_messages_test.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_python_only_test.cpp)
         target_link_libraries(eval_python_test
             PRIVATE meios::core meios::model meios::io meios::xacro meios::eval-python
                 Catch2::Catch2WithMain)

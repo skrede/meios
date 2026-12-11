@@ -15,38 +15,42 @@ with nothing installed beyond a compiler and CMake. The two libraries it needs, 
 are each found on the system or fetched at configure time.
 
 What it evaluates is a fixed, closed grammar rather than a language: arithmetic that is exact over
-integers of any size up to 4300 digits and stays finite over reals, the addition of two strings,
-comparison, boolean logic, membership against a mapping's keys and against a string's text,
-subscripting into a mapping and into a sequence, one named string operation, a keyword-argument
-mapping constructor, a dotted read of a name an include namespace holds or of a key in a document
-this evaluator loaded, a fixed set of mathematics functions, and one namespaced call that reads an
-auxiliary document. A construct outside that grammar
-is refused with a located diagnostic naming what it met — never evaluated, and never quietly
-approximated. `meios::eval-python` is a separate, opt-in backend for a trusted
-description needing Python behavior the grammar does not carry; it has
-[its own section](#meioseval-python-an-explicit-backend) near the end.
+integers of any size up to 4300 digits and follows double arithmetic over reals, infinity and
+not-a-number included; the addition, repetition, ordering and `%` formatting of strings; comparison;
+boolean logic; membership and its negation against a mapping's keys and against a string's text; an
+identity test against `None`; subscripting into a mapping and into a sequence; a string's split; a
+keyword-argument mapping constructor; a dotted read of a name an include namespace holds or of a key in
+a document this evaluator loaded; fifteen mathematics functions and five constants, by bare name or
+under the `math.` head, and four of Python's builtins under the `python.` head; and xacro's own helpers
+under the `xacro.` head, the one that reads an auxiliary document among them. A construct outside that
+grammar is refused with a located diagnostic naming what it met — never evaluated, and never quietly
+approximated. `meios::eval-python` is a separate, opt-in backend for a trusted description needing
+Python behavior the grammar does not carry; it has [its own
+section](#meioseval-python-an-explicit-backend) near the end.
 
 ## What evaluates
 
-- Arithmetic: `+`, `-`, `*`, `/`, `//`, `%`, `**`, and unary `+`/`-`. Integer arithmetic stays
-  integer — `2 + 3` is `5`, not `5.0` — while `/` is always true division, so `4 / 2` is `2.0`.
-  Every operation computes exactly on integers of any size up to 4300 digits, a result past 64 bits
-  included, so `${2 ** 70}` is `1180591620717411303424`. A result with more digits crosses the integer
-  ceiling, a bound of meios's own that halts the load under `expansion_budget_exceeded`, a power before
-  it is computed; xacro computes such an integer, a difference
-  [known limitations](known-limitations.md#expression-evaluation) lists. `/` is true division, rounded once, for integers of any size, so
-  `${2 ** 70 / 3}` is `3.935305402391371e+20`. `//` and `%` round toward negative infinity, the
-  remainder taking the divisor's sign, so `${-7 // 2}` is `-4` and `${7 % -2}` is `-1`. Over reals
-  `//` is the whole number of times the divisor fits, counted from the exact remainder, so
-  `${1 // 0.1}` is `9.0`: the real written `0.1` is a little more than one tenth. The
+- Arithmetic: `+`, `-`, `*`, `/`, `//`, `%`, `**`, and unary `+`/`-`. Integer arithmetic stays integer —
+  `2 + 3` is `5`, not `5.0` — while `/` is always true division, so `4 / 2` is `2.0`. Every operation
+  computes exactly on integers of any size up to 4300 digits, a result past 64 bits included, so
+  `${2 ** 70}` is `1180591620717411303424`. A result with more digits crosses the integer ceiling, a
+  bound of meios's own that halts the load under `expansion_budget_exceeded`, a power before it is
+  computed; xacro computes such an integer, a difference [known
+  limitations](known-limitations.md#expression-evaluation) lists. `/` is true division, rounded once,
+  for integers of any size, so `${2 ** 70 / 3}` is `3.935305402391371e+20`. `//` and `%` round toward
+  negative infinity, the remainder taking the divisor's sign, so `${-7 // 2}` is `-4` and `${7 % -2}` is
+  `-1`. Over reals `//` is the whole number of times the divisor fits, counted from the exact remainder,
+  so `${1 // 0.1}` is `9.0`: the real written `0.1` is a little more than one tenth. The
   `real_floor_division` agreement probe holds this against a fresh xacro render. A real remainder of
   exactly zero takes the divisor's sign, as every remainder does, so `${-4.0 % 2.0}` is `0.0` and
-  `${4.0 % -2.0}` is `-0.0`; the `real_remainder_zero_sign` agreement probe holds this against a
-  fresh xacro render. An integer beside a real is
-  read as the nearest real, so `${99999999999999999999 * 0.5}` is `5e+19`, and one too large for a
-  real refuses, as a quotient too large for a real does. Every real result must be
-  finite, and a division by zero and a non-finite result are loud failures rather than a wrapped value
-  or an `inf` reaching your document.
+  `${4.0 % -2.0}` is `-0.0`; the `real_remainder_zero_sign` agreement probe holds this against a fresh
+  xacro render. An integer beside a real is read as the nearest real, so `${99999999999999999999 * 0.5}`
+  is `5e+19`, and one too large for a real refuses, as a quotient too large for a real does. A real
+  follows double arithmetic as Python's does, so a result past the double range is infinity and an
+  undefined one is not-a-number: `${1e308 * 10}` is `inf` and `${inf - inf}` is `nan`, written as Python
+  writes them. A division by zero, a real power too large for a double (`${10.0 ** 400}`) and a
+  mathematics function given an argument outside its domain (`${sqrt(-1)}`, `${sin(inf)}`) refuse under
+  `expression_error`, as xacro refuses them.
 - Comparison: `<`, `<=`, `>`, `>=`, `==`, `!=`, chained the way Python chains them, so `0 < x < 1`
   reads as both comparisons rather than as a comparison against a boolean. Comparing two numbers is
   exact, so `${9007199254740993 == 9007199254740992}` is `False`, and an integer wider than 64 bits is
@@ -59,8 +63,10 @@ description needing Python behavior the grammar does not carry; it has
   mapping is true when it holds anything. The logical rows of the expression record hold these
   against xacro, beside the `native_branch_logic` cases.
 - The conditional expression, `a if condition else b`. Only the branch taken is evaluated.
-- Membership, against two kinds: `key in mapping`, where the key reads as text, and
-  `'x' in text`, which tests substring containment.
+- Membership and its negation, against two kinds: `key in mapping` and `key not in mapping`, where the
+  key reads as text, and `'x' in text` and `'x' not in text`, which test substring containment.
+- An identity test against `None`: `x is None` and `x is not None`. One against anything else is left to
+  `meios::eval-python`.
 - Subscripting a mapping, including a chain of them: `${joint_limits['A1']['lower']}`. A sequence
   takes an integer subscript on the same spelling, and a negative one counts back from the end, so
   `${names[0]}` and `${names[-1]}` are its first and last elements.
@@ -71,11 +77,19 @@ description needing Python behavior the grammar does not carry; it has
 - A dotted read of a key in a mapping this evaluator loaded: `${config.joint_limits.wrist_3.effort}`
   reaches what the subscript chain reaches. The rules that gate it are
   [below](#what-refuses-and-by-which-rule).
-- `xacro.load_yaml(spec)`, where `spec` is any expression yielding text, under the rules in
-  [the resource helper](#the-resource-helper).
-- Every property, argument and macro parameter the description itself has bound. `True` and `False`
-  are the boolean literals, and `pi` answers `3.141592653589793` without the description binding it. A
-  property may shadow a built-in name such as `pi`, with a warning.
+- `xacro.load_yaml(spec)`, where `spec` is any expression yielding text, under the rules in [the
+  resource helper](#the-resource-helper).
+- xacro's other helpers, under the same head: `xacro.arg(name)` reads an argument's text,
+  `xacro.abs_filename(name)` joins a relative name with the reading document's directory,
+  `xacro.dotify(mapping)` opens a mapping to dotted reads, `xacro.tokenize(text)` splits text into a
+  sequence at commas, semicolons and white space, `xacro.message`, `xacro.warning`, `xacro.error` and
+  `xacro.print_location` log and render nothing, and `xacro.fatal` stops the expansion under
+  `expression_error`. `abs_filename` and `dotify` answer bare as well; the auxiliary-document load
+  answers only under its head.
+- Every property, argument and macro parameter the description itself has bound. `True` and `False` are
+  the boolean literals and `None` the null, and `pi`, `e`, `tau`, `inf` and `nan` answer the mathematics
+  constants without the description binding them, so `${pi}` is `3.141592653589793`. A property may
+  shadow a built-in name such as `pi`, with a warning.
 
 **A name in an expression is read under its NFKC form.** Wherever an expression names something — a
 bare name, a member, a namespace member, a call target, a `dict(...)` keyword and a name in `$(eval)` —
@@ -101,78 +115,73 @@ parameter written in decomposed form is not read by its composed spelling. The
 bind a *value*, not the text the author wrote, and the text is read as a literal. A value wholly
 enclosed in single quotes, two characters or more, loses the quotes and stays text, so `'abc'` binds
 `abc`, `''` the empty text and `'a'b'` the text `a'b`. A value holding `_` stays text. Otherwise text
-Python's `int()` reads becomes an integer, text its `float()` reads as a finite real becomes a real,
-and `true`, `True`, `false` and `False` become booleans; anything else stays text. The order is what
-leaves `1` an integer rather than a true, and `yes` and `no` text rather than booleans. So ` 1`, `+1`
-and `١` bind `1`, `00012` binds `12`, `1.50` binds `1.5`, `1e3` binds `1000.0` and `1_0` the text
-`1_0`, while `0x10`, `TRUE` and ` true ` stay as written. An integer of up to 4300 digits is an
-integer of that size whether it is read by name, forwarded by a value that is one span reading it
-(`c="${b}"`, a macro argument `a="${b}"`) or written inside an expression, so
+Python's `int()` reads becomes an integer, text its `float()` reads becomes a real, infinity and
+not-a-number included, and `true`, `True`, `false` and `False` become booleans; anything else stays
+text. The order is what leaves `1` an integer rather than a true, and `yes` and `no` text rather than
+booleans. So ` 1`, `+1` and `١` bind `1`, `00012` binds `12`, `1.50` binds `1.5`, `1e3` binds `1000.0`
+and `1_0` the text `1_0`, while `0x10`, `TRUE` and ` true ` stay as written. An integer of up to 4300
+digits is an integer of that size whether it is read by name, forwarded by a value that is one span
+reading it (`c="${b}"`, a macro argument `a="${b}"`) or written inside an expression, so
 `${99999999999999999999}` renders `99999999999999999999`. An integer too wide for 64 bits therefore
-renders its digits, compares exactly with any number and is true wherever a truth is read; it equals
-no string, it takes part in every operation as any integer does, exactly, and as a sequence index it
+renders its digits, compares exactly with any number and is true wherever a truth is read; it equals no
+string, it takes part in every operation as any integer does, exactly, and as a sequence index it
 refuses as outside the sequence. A literal of more than 4300 digits refuses, naming that ceiling, and a
 bound value of more digits stays text. An integer literal other than zero may not begin with `0`, so
 `${007}` refuses under `expression_error` while `${00}` is `0` and `${007.5}` the real `7.5`; text a
 property or an argument holds is read by the literal reading above, not by the expression's, so
-`value="007"` binds `7`. The `integer_literal_leading_zero` agreement probe holds the refusal against
-a fresh xacro render. An integer literal in an expression may carry single underscores between digits
-and a `0x`, `0o` or `0b` prefix (in either case), as a Python literal may, so `${1_000}` is `1000`,
-`${0x10}` is `16` and `${0_0}` is `0`, while `${0_7}` refuses as `${07}` does and an underscore
-anywhere but between two digits (`${1__0}`, `${1_}`, `${0x1_}`), a prefix with no digit (`${0x}`, and
-`${0or 2}`, whose `0o` is the octal prefix), a digit outside its base (`${0b2}`), a literal directly
-followed by a digit, or by a name that does not begin with one of the keywords `and`, `else`, `for`,
-`if`, `in`, `is`, `not` and `or` (`${1abc}`, `${1e}`, `${1j2}`), and a real literal too large for a
-double (`${1e999}`) refuse under `expression_error`. Each names one fault, in this order: an
-underscore out of place, a prefix with no digit, a digit outside its base or an exponent sign with no
-digit after it (`${1e+}`) first, then a leading zero, then a digit or name directly after the literal,
-then a real too large for a double or an integer of more than 4300 digits, so `${07abc}` names its
-leading zero while `${07_}` names its underscore and `${07e+}` its exponent. A name that begins with
-one of those keywords is read apart from
-the number, so `${1if 1else 2}` reads, and `${1inx}` reads as the number `1` and the name `inx`, which
-then refuses as malformed syntax. A real literal too small for a double reads as zero, as the same
-text written as a property's value does: `${1e-999}` is `0.0`, `${-1e-999}` is `-0.0`, and a
-subnormal such as `${1e-320}` keeps its value. A real may carry the underscores too, so `${1_0.5}` is
-`10.5`. A prefixed literal too wide for 64 bits is a wide
-integer, and one whose value has more than 4300 digits refuses as a longer decimal literal does. This
-is the expression's reading: text a property or an argument holds keeps the literal reading above, so
-`value="0x10"` stays `0x10`. An imaginary literal (`${7j}`) names a complex number, which the built-in
-evaluator does not hold: it refuses as `unsupported_expression`, so a lenient policy leaves the span
-as written. `meios::eval-python` evaluates it, so `${abs(3+4j)}` renders `5.0` there, while a complex
-result is not written as text and refuses as an `error`. The `number_literal_forms`,
+`value="007"` binds `7`. The `integer_literal_leading_zero` agreement probe holds the refusal against a
+fresh xacro render. An integer literal in an expression may carry single underscores between digits and
+a `0x`, `0o` or `0b` prefix (in either case), as a Python literal may, so `${1_000}` is `1000`,
+`${0x10}` is `16` and `${0_0}` is `0`, while `${0_7}` refuses as `${07}` does and an underscore anywhere
+but between two digits (`${1__0}`, `${1_}`, `${0x1_}`), a prefix with no digit (`${0x}`, and `${0or 2}`,
+whose `0o` is the octal prefix), a digit outside its base (`${0b2}`), a literal directly followed by a
+digit, or by a name that does not begin with one of the keywords `and`, `else`, `for`, `if`, `in`, `is`,
+`not` and `or` (`${1abc}`, `${1e}`, `${1j2}`) refuse under `expression_error`. Each names one fault, in
+this order: an underscore out of place, a prefix with no digit, a digit outside its base or an exponent
+sign with no digit after it (`${1e+}`) first, then a leading zero, then a digit or name directly after
+the literal, then an integer of more than 4300 digits, so `${07abc}` names its leading zero while
+`${07_}` names its underscore and `${07e+}` its exponent. A name that begins with one of those keywords
+is read apart from the number, so `${1if 1else 2}` reads, and `${1inx}` reads as the number `1` and the
+name `inx`, which then refuses as malformed syntax. A real literal too large for a double reads as
+infinity and one too small as zero, as the same text written as a property's value does: `${1e999}` is
+`inf`, `${1e-999}` is `0.0`, `${-1e-999}` is `-0.0`, and a subnormal such as `${1e-320}` keeps its
+value. A real may carry the underscores too, so `${1_0.5}` is `10.5`. A prefixed literal too wide for 64
+bits is a wide integer, and one whose value has more than 4300 digits refuses as a longer decimal
+literal does. This is the expression's reading: text a property or an argument holds keeps the literal
+reading above, so `value="0x10"` stays `0x10`. An imaginary literal (`${7j}`) names a complex number,
+which the built-in evaluator does not hold: it refuses as `unsupported_expression`, so a lenient policy
+leaves the span as written. `meios::eval-python` evaluates it, so `${abs(3+4j)}` renders `5.0` there,
+while a complex result has no text form there either and refuses. The `number_literal_forms`,
 `number_literal_wide_prefixed`, `number_literal_separator_doubled`,
 `number_literal_separator_leading_zero` and `number_literal_digit_outside_base` agreement probes hold
 these forms against a fresh xacro render, and the `number_literal_imaginary` row of the divergence
-manifest lists the imaginary literal.
-Under `meios::eval-python` an integer too wide for 64 bits reaches the expression as a Python
-integer, so `${b * 2}` renders `199999999999999999998`, and a property bound to `${2**70}` renders
-`1180591620717411303424`. In an interpreter it starts, the backend holds the integer-to-text limit at
-4300 digits whatever `PYTHONINTMAXSTRDIGITS` in the environment sets, so an integer of up to that many
-digits crosses into an expression and out of it, and a longer result refuses as an `error`
-(`expression_error`), where the built-in evaluator refuses one as a crossed ceiling. An interpreter the
-program already runs keeps the program's own limit. A limit that cannot be held is reported once: the
-process's first Python evaluation refuses as an `error` saying so, and later ones run under the
-interpreter's own limit. A value `float()` reads as infinity, `1e400` or `INFINITY`,
-stays text as written, because a real here is always finite; [known
-limitations](known-limitations.md#expression-evaluation) lists that difference. The reading
-runs wherever a value is bound: a property evaluated where it is written, a property stored for its
-first read, which keeps the unquoted text so `'${x}'` stores `${x}`, that property once its first read
-resolves it, a macro argument and a macro parameter's default. So
-`<xacro:property name="hand" value="false"/>` followed by `${'' if hand else prefix}` takes the branch
-a reader expects; a non-empty string would take the other one. The same reading is applied to
-whatever an expression evaluates to, so `${'0' + '1'}` binds the integer `1`, exactly as `value="01"`
-does. An argument and a boolean attribute are not read this way; both are described below. The
-`property_quoted_value`, `property_padded_number`, `property_signed_number`, `property_unicode_digit`,
-`macro_argument_literal_reading`, `property_wide_integer_forwarded`,
-`property_wide_integer_forwarded_eager`, `macro_argument_wide_integer_forwarded`,
-`integer_literal_wide`, `wide_integer_compared`, `wide_integer_condition`,
-`wide_integer_compared_with_real`, `wide_integer_negated`, `wide_integer_added`,
-`wide_integer_doubled`, `wide_integer_read_by_name_added`, `integer_power_beyond_64_bits`,
-`wide_integer_squared`, `wide_integer_floor_division`, `wide_integer_modulo`, `wide_integer_halved`,
-`wide_integer_divided`, `wide_integer_beside_real`, `wide_integer_real_power` and
-`real_floored_beyond_64_bits` agreement probes hold this against a fresh xacro render, beside the
-`xacro_literal_read`, `xacro_wide_integer`, `native_wide_integer`, `native_exact_compare`,
-`native_big_integer` and `native_wide_real` cases.
+manifest lists the imaginary literal. Under `meios::eval-python` an integer too wide for 64 bits reaches
+the expression as a Python integer, so `${b * 2}` renders `199999999999999999998`, and a property bound
+to `${2**70}` renders `1180591620717411303424`. In an interpreter it starts, the backend holds the
+integer-to-text limit at 4300 digits whatever `PYTHONINTMAXSTRDIGITS` in the environment sets, so an
+integer of up to that many digits crosses into an expression and out of it, and a longer result refuses
+as an `error` (`expression_error`), where the built-in evaluator refuses one as a crossed ceiling. An
+interpreter the program already runs keeps the program's own limit. A limit that cannot be held is
+reported once: the process's first Python evaluation refuses as an `error` saying so, and later ones run
+under the interpreter's own limit. A value `float()` reads as infinity or not-a-number, `1e400`,
+`INFINITY` or `nan`, binds that real under either evaluator, as under xacro. The reading runs wherever a
+value is bound: a property evaluated where it is written, a property stored for its first read, which
+keeps the unquoted text so `'${x}'` stores `${x}`, that property once its first read resolves it, a
+macro argument and a macro parameter's default. So `<xacro:property name="hand" value="false"/>`
+followed by `${'' if hand else prefix}` takes the branch a reader expects; a non-empty string would take
+the other one. The same reading is applied to whatever an expression evaluates to, so `${'0' + '1'}`
+binds the integer `1`, exactly as `value="01"` does. An argument and a boolean attribute are not read
+this way; both are described below. The `property_quoted_value`, `property_padded_number`,
+`property_signed_number`, `property_unicode_digit`, `macro_argument_literal_reading`,
+`property_wide_integer_forwarded`, `property_wide_integer_forwarded_eager`,
+`macro_argument_wide_integer_forwarded`, `integer_literal_wide`, `wide_integer_compared`,
+`wide_integer_condition`, `wide_integer_compared_with_real`, `wide_integer_negated`,
+`wide_integer_added`, `wide_integer_doubled`, `wide_integer_read_by_name_added`,
+`integer_power_beyond_64_bits`, `wide_integer_squared`, `wide_integer_floor_division`,
+`wide_integer_modulo`, `wide_integer_halved`, `wide_integer_divided`, `wide_integer_beside_real`,
+`wide_integer_real_power` and `real_floored_beyond_64_bits` agreement probes hold this against a fresh
+xacro render, beside the `xacro_literal_read`, `xacro_wide_integer`, `native_wide_integer`,
+`native_exact_compare`, `native_big_integer` and `native_wide_real` cases.
 
 **A property's value is evaluated at its first read, in the table that defined it.** The text written
 in `value` or `default` is stored where the property is written, and the first expression that reads
@@ -267,24 +276,30 @@ not the one the first just wrote. An inherited `^` default reads the caller too 
 and parameters, never an argument, so a bare `^` whose name only an argument binds refuses, naming
 `$(arg n)`, and `^|fallback` takes its fallback.
 
-Mathematics is a fixed set of functions, called by bare name and never through a module:
+Mathematics is fifteen functions, called by bare name or under the `math.` head, so `${math.sqrt(4)}`
+calls the function `${sqrt(4)}` calls:
 
 ```
 abs   acos   asin   atan   atan2   ceil   cos   degrees
 floor   max   min   radians   sin   sqrt   tan
 ```
 
-`min` and `max` take one or more arguments — zero is a fault, not an identity — order them exactly
-and answer the first of equal arguments, so `${min(1, 1.0)}` is `1` and `${max(1.0, 1)}` is `1.0`.
-`atan2` takes exactly two, and the rest take exactly one. `abs` of an integer is an integer; `floor` and `ceil` answer
-an integer unchanged and a real as the exact integer it rounds to, of any size, so `${floor(1e30)}` is
-`1000000000000000019884624838656`. All fifteen render here. `abs` is not a portable spelling: xacro's
-expression globals carry the mathematics module and the two reducers and no builtins at all, so
-`${abs(-3)}`, which renders `3` here, raises an undefined name under xacro. It is a reviewed
-difference, and the section on differences below carries it. Any other name followed by `(` is refused
-by that name, so a description reaching for a function this list does not carry is told which one it
-reached for rather than that something went wrong. A name on the list called at the wrong arity is
-refused the same way, by name, so `atan2(x)` reports the function rather than the count.
+`min` and `max` take one or more arguments — zero is a fault, not an identity — order them exactly and
+answer the first of equal arguments, so `${min(1, 1.0)}` is `1` and `${max(1.0, 1)}` is `1.0`. `atan2`
+takes exactly two, and the rest take exactly one. `abs` of an integer is an integer; `floor` and `ceil`
+answer an integer unchanged and a real as the exact integer it rounds to, of any size, so
+`${floor(1e30)}` is `1000000000000000019884624838656`. All fifteen render here. The constants `pi`, `e`,
+`tau`, `inf` and `nan` read bare or under `math.`, and the `python.` head calls `min`, `max`, `abs` and
+`dict` as their bare names do. `abs` is not a portable spelling bare: xacro's expression globals hold
+the mathematics names, a handful of Python's builtins and the `python` head, but no bare `abs`, so
+`${abs(-3)}`, which renders `3` here, raises an undefined name under xacro, while `${python.abs(-3)}`
+renders `3` under both. It is a reviewed difference, and the section on differences below carries it.
+Any other name followed by `(`, bare or under a head, is refused by that name, so a description reaching
+for a function this list does not carry is told which one it reached for rather than that something went
+wrong; one xacro's globals hold, such as `log`, `math.log` or `python.len`, refuses as left to
+`meios::eval-python`, among the constructs [known
+limitations](known-limitations.md#expression-evaluation) lists. A name on the list called at the wrong
+arity is refused the same way, by name, so `atan2(x)` reports the function rather than the count.
 
 **A span's own text is resolved before its expression is evaluated.** `${...}` and `$(...)` both expand
 any span written inside them first, and what the evaluator or the command dispatcher is handed is the
@@ -325,36 +340,46 @@ inside a nested span has that much less room. So charged, every shape the ceilin
 headroom on a 512 KiB thread, which the test suite measures in an unoptimized build, and a document
 nesting expression spans past it refuses at a stated position rather than running out of stack;
 commands, which end at their first closing parenthesis, do not nest at all. A property evaluated at its
-first read nests too: each such read is a level charged nineteen on top of the nesting of the
-expression that reads it, so a chain of ten properties each reading the next renders and one of eleven
-refuses with `expansion_budget_exceeded`; xacro renders a chain of one hundred and sixty-five, a
-difference [known limitations](known-limitations.md#expression-evaluation) lists. A read inside
-arithmetic carries that nesting as well, so a chain of `${p1 + 1}` reads renders six properties deep.
+first read does not nest: a chain of properties, each one's value reading the next, is resolved one
+property at a time, whether the value reads the next bare, inside arithmetic or inside parentheses, and
+each property evaluated is charged one evaluation step. A chain of two thousand therefore renders under
+the default ceilings, and one long enough to cross the step ceiling refuses with
+`expansion_budget_exceeded`; xacro refuses a chain of more than one hundred and sixty-five, a difference
+[known limitations](known-limitations.md#expression-evaluation) lists.
 
-**The kinds a value can have.** An expression works over exactly seven: a null, a boolean, an
-integer of any size up to 4300 digits, a real, a string, a sequence and a mapping. The first five have a scalar spelling and can be
-written into a document; a sequence and a mapping have none, so one reaching a document's text is a
-located, typed failure naming the kind rather than an invented serialization. Those last two reach an
-expression two ways: out of an auxiliary document, and out of the grammar itself — the mapping
-constructor builds a mapping and the named split builds a sequence. Which of the two an expression is
-holding still matters, because only a document's mapping answers a dotted member read. A collection
-the grammar builds is charged one element before each of its elements is built, so a produced
-collection cannot outgrow a loaded one.
+**The kinds a value can have.** An expression works over exactly seven: a null, spelled `None`, a
+boolean, an integer of any size up to 4300 digits, a real, a string, a sequence and a mapping. The first
+five have a scalar spelling and can be written into a document. A sequence and a mapping have none under
+this evaluator, so one reaching a document's text refuses under `unsupported_expression`, naming the
+kind and saying to use eval-python, which writes it as Python prints it; a lenient policy leaves the
+span as written. A function or a mapping operation named without a call, a namespace and a bytes literal
+hold no value of these kinds: written into a document, each refuses under `expression_error` at every
+policy, saying it has no text form, as it does under `meios::eval-python`. A sequence and a mapping
+reach an expression two ways: out of an auxiliary document, and out of the grammar itself — the mapping
+constructor builds a mapping, and the split and `xacro.tokenize` build a sequence. Which of the two an
+expression is holding still matters, because only a document's mapping, or one `xacro.dotify` opened,
+answers a dotted member read. A collection the grammar builds is charged one element before each of its
+elements is built, so a produced collection cannot outgrow a loaded one.
 
 **A string is text, and the operations on it are the ones a real description evaluates.** String
 literals evaluate, compare for equality against another string, and serve as mapping keys. Two strings
-add to their concatenation, a string's truth value is its emptiness, `'x' in text` tests substring
-containment, and `text.split('<separator>')` yields the fields between separators — an empty field
-wherever two separators meet and at either end — which the subscript layer then indexes. Every other
-meaning a string carries in Python stays out and refuses: repetition by an integer, ordering one string
-against another, and every member spelling but the one named split. A string added to any other kind
-refuses, because coercing a string to a number is how a description quietly means something other than
-what it says.
+add to their concatenation, a string repeated by an integer, `${'ab' * 2}` or `${2 * 'ab'}`, is that
+many copies of it, one string orders against another as Python orders them, a string's truth value is
+its emptiness, and `'x' in text` tests substring containment. `%` formats a string against one value or
+a parenthesized list of them by Python's printf-style rules, so `${'%.3f' % 1.2345}` is `1.234` and
+`${'%d-%s' % (1, 'a')}` is `1-a`, and a field is charged against the produced-string ceiling before it
+is built. The split takes three forms, which the subscript layer then indexes:
+`text.split('<separator>')` yields the fields between separators — an empty field wherever two
+separators meet and at either end — `text.split()` splits at runs of white space and drops the empty
+fields at either end, and a second argument bounds how many separators are consumed, so
+`${'a,b,c'.split(',', 1)[1]}` is `b,c`. Every other member spelling on a string refuses, naming the
+member and saying to use eval-python. A string added to any other kind refuses, because coercing a
+string to a number is how a description quietly means something other than what it says.
 
-The four admitted meanings compare and count by bytes, where xacro counts code points. Bytes and code
-points agree over the ASCII text every measured description carries; whether any of them carries
-non-ASCII text through containment, a split or a concatenation is unmeasured, so the difference is
-recorded here rather than claimed absent.
+Containment, the split at a given separator, the addition of two strings and a string's truth work over
+bytes; ordering, the split at white space and a `%` field's width and precision count code points, as
+Python does. Over well-formed text the two readings agree, for the reasons [known
+limitations](known-limitations.md#expression-evaluation) gives.
 
 ## What refuses, and by which rule
 
@@ -363,8 +388,8 @@ decided by the failure's kind, and there are exactly four:
 
 | Kind | What produces it | Terminal |
 |------|------------------|----------|
-| `unsupported` | a construct outside the grammar that a fuller backend would evaluate — a comprehension, an f-string, a member of a string other than the named split, a Python constructor, a dotted read of anything but a loaded mapping's key, arithmetic on a string beyond adding two of them | no: a lenient policy may leave the span verbatim |
-| `error` | a genuine fault — an undefined name, a missing key, division by zero, an integer literal of more than 4300 digits, an integer or a quotient too large for a real, a non-finite result, malformed syntax | yes, under every policy |
+| `unsupported` | a construct outside the grammar that `meios::eval-python` evaluates — a function or a constructor the grammar does not call, a string member other than the split, a dotted read of anything but a namespace's name or a loaded mapping's key, a sequence or a mapping written as text, and the rest of what [known limitations](known-limitations.md#expression-evaluation) lists as left to that backend | no: a lenient policy may leave the span verbatim |
+| `error` | a genuine fault — an undefined name, a missing key, division by zero, an integer literal of more than 4300 digits, an integer or a quotient too large for a real, a mathematics function outside its domain, a value with no text form, `xacro.fatal`, malformed syntax, which is how a comprehension and an f-string read here | yes, under every policy |
 | `exhausted` | a crossed resource ceiling, the built-in evaluator's 4300-digit integer ceiling among them | yes, and it halts the load rather than the expression |
 | `refused` | a rule of the opt-in Python backend; the built-in evaluator never produces one | yes, under every policy |
 
@@ -382,46 +407,44 @@ operand is expected and `f(1 + )` as an unexpected `)`. A closing bracket is the
 legality turns on what stands before it, which is why an empty argument list is accepted and a
 truncated argument is not.
 
-**A dotted spelling reads an include namespace's names or a loaded mapping's keys, and nothing else.**
-An include written with `ns="n"` reads its file into a namespace of its own, and `${n.w}` reads the
-name `w` that file bound; a name the namespace does not hold falls through to the names of the file
-that wrote the include and then to the global names, reading what that name reads bare: `${n.pi}` reads
-the constant and `${n.sin(0)}` calls the function. The constants `e`, `tau`, `inf` and `nan` refuse
-bare here as undefined names, so `${n.e}`, `${n.tau}`, `${n.inf}` and `${n.nan}` refuse as undefined
-names too; xacro renders each constant under either spelling. `${n.math.pi}` refuses as the undefined
-name `math`, while the bare `${math.pi}` refuses as an unsupported call target, so the two spellings
-refuse differently here; xacro renders both, and the differences [below](#where-meios-and-xacro-differ)
-name what holds each of these. A call through a namespace to a name xacro's global table does not hold
-refuses as an undefined name, `${n.abs(-2)}` among them, though the bare `${abs(-2)}` renders here. A
-namespace inside another reads through both dots, as `${a.b.c}` does. `<xacro:n.m/>` calls the macro
-`m` the namespace holds. A call in that macro's body of a macro the including file defined,
-`<xacro:outer/>`, refuses under `xacro_structural_error`, which the
-`namespace_macro_cannot_call_outer_macro` agreement probe holds against a fresh xacro render. A
-namespace has no value of its own, so `${n}` read bare refuses, naming the dotted spelling; xacro reads
-its table, as [known limitations](known-limitations.md#expression-evaluation) lists. A namespace named
-`math` shadows the mathematics names under that spelling: `${math.c}` reads the namespace's `c`, and
-`${math.pi}` reads the constant by falling through. `xacro.load_yaml` is the one namespaced call the
-grammar carries; every other namespaced spelling, `math.pi` among them where no include names its
-namespace `math`, is refused by name. A dot after a value is a member read, and it resolves only for a
-value that came out of a loaded auxiliary document: `${config.joint_limits.wrist_3.effort}` reads the
-same key `${config['joint_limits']['wrist_3']['effort']}` reads, chains with a subscript in either
-order, and survives a property, a macro argument and a nested scope. A mapping a description built
-itself — what the mapping constructor below returns — has no member path at all, and neither does a
-loaded sequence or a loaded scalar. Two member spellings are refused on a loaded mapping as well: a
-name that spells a mapping operation (`clear`, `copy`, `fromkeys`, `get`, `items`, `keys`, `pop`,
-`popitem`, `setdefault`, `update`, `values`), and any name written with a leading `__`. Both point at
-the subscript spelling instead, because a description that means something here other than what it
-means under xacro is worse than a description that will not load.
+**A dotted spelling reads a namespace's names or a loaded mapping's keys, and nothing else.** An include
+written with `ns="n"` reads its file into a namespace of its own, and `${n.w}` reads the name `w` that
+file bound; a name the namespace does not hold falls through to the names of the file that wrote the
+include and then to the global names, reading what that name reads bare: `${n.pi}` and `${n.e}` read the
+constants, `${n.sin(0)}` calls the function and `${n.math.pi}` reads through the `math` head. A call
+through a namespace to a name xacro's global table does not hold refuses as an undefined name,
+`${n.abs(-2)}` among them, though the bare `${abs(-2)}` renders here. A namespace inside another reads
+through both dots, as `${a.b.c}` does. `<xacro:n.m/>` calls the macro `m` the namespace holds. A call in
+that macro's body of a macro the including file defined, `<xacro:outer/>`, refuses under
+`xacro_structural_error`, which the `namespace_macro_cannot_call_outer_macro` agreement probe holds
+against a fresh xacro render. A namespace has no text form, so `${n}` written into a document refuses,
+naming the dotted spelling, where xacro writes its table; read as a truth — a condition, `not n` or a
+conditional expression's condition — it is true when it binds a name, as under xacro. The global heads
+`math`, `python` and `xacro` are namespaces of the same kind: each reads the names the sections above
+give it, a name xacro's head holds that the grammar does not call, `math.log` say, refuses as left to
+`meios::eval-python`, and one no head holds, `python.hex`, refuses as an undefined name. A namespace
+named `math` shadows the mathematics names under that spelling: `${math.c}` reads the namespace's `c`,
+and `${math.pi}` reads the constant by falling through. A dot after a value is a member read, and it
+resolves only for a value that came out of a loaded auxiliary document or that `xacro.dotify` opened:
+`${config.joint_limits.wrist_3.effort}` reads the same key
+`${config['joint_limits']['wrist_3']['effort']}` reads, chains with a subscript in either order, and
+survives a property, a macro argument and a nested scope. A mapping a description built itself — what
+the mapping constructor below returns — has no member path at all, and neither does a loaded sequence or
+a loaded scalar. Two member spellings are refused on a loaded mapping as well: a name that spells a
+mapping operation (`clear`, `copy`, `fromkeys`, `get`, `items`, `keys`, `pop`, `popitem`, `setdefault`,
+`update`, `values`), and any name written with a leading `__`. Both point at the subscript spelling
+instead, because a description that means something here other than what it means under xacro is worse
+than a description that will not load; a call of a mapping operation is left to `meios::eval-python`.
 
 **The mapping constructor builds a mapping; every other constructor is refused by name.**
 `dict(a=1, b=2)` takes keyword arguments and nothing else, and builds a mapping the grammar can
 subscript, test membership on and nest inside another one. A positional argument, a pair-sequence
-argument and a mixture of the two each refuse naming what was met instead, and a repeated keyword name
-refuses rather than resolving to one of its values. What it builds is an authored mapping, so it has no
-member path: `dict(a=1)['a']` reads, `dict(a=1).a` does not. `list(...)`, `set(...)` and `tuple(...)`
-are named outright, so the diagnostic says which constructor was reached for instead of reporting an
-unrecognized function; a set and a tuple have no representable kind here at all. Brace-literal and
-bracket-literal container syntax stays refused.
+argument and a mixture of the two each refuse naming what was met instead, left to `meios::eval-python`,
+and a repeated keyword name refuses rather than resolving to one of its values. What it builds is an
+authored mapping, so it has no member path: `dict(a=1)['a']` reads, `dict(a=1).a` does not. `list(...)`,
+`set(...)` and `tuple(...)` are named outright, so the diagnostic says which constructor was reached for
+instead of reporting an unrecognized function; a set and a tuple have no representable kind here at all.
+Brace-literal and bracket-literal container syntax stays refused.
 
 **Subscripting reads a mapping by a text key and a sequence by an integer index; membership tests a
 mapping and a string, and refuses a sequence.** `list[0]` and `list[-1]` read, and an index outside
@@ -432,27 +455,27 @@ but which no subscript spelling reaches. `x in list` refuses too, and the refusa
 kind: `x in list` is `unsupported`, so a lenient policy may leave the span verbatim, while a
 wrong-kind subscript key is an `error` and terminal under every policy.
 
-**Eleven ceilings bound the evaluator.** They are the auxiliary document's node count (100 000),
-nesting depth (64) and alias expansion (1 000 000); the bytes produced (8 000 000), tokens lexed
-(1 000 000), evaluation steps (10 000 000) and elements built into a collection the grammar
-produces (100 000) over the whole load; and, for any one expression, its nesting depth (188), its
-token count (10 000), the magnitude of an exponentiation's real operands (1 000 000 000 000) and the
-length in bytes of a string it produces (1 000 000). Six of them
-accumulate across every expression in one load rather than resetting per expression, so a document
-cannot spend a bounded budget an unbounded number of times; the other five are high-water marks instead, because what they bound is
-the most any one expression reaches and not how often it is reached. A ceiling requested as zero is
-refused and takes its default, so there is no spelling that means unbounded. Crossing one is
-terminal and stops the load at the position that crossed it: a load continuing past its own ceiling
-would report a partial answer as a whole one. Beside the eleven, an integer under the built-in
-evaluator holds at most 4300 digits, a fixed bound that cannot be configured and is crossed as the
-others are: an integer of more digits arising anywhere in an expression halts the load under
-`expansion_budget_exceeded`, and an integer raised to a non-negative integer exponent is bounded by it
-instead of by the magnitude ceiling, refused before the work. A power refused that way says it would
-produce an integer of more than 4300 digits, where a result computed past the ceiling says it produced
-one. Each arithmetic operation that converts an integer wider than 64 bits to work on it is charged
-one evaluation step for every nine of its digits, plus one, so repeated arithmetic on long integers
-spends the evaluation step ceiling; a comparison, `min` and `max`, a truth, a unary `+`, `floor` and
-`ceil` of an integer and a subscript read the digits without converting them and are not charged.
+**Eleven ceilings bound the evaluator.** They are the auxiliary document's node count (100 000), nesting
+depth (64) and alias expansion (1 000 000); the bytes produced (8 000 000), tokens lexed (1 000 000),
+evaluation steps (10 000 000) and elements built into a collection the grammar produces (100 000) over
+the whole load; and, for any one expression, its nesting depth (188), its token count (10 000), the
+magnitude of an exponentiation's finite real operands (1 000 000 000 000) and the length in bytes of a
+string it produces (1 000 000). Six of them accumulate across every expression in one load rather than
+resetting per expression, so a document cannot spend a bounded budget an unbounded number of times; the
+other five are high-water marks instead, because what they bound is the most any one expression reaches
+and not how often it is reached. A ceiling requested as zero is refused and takes its default, so there
+is no spelling that means unbounded. Crossing one is terminal and stops the load at the position that
+crossed it: a load continuing past its own ceiling would report a partial answer as a whole one. Beside
+the eleven, an integer under the built-in evaluator holds at most 4300 digits, a fixed bound that cannot
+be configured and is crossed as the others are: an integer of more digits arising anywhere in an
+expression halts the load under `expansion_budget_exceeded`, and an integer raised to a non-negative
+integer exponent is bounded by it instead of by the magnitude ceiling, refused before the work. A power
+refused that way says it would produce an integer of more than 4300 digits, where a result computed past
+the ceiling says it produced one. Each arithmetic operation that converts an integer wider than 64 bits
+to work on it is charged one evaluation step for every nine of its digits, plus one, so repeated
+arithmetic on long integers spends the evaluation step ceiling; a comparison, `min` and `max`, a truth,
+a unary `+`, `floor` and `ceil` of an integer and a subscript read the digits without converting them
+and are not charged.
 
 Expansion carries three more that are not the evaluator's: a work count (1 000 000) over nodes
 visited, macro instantiations and substitutions, an emitted-node count (100 000), and the depth of
@@ -478,10 +501,10 @@ description can mean something other than what it says. Text is also composed by
 substitution span beside literal characters, `filename="meshes/${name}.stl"`, is not an expression
 and is unaffected.
 
-**A string carries one named operation, not a method surface.** `text.split('/')` reads;
-`text.upper()`, `text.strip()`, `text.split()` with no separator and `text.split(' ', 1)` with a
-count all refuse, and no member spelling on a string yields a value that can be called. A description
-needing any of them needs the explicit backend.
+**A string carries the split, not a method surface.** `text.split('/')`, `text.split()` and
+`text.split(' ', 1)` read; `text.upper()` and `text.strip()` refuse, naming the member and saying to use
+eval-python, and no member spelling on a string yields a value that can be called. A description needing
+either needs the explicit backend.
 
 **`xacro.load_yaml` reads one argument, and it must yield text.** The argument is an ordinary
 expression, so a bound name, a quoted literal and a composition of the two all name a document:
@@ -490,14 +513,15 @@ yielding anything else — the diagnostic names the kind it produced rather than
 filename, so a number or a collection reaching the call says so at the call instead of composing a
 path nobody wrote.
 
-**Six unit tags convert, and only over a numeric literal.** `!radians`, `!degrees`, `!meters`,
-`!millimeters`, `!foot` and `!inches` each multiply their tagged value by a fixed constant, so
-`!degrees 90` reads as `1.5707963267948966` and `!inches 12` as `0.30479999999999996`. The character
-set here admits a decimal literal and nothing else, so a tag written over a name, a call or a
-hexadecimal literal declines rather than being approximated; xacro evaluates a tagged scalar's text as
-an expression. That decline is softenable — a lenient policy leaves the span verbatim — while a tag
-outside the six is a fault under every policy, named in the diagnostic, because a conversion this table
-does not carry has no constant to apply.
+**Six unit tags convert, and the text each tags is evaluated as an expression.** `!radians`, `!degrees`,
+`!meters`, `!millimeters`, `!foot` and `!inches` each multiply the value of their tagged text by a fixed
+constant, so `!degrees 90` reads as `1.5707963267948966`, `!inches 12` as `0.30479999999999996`,
+`!degrees pi` as `0.05483113556160755` and `!meters 2 * 3` as `6.0`, as xacro reads them. The text is
+evaluated over the global names and the description's arguments, with no property of the description in
+reach and no loader, so a further document load inside it refuses, a difference [known
+limitations](known-limitations.md#expression-evaluation) lists. A tag outside the six is a fault under
+every policy, named in the diagnostic, because a conversion this table does not carry has no constant to
+apply.
 
 ## Where meios and xacro differ
 
@@ -506,12 +530,13 @@ difference below is measured against the pinned xacro rather than reasoned about
 
 **Tighter, by construction rather than by restriction.** There is no interpreter here and no symbol
 table to widen, where xacro hands an expression to an interpreter alongside one. Comprehensions,
-generator expressions, lambdas, f-strings, every string method but the one named split, the sequence
-and set constructors, the object protocol and the import machinery are not restricted — they are absent
-from the grammar, and an expression reaching for one is refused with a located diagnostic. The one
-thing a dot can mean here is a key of a mapping this evaluator loaded; it reaches no attribute of
-anything. Nothing in the grammar can name the filesystem, the network or the process: the one route to
-a file is the resource helper, where C++ resolves the spec, enforces containment and reads the bytes.
+generator expressions, lambdas, f-strings, every string member but the split, the sequence and set
+constructors, the object protocol and the import machinery are not restricted — they are absent from the
+grammar, and an expression reaching for one is refused with a located diagnostic. A dot here reads a
+name a namespace holds or a key of a mapping this evaluator loaded or `xacro.dotify` opened; it reaches
+no attribute of anything. Nothing in the grammar can name the network or the process, and nothing reads
+a file but the resource helper, where C++ resolves the spec, enforces containment and reads the bytes;
+`xacro.abs_filename` composes a path and reads nothing.
 
 **The mapping constructor takes keyword arguments, and xacro takes more.** xacro also builds a mapping
 from a sequence of pairs and from a mixture of a positional argument and keyword ones;
@@ -1174,65 +1199,35 @@ collection storage is shared by copying, which cannot denote a cycle at all: the
 its own anchor is still incomplete, and that is where it refuses. This is a reviewed divergence, so the
 comparison fails if it stops reproducing exactly as much as it fails if a new one appears.
 
-**Two string meanings and two mapping-constructor shapes refuse here; xacro renders them.** A string
-repeated by an integer and one string ordered against another both render under xacro; only the
-addition of two strings and equality between two were measured into this grammar, so the multiplication
-operator and the ordering operators refuse a string operand rather than taking a meaning nothing
-measured. The same rule governs the split: the no-argument form collapses runs of whitespace and drops
-the leading and trailing fields, which is a different algorithm from the explicit-separator form
-admitted here, and a second argument bounding how many separators are consumed is a second parameter
-this one operation does not take. All four are reviewed divergences, and so are the two wider mapping
-constructor shapes above.
+**A span ends at the brace that balances its opener, and a brace inside a string literal steers no
+span.** The close finder here counts depth, so `${${'1 + 2'}}` is one span holding another: the inner
+scan resolves the nested span before the outer expression runs, and it renders `3`. It skips a quoted
+string literal, so `${'a}b'}` renders `a}b`, the brace being that literal's text. Both are kept by
+decision as the meaning the spellings evidently have, and both are reviewed divergences,
+`div_span_nested_expression` and `div_span_closing_brace_in_literal`, so the comparison fails if one
+stops reproducing exactly as much as it fails if a new one appears. The finder reads a `#` outside a
+string literal and outside any inner brace pair as a comment that runs to the end of its line, so the
+first `}` inside the comment closes the span and a newline ends the comment: `${1 #'}'}` is the span
+`1 #'` followed by the text `'}`, which either evaluator renders as `1'}`, as the `xacro_span_comment`
+and `eval_python` cases pin. Inside the expression both evaluators read the comment as xacro does, so
+`${1 + 2 # c}` renders `3`, which the `expression_comment` agreement probe holds against a fresh xacro
+render. Two neighboring spellings are *not* divergences, though both sides refuse them for different
+reasons: `${ {'a': 1} }` and `${f'{v:.3f}'}` refuse here because neither a brace literal nor a format
+literal is in the grammar.
 
-**A span ends at the brace that balances its opener, and a brace inside a string literal steers
-no span.** The close finder here counts depth, so `${${'1 + 2'}}` is one span holding another: the
-inner scan resolves the nested span before the outer expression runs, and it renders `3`. It skips
-a quoted string literal, so `${'a}b'}` renders `a}b`, the brace being that literal's text. Both are
-kept by decision as the meaning the spellings evidently have, and both are reviewed divergences,
-`div_span_nested_expression` and `div_span_closing_brace_in_literal`, so the comparison fails if
-one stops reproducing exactly as much as it fails if a new one appears. The finder reads a `#`
-outside a string literal and outside any inner brace pair as a comment that runs to the end of
-its line, so the first `}` inside the comment closes the span and a newline ends the comment: `${1
-#'}'}` is the span `1 #'` followed by the text `'}`, which the Python evaluator renders as `1'}`,
-as the `xacro_span_comment` and `eval_python` cases pin. The built-in evaluator reads no comment
-at all, so a span still holding one, `${1 # }` or `${1 + 2 #}`, refuses under `expression_error`;
-[known limitations](known-limitations.md#expression-evaluation) states it, and no row compares these
-spellings. `${'%.3f' % 1.2345}` refuses here, because only arithmetic remainder was measured into
-this grammar and a string operand takes no formatting meaning; it is a reviewed divergence too. Two
-neighboring spellings are *not* divergences, though both sides refuse them for different reasons: `${
-{'a': 1} }` and `${f'{v:.3f}'}` refuse here because neither a brace literal nor a format literal is in
-the grammar.
-
-**Differences that predate this grammar.** `${math.pi}` is refused here as an unsupported call target
-when no include names its namespace `math`; under xacro the mathematics names are also reachable
-through a `math` namespace, so it renders there. Through an include namespace a name falls through to
-the global names, so `pi` and a call to a function the global table lists read: `${n.pi}`, `${n.n.pi}`,
-`${math.pi}` under an include whose namespace is `math`, and `${n.sin(0)}` render. The
-`include_namespace_reads_mathematics_name` agreement probe holds `${n.pi}` against a fresh xacro
-render, and the `xacro_namespace` cases "a read through an include namespace falls through to the
-mathematics constant" and "a call through an include namespace dispatches as the bare call does" pin
-meios's renders. The other constants and the `math` head differ. Under the built-in evaluator `${n.e}`,
-`${n.n.e}`, `${n.tau}`, `${n.inf}` and `${n.nan}` refuse as undefined names, as the bare `${e}`,
-`${tau}`, `${inf}` and `${nan}` do; xacro renders both spellings; the
-`include_namespace_reads_global_constant` row holds `${n.e}` in both directions. `${n.math.pi}` refuses
-as the undefined name `math`, while the bare `${math.pi}` refuses as an unsupported call target whose
-message advises the bare name, so the `math` head's two spellings refuse differently here, not alike;
-xacro renders both. The `xacro_namespace.a global name other than pi refuses through an include
-namespace under the built-in evaluator, each constant as it refuses bare` case pins each of those
-namespaced spellings and the bare constants, and the `native_expression` case "a construct outside the
-measured surface refuses by name" and the `native_member` case "a call target's refusal advises the
-python evaluator only for a head that evaluator binds" pin the bare `${math.pi}`. xacro's render of
-each spelling neither that probe nor that row holds was measured when this was written, and nothing
-carries it. Under the python evaluator `${n.e}` renders `2.718281828459045`, which the
-`eval_python_scope` case "a mathematics constant other than pi renders through a namespace under the
-python backend alone" pins. xacro's argument, tokenizing and message helpers (`xacro.arg`,
-`xacro.tokenize`, `xacro.message` / `warning` / `error` / `fatal`) are not exposed at all: a call to
-any `xacro.` helper but `xacro.load_yaml` refuses under either evaluator, and the refusal names
-`xacro.load_yaml` as the only helper either exposes. The argument helper is a reviewed divergence,
-since it renders under xacro; a refusal of it also names the `$(arg)` command. `map` and `filter` are
-not among the functions above, and `${list(map(...))}` does appear in real descriptions, which makes it
-the omission most likely to be met in practice. Every one of these is a loud refusal naming what it
-met, so it is a decision rather than a silent difference in what a document means.
+**The global names, their heads and xacro's helpers read as xacro reads them.** Under either evaluator
+`${math.pi}`, `${n.pi}`, `${n.e}`, `${n.math.pi}` and `${n.sin(0)}` render as they do under xacro. The
+`include_namespace_reads_mathematics_name`, `include_namespace_reads_global_constant` and
+`include_namespace_reads_math` agreement probes hold the namespace spellings against a fresh xacro
+render, beside the `xacro_namespace` and `native_constants` cases. xacro's argument, message and
+tokenizing helpers render under either evaluator too, which the `argument_helper_call`,
+`argument_helper_forms`, `xacro_message_helpers` and `xacro_fatal_helper` agreement probes hold. Two
+spellings stay apart. `abs` is called bare here and xacro binds no bare `abs`, the `div_absolute_value`
+row. `map`, which xacro binds bare, and `filter`, which it binds under `python.`, are not among the
+functions this evaluator calls, so `${list(map(float, values))}`, a spelling real descriptions write,
+refuses here as left to `meios::eval-python`, which renders it; that is the omission most likely to be
+met in practice. Each refusal names what it met, so it is a decision rather than a silent difference in
+what a document means.
 
 ## What this evidence covers
 
@@ -1284,19 +1279,20 @@ What is compared, exactly:
   string comparison, the membership test, the subscript chain, `pi`, and the four auxiliary-document
   loads. Each is driven through a document seeding exactly the names it reads, so a failing case
   names one form.
-- **One hundred and ten authored expression cases beside them** — the spellings no pinned description
-  reaches, named here and driven through the same minimized document: an index into a sequence,
-  forwards and backwards and off both ends, a key that spells a mapping operation, the keyword-argument
-  mapping constructor and every argument shape it refuses, every string meaning this grammar admits or
-  refuses, every arithmetic, comparison and logical spelling including the chained comparison and the
-  operand `and` and `or` yield, a loaded collection's truth in a conditional expression, the dotted
-  read of a loaded key, and the mathematics names called by bare name. What each of them
-  measures is not left to a reader to infer: the grammar's accepted forms are enumerated in the test
-  tree, and that enumeration is paired against these rows in both directions, so a form no row measures
-  fails the build and a row no form names fails it too.
-- **A separate recorded table of tagged scalars** — nineteen rows covering every one of the six unit
-  tags, and beside it the kinds a plain scalar resolves to, both recorded from the pinned PyYAML rather
-  than read off the YAML specification.
+- **Five hundred and one authored expression cases beside them** — the spellings no pinned description
+  reaches, named here and driven through the same minimized document: an index into a sequence, forwards
+  and backwards and off both ends, a key that spells a mapping operation, the keyword-argument mapping
+  constructor and every argument shape it refuses, every string meaning this grammar admits or refuses,
+  `%` formatting and the three forms of the split among them, every arithmetic, comparison and logical
+  spelling including the chained comparison and the operand `and` and `or` yield, `None` and the tests
+  of identity and of negated membership, a loaded collection's truth in a conditional expression, the
+  dotted read of a loaded key, and the mathematics names called by bare name over finite and non-finite
+  arguments. What each of them measures is not left to a reader to infer: the grammar's accepted forms
+  are enumerated in the test tree, and that enumeration is paired against these rows in both directions,
+  so a form no row measures fails the build and a row no form names fails it too.
+- **A separate recorded table of tagged scalars** — thirty-two rows covering every one of the six unit
+  tags, over a numeric literal and over an expression, and beside it the kinds a plain scalar resolves
+  to, both recorded from the pinned PyYAML rather than read off the YAML specification.
 - **Thirty-two minimized binding documents**, three of them driven a second time with a caller
   argument, each compared whole: a property's default and value over an argument of the same name,
   before and after its declaration and from a macro's global write, a macro parameter beside an
@@ -1393,20 +1389,21 @@ absent, whoever finds it. The space has four parts, each counted on the tree thi
 - **The pinned corpus documents**: the sixteen entry points above, each compared whole against its
   record and a fresh xacro render, the `document` rows of
   `tests/golden/oracle/differential_inventory.cases` and the rows of `compatibility_ledger.cases`.
-- **The expression cases**: one hundred and thirty-three, the twenty-three minimized and one hundred
-  and ten authored cases above, which are the `expression` rows of the inventory.
-- **The committed probes**: two hundred and ninety-two agreement probes, the `agreement` rows of the
-  inventory, one hundred and six of them the documents the enumeration above names and one hundred and
-  eighty-six the grammar record's, each held to a fresh xacro render. An expansion-only agreement probe
-  compares a construct the robot model does not carry on the whole canonical expansion. Beside them are
-  the probes whose difference the reviewed manifest `differential_divergences.cases` records,
-  forty-eight rows of it: nine document probes and eleven expression probes listed in
-  `tests/tools/oracle/differential_probes.py`, and the grammar record's twenty-eight document probes, a
-  group listed in `tests/tools/oracle/grammar_probes.py`. A probe meios and xacro both refuse agrees only on the same
-  cause: xacro's exception class and message stem, mapped through `tests/refusal_causes.h` to the code
-  meios gives for that cause, and a xacro refusal no row maps fails the run. The expression cases and
-  expression probes still compare a refusal by refusal alone, because they measure the `${}` surface,
-  whose evaluator reports that it failed and no code.
+- **The expression cases**: five hundred and twenty-four, the twenty-three minimized and five hundred
+  and one authored cases above, which are the `expression` rows of the inventory.
+- **The committed probes**: three hundred and thirteen agreement probes, the `agreement` rows of the
+  inventory, each held to a fresh xacro render: one hundred and five listed in
+  `tests/tools/oracle/differential_probes.py` itself, one hundred and sixty-six the grammar record's,
+  twenty-five over number literals and seventeen over the expression surface, each group in a file of
+  its own beside it. An expansion-only agreement probe compares a construct the robot model does not
+  carry on the whole canonical expansion. Beside them are the probes whose difference the reviewed
+  manifest `differential_divergences.cases` records, thirty-six rows of it: seven document probes and
+  six expression probes listed in `tests/tools/oracle/differential_probes.py`, and the grammar record's
+  twenty-three document probes, a group listed in `tests/tools/oracle/grammar_probes.py`. A probe meios
+  and xacro both refuse agrees only on the same cause: xacro's exception class and message stem, mapped
+  through `tests/refusal_causes.h` to the code meios gives for that cause, and a xacro refusal no row
+  maps fails the run. The expression cases and expression probes still compare a refusal by refusal
+  alone, because they measure the `${}` surface, whose evaluator reports that it failed and no code.
 - **The generated set**: a committed grammar, `tests/tools/oracle/recorder/generated_families.py`, from
   which `generated.py` draws two hundred cases in each of three families from one splitmix64 sequence
   seeded `0x6d65696f73`, six hundred in all: include filenames, `$` shapes in an attribute, and macro
@@ -1432,29 +1429,29 @@ absent, whoever finds it. The space has four parts, each counted on the tree thi
   `tests/golden/oracle/generated_divergences.cases` holds its header and no row; a case that starts to
   disagree fails the run unless a reviewed row is added for it.
 
-**The grammar these parts are held to is derived from the pinned xacro's own source, and the build
-pairs each of its constructs with what carries it.** `tests/golden/oracle/grammar_constructs.cases`
-lists ninety-seven constructs, found by walking the pinned xacro's syntax tree rather than listed by
-hand: one per element branch, attribute list, lexer token, substitution command, special form, raise
-site and warning site. `grammar_constructs` pairs each with what carries it, in both directions: a
-construct no pairing names fails the build, and so does a pairing whose construct the record no longer
-lists or whose key its record does not hold. A carrier is an agreement probe, a corpus document, a row
-of the reviewed manifest, a generated case, an expression case or a unit case, and the standing a
-pairing states is checked against it; a site no document reaches is paired with that evidence instead,
-and its standing stays open. A construct said to agree points only at a measurement on which both
-implementations agree, or at a unit case; a recorded difference points at a manifest or generated row,
-and is said to refuse here exactly where that row's column for meios reads `REFUSED`; a reviewed
-difference points at a row the manifest keeps, whatever its columns read. Counting each construct by
-its least settled pairing, an open difference outranking a reviewed one and either outranking
-agreement, eighty-five are measured: sixty-three agree, four of them warning sites a unit case carries
-alone, since the comparison compares no warning, two of which meios raises and two it does not; three
-have an open recorded difference on which meios renders something else; six have open recorded
-differences only where meios refuses; and thirteen have reviewed differences alone. The seven constructs of the `${}` expression surface and the command-line driver are paired with
-the boundary rather than measured here. Five sites, four raise sites and one warning, are reached by no
-document under the pinned install; `grammar::unreached_sites` pairs each with the reason. The raise for
-a substitution the install cannot support is not among them: the pinned install ships no package index,
-so every find reaches it there, and the `find_without_package_index` probe is rendered without the
-index the oracle vendors.
+**The grammar these parts are held to is derived from the pinned xacro's own source, and the build pairs
+each of its constructs with what carries it.** `tests/golden/oracle/grammar_constructs.cases` lists
+ninety-seven constructs, found by walking the pinned xacro's syntax tree rather than listed by hand: one
+per element branch, attribute list, lexer token, substitution command, special form, raise site and
+warning site. `grammar_constructs` pairs each with what carries it, in both directions: a construct no
+pairing names fails the build, and so does a pairing whose construct the record no longer lists or whose
+key its record does not hold. A carrier is an agreement probe, a corpus document, a row of the reviewed
+manifest, a generated case, an expression case or a unit case, and the standing a pairing states is
+checked against it; a site no document reaches is paired with that evidence instead, and its standing
+stays open. A construct said to agree points only at a measurement on which both implementations agree,
+or at a unit case; a recorded difference points at a manifest or generated row, and is said to refuse
+here exactly where that row's column for meios reads `REFUSED`; a reviewed difference points at a row
+the manifest keeps, whatever its columns read. Counting each construct by its least settled pairing, an
+open difference outranking a reviewed one and either outranking agreement, eighty-five are measured:
+sixty-five agree, four of them warning sites a unit case carries alone, since the comparison compares no
+warning, two of which meios raises and two it does not; two have an open recorded difference on which
+meios renders something else; five have open recorded differences only where meios refuses; and thirteen
+have reviewed differences alone. The seven constructs of the `${}` expression surface and the
+command-line driver are paired with the boundary rather than measured here. Five sites, four raise sites
+and one warning, are reached by no document under the pinned install; `grammar::unreached_sites` pairs
+each with the reason. The raise for a substitution the install cannot support is not among them: the
+pinned install ships no package index, so every find reaches it there, and the
+`find_without_package_index` probe is rendered without the index the oracle vendors.
 
 **Most generated include and macro cases test agreement on a refusal, not on a rendering.** Of the two
 hundred cases in each family, xacro renders seventeen include cases, eighty-four span cases and
@@ -1813,105 +1810,107 @@ int main()
 
 ## meios::eval-python: an explicit backend
 
-`meios::eval-python` is a separate module, off by default, for a description you trust that needs
-Python behavior the grammar above does not carry — a comprehension, an f-string, a string method other
-than the named split, a method call on a loaded mapping, string repetition or ordering, or a unit tag
-written over something other than a numeric literal: it registers the same six tags and evaluates the
-tagged text as an expression. It drives a *found* (never fetched) CPython, 3.11 or later. The
-interpreter it starts puts no program or working directory on its module path and drops every
-empty element of `PYTHONPATH` (a leading, trailing or doubled separator), which Python would
-read as the working directory. Every directory `PYTHONPATH` names stays on the module path as
-Python keeps it, and a relative one, `.` included, is read against the working directory, so
-a module file beside where the program was started is imported only when `PYTHONPATH` names
-that directory. The interpreter installs none of Python's signal handlers, so SIGINT keeps
-the disposition the program gave it. It also leaves Python's fault handler off, even where
-`PYTHONFAULTHANDLER` or `PYTHONDEVMODE` asks for it, so the program's handlers for SIGSEGV, SIGFPE,
-SIGABRT, SIGBUS and SIGILL stay as it set them. Starting it leaves the program's locale as the program
-set it and exports no locale variable into the environment, and on Windows, where the backend keeps
-the modes, it leaves each standard stream in the text or binary mode the program gave it. A standard
-stream the program closed stays closed, and the first evaluation proceeds, on Linux and macOS and, on
-Windows, in the two builds that keep the modes: those are the builds the `eval_python_closed_input`
-cases run in. The cases pin this for the standard input and the standard error, each closed
-by the program before the first evaluation, and for the standard input closed by code the start runs;
-no case pins it for the standard output. The modes are kept only
-where the backend is built for the MSVC ABI against the release DLL C runtime (`/MD`), the runtime
-whose descriptors the release interpreter uses, or with MinGW against the UCRT, the runtime MSYS2's
+`meios::eval-python` is a separate module, off by default, for a description you trust that needs Python
+behavior the grammar above does not carry: the constructs [known
+limitations](known-limitations.md#expression-evaluation) lists as left to it, among them a
+comprehension, a string method other than the split, a function the grammar does not call and a sequence
+or a mapping written as text. It registers the same six unit tags and evaluates the tagged text as an
+expression over the same global names, through the same guard as any expression, so a tagged text reads
+no property and loads no further document. It drives a *found* (never fetched) CPython, 3.11 or later.
+The interpreter it starts puts no program or working directory on its module path and drops every empty
+element of `PYTHONPATH` (a leading, trailing or doubled separator), which Python would read as the
+working directory. Every directory `PYTHONPATH` names stays on the module path as Python keeps it, and a
+relative one, `.` included, is read against the working directory, so a module file beside where the
+program was started is imported only when `PYTHONPATH` names that directory. The interpreter installs
+none of Python's signal handlers, so SIGINT keeps the disposition the program gave it. It also leaves
+Python's fault handler off, even where `PYTHONFAULTHANDLER` or `PYTHONDEVMODE` asks for it, so the
+program's handlers for SIGSEGV, SIGFPE, SIGABRT, SIGBUS and SIGILL stay as it set them. Starting it
+leaves the program's locale as the program set it and exports no locale variable into the environment,
+and on Windows, where the backend keeps the modes, it leaves each standard stream in the text or binary
+mode the program gave it. A standard stream the program closed stays closed, and the first evaluation
+proceeds, on Linux and macOS and, on Windows, in the two builds that keep the modes: those are the
+builds the `eval_python_closed_input` cases run in. The cases pin this for the standard input and the
+standard error, each closed by the program before the first evaluation, and for the standard input
+closed by code the start runs; no case pins it for the standard output. The modes are kept only where
+the backend is built for the MSVC ABI against the release DLL C runtime (`/MD`), the runtime whose
+descriptors the release interpreter uses, or with MinGW against the UCRT, the runtime MSYS2's
 interpreter uses; which builds keep them follows the backend's own build, not the program's. The
-`eval_python_stream_mode` cases pin the kept modes in both builds on Windows. A MinGW build against
-the older MSVCRT gets no mode guard, and neither does a debug build that runs a debug build of
-Python; where either shares its descriptors with the interpreter, the start leaves each standard
-stream in binary mode. A debug build that runs a debug build of Python is also not known to get
-through its first evaluation with a standard stream closed: in the two runs made of that build, the
-evaluation did not return. A program on a debug (`/MDd`, `/MTd`) or the static (`/MT`) C
-runtime that runs the release interpreter gets none either, and needs none, since the interpreter's
-mode changes do not reach its descriptors. It runs in Python's UTF-8 mode, so text Python
-decodes or encodes without naming an encoding is UTF-8 whatever the locale, except on Windows where
-`PYTHONLEGACYWINDOWSFSENCODING` is set: there UTF-8 mode is off, and that text follows the ANSI code
-page instead. A standard stream the program put in a Unicode translation mode, wide-character or
-UTF-8 (`_O_U16TEXT`, `_O_U8TEXT` or `_O_WTEXT`), is not set back and stays in the binary mode the
-start gives it: Python writes bytes to it, which such a mode reads as wide characters, and a write
-of an odd number of bytes there would end the program. On Windows Python ends each line it writes to
-`sys.stdout` or `sys.stderr` with a carriage return and a line feed itself, and a descriptor in text
-mode writes each line feed it is given as that pair too, so where the program keeps such a
-descriptor in text mode and it leads to a file or a pipe, a line Python writes there ends with two
-carriage returns and a line feed; a program that wants Python's lines as Python writes them keeps
-that descriptor in binary mode. On a console Python writes through the console itself, unless
-`PYTHONLEGACYWINDOWSSTDIO` is set, and a line it writes there ends once. Where the standard input is
-a file or a pipe the program keeps in text mode, Python reads each carriage return and line feed
-there as one line feed, and a Ctrl-Z as the end of the input. The Unicode mode left binary, the
-doubled carriage return and the input's translation each need the interpreter to share the program's
-descriptors: a program on a debug or the static C runtime that runs the release interpreter has
-Python read and write through descriptors of the interpreter's own runtime, which the start sets to
-binary, so a Unicode mode the program set stays as it set it, a line Python writes to a file or a
-pipe ends with one carriage return and a line feed, and a Ctrl-Z does not end the input. These
-guarantees hold for the start
-itself. Python code the start runs, a `sitecustomize` or `usercustomize` module on the module path
+`eval_python_stream_mode` cases pin the kept modes in both builds on Windows. A MinGW build against the
+older MSVCRT gets no mode guard, and neither does a debug build that runs a debug build of Python; where
+either shares its descriptors with the interpreter, the start leaves each standard stream in binary
+mode. A debug build that runs a debug build of Python is also not known to get through its first
+evaluation with a standard stream closed: in the two runs made of that build, the evaluation did not
+return. A program on a debug (`/MDd`, `/MTd`) or the static (`/MT`) C runtime that runs the release
+interpreter gets none either, and needs none, since the interpreter's mode changes do not reach its
+descriptors. It runs in Python's UTF-8 mode, so text Python decodes or encodes without naming an
+encoding is UTF-8 whatever the locale, except on Windows where `PYTHONLEGACYWINDOWSFSENCODING` is set:
+there UTF-8 mode is off, and that text follows the ANSI code page instead. A standard stream the program
+put in a Unicode translation mode, wide-character or UTF-8 (`_O_U16TEXT`, `_O_U8TEXT` or `_O_WTEXT`), is
+not set back and stays in the binary mode the start gives it: Python writes bytes to it, which such a
+mode reads as wide characters, and a write of an odd number of bytes there would end the program. On
+Windows Python ends each line it writes to `sys.stdout` or `sys.stderr` with a carriage return and a
+line feed itself, and a descriptor in text mode writes each line feed it is given as that pair too, so
+where the program keeps such a descriptor in text mode and it leads to a file or a pipe, a line Python
+writes there ends with two carriage returns and a line feed; a program that wants Python's lines as
+Python writes them keeps that descriptor in binary mode. On a console Python writes through the console
+itself, unless `PYTHONLEGACYWINDOWSSTDIO` is set, and a line it writes there ends once. Where the
+standard input is a file or a pipe the program keeps in text mode, Python reads each carriage return and
+line feed there as one line feed, and a Ctrl-Z as the end of the input. The Unicode mode left binary,
+the doubled carriage return and the input's translation each need the interpreter to share the program's
+descriptors: a program on a debug or the static C runtime that runs the release interpreter has Python
+read and write through descriptors of the interpreter's own runtime, which the start sets to binary, so
+a Unicode mode the program set stays as it set it, a line Python writes to a file or a pipe ends with
+one carriage return and a line feed, and a Ctrl-Z does not end the input. These guarantees hold for the
+start itself. Python code the start runs, a `sitecustomize` or `usercustomize` module on the module path
 or an `import` line of a `.pth` file in one of Python's site directories, can still turn the fault
-handler on, set the locale and export a locale variable; SIGINT's disposition and, on Windows where
-the backend keeps them, the standard streams' text and binary modes are set back once the start has
-run it, and a standard stream that code closes stays closed in the builds named above. A program
-that already runs Python keeps its
-interpreter: the backend uses it as it finds it, module path, integer digit limit and signal handling
-included, never finalizes it, and takes the interpreter lock for each evaluation, so the program must
-not hold that lock on another thread while a load runs. An interpreter that cannot start makes every
-Python evaluation of the process refuse as an `error` naming the failed start, and the start is not
-tried again. Its default class, `meios::python_evaluator`, is restricted: it evaluates a documented
-subset and refuses anything outside it with a `file:line` diagnostic naming one of four rules —
-`dunder-identifier`, `format-traversal`, `non-allowlisted-builtin`, `uncontained-yaml-path`. Its
-sibling `meios::unrestricted_python_evaluator` applies none of those rules and evaluates whatever
-CPython evaluates, `${__import__('os').getcwd()}` included.
+handler on, set the locale and export a locale variable; SIGINT's disposition and, on Windows where the
+backend keeps them, the standard streams' text and binary modes are set back once the start has run it,
+and a standard stream that code closes stays closed in the builds named above. A program that already
+runs Python keeps its interpreter: the backend uses it as it finds it, module path, integer digit limit
+and signal handling included, never finalizes it, and takes the interpreter lock for each evaluation, so
+the program must not hold that lock on another thread while a load runs. An interpreter that cannot
+start makes every Python evaluation of the process refuse as an `error` naming the failed start, and the
+start is not tried again. Its default class, `meios::python_evaluator`, is restricted: it evaluates a
+documented subset and refuses anything outside it with a `file:line` diagnostic naming one of four rules
+— `dunder-identifier`, `format-traversal`, `non-allowlisted-builtin`, `uncontained-yaml-path`. Its
+global table holds every public name of Python's `math` module bare, twenty-one builtins, the `math`,
+`python` and `xacro` heads with the names xacro's own table gives them, and the bare `abs_filename`,
+`dotify` and `load_yaml`. `vars` is bound nowhere, since it would hand out an object's members, and
+`python.type` answers the type of one value, never builds a class, and refuses any other number of
+arguments. Its sibling `meios::unrestricted_python_evaluator` applies none of those rules and evaluates
+whatever CPython evaluates, `${__import__('os').getcwd()}` included.
 
 **Under both classes a name is read when Python evaluates it**, at any depth of the expression: the
-expression is evaluated over a mapping that reads the scope as its globals, so a name inside a lambda,
-a generator expression or a comprehension is read the way one at the top level is. A property is
-evaluated only if the expression reads it: `${'x' if c else b}` with `c` true never evaluates `b`,
-whatever `b`'s own text would do. A name is looked up in the scope first, then among the mathematics
-names and the two spellings of the resource helper, then among the builtins, so a property shadows a
-mathematics name of its spelling: a property `pi` written `3` reads `3`, as it does under the built-in
-evaluator. The restricted class's guard asks the scope about the name Python reads, after Python
-normalizes it, so a property shadows a withheld builtin under any spelling Python normalizes to its
-name: with a property `open` bound, `${ｏｐｅｎ}` renders it, which the `eval_python_scope` case "a
-property shadows the withheld builtin its name normalizes to, as the guard reads the name Python reads"
-pins. A property whose own text refuses is never replaced by the mathematics name or builtin of its
-spelling; the read refuses, carrying the one record that text's evaluation logged. An include namespace
-is read through a dot, `${n.w}`, falling through to the names of the file that wrote the include and
-then to the names a bare read reaches, as under the built-in evaluator, so `${n.pi}` reads the constant
-and `${n.sin(0)}` calls the function. Those names are this backend's, so `${n.e}` renders
-`2.718281828459045`, and `${n.abs(-2)}` renders here as the bare call does, where xacro's global table
-holds no `abs` and refuses it; a member no name answers raises `NameError: nothing in scope binds 'w'`,
-which suggests no argument command, as under the built-in evaluator. A property's text evaluated at its
-first read under this backend is charged against the expression-depth ceiling as the built-in evaluator
-charges it, and a circular definition refuses the same way. Each read this backend makes carries a
-nesting of twenty-nine, for the interpreter's frames that stay on the stack beneath the evaluation the
-read starts, so each level is charged that beside the nineteen a deferred read costs: a chain of five
-properties each reading the next inside arithmetic renders under it where the description reads the
-first as a bare `${p0}`, which the substitution layer answers without the backend, and a chain of four
-where that read is itself inside an expression, `${p0 + 1}`, since the backend then makes that read
-too. Six render under the built-in evaluator with either read, and in every case one longer refuses
-with `expansion_budget_exceeded`. Measured on a 512 KiB thread with
-the ceiling lifted, the interpreter's own parser refuses such a chain of forty-nine properties, before
-the thread runs out. The `eval_python_scope` cases carry all of this, and run each namespace document
-under the built-in evaluator as well.
+expression is evaluated over a mapping that reads the scope as its globals, so a name inside a lambda, a
+generator expression or a comprehension is read the way one at the top level is. A property is evaluated
+only if the expression reads it: `${'x' if c else b}` with `c` true never evaluates `b`, whatever `b`'s
+own text would do. A name is looked up in the scope first, then in the global table above, then among
+the builtins, so a property shadows a mathematics name of its spelling: a property `pi` written `3`
+reads `3`, as it does under the built-in evaluator. The restricted class's guard asks the scope about
+the name Python reads, after Python normalizes it, so a property shadows a withheld builtin under any
+spelling Python normalizes to its name: with a property `open` bound, `${ｏｐｅｎ}` renders it, which the
+`eval_python_scope` case "a property shadows the withheld builtin its name normalizes to, as the guard
+reads the name Python reads" pins. A property whose own text refuses is never replaced by the
+mathematics name or builtin of its spelling; the read refuses, carrying the one record that text's
+evaluation logged. An include namespace is read through a dot, `${n.w}`, falling through to the names of
+the file that wrote the include and then to the names a bare read reaches, as under the built-in
+evaluator, so `${n.pi}` reads the constant and `${n.sin(0)}` calls the function. Those names are this
+backend's, so `${n.e}` renders `2.718281828459045`, as under the built-in evaluator, and `${n.abs(-2)}`
+renders here as the bare call does, where xacro's global table holds no `abs` and refuses it; a member
+no name answers raises `NameError: nothing in scope binds 'w'`, which suggests no argument command, as
+under the built-in evaluator. A chain of properties, each one's value reading the next, is resolved one
+property at a time under this backend as under the built-in evaluator, bare, inside arithmetic or inside
+parentheses, each property charged one evaluation step, so its length meets no nesting bound and a
+circular definition refuses the same way. A read the chain's resolution abandons and runs again
+evaluates its text again, so an auxiliary document a property of a long chain loads may be read more
+than once. A value leaves this backend for a property, a macro argument or the document as its literal
+form, which is read back on the other side: a real that is not finite crosses by name, `inf`, `-inf` or
+`nan`, inside a container as well, and a property bound to one reads it as that real, though a condition
+written directly over one, `xacro:if value="${1e999}"`, refuses here, since the crossed text is not a
+boolean; the null crosses as `None` and reads as false in a condition, and a result with no literal
+form, a set among them, refuses as having no text form, as [known
+limitations](known-limitations.md#expression-evaluation) lists. The `eval_python_scope` cases carry the
+name lookup and the chain, and run each namespace document under the built-in evaluator as well.
 
 The unrestricted class is reachable only from C++. The command-line tool never constructs it and
 carries no flag for it, so arbitrary code execution is never one flag away from an ad-hoc invocation
