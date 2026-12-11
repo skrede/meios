@@ -9,11 +9,8 @@
 namespace meios::detail
 {
 
-// A relational comparison with the null value on either side: only equality reads, and it holds
-// only between two nulls.
 bool compare_null(parser &p, token_kind op, const value &a, const value &b);
 
-// An identity test, `is` or `is not` by `negated`, read only against the null value on its right.
 bool identical(parser &p, bool negated, const value &a, const value &b);
 
 }

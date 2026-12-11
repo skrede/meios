@@ -42,7 +42,6 @@ value contained_in(parser &p, const value &needle, const value &haystack)
     return value{ haystack.at(*name).has_value() };
 }
 
-// Takes `in` or `not in`, answering whether the test is negated, or nothing at any other token.
 std::optional<bool> accept_membership(parser &p)
 {
     if(p.accept(token_kind::kw_in))
@@ -72,8 +71,7 @@ bool compare_null(parser &p, token_kind op, const value &a, const value &b)
     return op == token_kind::equal_equal ? same : !same;
 }
 
-// The null value is a single object in Python, so identity with it is fixed by the language; identity
-// between any other two values depends on how the interpreter shares objects, which nothing here models.
+// Only identity with None is fixed by the language; any other identity depends on how the interpreter shares objects.
 bool identical(parser &p, bool negated, const value &a, const value &b)
 {
     if(b.kind() != value_kind::null)

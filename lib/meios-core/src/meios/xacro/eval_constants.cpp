@@ -80,8 +80,6 @@ value unbound_member(parser &p, std::string_view name)
     return unbound_global(p, name, not_defined(name));
 }
 
-// A name the head's table holds but this evaluator does not call is Python's alone, so it is sent to the python
-// evaluator rather than read as undefined.
 value global_head_member(parser &p, std::string_view head, std::string_view member)
 {
     const std::string spelling = std::string(head) + '.' + std::string(member);
