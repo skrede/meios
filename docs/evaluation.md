@@ -1942,7 +1942,10 @@ real too. A set crosses as a set, its display read back, so a property or a macr
 container result reads the container's truth, as under xacro: an empty list, tuple, mapping or set,
 written `[]`, `()`, `{}` or `set()`, is false and any other container true, so `xacro:if value="${[]}"`
 skips its body and one over a property bound to `${python.set([1])}` takes it; a property's `remove`
-and `lazy_eval` and an include's `optional` read such a result the same way. The
+and `lazy_eval` and an include's `optional` read such a result the same way. Text that
+joins more than one container is no container result: over two properties bound to containers, a
+condition, `remove`, `lazy_eval` or `optional` whose value is `${a}${b}` or `${a} == ${b}` refuses as
+not a boolean, as under xacro, while one expression over both, `${a + b}`, reads by its result. The
 `eval_python_container.a condition over an empty container skips its body and over a non-empty one
 takes it` case and its `[container_truth]` siblings carry this. A result with no literal form, a
 frozenset, a type, a `lambda` or a complex number, refuses as having no text form, as [known

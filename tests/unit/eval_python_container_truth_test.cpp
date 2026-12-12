@@ -61,6 +61,24 @@ void skips(std::string_view bound, std::string_view condition)
     CHECK(renders(body, "<l>after</l>"));
 }
 
+constexpr std::string_view two_containers = R"(<xacro:property name="a" value="${[]}"/><xacro:property name="b" value="${[1]}"/>)";
+
+void refuses_as_no_boolean(std::string_view body)
+{
+    INFO(body);
+    const outcome resolved = expand_body(std::string(two_containers) + std::string(body));
+    INFO(resolved.reported);
+    REQUIRE_FALSE(resolved.expanded.has_value());
+    CHECK(resolved.reported.find("(xacro_structural_error)") != std::string::npos);
+    CHECK(resolved.reported.find("which is not a boolean") != std::string::npos);
+}
+
+std::string around(std::string_view tag, std::string_view condition)
+{
+    const std::string name(tag);
+    return "<xacro:" + name + " value=\"" + std::string(condition) + "\"><l>taken</l></xacro:" + name + ">";
+}
+
 }
 
 TEST_CASE("a condition over a property bound to the difference of two sets takes the set's truth",
@@ -123,4 +141,25 @@ TEST_CASE("a forged marker around an empty display leaves text a condition refus
     INFO(resolved.reported);
     CHECK(resolved.reported.find("which is not a boolean") != std::string::npos);
     CHECK(holds_no_control_byte(resolved.reported));
+}
+
+TEST_CASE("a condition over text joining several container spans refuses as not a boolean",
+          "[eval_python][container_truth]")
+{
+    for(const std::string_view tag : {"if", "unless"})
+        for(const std::string_view joined : {"${a}${b}", "${a} ${b}", "${a}x${b}", "${a} == ${b}", "${a}${a}", "${b} == ${b}"})
+            refuses_as_no_boolean(around(tag, joined));
+    refuses_as_no_boolean(R"(<xacro:property name="c" value="${a}${b}"/>)" + around("if", "${c}"));
+    const std::string macro = R"(<xacro:macro name="m" params="s">)" + around("if", "${s}") + "</xacro:macro>";
+    refuses_as_no_boolean(macro + R"(<xacro:m s="${a}${b}"/>)");
+    takes(two_containers, "${a + b}");
+    skips(two_containers, "${a == b}");
+}
+
+TEST_CASE("a property's remove and lazy_eval and an include's optional refuse text joining several container spans",
+          "[eval_python][container_truth]")
+{
+    refuses_as_no_boolean(R"(<xacro:property name="p" value="1"/><xacro:property name="p" remove="${a}${a}"/><l a="${p}"/>)");
+    refuses_as_no_boolean(R"(<xacro:property name="q" value="1"/><xacro:property name="p" value="${q}" lazy_eval="${a}${b}"/><l a="${p}"/>)");
+    refuses_as_no_boolean(R"(<xacro:include filename="meios_absent_include.xacro" optional="${b}${b}"/>)");
 }

@@ -45,7 +45,8 @@ inline double nonfinite_real(std::string_view marked)
 }
 
 // The four empty displays are what Python's str writes for an empty list, tuple, dict and set, and the YAML wrappers
-// inherit them.
+// inherit them. One container's display holds no marker byte, as repr escapes control characters, so a display that
+// holds one joins several spans.
 inline std::optional<bool> marked_container_truth(std::string_view text)
 {
     if(text.size() < 2 || text.front() != text.back())
@@ -53,6 +54,8 @@ inline std::optional<bool> marked_container_truth(std::string_view text)
     if(text.front() != plain_container_marker && text.front() != yaml_container_marker)
         return std::nullopt;
     const std::string_view display = text.substr(1, text.size() - 2);
+    if(display.find_first_of(std::string_view(container_markers.data(), container_markers.size())) != std::string_view::npos)
+        return std::nullopt;
     return display != "[]" && display != "()" && display != "{}" && display != "set()";
 }
 

@@ -100,6 +100,22 @@ TEST_CASE("a marked container display reads by whether it is empty", "[xacro][bo
     REQUIRE_FALSE(spelled("[]").has_value());
 }
 
+TEST_CASE("a marked text holding more than one container display answers no boolean", "[xacro][boolean]")
+{
+    constexpr char plain = meios::detail::plain_container_marker;
+    constexpr char yaml  = meios::detail::yaml_container_marker;
+    const std::string empty = plain + std::string("[]") + plain;
+    const std::string held  = plain + std::string("[1]") + plain;
+    const std::string dict  = yaml + std::string("{}") + yaml;
+    for(const std::string &text : {empty + held, empty + ' ' + held, held + " == " + held, empty + empty, dict + dict})
+        REQUIRE_FALSE(get_boolean_value(meios::value{ text }).has_value());
+    const std::string nonfinite = meios::detail::nonfinite_marker + std::string("inf");
+    for(const std::string &inner : {std::string(1, meios::detail::null_marker), nonfinite, std::string(1, yaml)})
+        REQUIRE_FALSE(marked(plain, ("[" + inner + "]").c_str(), plain).has_value());
+    REQUIRE(marked(plain, "['a', 'b']", plain) == std::optional<bool>(true));
+    REQUIRE(marked(plain, "{'k': [1]}", plain) == std::optional<bool>(true));
+}
+
 TEST_CASE("a typed value reads by its truth", "[xacro][boolean]")
 {
     REQUIRE(get_boolean_value(meios::value{ true }) == std::optional<bool>(true));
