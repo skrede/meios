@@ -9,7 +9,7 @@ set(meios_module_test_stems
         xacro_include_precedence xacro_include_identity xacro_include_target xacro_subst xacro_exact_offset xacro_padded_span
         xacro_subst_command xacro_dirname_command xacro_subst_order xacro_binding
         xacro_budget xacro_depth xacro_arg xacro_arg_declaration xacro_arg_domain xacro_arg_helper xacro_message_helper xacro_eval_command xacro_unsupported
-        xacro_unsupported_location xacro_command_body xacro_command_words xacro_forbidden_reference
+        xacro_unsupported_location xacro_command_body xacro_command_words xacro_forbidden_reference xacro_glob_match xacro_glob_walk
         xacro_corpus
         forward_scan
         yaml_resource yaml_resource_containment yaml_resource_unnamed yaml_resource_relative yaml_grammar yaml_verdict io_concept
@@ -34,14 +34,14 @@ foreach(stem IN LISTS meios_module_test_stems)
             target_compile_definitions(${stem}_test PRIVATE
                 MEIOS_XACRO_PROBE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/xacro/probes")
         endif()
-        # The forward-scan helper, the include-path helpers, the path grammar, the yaml resolver, the
-        # xacro attribute table and the exact-span predicate are core-private, so these stems alone
-        # reach into meios-core/src; only forward-scan's helper, the attribute check and the span
-        # predicate take pugixml handles, so only they link pugixml directly.
+        # The forward-scan helper, the include-path helpers, the glob matcher and walk, the path grammar,
+        # the yaml resolver, the xacro attribute table and the exact-span predicate are core-private, so
+        # these stems alone reach into meios-core/src; only forward-scan's helper, the attribute check and
+        # the span predicate take pugixml handles, so only they link pugixml directly.
         if(stem STREQUAL "forward_scan" OR stem STREQUAL "xacro_include_target" OR stem STREQUAL "io_package_join" OR stem STREQUAL "io_trimmed_element"
                 OR stem STREQUAL "xacro_attribute_table" OR stem STREQUAL "xacro_span_comment"
                 OR stem STREQUAL "yaml_resource" OR stem STREQUAL "yaml_resource_containment" OR stem STREQUAL "yaml_resource_unnamed"
-                OR stem STREQUAL "yaml_resource_relative"
+                OR stem STREQUAL "yaml_resource_relative" OR stem STREQUAL "xacro_glob_match" OR stem STREQUAL "xacro_glob_walk"
                 OR stem STREQUAL "yaml_grammar" OR stem STREQUAL "yaml_verdict")
             target_include_directories(${stem}_test PRIVATE
                 ${meios_SOURCE_DIR}/lib/meios-core/src)
