@@ -29,19 +29,19 @@ void append_material(pugi::xml_node parent, const material<double> &mat,
                      std::vector<reference_record> &refs)
 {
     pugi::xml_node node = parent.append_child("material");
-    node.append_attribute("name").set_value(mat.name.c_str());
+    set_record_text(node.append_attribute("name"), mat.name);
     if(mat.color)
         append_color(node, *mat.color);
     if(mat.texture)
     {
-        node.append_child("texture").append_attribute("filename").set_value(mat.texture->c_str());
+        set_record_text(node.append_child("texture").append_attribute("filename"), *mat.texture);
         refs.push_back(reference_record{ *mat.texture, mat.resolved_texture, true });
     }
 }
 
 void append_material_ref(pugi::xml_node parent, const std::string &name)
 {
-    parent.append_child("material").append_attribute("name").set_value(name.c_str());
+    set_record_text(parent.append_child("material").append_attribute("name"), name);
 }
 
 }

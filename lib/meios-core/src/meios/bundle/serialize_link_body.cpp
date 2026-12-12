@@ -85,7 +85,7 @@ void append_link(pugi::xml_node parent, const link<double> &node,
                  std::vector<reference_record> &refs)
 {
     pugi::xml_node element = parent.append_child("link");
-    element.append_attribute("name").set_value(node.name.c_str());
+    set_record_text(element.append_attribute("name"), node.name);
     if(node.body)
         append_inertial(element, *node.body);
     for(const visual<double> &vis : node.visuals)

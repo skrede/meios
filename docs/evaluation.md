@@ -1775,8 +1775,17 @@ outright, so neither can appear in a legitimate document. Written as a character
 character is refused when the document is read, as XML 1.0 forbids it. An author who writes one
 anyway as a raw byte gains nothing by it: the character is erased from authored text before that
 text becomes a property value, an argument default, a macro parameter or a caller-supplied argument. The reachability an auxiliary load grants therefore cannot be forged
-from a description, and the same erase runs at the output seams, so no flattened document carries one
-either.
+from a description.
+
+**A character XML 1.0 does not allow refuses where an evaluation writes it.** Under the built-in
+evaluator such a character, however an evaluation produced it (for example `${'%c' % 1}` or
+`${'%c' % 0}`), refuses the expansion at the element that writes it, naming the code point. Under
+`meios::eval-python` NUL and every other such character refuse the same way, while the code points
+U+0001 to U+0004, which the backend uses to mark a container, a null and a non-finite number across a
+property boundary, are still taken out on the way: U+0003 is written as `None` and the other three are
+erased, a difference that remains until values cross that boundary typed. A comparison over such a
+character, `${'%c' % 1 == 'x'}`, renders as under xacro. The `xacro_forbidden_output` cases and
+`eval_python_container.a container-marker code point is still erased under eval-python` carry this.
 
 **A missing key fails where it is read.** `${config['nope']}` names the key and the position that
 read it, and does not expand to an empty string. It does not name the keys the mapping does hold, for

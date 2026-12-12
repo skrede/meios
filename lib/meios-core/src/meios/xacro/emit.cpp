@@ -25,8 +25,8 @@ bool emit_element(expand_ctx &ctx, pugi::xml_node in, const std::string &name, p
             continue;
         }
         bool ok = true;
-        std::string value =
-            strip_container_marker(substitute_attr(ctx, in, attr.value(), document, ok, attr_index));
+        const std::string what = "attribute '" + std::string(attr.name()) + "'";
+        std::string value      = written_text(ctx, in, what, substitute_attr(ctx, in, attr.value(), document, ok, attr_index), ok);
         if(!ok)
             return false;
         if(!xacro_namespace_declaration(attr.name()))

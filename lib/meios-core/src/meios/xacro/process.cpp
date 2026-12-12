@@ -57,16 +57,17 @@ bool conditional(expand_ctx &ctx, const dispatch_view &view, pugi::xml_node out,
 
 bool copy_text(expand_ctx &ctx, pugi::xml_node in, pugi::xml_node out, const std::filesystem::path &document)
 {
+    bool ok = true;
     std::string text;
     if(in.type() == pugi::node_cdata)
-        text = strip_authored_markers(in.value());
-    else
     {
-        bool ok = true;
-        text = strip_container_marker(substitute_attr(ctx, in, in.value(), document, ok));
-        if(!ok)
-            return false;
+        text = strip_authored_markers(in.value());
+        ok   = xml_text_ok(ctx, in, "text", text);
     }
+    else
+        text = written_text(ctx, in, "text", substitute_attr(ctx, in, in.value(), document, ok), ok);
+    if(!ok)
+        return false;
     out.append_child(in.type()).set_value(text.c_str());
     return true;
 }

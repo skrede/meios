@@ -23,6 +23,8 @@ namespace meios::detail
 
 bool xml10_char_ok(std::string_view text);
 
+void set_record_text(pugi::xml_attribute attribute, std::string_view text);
+
 std::string xyz_string(const vector3<double> &v);
 
 std::string rpy_string(const rpy<double> &r);

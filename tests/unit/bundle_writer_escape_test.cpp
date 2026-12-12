@@ -77,3 +77,20 @@ TEST_CASE("an empty name is preserved with a warning, not a failure", "[bundle][
     REQUIRE(log.saw(meios::level::warn));
     REQUIRE_FALSE(out.str().empty());
 }
+
+TEST_CASE("a NUL in a record string hard-fails the emitter", "[bundle][writer]")
+{
+    capture_log log;
+    std::ostringstream out;
+    meios::urdf_writer writer(out, log);
+    meios::tree<double> robot;
+    robot.name = "gen";
+    meios::link<double> arm{};
+    arm.name = std::string("arm\0x", 5);
+    robot.links.push_back(arm);
+    meios::replay(robot, writer);
+
+    REQUIRE(writer.status().status == meios::emit_status::xml_unencodable);
+    REQUIRE(log.saw(meios::level::error));
+    REQUIRE(out.str().empty());
+}

@@ -40,6 +40,10 @@ value substitute_condition_value(expand_ctx &ctx, pugi::xml_node in, std::string
 
 std::string strip_container_marker(std::string text);
 
+// Refuses, located at in, the first character of text XML 1.0 forbids, naming it by code point.
+bool xml_text_ok(expand_ctx &ctx, pugi::xml_node in, std::string_view what, std::string_view text);
+std::string written_text(expand_ctx &ctx, pugi::xml_node in, std::string_view what, std::string text, bool &ok);
+
 bool process_children(expand_ctx &ctx, pugi::xml_node in, pugi::xml_node out,
                       const std::filesystem::path &document);
 bool process_node(expand_ctx &ctx, pugi::xml_node in, pugi::xml_node out,

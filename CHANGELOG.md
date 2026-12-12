@@ -328,6 +328,11 @@ changes onwards to a stable `v1.0.0` release.
   value past U+10FFFF, including a decimal too large for 32 bits) now refuses where it is written, with
   its `file:line`, in a xacro document, an included document, the argument scan and a plain URDF.
   Before, it was decoded silently, and `&#0;` cut the value short.
+- A character XML 1.0 forbids that an evaluation writes into the output now refuses at the element
+  that writes it, naming the code point, so `l${'%c' % 1}x` no longer renders `lx` and `${'%c' % 0}`
+  no longer cuts an attribute short. Under `meios::eval-python` the four container-marker code points
+  are still taken out of the output. The bundle writer refuses a record string holding a NUL as
+  `xml_unencodable` instead of truncating it.
 - A backslash-escaped quote inside a string literal no longer ends the literal when the end of a `${`
   span is found, so `${'it\'s'}` renders `it's` under eval-python instead of refusing as an
   unterminated substitution. The built-in evaluator refuses that span as unsupported, leaving the

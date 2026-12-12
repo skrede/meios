@@ -48,7 +48,7 @@ void append_limits(pugi::xml_node parent, const joint_limits<double> &lim)
 void append_mimic(pugi::xml_node parent, const mimic &couple)
 {
     pugi::xml_node node = parent.append_child("mimic");
-    node.append_attribute("joint").set_value(couple.joint.c_str());
+    set_record_text(node.append_attribute("joint"), couple.joint);
     node.append_attribute("multiplier").set_value(print_double(couple.multiplier).c_str());
     node.append_attribute("offset").set_value(print_double(couple.offset).c_str());
 }
@@ -97,10 +97,10 @@ void append_extras(pugi::xml_node node, const joint<double> &edge)
 void append_joint(pugi::xml_node parent, const joint<double> &edge)
 {
     pugi::xml_node node = parent.append_child("joint");
-    node.append_attribute("name").set_value(edge.name.c_str());
+    set_record_text(node.append_attribute("name"), edge.name);
     node.append_attribute("type").set_value(kind_to_string(edge.kind).c_str());
-    node.append_child("parent").append_attribute("link").set_value(edge.parent.c_str());
-    node.append_child("child").append_attribute("link").set_value(edge.child.c_str());
+    set_record_text(node.append_child("parent").append_attribute("link"), edge.parent);
+    set_record_text(node.append_child("child").append_attribute("link"), edge.child);
     append_origin(node, edge.origin);
     if(needs_axis(edge.kind))
         node.append_child("axis").append_attribute("xyz").set_value(xyz_string(edge.axis).c_str());

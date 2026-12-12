@@ -2,6 +2,9 @@
 
 #include "meios/detail/utf8.h"
 
+#include <pugixml.hpp>
+
+#include <string>
 #include <cstddef>
 #include <string_view>
 
@@ -58,6 +61,16 @@ bool xml10_char_ok(std::string_view text)
             return false;
     }
     return true;
+}
+
+// pugixml keeps a value as a C string, so a NUL would end it silently; the overlong pair keeps it visible to the
+// charset check, which refuses before anything is written.
+void set_record_text(pugi::xml_attribute attribute, std::string_view text)
+{
+    std::string stored(text);
+    for(std::size_t at = stored.find('\0'); at != std::string::npos; at = stored.find('\0', at + 2))
+        stored.replace(at, 1, "\xC0\x80");
+    attribute.set_value(stored.c_str());
 }
 
 }

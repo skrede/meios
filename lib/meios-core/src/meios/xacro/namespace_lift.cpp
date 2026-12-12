@@ -64,7 +64,8 @@ bool read_wrapper_attributes(expand_ctx &ctx, pugi::xml_node from, const std::fi
         if(!xacro_namespace_attribute(name) && name != evaluated_elsewhere)
         {
             bool ok                 = true;
-            const std::string value = strip_container_marker(substitute_attr(ctx, from, attr.value(), document, ok, attr_index));
+            const std::string what  = "attribute '" + std::string(name) + "'";
+            const std::string value = written_text(ctx, from, what, substitute_attr(ctx, from, attr.value(), document, ok, attr_index), ok);
             if(!ok)
                 return false;
             if(name.starts_with("xmlns:") && !xacro_namespace_declaration(name))
@@ -79,7 +80,7 @@ std::optional<std::string> target_namespace(expand_ctx &ctx, pugi::xml_node root
 {
     if(std::string_view(written.value()).empty())
         return std::nullopt;
-    std::string uri = strip_container_marker(substitute_attr(ctx, root, written.value(), document, ok, attr_dom_index(root, written.name())));
+    std::string uri = written_text(ctx, root, "namespace", substitute_attr(ctx, root, written.value(), document, ok, attr_dom_index(root, written.name())), ok);
     if(!ok)
         return std::nullopt;
     return uri;

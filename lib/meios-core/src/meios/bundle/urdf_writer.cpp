@@ -77,9 +77,9 @@ void urdf_writer::on_robot(const robot_info &robot)
 {
     warn_empty(robot.name);
     m_doc->root = m_doc->doc.append_child("robot");
-    m_doc->root.append_attribute("name").set_value(robot.name.c_str());
+    detail::set_record_text(m_doc->root.append_attribute("name"), robot.name);
     if(robot.version)
-        m_doc->root.append_attribute("version").set_value(robot.version->c_str());
+        detail::set_record_text(m_doc->root.append_attribute("version"), *robot.version);
 }
 
 void urdf_writer::on_material(const material<double> &mat)

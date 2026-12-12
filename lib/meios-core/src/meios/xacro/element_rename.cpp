@@ -44,7 +44,8 @@ bool call_by_name(expand_ctx &ctx, const dispatch_view &view, pugi::xml_node out
 std::string evaluated_text(expand_ctx &ctx, const dispatch_view &view, std::string_view attr, const std::filesystem::path &document, bool &ok)
 {
     const std::string raw = strip_authored_markers(view_attribute(view, attr).value());
-    return strip_container_marker(substitute_attr(ctx, view.node, raw, document, ok, attr_dom_index(view.node, attr)));
+    const std::string what = "attribute '" + std::string(attr) + "'";
+    return written_text(ctx, view.node, what, substitute_attr(ctx, view.node, raw, document, ok, attr_dom_index(view.node, attr)), ok);
 }
 
 // Only a name reaches the output, so evaluated text can never open, close or attribute an element.

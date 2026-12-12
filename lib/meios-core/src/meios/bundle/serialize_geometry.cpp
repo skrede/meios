@@ -18,7 +18,7 @@ namespace
 void append_mesh(pugi::xml_node parent, const mesh<double> &shape, std::vector<reference_record> &refs)
 {
     pugi::xml_node node = parent.append_child("mesh");
-    node.append_attribute("filename").set_value(shape.filename.c_str());
+    set_record_text(node.append_attribute("filename"), shape.filename);
     node.append_attribute("scale").set_value(xyz_string(shape.scale).c_str());
     refs.push_back(reference_record{ shape.filename, shape.resolved_path, false });
 }
