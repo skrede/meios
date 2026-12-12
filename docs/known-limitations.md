@@ -1297,6 +1297,73 @@ between versions with no compiler warning to cushion the transition. This holds 
 boundary, which is where the pre-release breaking-change license ends. Pin a revision if you need
 stability in the meantime.
 
+## Documented exceptions and accepted differences
+
+The built-in evaluator is Python-free: a construct whose meaning only Python gives refuses there,
+loudly, and is evaluated under `meios::eval-python` instead. The two lists below name where meios
+refuses a document xacro renders, or renders it otherwise, and keeps doing so: a documented exception
+follows from a rule meios holds throughout, and an accepted difference is one behavior kept by decision
+or until it is revisited. Each bullet points at its fuller entry above where there is one.
+
+### Documented exceptions
+
+- A file reached outside every admitted root, through an include, an auxiliary document or a mesh,
+  refuses where xacro reads it; see the entries above on a colcon `--symlink-install` workspace, on a
+  relative include and on a link whose target lies under no admitted root.
+- A construct whose meaning only Python gives refuses under the built-in evaluator, as the boundary
+  above says, among them the mapping constructor built from pairs, a read of a mapping key an auxiliary
+  document did not write as text, an imaginary literal, and the bracket literal and slice two of the
+  pinned family's own entry points build their arm list with, each with an entry above.
+- A value with no text form, such as a namespace, a function named without a call or a bytes literal,
+  refuses where it is written into a document under either evaluator, where xacro writes its Python
+  representation; see its entry above.
+- An auxiliary document whose anchor holds an alias to itself refuses at the expression that loads it,
+  since a value here never contains itself; see the list under the measured differences above.
+
+### Accepted differences
+
+- On Windows a path element that ends in a dot or a space refuses as a missing file, so that a
+  description gets the same answer on every host; see its entry above.
+- The Python evaluator's restricted subset refuses some expressions xacro renders, every use of the
+  string formatting method among them; see its entry above.
+- A missing include inside a file that an optional include read refuses here, where xacro renders the
+  document without that file's content; see its entry above.
+- An integer of more than 4300 digits arising inside an expression refuses here, where xacro computes
+  it; see its entry above.
+- A `%` field longer than the produced-string ceiling refuses here, where xacro builds it; see its entry
+  above.
+- A document load written inside a unit-tagged scalar refuses here, where xacro reads it; see its entry
+  above.
+- An evaluated element or attribute name that is not an XML 1.0 Name refuses here, where xacro writes
+  output that is not XML; see its entry above.
+- A mapping key an auxiliary document writes as an integer outside 64 bits refuses as the document is
+  read, where xacro reads the key by its number; see the entry on mapping keys above.
+- A power whose finite real operand is beyond the magnitude ceiling on an exponentiation's operands
+  refuses here, `${1e13 ** 1}` among them, where xacro renders it.
+- `xacro.abs_filename` over a `package://` spelling refuses here, since that spelling names a file in a
+  package rather than beside the document, where xacro joins it onto the document's directory as text.
+- A collection among the text arguments of `xacro.message` refuses under the built-in evaluator, where
+  xacro prints its Python representation.
+- A `xacro.tokenize` separator set that a regular-expression class reads as syntax, such as a range, a
+  `]` or a leading `^`, refuses under the built-in evaluator, where xacro splits on it as a class.
+- `${'%s%s' % ((1, 2))}` refuses under the built-in evaluator, which reads the doubled parentheses as a
+  tuple inside the argument list, where xacro and `meios::eval-python` render `12`.
+- Under `meios::eval-python` a loaded mapping nested inside a plain container loses its dotted access
+  once the container crosses a property, so a dotted read of one of its keys refuses where xacro reads
+  it.
+- Under `meios::eval-python` a property bound to text that joins a container's display to other text,
+  `x${b}` over a list `b`, reads back with the characters that delimit the display, so its length and
+  its equality to other text differ from xacro's.
+- Under `meios::eval-python` an argument `$(eval)` names after a character the built-in evaluator does
+  not read, such as `{`, `:` or `|`, or inside an f-string, is not bound, so the command refuses where
+  xacro reads it.
+- Comments and processing instructions are not carried into the expansion, so the comments xacro keeps,
+  the comments it evaluates and its processing instructions do not appear in the output; see the
+  grammar record above.
+- Under `meios::eval-python` the code points U+0001 to U+0004 an evaluation writes are taken out of the
+  output rather than refused, U+0003 written as `None`, where the built-in evaluator refuses them, as
+  the [evaluation guide](evaluation.md#reading-a-loaded-configuration) says.
+
 ## What carries each claim
 
 This page makes ninety-five claims — the bold sentence that opens each entry above — and this table
