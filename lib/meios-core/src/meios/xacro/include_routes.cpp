@@ -1,3 +1,5 @@
+#include "glob_match.h"
+#include "include_glob.h"
 #include "expand_context.h"
 #include "include_locate.h"
 #include "include_routes.h"
@@ -46,6 +48,14 @@ bool refuse_uncontained(expand_ctx &ctx, pugi::xml_node in, const std::string &w
                         "configured package root and each directory a source layer holds");
 }
 
+beside_probe probe_anchor(const expand_ctx &ctx, const std::filesystem::path &anchor, const std::string &written)
+{
+    const std::filesystem::path document = absolute_base(ctx.scope.active_document());
+    if(document.empty())
+        return probe_in_directory(anchor, written, ctx.admitted);
+    return probe_beside(document, written, ctx.admitted);
+}
+
 namespace
 {
 
@@ -54,14 +64,6 @@ namespace
 std::filesystem::path served_name(const resolved_asset &hit)
 {
     return hit.named().value_or(hit.path());
-}
-
-beside_probe probe_anchor(const expand_ctx &ctx, const std::filesystem::path &anchor, const std::string &written)
-{
-    const std::filesystem::path document = absolute_base(ctx.scope.active_document());
-    if(document.empty())
-        return probe_in_directory(anchor, written, ctx.admitted);
-    return probe_beside(document, written, ctx.admitted);
 }
 
 // The layer answers alone: a disk probe would find the file only if something earlier had made the layer write it.
@@ -78,13 +80,36 @@ bool include_served_climb(expand_ctx &ctx, pugi::xml_node in, const served_docum
     return enter_include(ctx, in, located_include{ std::move(*served), named, std::move(*sibling) }, out);
 }
 
-// No configured source is asked by the relative name: a same-named file in an unrelated package would stand in for a missing or misspelled one.
-bool include_sibling(expand_ctx &ctx, pugi::xml_node in, const std::optional<served_document> &sibling, bool looked_beside, const std::string &written, pugi::xml_node out)
+std::optional<resolved_asset> served_answer(expand_ctx &ctx, const std::optional<served_document> &sibling)
 {
-    if(std::optional<resolved_asset> served = sibling ? probe_served(ctx.sources, *sibling) : std::nullopt)
+    return sibling ? probe_served(ctx.sources, *sibling) : std::nullopt;
+}
+
+// No configured source is asked by the relative name: a same-named file in an unrelated package would stand in for a missing or misspelled one.
+bool include_sibling(expand_ctx &ctx, pugi::xml_node in, const std::optional<served_document> &sibling, const std::optional<resolved_asset> &served, bool looked_beside,
+                     const std::string &written, pugi::xml_node out)
+{
+    if(served)
         return enter_include(ctx, in, located_include{ *served, served_name(*served), sibling }, out);
     const include_lookups asked{ looked_beside, sibling ? std::optional<std::string>{ sibling->package } : std::nullopt };
     return missing_include(ctx, in, unresolved_message({}, {}, written, asked));
+}
+
+// A byte-served document has no links, so its sibling is the file named; the layer answers alone, since its scratch
+// mirror holds a file only once something made the layer write it.
+bool include_served_bytes(expand_ctx &ctx, pugi::xml_node in, const std::string &normalized, const std::string &written, pugi::xml_node out)
+{
+    if(!spelled_without_parent(written))
+        return include_served_climb(ctx, in, *ctx.served, written, out);
+    const std::optional<served_document> sibling = sibling_of(*ctx.served, normalized);
+    return include_sibling(ctx, in, sibling, served_answer(ctx, sibling), false, written, out);
+}
+
+std::optional<served_document> served_sibling(const expand_ctx &ctx, const std::string &normalized, const std::string &written)
+{
+    if(ctx.served && spelled_without_parent(written))
+        return sibling_of(*ctx.served, normalized);
+    return std::nullopt;
 }
 
 bool refuse_package_uncontained(expand_ctx &ctx, pugi::xml_node in, const std::string &package, const std::string &written)
@@ -120,26 +145,29 @@ bool include_from_sources(expand_ctx &ctx, pugi::xml_node in, const std::string 
     return enter_include(ctx, in, located_include{std::move(hit.asset), named, keeps_record ? std::optional{document} : std::nullopt}, out);
 }
 
+bool include_probed(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::path &anchor, const std::string &normalized, const std::string &written, const beside_probe &probe,
+                    bool pattern, pugi::xml_node out)
+{
+    if(probe.cause)
+        return pattern ? glob_beside(ctx, in, anchor, written, out) : refuse_probe(ctx, in, written, anchor / written, *probe.cause);
+    if(probe.uncontained)
+        return refuse_uncontained(ctx, in, written);
+    const std::optional<served_document> sibling = served_sibling(ctx, normalized, written);
+    if(probe.hit)
+        return enter_include(ctx, in, located_include{ *probe.hit, anchor / written, probe.in_named_directory ? sibling : std::nullopt }, out);
+    const std::optional<resolved_asset> served = served_answer(ctx, sibling);
+    if(pattern && !served)
+        return glob_beside(ctx, in, anchor, written, out);
+    return include_sibling(ctx, in, sibling, served, true, written, out);
+}
+
 // Joined as written and judged by where its canonical target lies, so a target outside every admitted root refuses and
 // is looked for nowhere else; a spelling naming nothing, a dangling link among them, falls through to the serving layer.
 bool include_beside(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::path &anchor, const std::string &normalized, const std::string &written, pugi::xml_node out)
 {
-    // A byte-served document has no links, so its sibling is the file named; the layer answers alone, since its scratch
-    // mirror holds a file only once something made the layer write it.
     if(ctx.served && serves_bytes(ctx.sources, *ctx.served))
-        return spelled_without_parent(written) ? include_sibling(ctx, in, sibling_of(*ctx.served, normalized), false, written, out)
-                                               : include_served_climb(ctx, in, *ctx.served, written, out);
-    const beside_probe probe = probe_anchor(ctx, anchor, written);
-    if(probe.cause)
-        return refuse_probe(ctx, in, written, anchor / written, *probe.cause);
-    if(probe.uncontained)
-        return refuse_uncontained(ctx, in, written);
-    std::optional<served_document> sibling;
-    if(ctx.served && spelled_without_parent(written))
-        sibling = sibling_of(*ctx.served, normalized);
-    if(probe.hit)
-        return enter_include(ctx, in, located_include{ *probe.hit, anchor / written, probe.in_named_directory ? sibling : std::nullopt }, out);
-    return include_sibling(ctx, in, sibling, true, written, out);
+        return include_served_bytes(ctx, in, normalized, written, out);
+    return include_probed(ctx, in, anchor, normalized, written, probe_anchor(ctx, anchor, written), has_glob_magic(written), out);
 }
 
 }

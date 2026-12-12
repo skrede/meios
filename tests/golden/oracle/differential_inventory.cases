@@ -829,6 +829,7 @@ install_link_find_climb	agreement
 auxiliary_document_not_beside	agreement
 find_relative_root	agreement
 find_dotted_root	agreement
+include_glob_filename	agreement
 property_padded_span	agreement
 macro_default_double_quoted	agreement
 yaml_value_without_key	agreement
@@ -838,6 +839,7 @@ include_absolute_at_layer_root	agreement
 include_find_climbs_into_layer_subdirectory	agreement
 include_absolute_in_layer_subdirectory	agreement
 include_package_parent_after_link	agreement
+include_glob_matching_nothing	agreement
 string_literal_double_quoted	agreement
 expression_comment	agreement
 property_infinity_spelling	agreement

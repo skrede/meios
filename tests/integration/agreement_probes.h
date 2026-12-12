@@ -141,6 +141,7 @@ inline const std::vector<agreement_probe> agreement_probes{
         agreement_probe{"include_find_climbs_out_of_package", "include_find_climbs_out_of_package", {}, std::nullopt, "include_find_climbs_out_of_package.d"},
         agreement_probe{"find_relative_root", "find_relative_root", {}, std::nullopt, "find_relative_root.d", {}, false, false, {}, {}, true},
         agreement_probe{"find_dotted_root", "find_dotted_root", {}, std::nullopt, "./find_dotted_root.d"},
+        agreement_probe{"include_glob_filename", "include_glob_filename", {}, std::nullopt, "include_glob_filename.d"},
 };
 
 }

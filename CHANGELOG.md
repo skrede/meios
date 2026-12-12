@@ -175,9 +175,20 @@ changes onwards to a stable `v1.0.0` release.
   text passes the same guard as an expression first, so a dunder name or a withheld builtin there
   refuses; it reads no property and loads no further document, and it is evaluated only once the
   whole document is parsed.
+- An include filename holding `*`, `?` or `[` is globbed as xacro globs it once no file of exactly
+  the written name exists, so a file named `a[1].xacro` is still included by that name. Every match is
+  included in xacro's order, by code point over the full path; a wildcard does not match a name opening
+  with a dot unless the pattern does, and matching is case-insensitive on Windows alone. A match outside
+  every admitted directory refuses the whole include under `uncontained_asset` before any match is
+  read. A pattern matching nothing includes nothing and warns under `unmatched_include_glob`, or, under
+  `optional="true"`, leaves only the note a missing optional file leaves.
+- `diagnostic_code::unmatched_include_glob`, named `"unmatched_include_glob"`: the warning for an
+  include filename whose pattern matched no file. It clears no claim.
 
 ### Changed
 
+- An include filename holding a glob character no longer refuses under `unresolved_include` when no
+  file has that exact name; it is globbed instead.
 - Under the `warn` and `skip` policies, an expression that resolves keeps its informational records
   as well as its warnings, so a `xacro.message` or `xacro.print_location` record is not dropped.
 - The evaluator ceiling on the magnitude of an exponentiation's real operands bounds a finite operand

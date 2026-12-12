@@ -1012,14 +1012,22 @@ limitations](known-limitations.md#expression-evaluation) lists both differences.
 `include_optional_missing_file` and `include_optional_directory` agreement probes hold the skip against
 a fresh xacro render, beside the `xacro_include_read` cases, which pin the refusals and the note.
 
-**A glob include filename refuses here; xacro expands it.** An include filename is not globbed here, so
-the pattern is looked for as a file of that name and refuses under `unresolved_include`. xacro expands
-an include filename holding `*`, `[` or `?` to the files it matches, in sorted order, and includes
-nothing where none matches, so `$(find p)/urdf/c.xac?o` refuses here and renders the package's
-`c.xacro` under xacro, and `nomatch*.xacro` refuses here and renders without the include under xacro.
-The first is the `include_glob_filename` row, a reviewed divergence, so the comparison fails if it
-stops reproducing exactly as much as it fails if a new one appears; the second was measured against the
-pinned xacro and no row carries it.
+**An include filename holding a wildcard includes what xacro includes, once no file has the written
+name.** A file of exactly the written name is included first, so a file named `a[1].xacro` is
+reachable, which under xacro it is not. Otherwise an include filename holding `*`, `?` or `[` includes
+every file its pattern matches, in the order xacro gives them, by code point over the full path. A
+wildcard never matches a name opening with a dot unless that part of the pattern opens with one, and a
+part of the pattern before the last separator matches directories only. Matching is case-insensitive on
+Windows and case-sensitive elsewhere. Every match must lie inside the admitted directories, or the
+whole include refuses under `uncontained_asset` at the include element before any match is read. A
+pattern matching nothing warns under `unmatched_include_glob` and includes nothing; under `optional` it
+warns not and leaves only the note a missing optional file leaves. Two differences are accepted. The
+directory a find or the document's own location supplies is never globbed, so only the part the author
+wrote after it is a pattern, where xacro globs the whole joined path. On Windows only ASCII letters fold
+case, where xacro folds every letter. The `include_glob_filename` and `include_glob_matching_nothing`
+agreement probes compare `$(find p)/urdf/c.xac?o` and `nomatch_*.xacro` against a fresh xacro render,
+and the `xacro_include_glob.` and `xacro_include_glob_miss.` cases pin the written name first, the
+wildcard forms, the order, the hidden names, the warning and the refusal.
 
 **`$(find)` writes a package's directory as its root was configured.** Through a configured root that is
 a link the text keeps the link, `<…>/Rl/p`, and through a `ROS_PACKAGE_PATH` entry that is a link it
@@ -1411,15 +1419,15 @@ absent, whoever finds it. The space has four parts, each counted on the tree thi
   `tests/golden/oracle/differential_inventory.cases` and the rows of `compatibility_ledger.cases`.
 - **The expression cases**: five hundred and twenty-four, the twenty-three minimized and five hundred
   and one authored cases above, which are the `expression` rows of the inventory.
-- **The committed probes**: three hundred and thirteen agreement probes, the `agreement` rows of the
-  inventory, each held to a fresh xacro render: one hundred and five listed in
-  `tests/tools/oracle/differential_probes.py` itself, one hundred and sixty-six the grammar record's,
+- **The committed probes**: three hundred and fifteen agreement probes, the `agreement` rows of the
+  inventory, each held to a fresh xacro render: one hundred and six listed in
+  `tests/tools/oracle/differential_probes.py` itself, one hundred and sixty-seven the grammar record's,
   twenty-five over number literals and seventeen over the expression surface, each group in a file of
   its own beside it. An expansion-only agreement probe compares a construct the robot model does not
   carry on the whole canonical expansion. Beside them are the probes whose difference the reviewed
-  manifest `differential_divergences.cases` records, thirty-six rows of it: seven document probes and
+  manifest `differential_divergences.cases` records, thirty-four rows of it: six document probes and
   six expression probes listed in `tests/tools/oracle/differential_probes.py`, and the grammar record's
-  twenty-three document probes, a group listed in `tests/tools/oracle/grammar_probes.py`. A probe meios
+  twenty-two document probes, a group listed in `tests/tools/oracle/grammar_probes.py`. A probe meios
   and xacro both refuse agrees only on the same cause: xacro's exception class and message stem, mapped
   through `tests/refusal_causes.h` to the code meios gives for that cause, and a xacro refusal no row
   maps fails the run. The expression cases and expression probes still compare a refusal by refusal
@@ -1489,9 +1497,9 @@ which file an include read or what a parameter bound. The span family is the one
 renderings in number.
 
 **What the generated set leaves out, and what carries it instead.** The grammar writes no glob
-character into an include filename; the `include_glob_filename` document probe carries one, under its
-manifest row. It writes no `package://` filename, which the `include_package_filename` row records, and
-no literal absolute path to a file that exists; the absolute filenames that name one are finds held in
+character into an include filename; the `include_glob_filename` document probe carries one, as an
+agreement probe. It writes no `package://` filename, which the `include_package_filename` row records,
+and no literal absolute path to a file that exists; the absolute filenames that name one are finds held in
 a property or an argument, which the `include_held_find_in_property` and `include_held_find_in_argument`
 agreement probes compare beside the `include_absolute_path` one, and the few filenames it starts with a
 separator name nothing and refuse for both. It writes none of the `eval`, `dirname`, `env`, `optenv`

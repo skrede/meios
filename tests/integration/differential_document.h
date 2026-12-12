@@ -20,13 +20,12 @@ namespace differential
 
 // Spelled exactly as differential.py's own tuple spells them, so an id names the same fixture and
 // the same rendered file whichever side wrote it.
-inline const std::array<document_probe, 7> document_probes{
+inline const std::array<document_probe, 6> document_probes{
         document_probe{true, "non_text_mapping_key"},
         document_probe{false, "argument_without_default"},
         document_probe{false, "dirname_command"},
         document_probe{false, "include_outside_link", false, {}, false, {}, {}, false, false, "doc/top.xacro"},
         document_probe{false, "include_package_filename", true},
-        document_probe{false, "include_glob_filename", false, "include_glob_filename.d", true},
         document_probe{false, "attribute_value_raw_less_than"},
 };
 

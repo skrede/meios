@@ -22,6 +22,13 @@ bool refuse_probe(expand_ctx &ctx, pugi::xml_node in, const std::string &spellin
 
 bool refuse_uncontained(expand_ctx &ctx, pugi::xml_node in, const std::string &written);
 
+beside_probe probe_anchor(const expand_ctx &ctx, const std::filesystem::path &anchor, const std::string &written);
+
+// A pattern is globbed where neither the probe nor the serving layer finds its exact name, or where the platform refuses
+// the name; a spelling read with `pattern` false, each match a glob found among them, is a missing include there instead.
+bool include_probed(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::path &anchor, const std::string &normalized, const std::string &written, const beside_probe &probe,
+                    bool pattern, pugi::xml_node out);
+
 bool include_from_sources(expand_ctx &ctx, pugi::xml_node in, const std::string &package, const std::string &normalized, const std::string &written, pugi::xml_node out);
 
 bool include_beside(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::path &anchor, const std::string &normalized, const std::string &written, pugi::xml_node out);

@@ -31,7 +31,6 @@ DOCUMENT_PROBES = ("non_text_mapping_key",
                    "dirname_command",
                    "include_outside_link",
                    "include_package_filename",
-                   "include_glob_filename",
                    "attribute_value_raw_less_than") + GRAMMAR_DOCUMENT_PROBES
 PROBE_DIR = REPO / "tests" / "fixtures" / "xacro" / "probes"
 
@@ -143,4 +142,5 @@ AGREEMENT_PROBES = (("property_default_over_argument", "property_default_over_ar
                     ("include_absolute_path", "include_absolute_path", {"probe_directory": "@STAGE@"}),
                     ("include_find_climbs_out_of_package", "include_find_climbs_out_of_package", None),
                     ("find_relative_root", "find_relative_root", None),
-                    ("find_dotted_root", "find_dotted_root", None)) + GRAMMAR_AGREEMENT_PROBES + NUMBER_AGREEMENT_PROBES + EXPRESSION_AGREEMENT_PROBES
+                    ("find_dotted_root", "find_dotted_root", None),
+                    ("include_glob_filename", "include_glob_filename", None)) + GRAMMAR_AGREEMENT_PROBES + NUMBER_AGREEMENT_PROBES + EXPRESSION_AGREEMENT_PROBES

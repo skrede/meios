@@ -51,6 +51,8 @@ constexpr completeness cleared_by(diagnostic_code code) noexcept
         case diagnostic_code::expression_error:          return completeness::parsed;
         case diagnostic_code::unsupported_expression:    return completeness::parsed;
         case diagnostic_code::unresolved_include:        return completeness::parsed;
+        // xacro includes nothing for a pattern matching nothing too, so the warning leaves every claim standing.
+        case diagnostic_code::unmatched_include_glob:    return completeness::none;
         case diagnostic_code::xacro_parse_error:         return completeness::parsed;
         case diagnostic_code::xacro_structural_error:    return completeness::parsed;
         case diagnostic_code::expansion_budget_exceeded: return completeness::parsed;

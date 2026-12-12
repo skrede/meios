@@ -10,6 +10,7 @@ set(meios_module_test_stems
         xacro_subst_command xacro_dirname_command xacro_subst_order xacro_binding
         xacro_budget xacro_depth xacro_arg xacro_arg_declaration xacro_arg_domain xacro_arg_helper xacro_message_helper xacro_eval_command xacro_unsupported
         xacro_unsupported_location xacro_command_body xacro_command_words xacro_forbidden_reference xacro_forbidden_output xacro_glob_match xacro_glob_walk
+        xacro_include_glob xacro_include_glob_miss
         xacro_corpus
         forward_scan
         yaml_resource yaml_resource_containment yaml_resource_unnamed yaml_resource_relative yaml_grammar yaml_verdict io_concept

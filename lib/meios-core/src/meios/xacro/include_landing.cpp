@@ -1,3 +1,5 @@
+#include "glob_match.h"
+#include "include_glob.h"
 #include "expand_context.h"
 #include "include_locate.h"
 #include "include_routes.h"
@@ -39,14 +41,6 @@ std::optional<served_document> served_by_find(const include_target &target)
     return served_document{target.found->layer, target.found->package, normalize_relative(target.relative, escaped)};
 }
 
-bool enter_landed(expand_ctx &ctx, pugi::xml_node in, const resolved_asset &hit, const include_target &target, pugi::xml_node out)
-{
-    std::optional<served_document> served = served_by_find(target);
-    if(served)
-        ctx.sources.note_shadows(served->package, served->relative, served->layer + 1, ctx.log);
-    return enter_include(ctx, in, located_include{hit, target.landing, std::move(served)}, out);
-}
-
 // A layer stating no directory, such as a caller's own source, has no root covering what its find located, so that
 // directory admits the landing the find led; a layer stating its directories is judged by them alone.
 root_set admitting(const expand_ctx &ctx, const include_target &target)
@@ -60,6 +54,14 @@ root_set admitting(const expand_ctx &ctx, const include_target &target)
     return roots;
 }
 
+// A name the platform refuses to look up is globbed, as one naming nothing is.
+bool literal_missed(const beside_probe &probe)
+{
+    return probe.cause || (!probe.hit && !probe.uncontained);
+}
+
+}
+
 beside_probe probe_landing(const expand_ctx &ctx, const include_target &target, const std::string &written)
 {
     const std::filesystem::path document = absolute_base(ctx.scope.active_document());
@@ -68,6 +70,19 @@ beside_probe probe_landing(const expand_ctx &ctx, const include_target &target, 
     return probe_beside(document, written, admitting(ctx, target));
 }
 
+bool enter_landed(expand_ctx &ctx, pugi::xml_node in, const beside_probe &probe, const include_target &target, pugi::xml_node out)
+{
+    if(!probe.hit)
+        return missing_include(ctx, in, "xacro:include could not resolve \"" + target.landing.string() + "\": found nothing where it lands");
+    std::optional<served_document> served = served_by_find(target);
+    if(served)
+        ctx.sources.note_shadows(served->package, served->relative, served->layer + 1, ctx.log);
+    return enter_include(ctx, in, located_include{*probe.hit, target.landing, std::move(served)}, out);
+}
+
+std::string landing_pattern(const include_target &target)
+{
+    return target.found ? target.relative : target.landing.relative_path().generic_string();
 }
 
 // Opened as written and judged, as a relative include is, by where its canonical target lies; a landing on nothing is a
@@ -80,13 +95,13 @@ bool include_landing(expand_ctx &ctx, pugi::xml_node in, const include_target &t
         return fail(ctx, in, diagnostic_code::unresolved_include,
                     "xacro:include could not resolve \"" + written + "\": the filename is rooted but not absolute, so it names no single file");
     const beside_probe probe = probe_landing(ctx, target, written);
+    if(has_glob_magic(landing_pattern(target)) && literal_missed(probe))
+        return glob_landing(ctx, in, target, out);
     if(probe.cause)
         return refuse_probe(ctx, in, written, landing, *probe.cause);
     if(probe.uncontained)
         return refuse_uncontained(ctx, in, written);
-    if(!probe.hit)
-        return missing_include(ctx, in, "xacro:include could not resolve \"" + written + "\": found nothing where it lands");
-    return enter_landed(ctx, in, *probe.hit, target, out);
+    return enter_landed(ctx, in, probe, target, out);
 }
 
 }
