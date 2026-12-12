@@ -1303,7 +1303,9 @@ The built-in evaluator is Python-free: a construct whose meaning only Python giv
 loudly, and is evaluated under `meios::eval-python` instead. The two lists below name where meios
 refuses a document xacro renders, or renders it otherwise, and keeps doing so: a documented exception
 follows from a rule meios holds throughout, and an accepted difference is one behavior kept by decision
-or until it is revisited. Each bullet points at its fuller entry above where there is one.
+or until it is revisited. Each bullet points at its fuller entry above where there is one. The
+differences in how an include filename is globbed are named in the [evaluation
+guide](evaluation.md#where-meios-and-xacro-differ) instead.
 
 ### Documented exceptions
 
@@ -1366,7 +1368,7 @@ or until it is revisited. Each bullet points at its fuller entry above where the
 
 ## What carries each claim
 
-This page makes ninety-five claims — the bold sentence that opens each entry above — and this table
+This page makes ninety-four claims — the bold sentence that opens each entry above — and this table
 says, for every one of them, what would fail if the claim stopped being true. A claim is carried by a
 case (named by the stem it lives in and its own wording), by a row in a committed record, or by
 nothing at all. **Nothing at all is a legitimate answer here and it is written as one**, because a

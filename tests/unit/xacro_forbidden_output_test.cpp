@@ -79,3 +79,18 @@ TEST_CASE("a comparison over a produced NUL renders and a surrogate still refuse
     REQUIRE_FALSE(out.has_value());
     CHECK(out.error().message.find("surrogate") != std::string::npos);
 }
+
+TEST_CASE("U+0003 or U+0004 an evaluation writes refuses like any other forbidden character", "[xacro][forbidden_output]")
+{
+    refuses_naming(R"(<link name="l${'%c' % 3}x"/>)", "U+0003");
+    refuses_naming(R"(<xacro:property name="p" value="${'%c' % 3}"/><link name="l${p}x"/>)", "U+0003");
+    refuses_naming(R"(<link name="${'%c' % 3}"/>)", "U+0003");
+    refuses_naming(R"(<link name="l${'%c' % 4 + 'inf'}x"/>)", "U+0004");
+}
+
+TEST_CASE("a null or non-finite result still renders its spelling", "[xacro][forbidden_output]")
+{
+    renders(R"(<link name="l${None}x"/>)", "<link name=\"lNonex\"");
+    renders(R"(<xacro:property name="p" value="${None}"/><link name="l${p}x" a="${p}"/>)", "a=\"None\"");
+    renders(R"(<xacro:property name="q" value="1e400"/><link name="l${q}x" a="${-q}"/>)", "<link name=\"linfx\" a=\"-inf\"");
+}

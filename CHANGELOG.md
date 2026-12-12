@@ -181,7 +181,9 @@ changes onwards to a stable `v1.0.0` release.
   with a dot unless the pattern does, and matching is case-insensitive on Windows alone. A match outside
   every admitted directory refuses the whole include under `uncontained_asset` before any match is
   read. A pattern matching nothing includes nothing and warns under `unmatched_include_glob`, or, under
-  `optional="true"`, leaves only the note a missing optional file leaves.
+  `optional="true"`, leaves only the note a missing optional file leaves. A `package://` filename, a
+  relative include in a document a layer served as bytes, and a find spelling only a layer serving
+  bytes answers are looked up literally, as before.
 - `diagnostic_code::unmatched_include_glob`, named `"unmatched_include_glob"`: the warning for an
   include filename whose pattern matched no file. It clears no claim.
 
@@ -189,6 +191,11 @@ changes onwards to a stable `v1.0.0` release.
 
 - An include filename holding a glob character no longer refuses under `unresolved_include` when no
   file has that exact name; it is globbed instead.
+- Under the built-in evaluator a raw U+0001 to U+0004 written directly into element text or an
+  attribute now refuses at the element, as any character XML 1.0 forbids does; before, it was erased. A
+  CDATA section and the values of `xacro:attribute` and `xacro:element` still erase it. An evaluation
+  result holding U+0003 or U+0004, such as `l${'%c' % 3}x`, now refuses the same way instead of being
+  written as `None` or as the spelling of an infinity.
 - Under the `warn` and `skip` policies, an expression that resolves keeps its informational records
   as well as its warnings, so a `xacro.message` or `xacro.print_location` record is not dropped.
 - The evaluator ceiling on the magnitude of an exponentiation's real operands bounds a finite operand

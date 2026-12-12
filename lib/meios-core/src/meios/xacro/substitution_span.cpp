@@ -88,8 +88,12 @@ std::optional<std::string> resolve_span(subst_ctx &ctx, char opener, std::string
     return dispatch(ctx, resolved);
 }
 
-std::string_view written_span(const std::string &result)
+// Only an injected backend writes marker bytes, so a built-in result holding one is written as is for the output check
+// to refuse.
+std::string_view written_span(const subst_ctx &ctx, const std::string &result)
 {
+    if(!ctx.backend)
+        return result;
     if(marks_null(result))
         return "None";
     return marks_nonfinite(result) ? std::string_view(result).substr(1) : std::string_view(result);
@@ -112,7 +116,7 @@ bool expand_span(subst_ctx &ctx, std::string_view raw, std::size_t dollar, std::
     std::string_view inner = raw.substr(dollar + 2, close - dollar - 2);
     std::optional<std::string> result = resolve_span(ctx, opener, inner, span_offset);
     if(result)
-        out.append(written_span(*result));
+        out.append(written_span(ctx, *result));
     else if(!leave_verbatim(ctx, raw.substr(dollar, close - dollar + 1), span_offset, out))
         return false;
     cursor = close + 1;

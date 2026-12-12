@@ -9,6 +9,7 @@
 #include "meios/xacro/structural.h"
 #include "meios/xacro/eval_scope.h"
 #include "meios/xacro/core_evaluator.h"
+#include "meios/xacro/container_marker.h"
 #include "meios/xacro/evaluator_handle.h"
 
 #include "meios/xacro/detail/scope_read.h"
@@ -69,11 +70,22 @@ bool scan_inner(subst_ctx &ctx, std::string_view expr, std::size_t base, std::st
     return level.admitted() && scan(ctx, expr, out, base);
 }
 
+// Only an injected backend writes marker bytes, so a built-in result holding one stays text for the output check to
+// refuse.
+value classified(const subst_ctx &ctx, std::string_view text)
+{
+    if(ctx.backend && marks_null(text))
+        return value{};
+    if(ctx.backend && marks_nonfinite(text))
+        return value{ nonfinite_real(text) };
+    return classify(text);
+}
+
 // Text from a bound name or an expression is reclassified alike, so an exact span and mixed text agree on what a
 // numeric- or boolean-looking text means. An injected backend keeps its text path and its container transport.
-value reclassified(const value &read)
+value reclassified(const subst_ctx &ctx, const value &read)
 {
-    return read.kind() == value_kind::string ? classify(*read.text()) : read;
+    return read.kind() == value_kind::string ? classified(ctx, *read.text()) : read;
 }
 
 std::optional<value> eval_scanned(subst_ctx &ctx, std::string_view expr, std::size_t base)
@@ -86,12 +98,12 @@ std::optional<value> eval_scanned(subst_ctx &ctx, std::string_view expr, std::si
     if(ctx.backend)
     {
         std::optional<std::string> text = eval_expr(ctx, body, ctx.scope);
-        return text ? std::optional<value>(classify(*text)) : std::nullopt;
+        return text ? std::optional<value>(classified(ctx, *text)) : std::nullopt;
     }
     std::optional<value> read = eval_native(ctx, body);
     if(!read)
         return std::nullopt;
-    return reclassified(*read);
+    return reclassified(ctx, *read);
 }
 
 }
@@ -116,7 +128,7 @@ std::optional<value> eval_exact(subst_ctx &ctx, std::string_view expr, std::size
         if(bound.failed())
             return std::nullopt;
         if(bound.bound)
-            return reclassified(*bound.bound);
+            return reclassified(ctx, *bound.bound);
     }
     return eval_scanned(ctx, expr, base);
 }

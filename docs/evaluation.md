@@ -1021,10 +1021,16 @@ part of the pattern before the last separator matches directories only. Matching
 Windows and case-sensitive elsewhere. Every match must lie inside the admitted directories, or the
 whole include refuses under `uncontained_asset` at the include element before any match is read. A
 pattern matching nothing warns under `unmatched_include_glob` and includes nothing; under `optional` it
-warns not and leaves only the note a missing optional file leaves. Two differences are accepted. The
-directory a find or the document's own location supplies is never globbed, so only the part the author
-wrote after it is a pattern, where xacro globs the whole joined path. On Windows only ASCII letters fold
-case, where xacro folds every letter. The `include_glob_filename` and `include_glob_matching_nothing`
+warns not and leaves only the note a missing optional file leaves. A `package://` filename, a relative
+include in a document a layer served as bytes, and a find spelling only a layer serving bytes answers
+are looked up literally and never globbed, so a wildcard there refuses as a missing file. Three
+differences are accepted. The directory a find or the document's own location supplies is never
+globbed, so only the part the author wrote after it is a pattern, where xacro globs the whole joined
+path. On Windows only ASCII letters fold case, where xacro folds every letter, and a name is matched by
+its UTF-8 spelling, but a match the ANSI code page cannot spell fails as a missing file, since no path
+in that code page opens it, and a name holding an unpaired surrogate is not listed. Under `optional`, a
+match that cannot be looked up, such as a link in a loop, skips the whole include, where xacro skips
+only that file and includes the others. The `include_glob_filename` and `include_glob_matching_nothing`
 agreement probes compare `$(find p)/urdf/c.xac?o` and `nomatch_*.xacro` against a fresh xacro render,
 and the `xacro_include_glob.` and `xacro_include_glob_miss.` cases pin the written name first, the
 wildcard forms, the order, the hidden names, the warning and the refusal.
@@ -1777,13 +1783,17 @@ difference: it never gains a member path. `${dict(a=1)['a']}` reads after any nu
 `${dict(a=1).a}` refuses after none, because what the dotted rule gates on is which document a value
 came out of and an authored container came out of none.
 
-**A control character an author writes is erased.** Under the opt-in backend a container does cross a
-property boundary as text, delimited by two control characters the XML 1.0 charset clause forbids
-outright, so neither can appear in a legitimate document. Written as a character reference, such a
-character is refused when the document is read, as XML 1.0 forbids it. An author who writes one
-anyway as a raw byte gains nothing by it: the character is erased from authored text before that
-text becomes a property value, an argument default, a macro parameter or a caller-supplied argument. The reachability an auxiliary load grants therefore cannot be forged
-from a description.
+**A control character an author writes is erased from a binding, a CDATA section and a `xacro:attribute`
+value.** Under the opt-in backend a container does cross a property boundary as text, delimited by two
+control characters the XML 1.0 charset clause forbids outright, so neither can appear in a legitimate
+document. Written as a character reference, such a character is refused when the document is read, as
+XML 1.0 forbids it. An author who writes one anyway as a raw byte gains nothing by it: the character is
+erased from authored text before that text becomes a property value, an argument default, a macro
+parameter or a caller-supplied argument. The reachability an auxiliary load grants therefore cannot be
+forged from a description. The same erase runs over a CDATA section and over the values of
+`xacro:attribute` and `xacro:element`. Written as a raw byte into other element text or an attribute,
+U+0001 to U+0004 refuse at the element under the built-in evaluator, as any character XML 1.0 forbids
+does, and are erased under `meios::eval-python`.
 
 **A character XML 1.0 does not allow refuses where an evaluation writes it.** Under the built-in
 evaluator such a character, however an evaluation produced it (for example `${'%c' % 1}` or

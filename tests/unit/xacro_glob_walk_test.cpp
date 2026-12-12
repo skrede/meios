@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 #include <cstdint>
+#include <fstream>
 #include <optional>
 #include <filesystem>
 
@@ -83,4 +84,22 @@ TEST_CASE("the walk stops when its charge refuses", "[xacro][glob]")
 
     CHECK(meios::detail::glob_walk(files.root(), "*.xacro", third_refuses) == std::nullopt);
     CHECK(calls == 3);
+}
+
+TEST_CASE("a name outside the narrow code page is matched by its UTF-8 spelling", "[xacro][glob]")
+{
+    const include_tree::tree files;
+    files.write("a.xacro", "<robot/>");
+    const std::filesystem::path named = std::filesystem::path(u8"\u65E5\u672C.xacro");
+    std::ofstream(files.root() / named) << "<robot/>";
+    const std::string utf8 = "\xE6\x97\xA5\xE6\x9C\xAC.xacro";
+
+    const matches all = meios::detail::glob_walk(files.root(), "*.xacro", always);
+    REQUIRE(all);
+    REQUIRE(all->size() == 2);
+    CHECK(all->front() == "a.xacro");
+    const matches led = meios::detail::glob_walk(files.root(), "\xE6\x97\xA5*", always);
+    REQUIRE(led);
+    REQUIRE(led->size() == 1);
+    CHECK((led->front() == utf8 || std::filesystem::path(led->front()) == named));
 }

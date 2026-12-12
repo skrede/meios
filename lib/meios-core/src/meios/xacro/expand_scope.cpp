@@ -2,7 +2,6 @@
 
 #include "meios/xacro/value.h"
 #include "meios/xacro/structural.h"
-#include "meios/xacro/container_marker.h"
 
 #include "meios/xacro/detail/numeric.h"
 
@@ -18,10 +17,6 @@ namespace meios::detail
 // renders as written, not as a rounded real.
 value classify(std::string_view text)
 {
-    if(marks_null(text))
-        return value{};
-    if(marks_nonfinite(text))
-        return value{ nonfinite_real(text) };
     if(std::optional<value> integer = integer_literal(text))
         return *integer;
     bool ok = false;
