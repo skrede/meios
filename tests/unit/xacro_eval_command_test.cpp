@@ -5,6 +5,7 @@
 #include <string>
 #include <fstream>
 #include <sstream>
+#include <utility>
 #include <filesystem>
 #include <string_view>
 
@@ -142,4 +143,21 @@ TEST_CASE("the evaluation command binds neither the math nor the python namespac
 {
     CHECK(refusal(document_of(R"XML(<link name="$(eval math.pi)"/>)XML")).code == meios::diagnostic_code::expression_error);
     CHECK(refusal(document_of(R"XML(<link name="$(eval python.min)"/>)XML")).message.find("'python' namespace") != std::string::npos);
+}
+
+TEST_CASE("the evaluation command refuses a literal the built-in evaluator does not read with the expression's own message", "[xacro][eval_command]")
+{
+    constexpr std::string_view argument = R"XML(<xacro:arg name="b" default="x"/>)XML";
+    const std::pair<std::string_view, std::string_view> literals[] = {
+        {"r'a' + b", "the raw string literal r'a' is not read by the built-in evaluator"},
+        {"'''a''' + b", "the triple-quoted string literal '''a''' is not read by the built-in evaluator"},
+        {"'a\\x41' + b", "unsupported expression at ''a\\x41' + b'"},
+    };
+    for(const auto &[body, message] : literals)
+    {
+        const meios::expansion_error refused = refusal(document_of(std::string(argument) + "<link name=\"$(eval " + std::string(body) + ")\"/>"));
+        CHECK(refused.code == meios::diagnostic_code::unsupported_expression);
+        CHECK(refused.message.find(message) != std::string::npos);
+        CHECK(refused.message.find("use eval-python") != std::string::npos);
+    }
 }

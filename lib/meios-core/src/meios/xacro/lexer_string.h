@@ -5,6 +5,7 @@
 
 #include <vector>
 #include <cstddef>
+#include <optional>
 #include <string_view>
 
 namespace meios::detail
@@ -15,6 +16,8 @@ bool line_break(char c);
 bool raw_literal(std::string_view text);
 
 bool triple_quoted(std::string_view text);
+
+std::optional<std::size_t> closed_literal_end(std::string_view src, std::size_t i);
 
 std::size_t push_unread_literal(std::string_view src, std::size_t i, std::size_t open, std::vector<token> &out);
 

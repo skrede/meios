@@ -59,6 +59,24 @@ TEST_CASE("the evaluation command types an argument and resolves the built-in na
     REQUIRE(leaves(out, "<l>1.5_2.718281828459045_True_L</l>"));
 }
 
+TEST_CASE("the evaluation command binds an argument written after a literal the built-in evaluator does not read, under the python evaluator", "[eval_python]")
+{
+    constexpr std::string_view arguments = R"XML(<xacro:arg name="b" default="x"/><xacro:arg name="c" default="y"/>)XML";
+    CHECK(leaves(under_python(arguments, "$(eval r'a' + b)"), "<l>ax</l>"));
+    CHECK(leaves(under_python(arguments, "$(eval R'a' + b)"), "<l>ax</l>"));
+    CHECK(leaves(under_python(arguments, "$(eval '''a''' + b)"), "<l>ax</l>"));
+    CHECK(leaves(under_python(arguments, "$(eval 'a\\x41' + b)"), "<l>aAx</l>"));
+    CHECK(leaves(under_python(arguments, "$(eval b + r'a' + c)"), "<l>xay</l>"));
+    CHECK(leaves(under_python(arguments, "$(eval r'a' + '''b''' + c)"), "<l>aby</l>"));
+}
+
+TEST_CASE("an unclosed literal still ends the evaluation command under the python evaluator", "[eval_python]")
+{
+    const outcome out = under_python(R"XML(<xacro:arg name="b" default="x"/>)XML", "$(eval r'a + b)");
+    REQUIRE_FALSE(out.expanded.has_value());
+    CHECK(out.reported.find("(expression_error)") != std::string::npos);
+}
+
 TEST_CASE("the evaluation command reads no property under the python evaluator, though an expression does", "[eval_python]")
 {
     meios::eval_scope scope;

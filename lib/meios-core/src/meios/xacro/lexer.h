@@ -67,7 +67,15 @@ inline std::string_view name_of(const token &one)
 // A bytes literal opens with one of Python's bytes prefixes, b alone or beside r, in either case.
 bool bytes_literal(std::string_view text);
 
-std::vector<token> tokenize(std::string_view source);
+// The parser's stream ends at a closed literal the built-in evaluator leaves unread; a scan for the names an evaluator
+// reads goes on past it, as Python's tokenizer does.
+enum class past_unread_literal
+{
+    stop,
+    read_on,
+};
+
+std::vector<token> tokenize(std::string_view source, past_unread_literal past = past_unread_literal::stop);
 
 }
 

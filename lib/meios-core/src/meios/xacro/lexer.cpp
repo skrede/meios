@@ -139,7 +139,7 @@ bool bytes_literal(std::string_view text)
 
 // Python's tokenizer ends the logical line at a line break outside brackets, so a break followed by another token
 // cannot continue the expression. The break replaces the stream as a lexical fault does, so the parser reports it.
-std::vector<token> tokenize(std::string_view source)
+std::vector<token> tokenize(std::string_view source, past_unread_literal past)
 {
     std::vector<token> tokens;
     std::size_t depth    = 0;
@@ -152,8 +152,11 @@ std::vector<token> tokenize(std::string_view source)
         if(std::isspace(static_cast<unsigned char>(c)) != 0) { ++i; continue; }
         if(c == '#') { i = skip_comment(source, i); continue; }
         if(line_end != std::string_view::npos) { push_fault(source, source.substr(line_end, 1), tokens); break; }
-        i     = push_next(source, i, tokens);
-        depth = next_depth(depth, tokens.back().kind);
+        const std::size_t start = i;
+        i                       = push_next(source, i, tokens);
+        depth                   = next_depth(depth, tokens.back().kind);
+        if(past == past_unread_literal::read_on && tokens.back().kind == token_kind::unsupported)
+            i = closed_literal_end(source, start).value_or(i);
     }
     tokens.push_back(token{ token_kind::end, {} });
     return tokens;

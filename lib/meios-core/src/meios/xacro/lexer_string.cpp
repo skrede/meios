@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 #include <cstddef>
+#include <optional>
 #include <algorithm>
 #include <string_view>
 
@@ -40,6 +41,17 @@ std::size_t literal_end(std::string_view src, std::size_t j, std::string_view cl
 
 }
 
+std::optional<std::size_t> closed_literal_end(std::string_view src, std::size_t i)
+{
+    const std::size_t open = raw_literal(src.substr(i, 2)) ? i + 1 : i;
+    if(open >= src.size() || (src[open] != '\'' && src[open] != '"')) return std::nullopt;
+    const std::size_t width      = triple_quoted(src.substr(open, 3)) ? 3 : 1;
+    const std::string_view close = src.substr(open, width);
+    const std::size_t j          = literal_end(src, open + width, close, width == 3);
+    if(src.substr(j, width) != close) return std::nullopt;
+    return j + width;
+}
+
 // Python reads the raw and the triple-quoted literal and the core does not: a closed one refuses as unsupported, an
 // unclosed one as the unterminated literal Python also refuses. Either consumes the rest, as any refusal does.
 std::size_t push_unread_literal(std::string_view src, std::size_t i, std::size_t open, std::vector<token> &out)
@@ -56,7 +68,7 @@ std::size_t push_unread_literal(std::string_view src, std::size_t i, std::size_t
 
 // The core reads no escape sequence, so a backslash in either quote style refuses as unsupported, left to eval-python,
 // which reads escapes. A raw line break leaves the literal unterminated, as in Python, and its token stops before the
-// break so the message holds no more of the expression. A refusal consumes the rest: nothing resynchronizes.
+// break so the message holds no more of the expression. A refusal consumes the rest of the source.
 std::size_t push_string(std::string_view src, std::size_t i, std::vector<token> &out)
 {
     if(triple_quoted(src.substr(i, 3))) return push_unread_literal(src, i, i, out);

@@ -89,7 +89,7 @@ std::optional<std::string> eval_command(subst_ctx &ctx, std::string_view body)
         return refuse(ctx, "the evaluation command's body holds a double underscore '__', which the body may not");
     eval_scope over;
     bind_reference_names(over);
-    const std::vector<token> tokens = tokenize(body);
+    const std::vector<token> tokens = tokenize(body, past_unread_literal::read_on);
     for(std::size_t at = 0; at < tokens.size(); ++at)
     {
         std::optional<std::string> refused = uncalled_function(tokens, at);
