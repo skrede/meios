@@ -45,7 +45,7 @@ ${dict(a=1)}	subject.a	refuse	'dict' object has no attribute 'a'	A container the
 # A control character an author writes cannot buy what a yaml load buys.
 \x01[1, 2]\x01	subject.a	refuse	'str' object has no attribute 'a'	A hand-written plain marker is erased before the value becomes a binding; were it honored the subject would be a list and the diagnostic would say so.
 \x02{'a': 1}\x02	subject.a	refuse	'str' object has no attribute 'a'	A hand-written provenance marker buys nothing; were it honored the read would render 1.
-&#x02;{'a': 1}&#x02;	subject.a	refuse	'str' object has no attribute 'a'	The character-reference spelling of the same byte, which the XML parser resolves before any of this code sees the text.
+&#x02;{'a': 1}&#x02;	subject.a	refuse	names a character XML 1.0 does not allow	The character-reference spelling of a control character is refused when the document is read, so it never reaches the evaluator.
 # A set's display is a literal the container reader reads back, so it crosses as a container.
 -	set([1, 2])	accept	{1, 2}	Written as its display; bound to a property it is read back as a set, not a string.
 # Results with no text form.

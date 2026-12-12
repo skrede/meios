@@ -111,5 +111,8 @@ TEST_CASE("a non-finite marker already in a binding is read as a real", "[eval_p
 
 TEST_CASE("a forged non-finite marker in element text is erased on the way out", "[eval_python][nonfinite]")
 {
-    CHECK(renders_clean("<l>&#x4;inf</l>", "<l>inf</l>"));
+    CHECK(renders_clean("<l>" + std::string(1, meios::detail::nonfinite_marker) + "inf</l>", "<l>inf</l>"));
+    const outcome refused = expand_body("<l>&#x4;inf</l>");
+    REQUIRE_FALSE(refused.expanded.has_value());
+    CHECK(refused.expanded.error().code == meios::diagnostic_code::xacro_parse_error);
 }

@@ -6,6 +6,9 @@
 
 #include "meios/model/tree.h"
 
+#include "meios/detail/text_location.h"
+#include "meios/detail/forbidden_reference.h"
+
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/diagnostic_code.h"
@@ -85,6 +88,24 @@ void emit_joints(pugi::xml_node robot, std::string_view text, const std::filesys
             sink.on_joint(*built);
 }
 
+bool refuse_document(parse_context &context, const source_location &at, const std::string &reason)
+{
+    context.log.log(level::error, diagnostic_code::xml_parse_error, at, "urdf parse error: " + reason);
+    return false;
+}
+
+// Ungraded by the document-validity setting: a reference XML 1.0 forbids makes the document malformed, as a parse
+// failure does.
+bool document_admitted(std::string_view source, const pugi::xml_parse_result &parsed, parse_context &context)
+{
+    if(!parsed)
+        return refuse_document(context, detail::offset_location(source, parsed.offset, context.document), parsed.description());
+    const std::optional<detail::forbidden_reference> hit = detail::find_forbidden_reference(source);
+    if(hit)
+        return refuse_document(context, detail::offset_location(source, hit->offset, context.document), detail::forbidden_reference_message(*hit));
+    return true;
+}
+
 }
 
 void basic_parser<urdf_reader>::parse_erased(std::string_view source, erased_sink &sink)
@@ -92,13 +113,8 @@ void basic_parser<urdf_reader>::parse_erased(std::string_view source, erased_sin
     pugi::xml_document doc;
     const unsigned flags = pugi::parse_default | pugi::parse_comments | pugi::parse_ws_pcdata;
     const pugi::xml_parse_result parsed = doc.load_buffer(source.data(), source.size(), flags);
-    if(!parsed)
-    {
-        m_context.log.log(level::error, diagnostic_code::xml_parse_error,
-                          detail::offset_location(source, parsed.offset, m_context.document),
-                          std::string("urdf parse error: ") + parsed.description());
+    if(!document_admitted(source, parsed, m_context))
         return;
-    }
     const std::filesystem::path &file = m_context.document;
     if(!detail::run_strictness(doc, source, file, m_context) && m_context.strict == strictness::fail)
         return;

@@ -8,6 +8,7 @@
 #include "meios/io/admitted_roots.h"
 
 #include "meios/detail/text_location.h"
+#include "meios/detail/forbidden_reference.h"
 
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
@@ -89,6 +90,14 @@ bool walk_document(detail::expand_ctx &ctx, const pugi::xml_document &doc, pugi:
 
 }
 
+bool detail::references_allowed(expand_ctx &ctx, std::string_view text, const std::filesystem::path &file, std::string_view prefix)
+{
+    const std::optional<forbidden_reference> hit = find_forbidden_reference(text);
+    if(hit)
+        fail(ctx, offset_location(text, hit->offset, file), diagnostic_code::xacro_parse_error, std::string(prefix) + forbidden_reference_message(*hit));
+    return !hit;
+}
+
 // pugixml's default parse flags never load a DTD or resolve external entities, so an XXE or entity-expansion payload
 // has no effect; keep it at parse_default.
 expected<expansion, expansion_error> expand(std::string_view source, eval_scope &scope,
@@ -105,6 +114,8 @@ expected<expansion, expansion_error> expand(std::string_view source, eval_scope 
     pugi::xml_parse_result parsed = doc.load_buffer(source.data(), source.size());
     if(!parsed)
         return refuse_parse(ctx, source, document, parsed);
+    if(!detail::references_allowed(ctx, source, document, "xacro parse error: "))
+        return refuse(ctx, document);
     seed_document(ctx, source, document);
     pugi::xml_document result;
     if(!walk_document(ctx, doc, result, document))

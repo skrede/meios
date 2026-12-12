@@ -2,6 +2,7 @@
 #include "meios/xacro/budget.h"
 
 #include "meios/detail/text_location.h"
+#include "meios/detail/forbidden_reference.h"
 
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
@@ -120,6 +121,14 @@ bool walk(pugi::xml_node node, std::string_view source, const std::filesystem::p
     return true;
 }
 
+bool references_allowed(std::string_view source, const std::filesystem::path &path, log_sink &log)
+{
+    const std::optional<detail::forbidden_reference> hit = detail::find_forbidden_reference(source);
+    if(hit)
+        log.log(level::error, diagnostic_code::xacro_parse_error, detail::offset_location(source, hit->offset, path), "arg scan: " + detail::forbidden_reference_message(*hit));
+    return !hit;
+}
+
 // A pre-load completion scan has no document path, so its records carry an empty path with a real line and column.
 std::vector<arg_declaration> scan_args_impl(std::string_view source,
                                             const std::filesystem::path &path, log_sink &log)
@@ -134,6 +143,8 @@ std::vector<arg_declaration> scan_args_impl(std::string_view source,
                 "arg scan: document did not parse");
         return out;
     }
+    if(!references_allowed(source, path, log))
+        return out;
     std::size_t work = 0;
     walk(doc, source, path, expansion_limits{}.work, work, out, log);
     return out;

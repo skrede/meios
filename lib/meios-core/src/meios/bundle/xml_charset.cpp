@@ -1,5 +1,7 @@
 #include "writer_detail.h"
 
+#include "meios/detail/utf8.h"
+
 #include <cstddef>
 #include <string_view>
 
@@ -44,19 +46,6 @@ bool decode(std::string_view text, std::size_t &i, char32_t &cp)
     return true;
 }
 
-// W3C XML 1.0 §2.2 Char: #x9 | #xA | #xD | [#x20-#xD7FF] | [#xE000-#xFFFD] | [#x10000-#x10FFFF]. The other C0 controls
-// are what pugixml would emit as illegal &#n; references.
-bool codepoint_ok(char32_t cp)
-{
-    if(cp == 0x9 || cp == 0xA || cp == 0xD)
-        return true;
-    if(cp >= 0x20 && cp <= 0xD7FF)
-        return true;
-    if(cp >= 0xE000 && cp <= 0xFFFD)
-        return true;
-    return cp >= 0x10000 && cp <= 0x10FFFF;
-}
-
 }
 
 bool xml10_char_ok(std::string_view text)
@@ -65,7 +54,7 @@ bool xml10_char_ok(std::string_view text)
     while(i < text.size())
     {
         char32_t cp = 0;
-        if(!decode(text, i, cp) || !codepoint_ok(cp))
+        if(!decode(text, i, cp) || !xml_char(cp))
             return false;
     }
     return true;

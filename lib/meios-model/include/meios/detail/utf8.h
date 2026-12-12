@@ -30,6 +30,18 @@ inline bool utf8_scalar(char32_t value, std::size_t length)
     return value >= least[length] && value <= 0x10FFFF && (value < 0xD800 || value > 0xDFFF);
 }
 
+// XML 1.0 (fifth edition) section 2.2, the Char production.
+inline bool xml_char(char32_t point)
+{
+    if(point == 0x9 || point == 0xA || point == 0xD)
+        return true;
+    if(point >= 0x20 && point <= 0xD7FF)
+        return true;
+    if(point >= 0xE000 && point <= 0xFFFD)
+        return true;
+    return point >= 0x10000 && point <= 0x10FFFF;
+}
+
 inline utf8_point decode_utf8(std::string_view text, std::size_t at)
 {
     const auto lead          = static_cast<std::uint8_t>(text[at]);

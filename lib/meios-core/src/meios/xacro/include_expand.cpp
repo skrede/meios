@@ -94,7 +94,7 @@ bool splice(expand_ctx &ctx, pugi::xml_node in, located_include &found, const st
         return fail(ctx, offset_location(parked, parsed.offset, key),
                     diagnostic_code::xacro_parse_error,
                     std::string("xacro:include parse error: ") + parsed.description());
-    return descend(ctx, doc, parked, key, found, out);
+    return references_allowed(ctx, parked, key, "xacro:include parse error: ") && descend(ctx, doc, parked, key, found, out);
 }
 
 // A package:// filename resolves through the sources, a recorded divergence from xacro, which joins it as a relative

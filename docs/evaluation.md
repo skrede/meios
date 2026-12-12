@@ -1771,11 +1771,10 @@ came out of and an authored container came out of none.
 
 **A control character an author writes is erased.** Under the opt-in backend a container does cross a
 property boundary as text, delimited by two control characters the XML 1.0 charset clause forbids
-outright, so neither can appear in a legitimate document. An author who writes one anyway — as a raw
-byte, or as the
-character-reference spelling of the same code point — gains nothing by it: the character is erased
-from authored text before that text becomes a property value, an argument default, a macro parameter
-or a caller-supplied argument. The reachability an auxiliary load grants therefore cannot be forged
+outright, so neither can appear in a legitimate document. Written as a character reference, such a
+character is refused when the document is read, as XML 1.0 forbids it. An author who writes one
+anyway as a raw byte gains nothing by it: the character is erased from authored text before that
+text becomes a property value, an argument default, a macro parameter or a caller-supplied argument. The reachability an auxiliary load grants therefore cannot be forged
 from a description, and the same erase runs at the output seams, so no flattened document carries one
 either.
 

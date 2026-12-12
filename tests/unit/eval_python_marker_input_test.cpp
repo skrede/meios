@@ -24,14 +24,6 @@ std::string marked(char marker, std::string_view inner)
     return std::string(1, marker) + std::string(inner) + marker;
 }
 
-// This spelling reaches the binding seam as the very byte the raw spelling does; writing the byte
-// here instead would put a control character in the source file.
-std::string reference_marked(char one, std::string_view inner)
-{
-    const std::string escape = marker::as_referenced(one);
-    return escape + std::string(inner) + escape;
-}
-
 outcome expand_python(std::string_view document, std::optional<std::string> yaml = std::nullopt)
 {
     const auto handle = std::make_shared<meios::evaluator_handle>(meios::python_evaluator{});
@@ -63,15 +55,14 @@ TEST_CASE("a forged plain marker written as a raw byte leaves a property value a
     carries_no_marker(resolved);
 }
 
-TEST_CASE("a forged plain marker written as a character reference leaves a property value a string",
+TEST_CASE("a forged plain marker written as a character reference refuses the document at read",
           "[eval_python]")
 {
-    const std::string value = reference_marked(meios::detail::plain_container_marker, "[1, 2]");
-    const outcome resolved = expand_python(property_document(value, "${fake[0]}"));
-    REQUIRE(resolved.expanded.has_value());
-    REQUIRE(leaves(resolved, "<l>[</l>"));
-    REQUIRE_FALSE(leaves(resolved, "<l>1</l>"));
-    carries_no_marker(resolved);
+    const std::string reference = marker::as_referenced(meios::detail::plain_container_marker);
+    const outcome refused = expand_python(property_document(reference + "[1, 2]" + reference, "${fake[0]}"));
+    REQUIRE_FALSE(refused.expanded.has_value());
+    CHECK(refused.expanded.error().code == meios::diagnostic_code::xacro_parse_error);
+    CHECK(refused.expanded.error().message.find(reference) != std::string::npos);
 }
 
 TEST_CASE("a forged provenance marker buys a hand-written mapping no dotted access",

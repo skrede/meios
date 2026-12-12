@@ -15,6 +15,9 @@
 namespace meios::detail
 {
 
+// Refuses, as a parse error located in file, the first character reference in text that XML 1.0 forbids.
+bool references_allowed(expand_ctx &ctx, std::string_view text, const std::filesystem::path &file, std::string_view prefix);
+
 std::optional<std::size_t> attr_dom_index(pugi::xml_node in, std::string_view name);
 
 std::string substitute_attr(expand_ctx &ctx, pugi::xml_node in, std::string_view raw,

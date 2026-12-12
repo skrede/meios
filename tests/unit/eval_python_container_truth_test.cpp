@@ -135,12 +135,21 @@ TEST_CASE("a property's remove and lazy_eval and an include's optional read a co
 
 TEST_CASE("a forged marker around an empty display leaves text a condition refuses", "[eval_python][container_truth]")
 {
-    const std::string forged = marker::as_referenced(meios::detail::plain_container_marker);
+    const std::string forged(1, meios::detail::plain_container_marker);
     const outcome resolved = expand_body(R"(<xacro:if value=")" + forged + "[]" + forged + R"("><l>taken</l></xacro:if>)");
     REQUIRE_FALSE(resolved.expanded.has_value());
     INFO(resolved.reported);
     CHECK(resolved.reported.find("which is not a boolean") != std::string::npos);
     CHECK(holds_no_control_byte(resolved.reported));
+}
+
+TEST_CASE("a forged marker written as a character reference refuses at read", "[eval_python][container_truth]")
+{
+    const std::string forged = marker::as_referenced(meios::detail::plain_container_marker);
+    const outcome refused    = expand_body(R"(<xacro:if value=")" + forged + "[]" + forged + R"("><l>taken</l></xacro:if>)");
+    REQUIRE_FALSE(refused.expanded.has_value());
+    CHECK(refused.expanded.error().code == meios::diagnostic_code::xacro_parse_error);
+    CHECK(holds_no_control_byte(refused.reported));
 }
 
 TEST_CASE("a condition over text joining several container spans refuses as not a boolean",

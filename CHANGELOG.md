@@ -324,6 +324,10 @@ changes onwards to a stable `v1.0.0` release.
 
 ### Fixed
 
+- A character reference XML 1.0 forbids (for example `&#x1F;`, `&#0;`, a surrogate, `&#xFFFE;` or a
+  value past U+10FFFF, including a decimal too large for 32 bits) now refuses where it is written, with
+  its `file:line`, in a xacro document, an included document, the argument scan and a plain URDF.
+  Before, it was decoded silently, and `&#0;` cut the value short.
 - A backslash-escaped quote inside a string literal no longer ends the literal when the end of a `${`
   span is found, so `${'it\'s'}` renders `it's` under eval-python instead of refusing as an
   unterminated substitution. The built-in evaluator refuses that span as unsupported, leaving the
