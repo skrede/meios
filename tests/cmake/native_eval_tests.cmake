@@ -135,10 +135,14 @@ if(TARGET accepted_forms_test)
 endif()
 
 # This stem resolves the references its committed artifacts cite, so it reads sources and
-# listfiles across the whole checkout rather than one directory beneath it.
+# listfiles across the whole checkout rather than one directory beneath it. The ceilings the
+# artifacts quote are held to the limit aggregates' defaults, headers of the xacro module, so that
+# link is header visibility as for the vocabulary stem above.
 if(TARGET coverage_matrix_test)
     target_compile_definitions(coverage_matrix_test PRIVATE
         MEIOS_REPOSITORY_ROOT="${meios_SOURCE_DIR}")
+    target_sources(coverage_matrix_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/coverage_measures_test.cpp)
+    target_link_libraries(coverage_matrix_test PRIVATE meios::xacro)
 endif()
 
 # The row total is what keeps a present-but-emptied record set from passing every downstream
