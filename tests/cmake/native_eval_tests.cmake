@@ -137,11 +137,14 @@ endif()
 # This stem resolves the references its committed artifacts cite, so it reads sources and
 # listfiles across the whole checkout rather than one directory beneath it. The ceilings the
 # artifacts quote are held to the limit aggregates' defaults, headers of the xacro module, so that
-# link is header visibility as for the vocabulary stem above.
+# link is header visibility as for the vocabulary stem above. The seeds the axis file records as
+# crossing a ceiling are run through the evaluator, so a crossing stays measured rather than claimed.
 if(TARGET coverage_matrix_test)
     target_compile_definitions(coverage_matrix_test PRIVATE
         MEIOS_REPOSITORY_ROOT="${meios_SOURCE_DIR}")
-    target_sources(coverage_matrix_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/coverage_measures_test.cpp)
+    target_sources(coverage_matrix_test PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/unit/coverage_measures_test.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/unit/coverage_crossing_test.cpp)
     target_link_libraries(coverage_matrix_test PRIVATE meios::xacro)
 endif()
 
