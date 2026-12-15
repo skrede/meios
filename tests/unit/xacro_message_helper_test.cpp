@@ -135,6 +135,13 @@ TEST_CASE("a message holding a line break stays one escaped record", "[xacro][he
     CHECK(written.find("a\\nb") != std::string::npos);
 }
 
+TEST_CASE("xacro.message logs a list and a mapping as their text", "[xacro][helper][message]")
+{
+    const std::vector<record> records = heard(link_of("xacro.message([1, 'a'], dict(b=None))"));
+    REQUIRE(records.size() == 1);
+    CHECK(records[0].message == "[1, 'a'] {'b': None}");
+}
+
 TEST_CASE("the message helpers refuse a call xacro cannot make", "[xacro][helper][message]")
 {
     CHECK(refuses("xacro.message()"));

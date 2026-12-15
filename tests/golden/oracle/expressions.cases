@@ -629,3 +629,38 @@ l89	[1] < 'a'	REFUSED	'<' not supported between instances of 'list' and 'str'
 l90	[1] > dict(a=1)	REFUSED	'>' not supported between instances of 'list' and 'dict' 
 l91	dict(a=1) < dict(a=2)	REFUSED	'<' not supported between instances of 'dict' and 'dict' 
 l92	1.5 >= [1]	REFUSED	'>=' not supported between instances of 'float' and 'list' 
+l93	'%s' % [1, 'a']	[1, 'a']	
+l94	'%r' % [1, 'a']	[1, 'a']	
+l95	'%a' % [1, 'a']	[1, 'a']	
+l96	'%s' % dict(b=1, a=[None])	{'b': 1, 'a': [None]}	
+l97	'%s' % []	[]	
+l98	'%s' % dict()	{}	
+l99	'%s' % [[1, [2, []]], dict(a=[1], b=dict(c=None))]	[[1, [2, []]], {'a': [1], 'b': {'c': None}}]	
+l100	'%s' % [1, 2.0, 1e3, 1e16, 1e-5, -0.0, True, None]	[1, 2.0, 1000.0, 1e+16, 1e-05, -0.0, True, None]	
+l101	'%s' % [inf, -inf, nan]	[inf, -inf, nan]	
+l102	'%s' % [10**30]	[1000000000000000000000000000000]	
+l103	'%s' % ['']	['']	
+l104	'%s' % ["it's"]	["it's"]	
+l105	'%s' % ['say "a"']	['say "a"']	
+l106	'%s' % ["it's " + '"a"']	['it\'s "a"']	
+l107	'%s' % ['a%cb' % 92]	['a\\b']	
+l108	'%s' % ["it's" + '%c' % 92]	["it's\\"]	
+l109	'%s' % ['%c%c%c' % (9, 10, 13)]	['\t\n\r']	
+l110	'%s' % ['%c%c%c' % (1, 31, 127)]	['\x01\x1f\x7f']	
+l111	'%s' % sec_bounds	[-6.28, 0.0, 6.28]	
+l112	'%s' % 'a b'.split()	['a', 'b']	
+l113	'%r' % dict(a="it's")	{'a': "it's"}	
+l114	'%5s|' % [1]	  [1]|	
+l115	'%-5s|' % [1]	[1]  |	
+l116	'%05s|' % [1]	  [1]|	
+l117	'%.2s|' % [1, 2]	[1|	
+l118	'%8.3r|' % dict(a=1)	     {'a|	
+l119	'abc' % [1]	abc	
+l120	'%%' % [1]	%	
+l121	'%s' % [1] + 'x'	[1]x	
+l122	'%s' % [1] == '[1]'	True	
+l123	'%d' % [1]	REFUSED	%d format: a real number is required, not list 
+l124	'%s %s' % [1, 2]	REFUSED	not enough arguments for format string 
+l125	'%s %r' % ([1], dict(a='b'))	[1] {'a': 'b'}	
+l126	'%*s|' % (6, [1])	   [1]|	
+l127	'%(k)s' % dict(k=[1])	[1]	

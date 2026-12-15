@@ -1,8 +1,10 @@
 #include "eval_parser.h"
+#include "eval_equality.h"
 #include "reference_names.h"
 #include "eval_numeric_ops.h"
 #include "eval_xacro_helpers.h"
 #include "eval_xacro_messages.h"
+#include "eval_collection_text.h"
 
 #include "meios/xacro/value.h"
 #include "meios/xacro/eval_scope.h"
@@ -116,11 +118,10 @@ value argument_text(parser &p, const value &argument)
     if(!bound)
         return p.fail("the argument '" + *name + "' has no value here: no caller supplied it, and no declaration the expansion has reached gives it a default",
                       diagnostic_code::unresolved_arg);
-    const std::optional<std::string> text = render_scalar(*bound);
+    const std::optional<std::string> text = python_text(p, *bound, "the argument '" + *name + "' holds ");
     if(!text)
-        return p.fail("the argument '" + *name + "' holds " + with_article(kind_name(bound->kind())) + ", which xacro.arg does not return as text",
-                      diagnostic_code::unresolved_arg);
-    return text_result(p, *text);
+        return value{};
+    return holds_container(*bound) ? value{*text} : text_result(p, *text);
 }
 
 // Joining opens nothing, so the containment of whatever later reads the name is untouched.

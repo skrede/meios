@@ -1,0 +1,14 @@
+<robot name="probe" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="a" default="${[1, 'b']}"/>
+  <xacro:arg name="m" default="${dict(k=[], n=None)}"/>
+  <xacro:property name="p" value="${[[1, [2, []]], dict(a=[1], b=dict(c=None))]}"/>
+  <xacro:property name="q" value="q ${[1.0, 1e16, 1e-5, -0.0, True]}"/>
+  <xacro:property name="s" value="a\b&quot;c'&#9;&#127;"/>
+  <xacro:property name="evaluated" value="$(eval [1, 'a'])"/>
+  <xacro:property name="arguments" value="$(arg a) ${xacro.arg('a')} $(eval a) $(arg m) ${xacro.arg('m')} $(eval m) $(eval a + 'x')"/>
+  <xacro:property name="formatted" value="${'%s %r %.4s|%6s|' % (p, [1, 'a'], [1, 2], [1])}"/>
+  <xacro:macro name="holds" params="given mixed defaulted:=${['d', 2.5]} text:='x ${[0]}'">
+    <link name="l${p} ${dict()} ; ${q} ; ${[s, &quot;it's&quot;]} ; $(eval [2, 'a']) ${evaluated} ; ${arguments} ; ${formatted} ; ${given} ${mixed} ${defaulted} ${text}"/>
+  </xacro:macro>
+  <xacro:holds given="${dict(g=[1])}" mixed="y ${[]}"/>
+</robot>

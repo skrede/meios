@@ -1,6 +1,7 @@
 #include "eval_parser.h"
 #include "eval_call_arguments.h"
 #include "eval_xacro_messages.h"
+#include "eval_collection_text.h"
 
 #include "meios/xacro/value.h"
 #include "meios/xacro/eval_scope.h"
@@ -26,12 +27,9 @@ std::optional<std::string> joined_text(parser &p, const std::vector<value> &part
     std::string text;
     for(std::size_t at = 0; at < parts.size(); ++at)
     {
-        const std::optional<std::string> part = render_scalar(parts[at]);
+        const std::optional<std::string> part = python_text(p, parts[at], "writing ");
         if(!part)
-        {
-            p.fail_unsupported("writing " + with_article(kind_name(parts[at].kind())) + " as text takes its Python representation — use eval-python");
             return std::nullopt;
-        }
         text += (at == 0 ? "" : " ") + *part;
     }
     return text;

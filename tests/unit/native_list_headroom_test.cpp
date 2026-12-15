@@ -73,10 +73,11 @@ TEST_CASE("deferred reads inside twelve list levels keep ninefold headroom at 16
     CHECK(keeps_ninefold(opening(12), closing(12), chain_levels));
 }
 
-TEST_CASE("a container at the deepest level admitted is built, compared and destroyed on a 512 KiB thread", "[native][depth][headroom]")
+TEST_CASE("a container at the deepest level admitted is built, compared, written and destroyed on a 512 KiB thread", "[native][depth][headroom]")
 {
     const std::size_t most  = meios::detail::container_depth_bound;
-    const std::string asked = "p" + std::to_string(most - 1) + " in p" + std::to_string(most);
+    const std::string last  = "p" + std::to_string(most);
+    const std::string asked = "p" + std::to_string(most - 1) + " in " + last + "}${" + last;
     const std::string deep  = ceiling::wrapped_properties(most, "[", "]", asked);
 
     CHECK(load(deep).rendered);

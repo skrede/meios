@@ -127,8 +127,7 @@ TEST_CASE("a malformed format, a mismatched operand count or a non-number operan
 
 TEST_CASE("r and a write a real as s does, and a key of a mapping operand selects the real", "[native][format_real]")
 {
-    renders({ { "'%r' % 3", "3" }, { "'%a' % 1.5", "1.5" }, { "'%(a)f' % dict(a=1.0)", "1.000000" } });
-    refuses(meios::eval_failure_kind::unsupported, { { "'%s' % dict(a=1)", "'s' conversion" } });
+    renders({ { "'%r' % 3", "3" }, { "'%a' % 1.5", "1.5" }, { "'%(a)f' % dict(a=1.0)", "1.000000" }, { "'%s' % dict(a=1.5)", "{'a': 1.5}" } });
 }
 
 TEST_CASE("a field is charged against the string-length ceiling before it is built", "[native][format_real]")

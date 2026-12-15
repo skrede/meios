@@ -140,10 +140,12 @@ TEST_CASE("a scalar keeps its kind across a property, a macro default, an argume
     }
 }
 
-TEST_CASE("a collection in mixed text fails typed, located and once, and names no content", "[native][value]")
+TEST_CASE("a collection that mixed text cannot spell fails typed, located and once, and names no content", "[native][value]")
 {
+    std::vector<meios::value::entry> entries;
+    entries.emplace_back("zulu", string_value("caf\xC3\xA9"));
     meios::eval_scope scope;
-    scope.set("config", sample_mapping());
+    scope.set("config", meios::value::make_mapping(std::move(entries)));
     meios::source_stack sources;
     tally counts;
     meios::log_sink_f sink{std::ref(counts)};
@@ -165,4 +167,5 @@ TEST_CASE("a collection in mixed text fails typed, located and once, and names n
     CHECK(counts.errors.front().message.find("config") != std::string::npos);
     CHECK(counts.errors.front().message.find("mapping") != std::string::npos);
     CHECK(counts.errors.front().message.find("zulu") == std::string::npos);
+    CHECK(counts.errors.front().message.find("caf") == std::string::npos);
 }

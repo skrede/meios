@@ -1,6 +1,7 @@
 # The orderings here are the ones both sides refuse. Upstream orders two lists element by element, which this side leaves to
 # Python, as it does a membership test inside a chain of comparisons; a row that renders there and refuses here pairs with
-# nothing, so neither has one.
+# nothing, so neither has one. Nor has a conversion of a container holding a non-ASCII string, which upstream writes and this
+# side refuses.
 LIST_PROBES = ("[]", "[1]", "[1, 2, 3]", "[1, ]", "[[1, [2]], []]", "[1, 2.5, 'a', None, True, 10**30]",
                "[dict(a=1)]", "[dict(a=[1, 2]), []]", "[name, 1 + 1, 'a' + 'b']",
                "[1, 2, 3][0]", "[1, 2, 3][-1]", "[1, [2, 3]][1][0]", "[dict(a=1)][0]['a']",
@@ -20,4 +21,12 @@ LIST_PROBES = ("[]", "[1]", "[1, 2, 3]", "[1, ]", "[[1, [2]], []]", "[1, 2.5, 'a
                "dict(a=1) == 'a'", "[1] != 1", "[] != None", "[] != dict()", "dict(a=1) != 'a'",
                "sec_mesh_files == 1", "sec_mesh_files != []", "sec_bounds == [-6.28, 0, 6.28]",
                "[1] == [1] == [True]", "[1] == [1] == [2]",
-               "[1] < 2", "[1] < None", "[1] < 'a'", "[1] > dict(a=1)", "dict(a=1) < dict(a=2)", "1.5 >= [1]")
+               "[1] < 2", "[1] < None", "[1] < 'a'", "[1] > dict(a=1)", "dict(a=1) < dict(a=2)", "1.5 >= [1]",
+               "'%s' % [1, 'a']", "'%r' % [1, 'a']", "'%a' % [1, 'a']", "'%s' % dict(b=1, a=[None])", "'%s' % []", "'%s' % dict()",
+               "'%s' % [[1, [2, []]], dict(a=[1], b=dict(c=None))]", "'%s' % [1, 2.0, 1e3, 1e16, 1e-5, -0.0, True, None]",
+               "'%s' % [inf, -inf, nan]", "'%s' % [10**30]", "'%s' % ['']", "'%s' % [\"it's\"]", "'%s' % ['say \"a\"']",
+               "'%s' % [\"it's \" + '\"a\"']", "'%s' % ['a%cb' % 92]", "'%s' % [\"it's\" + '%c' % 92]", "'%s' % ['%c%c%c' % (9, 10, 13)]",
+               "'%s' % ['%c%c%c' % (1, 31, 127)]", "'%s' % sec_bounds", "'%s' % 'a b'.split()", "'%r' % dict(a=\"it's\")",
+               "'%5s|' % [1]", "'%-5s|' % [1]", "'%05s|' % [1]", "'%.2s|' % [1, 2]", "'%8.3r|' % dict(a=1)", "'abc' % [1]", "'%%' % [1]",
+               "'%s' % [1] + 'x'", "'%s' % [1] == '[1]'", "'%d' % [1]", "'%s %s' % [1, 2]",
+               "'%s %r' % ([1], dict(a='b'))", "'%*s|' % (6, [1])", "'%(k)s' % dict(k=[1])")

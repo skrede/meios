@@ -148,14 +148,14 @@ TEST_CASE("a construct the parser owns keeps its own verdict whichever way the d
     }
 }
 
-// Each refuses as unsupported rather than as a fault, the mapping literal as a construct and the list as a value with no
-// text, so a lenient policy may leave the span verbatim; the strict policy is where the refusal fails the load.
-TEST_CASE("a container written in a substitution span still refuses", "[native][syntax]")
+// The mapping literal refuses as unsupported rather than as a fault, so a lenient policy may leave the span verbatim; the
+// strict policy is where the refusal fails the load.
+TEST_CASE("a list and a constructed mapping load where a mapping literal still refuses", "[native][syntax]")
 {
     CHECK_FALSE(loads("${ {'a': 1} }", meios::eval_policy::fail));
-    CHECK_FALSE(loads("${[1, 2]}", meios::eval_policy::fail));
     for(meios::eval_policy policy : {meios::eval_policy::fail, meios::eval_policy::warn, meios::eval_policy::skip})
     {
+        CHECK(loads("${[1, 2]}", policy));
         CHECK(loads("${dict(a=1)['a']}", policy));
         CHECK(loads("${[1, 2][0]}", policy));
     }

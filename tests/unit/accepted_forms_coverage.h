@@ -129,13 +129,15 @@ inline constexpr coverage form_coverage[] = {
       "t212 t213 t214 t215 t216 t217 t218 t219 t220 t221 t222 t223 t224 t225 t226 t227 t228 t229 t230 t231 "
       "t232 t233 t234 t235 t236 t237 t238 t239 t240 t241 t242 t243 t244 t245 t246 t247 t248 t249 t250 t251 "
       "t252 t253 t254 t255 t256 t257 t258 t259 t260 t261 t262 t263 t264 t265 t266 t267 t268 t269 t270 t271 "
-      "t272 t273 t274 t275 t276 t277 t278 t279 t280 t281 t282 t283 t323 t324 t325 t326 t327 t328 t329 t330",
+      "t272 t273 t274 t275 t276 t277 t278 t279 t280 t281 t282 t283 t323 t324 t325 t326 t327 t328 t329 t330 "
+      "l93 l94 l95 l96 l97 l98 l99 l100 l101 l102 l103 l104 l105 l106 l107 l108 l109 l110 l111 l112 l113 l114 "
+      "l115 l116 l117 l118 l119 l120 l121 l122 l123 l124",
       "" },
     { form::format_argument_list, "expressions",
       "t284 t285 t286 t287 t288 t289 t290 t291 t292 t293 t294 t295 t296 t297 "
-      "t298 t299 t300 t301 t302 t303 t304 t305 t306 t307 t308 t309 t310",
+      "t298 t299 t300 t301 t302 t303 t304 t305 t306 t307 t308 t309 t310 l125 l126",
       "" },
-    { form::format_mapping, "expressions", "t311 t312 t313 t314 t315 t316 t317 t318 t319 t320 t321 t322", "" },
+    { form::format_mapping, "expressions", "t311 t312 t313 t314 t315 t316 t317 t318 t319 t320 t321 t322 l127", "" },
     // The unit-tag record keys its rows by tag, so this form names the tags whose rows carry an expression operand.
     { form::unit_tag_expression, "unit_tags", "!radians !degrees !meters", "" },
     { form::list_literal, "expressions", "l01 l02 l03 l04 l05 l06 l07 l08 l09 l10 l11 l12 l13 l14 l15 l16 l17 l18", "" },

@@ -142,14 +142,14 @@ TEST_CASE("a called mapping operation that is not a view is left to eval-python"
     REQUIRE(left_to_python(std::string(loaded) + "<link name=\"l${c.get('a')}\"/>"));
 }
 
-TEST_CASE("a loaded collection written into text is left to eval-python", "[xacro][text_form]")
+TEST_CASE("a loaded collection written into text renders as xacro writes it", "[xacro][text_form]")
 {
-    REQUIRE(left_to_python(std::string(loaded) + "<link name=\"l${c.l}\"/>"));
-    REQUIRE(left_to_python(std::string(loaded) + "<link name=\"l${c.m}\"/>"));
+    REQUIRE(include_tree::renders_link(expand_body(std::string(loaded) + "<link name=\"l${c.l}\"/>"), "l[1, 2]"));
+    REQUIRE(include_tree::renders_link(expand_body(std::string(loaded) + "<link name=\"l${c.m}\"/>"), "l{'k': 2}"));
 }
 
-TEST_CASE("an argument holding a collection names eval-python", "[xacro][text_form]")
+TEST_CASE("an argument holding a collection is read as its text", "[xacro][text_form]")
 {
-    REQUIRE(refuses_with("<xacro:arg name=\"a\" default=\"${dict(k=1)}\"/><link name=\"l$(arg a)\"/>", meios::diagnostic_code::unresolved_arg, "use eval-python"));
-    REQUIRE(refuses_with("<xacro:arg name=\"a\" default=\"${dict(k=1)}\"/><link name=\"l$(eval a)\"/>", meios::diagnostic_code::expression_error, "use eval-python"));
+    REQUIRE(include_tree::renders_link(expand_body("<xacro:arg name=\"a\" default=\"${dict(k=1)}\"/><link name=\"l$(arg a)\"/>"), "l{'k': 1}"));
+    REQUIRE(include_tree::renders_link(expand_body("<xacro:arg name=\"a\" default=\"${dict(k=1)}\"/><link name=\"l$(eval a)\"/>"), "l{'k': 1}"));
 }

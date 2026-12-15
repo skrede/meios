@@ -1,8 +1,15 @@
 #include "expand_context.h"
+#include "eval_equality.h"
 #include "include_target.h"
 #include "include_spelling.h"
+#include "structural_detail.h"
 #include "substitution_find.h"
 #include "substitution_detail.h"
+
+#include "meios/xacro/value.h"
+#include "meios/xacro/value_render.h"
+
+#include "meios/detail/article.h"
 
 #include "meios/expected.h"
 
@@ -49,6 +56,22 @@ expected<spelled, expansion_error> substitute_whole(expand_ctx &ctx, pugi::xml_n
     if(!scan(whole, raw, text, 0))
         return unexpected<expansion_error>(whole.terminal.value_or(expansion_error{}));
     return spelled{ std::move(text), std::move(whole.include->found) };
+}
+
+// The text of a list reads as a pattern's character class, which matches no file and would include nothing. Only a text
+// opening as a collection's does is evaluated again for its value.
+bool names_collection(expand_ctx &ctx, pugi::xml_node in, std::string_view raw, std::string_view text, const std::filesystem::path &document)
+{
+    if(ctx.backend || !exact_expression(raw) || !(text.starts_with('[') || text.starts_with('{')))
+        return false;
+    bool ok           = true;
+    const value named = substitute_arg_value(ctx, in, raw, document, ok);
+    if(ok && !holds_container(named))
+        return false;
+    if(ok)
+        fail(ctx, in, diagnostic_code::xacro_structural_error,
+             "xacro:include filename=\"" + std::string(raw) + "\" evaluates to " + with_article(kind_name(named.kind())) + ", and a file must be named by text");
+    return true;
 }
 
 std::string after_separator(std::string_view text)
@@ -158,6 +181,8 @@ std::optional<include_target> spell_include(expand_ctx &ctx, pugi::xml_node in, 
         ctx.ok = false;
         return std::nullopt;
     }
+    if(names_collection(ctx, in, raw, whole->text, document))
+        return std::nullopt;
     return route(ctx, in, raw, std::move(*whole));
 }
 

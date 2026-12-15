@@ -122,10 +122,11 @@ TEST_CASE("an operand of the wrong kind or a code point outside Unicode refuses"
               { "'%d %d' % 5", "more conversions" }, { "'%d' % 'a b'.split()", "not a sequence" } });
 }
 
-TEST_CASE("a sequence or mapping under s and a string under r or a are left to eval-python", "[native][format_operator]")
+TEST_CASE("a sequence or mapping under s writes its text, and a string under r or a is left to eval-python", "[native][format_operator]")
 {
+    renders({ { "'%s' % dict(a=1)", "{'a': 1}" }, { "'%s' % 'a b'.split()", "['a', 'b']" } });
     refuses(meios::eval_failure_kind::unsupported,
-            { { "'%s' % dict(a=1)", "use eval-python" }, { "'%s' % 'a b'.split()", "use eval-python" },
+            { { "'%s' % ['é']", "'s' conversion of a sequence holding a string with a non-ASCII character" },
               { "'%r' % 'x'", "'r' conversion of a string" }, { "'%a' % 'x'", "'a' conversion of a string" } });
 }
 

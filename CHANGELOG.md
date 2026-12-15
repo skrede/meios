@@ -90,8 +90,7 @@ changes onwards to a stable `v1.0.0` release.
   `xacro.print_location`. Each yields the empty string and logs a record at the expression's
   `file:line`: `message` and `print_location` at `info`, `warning` and `error` at `warn`, the text
   arguments joined by spaces, so `<link name="l${xacro.message('hi')}x"/>` renders `lx`. A line break
-  or control character in the text is escaped by the log, so it cannot start a further record. A
-  collection among the text arguments is left to eval-python.
+  or control character in the text is escaped by the log, so it cannot start a further record.
 - `xacro.fatal(text)` refuses the document at the expression's location with the author's text in
   the diagnostic.
 - `xacro.tokenize(text, sep, skip_empty)` splits on commas, semicolons and spaces by default and drops
@@ -127,8 +126,7 @@ changes onwards to a stable `v1.0.0` release.
   `10000000000000000`. `s` writes the text a `${}` writes and `c` one character from a code point or
   a one-character string; their width and precision count characters, so `${'%.1s' % 'éa'}` renders
   `é`. An operand of the wrong kind, a code point outside Unicode or a surrogate, and an infinite or
-  NaN real under `d` refuse; a sequence or mapping under `s` is refused as unsupported, left to
-  eval-python.
+  NaN real under `d` refuse.
 - The `%` format in the built-in evaluator takes a parenthesized list of values after a string, each
   conversion taking the next one, so `${'%s-%d' % ('a', 3)}` renders `a-3`, `${'%s' % (1,)}` renders
   `1` and `${'abc' % ()}` renders `abc`; a list with values left over or too few refuses. A `*` width
@@ -191,13 +189,24 @@ changes onwards to a stable `v1.0.0` release.
   renders `2`. `in` and `not in` test membership in a list, a split result and a loaded sequence, so
   `${'b' in ['a', 'b']}` renders `True`. Numbers compare by value and lists and mappings by content, so
   `${1 in [1.0]}` and `${[1] in [[1]]}` render `True`. Each comparison is charged to the evaluation-step
-  ceiling by what it reads. A list written as text still refuses as unsupported, left to eval-python.
+  ceiling by what it reads.
 - The built-in evaluator compares two lists or two mappings with `==` and `!=` by content, so
   `${[1, [2]] == [1.0, [2]]}` renders `True`, as does `${dict(a=1, b=2) == dict(b=2, a=1)}`, key order not
   counting. A list or a mapping is unequal to a value of any other kind, where the comparison used to
   refuse. An ordering between two lists, such as `${[1] < [2]}`, is refused as unsupported and left to
   eval-python, and so is a test for membership in a list written inside a chain of comparisons, such as
   `${2 == 2 in [2]}`.
+- The built-in evaluator writes a list or a mapping as text as xacro writes it, so
+  `${[1, 2.0, 'a']}` renders `[1, 2.0, 'a']` and `${dict(a=[None])}` renders `{'a': [None]}`. It does so
+  in an attribute, in mixed and element text, through a property, a macro default and a macro argument,
+  from `$(eval ...)`, for an argument holding one that `$(arg)`, `xacro.arg` or the evaluation command
+  reads, under `%s`, and in the text of `xacro.message` and its siblings. `%r` and `%a` of a list or a
+  mapping are answered too, beside `%s`; the two still refuse a string. The text is bounded by the
+  string-length ceiling while it is written. A list or a mapping holding a string with a non-ASCII
+  character, as an element or a key at any depth, is refused as unsupported and left to eval-python.
+  Each of these used to refuse, and the `warn` and `skip` policies kept the expression as written; a
+  description relying on that now gets the text. A whole include filename that evaluates to a list or a
+  mapping keeps refusing, as an include namespace and a property name do.
 - `evaluator_construct::list_literal` and `evaluator_construct::sequence_membership`, named
   `"list-literal"` and `"sequence-membership"`: a load reports a list literal it read and a membership
   test it answered in a list, a split result or a loaded sequence.
@@ -327,10 +336,9 @@ changes onwards to a stable `v1.0.0` release.
   mapping operation of a loaded document named without a call (`${c.items}`), and a bytes literal
   (`${b'a'}`). xacro writes each as its Python representation, most with a memory address. A function
   name used to refuse as undefined, and a bytes literal as malformed.
-- A sequence or mapping written into text, read by the evaluation command, or held by an argument that
-  `$(arg)` reads, now names eval-python, which writes it as text. Written into text it refuses as
-  `unsupported_expression`, so the `warn` and `skip` policies keep its expression verbatim; before, it
-  refused as `expression_error` under every policy.
+- Under the built-in evaluator a list or a mapping that cannot be written into text refuses as
+  `unsupported_expression`, so the `warn` and `skip` policies keep its expression verbatim; before, any
+  list or mapping there refused as `expression_error` under every policy.
 - eval-python writes a null result as `None` without a warning, as the built-in evaluator does, and
   refuses a value with no text form in the built-in evaluator's wording: a namespace (`${math}`, an
   include namespace `${n}`), a function or type named without a call (`${len}`, `${int}`), an

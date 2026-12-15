@@ -16,4 +16,5 @@ EXPRESSION_AGREEMENT_PROBES = (("string_literal_double_quoted", "string_literal_
                                ("format_mapping_loaded", "format_mapping_loaded", None),
                                ("property_chain_deeper_than_depth_ceiling", "property_chain_deeper_than_depth_ceiling", None),
                                ("property_chain_arithmetic_deep", "property_chain_arithmetic_deep", None),
-                               ("include_namespace_not_text", "include_namespace_not_text", None))
+                               ("include_namespace_not_text", "include_namespace_not_text", None),
+                               ("container_text_seams", "container_text_seams", None))

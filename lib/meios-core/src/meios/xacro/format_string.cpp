@@ -2,6 +2,7 @@
 #include "eval_parser.h"
 #include "format_spec.h"
 #include "eval_session.h"
+#include "eval_collection_text.h"
 
 #include "meios/xacro/value.h"
 #include "meios/xacro/value_render.h"
@@ -48,10 +49,7 @@ std::optional<std::string> string_text(parser &p, char conversion, const value &
         p.fail_unsupported("the " + letter + " conversion of a string writes it in quotes, which the built-in evaluator does not do — use eval-python");
         return std::nullopt;
     }
-    std::optional<std::string> text = render_scalar(operand);
-    if(!text)
-        p.fail_unsupported("the " + letter + " conversion of " + with_article(kind_name(operand.kind())) + " is not formatted by the built-in evaluator — use eval-python");
-    return text;
+    return python_text(p, operand, "the " + letter + " conversion of ");
 }
 
 // UTF-8 has no encoding of a surrogate, so one refuses here as it fails to be written under xacro.

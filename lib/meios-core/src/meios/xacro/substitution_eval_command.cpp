@@ -3,6 +3,7 @@
 #include "substitution_lex.h"
 #include "argument_conversion.h"
 #include "substitution_detail.h"
+#include "eval_collection_text.h"
 
 #include "meios/xacro/value.h"
 #include "meios/xacro/eval_scope.h"
@@ -47,24 +48,26 @@ std::optional<std::string> refuse(subst_ctx &ctx, const std::string &message)
     return std::nullopt;
 }
 
-// Empty when the name is bound or names no argument the command reads; otherwise why it is not. The command binds the
-// mathematics names bare and none of xacro's global namespaces, so a name naming one refuses here.
-std::optional<std::string> bind_read(const eval_scope &scope, eval_scope &over, std::string_view name)
+// True when the name is bound or names no argument the command reads; otherwise the refusal is recorded. The command
+// binds the mathematics names bare and none of xacro's global namespaces, so a name naming one refuses here.
+bool bind_read(subst_ctx &ctx, eval_scope &over, std::string_view name)
 {
-    const std::optional<value> bound = scope.arguments().lookup(name);
+    const std::optional<value> bound = ctx.scope.arguments().lookup(name);
     if(!bound && listed(global_namespaces, name))
-        return "the evaluation command binds no '" + std::string(name) + "' namespace";
+        return refuse_terminal(ctx, diagnostic_code::expression_error, "the evaluation command binds no '" + std::string(name) + "' namespace");
     if(!bound || listed(command_functions, name) || listed(command_constants, name) || listed(mathematics_names, name))
-        return std::nullopt;
-    const std::string quoted              = "the evaluation command reads the argument '" + std::string(name) + "'";
-    const std::optional<std::string> text = render_scalar(*bound);
-    if(!text)
-        return quoted + ", which holds " + with_article(kind_name(bound->kind())) + ", " + std::string(collection_text);
-    const std::optional<value> read = converted_argument(*text);
+        return true;
+    const container_text written = python_text(ctx.session, *bound, ctx.log, ctx.at);
+    if(written.failure == eval_failure_kind::exhausted)
+        return refuse_recorded(ctx, *ctx.session.terminal);
+    const std::string quoted = "the evaluation command reads the argument '" + std::string(name) + "'";
+    if(!written.text)
+        return refuse_terminal(ctx, diagnostic_code::expression_error, quoted + ", which holds " + with_article(kind_name(bound->kind())) + ' ' + written.refusal);
+    const std::optional<value> read = converted_argument(*written.text);
     if(!read)
-        return quoted + ", whose number " + *text + " is outside the range this evaluator carries";
+        return refuse_terminal(ctx, diagnostic_code::expression_error, quoted + ", whose number " + *written.text + " is outside the range this evaluator carries");
     over.set(name, *read);
-    return std::nullopt;
+    return true;
 }
 
 std::optional<std::string> uncalled_function(const std::vector<token> &tokens, std::size_t at)
@@ -92,11 +95,10 @@ std::optional<std::string> eval_command(subst_ctx &ctx, std::string_view body)
     const std::vector<token> tokens = tokenize(body, past_unread_literal::read_on);
     for(std::size_t at = 0; at < tokens.size(); ++at)
     {
-        std::optional<std::string> refused = uncalled_function(tokens, at);
-        if(!refused && tokens[at].kind == token_kind::name)
-            refused = bind_read(ctx.scope, over, name_of(tokens[at]));
-        if(refused)
+        if(const std::optional<std::string> refused = uncalled_function(tokens, at))
             return refuse(ctx, *refused);
+        if(tokens[at].kind == token_kind::name && !bind_read(ctx, over, name_of(tokens[at])))
+            return std::nullopt;
     }
     return eval_expr(ctx, body, over);
 }

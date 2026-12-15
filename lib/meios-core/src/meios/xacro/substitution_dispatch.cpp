@@ -1,6 +1,7 @@
 #include "substitution_lex.h"
 #include "substitution_find.h"
 #include "substitution_detail.h"
+#include "eval_collection_text.h"
 
 #include "meios/xacro/value.h"
 #include "meios/xacro/eval_scope.h"
@@ -74,13 +75,14 @@ void note_env_read(subst_ctx &ctx, std::string_view name)
     ctx.log.log(level::info, "read of environment variable \"" + std::string(name) + '"');
 }
 
-// A collection is reported unresolved rather than written as its own contents.
 std::optional<std::string> bound_arg(subst_ctx &ctx, std::string_view name, const value &bound)
 {
-    std::optional<std::string> text = render_scalar(bound);
-    if(text)
-        return text;
-    return fail(ctx, diagnostic_code::unresolved_arg, "$(arg " + std::string(name) + ") holds " + with_article(kind_name(bound.kind())) + ", " + std::string(collection_text));
+    container_text written = python_text(ctx.session, bound, ctx.log, ctx.at);
+    if(written.failure == eval_failure_kind::unsupported)
+        return fail(ctx, diagnostic_code::unresolved_arg, "$(arg " + std::string(name) + ") holds " + with_article(kind_name(bound.kind())) + ' ' + written.refusal);
+    if(written.failure == eval_failure_kind::exhausted)
+        refuse_recorded(ctx, *ctx.session.terminal);
+    return std::move(written.text);
 }
 
 std::optional<std::string> cmd_arg(subst_ctx &ctx, std::string_view rest)
@@ -89,13 +91,11 @@ std::optional<std::string> cmd_arg(subst_ctx &ctx, std::string_view rest)
     if(parts.first.empty())
         return fail(ctx, diagnostic_code::unresolved_arg, "$(arg) requires an argument name");
     if(!parts.second.empty())
-        return fail(ctx, diagnostic_code::unresolved_arg,
-                    "$(arg) takes one argument name, but was given \"" + std::string(rest) + '"');
+        return fail(ctx, diagnostic_code::unresolved_arg, "$(arg) takes one argument name, but was given \"" + std::string(rest) + '"');
     const std::optional<value> bound = ctx.scope.arguments().lookup(parts.first);
     if(bound)
         return bound_arg(ctx, parts.first, *bound);
-    return fail(ctx, diagnostic_code::unresolved_arg,
-                "$(arg " + std::string(parts.first) + ") has no value here: no caller supplied it, "
+    return fail(ctx, diagnostic_code::unresolved_arg, "$(arg " + std::string(parts.first) + ") has no value here: no caller supplied it, "
                 "and no declaration the expansion has reached gives it a default");
 }
 

@@ -3,6 +3,7 @@
 #include "identifier_text.h"
 #include "substitution_sinks.h"
 #include "substitution_detail.h"
+#include "eval_collection_text.h"
 
 #include "meios/xacro/value.h"
 #include "meios/xacro/eval_scope.h"
@@ -21,6 +22,7 @@
 #include "meios/diagnostic/source_location.h"
 
 #include <string>
+#include <utility>
 #include <optional>
 #include <string_view>
 
@@ -30,18 +32,26 @@ namespace meios
 namespace detail
 {
 
+namespace
+{
+
+text_outcome written_result(eval_session &session, const value &result, std::string_view expr, log_sink &log, const source_location &at)
+{
+    container_text written = python_text(session, result, log, at);
+    if(written.failure == eval_failure_kind::unsupported)
+        log.log(level::error, diagnostic_code::unsupported_expression, at, "the expression \"" + std::string(expr) + "\" is " + with_article(kind_name(result.kind())) + ' ' + written.refusal);
+    return text_outcome{ std::move(written.text), written.failure };
+}
+
+}
+
 text_outcome core_text_evaluator::eval_to_text(std::string_view expr, const eval_scope &scope, log_sink &log, const source_location &at)
 {
     core_evaluator evaluator;
-    value result = evaluator.eval(expr, scope, log, at, m_session);
+    const value result = evaluator.eval(expr, scope, log, at, m_session);
     if(evaluator.failed())
         return text_outcome{ std::nullopt, evaluator.failure_kind() };
-    std::optional<std::string> rendered = render_scalar(result);
-    if(rendered)
-        return text_outcome{ std::move(rendered), eval_failure_kind::none };
-    log.log(level::error, diagnostic_code::unsupported_expression, at,
-            "the expression \"" + std::string(expr) + "\" is " + with_article(kind_name(result.kind())) + ", " + std::string(collection_text));
-    return text_outcome{ std::nullopt, eval_failure_kind::unsupported };
+    return written_result(m_session, result, expr, log, at);
 }
 
 static_assert(text_evaluator<core_text_evaluator>);
