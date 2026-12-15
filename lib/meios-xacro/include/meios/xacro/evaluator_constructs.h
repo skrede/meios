@@ -10,7 +10,7 @@
 namespace meios
 {
 
-// The auxiliary-document builder marks the first six and the expression evaluator the last eleven, each where the
+// The auxiliary-document builder marks the first six and the expression evaluator the last twelve, each where the
 // construct is exercised; a member nothing marks would claim rather than observe.
 enum class evaluator_construct : std::uint32_t
 {
@@ -31,6 +31,7 @@ enum class evaluator_construct : std::uint32_t
     math_call,
     list_literal,
     sequence_membership,
+    sequence_slice,
 };
 
 struct construct_spelling
@@ -57,7 +58,8 @@ inline constexpr construct_spelling construct_spellings[] = {
     { evaluator_construct::named_split, "named-split" },
     { evaluator_construct::math_call, "math-call" },
     { evaluator_construct::list_literal, "list-literal" },
-    { evaluator_construct::sequence_membership, "sequence-membership" }
+    { evaluator_construct::sequence_membership, "sequence-membership" },
+    { evaluator_construct::sequence_slice, "sequence-slice" }
 };
 
 inline constexpr std::size_t evaluator_construct_count = std::size(construct_spellings);
@@ -73,7 +75,7 @@ constexpr bool construct_spellings_are_paired()
 
 static_assert(construct_spellings_are_paired(),
               "each spelling sits at the index of the member it names");
-static_assert(static_cast<std::size_t>(evaluator_construct::sequence_membership) + 1
+static_assert(static_cast<std::size_t>(evaluator_construct::sequence_slice) + 1
                   == evaluator_construct_count,
               "every member of the vocabulary carries a spelling");
 

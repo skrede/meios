@@ -70,6 +70,13 @@ inline value value::with_yaml_origin() const
     return marked;
 }
 
+inline value value::without_yaml_origin() const
+{
+    value cleared(*this);
+    cleared.m_from_yaml = false;
+    return cleared;
+}
+
 inline std::size_t value::size() const
 {
     if(const detail::sequence_node *items = node_or_null<detail::sequence_node>())

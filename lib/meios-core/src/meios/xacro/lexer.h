@@ -37,6 +37,7 @@ enum class token_kind
     lbracket,
     rbracket,
     comma,
+    colon,
     dot,
     less,
     less_equal,

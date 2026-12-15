@@ -17,8 +17,8 @@ namespace meios::detail
 namespace
 {
 
-constexpr token_kind operand_ends[] = {token_kind::end,     token_kind::kw_and, token_kind::kw_or,    token_kind::kw_if,
-                                       token_kind::kw_else, token_kind::rparen, token_kind::rbracket, token_kind::comma};
+constexpr token_kind operand_ends[] = {token_kind::end,    token_kind::kw_and,   token_kind::kw_or, token_kind::kw_if, token_kind::kw_else,
+                                       token_kind::rparen, token_kind::rbracket, token_kind::comma, token_kind::colon};
 
 struct comparand
 {

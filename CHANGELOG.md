@@ -207,6 +207,19 @@ changes onwards to a stable `v1.0.0` release.
   Each of these used to refuse, and the `warn` and `skip` policies kept the expression as written; a
   description relying on that now gets the text. A whole include filename that evaluates to a list or a
   mapping keeps refusing, as an include namespace and a property name do.
+- The built-in evaluator slices a list as Python does, so `${[1, 2, 3, 4][:2]}` renders `[1, 2]`,
+  `${[1, 2, 3, 4][::-1]}` renders `[4, 3, 2, 1]` and a bound past the list, however large, stops at its
+  end. A bound is an expression that yields an integer, a boolean or `None`. A slice of a string is
+  refused as unsupported and left to eval-python.
+- The built-in evaluator joins two lists with `+` and repeats one by a whole number with `*`, so
+  `${[1] + [2]}` renders `[1, 2]`, `${[1, 2] * 2}` renders `[1, 2, 1, 2]` and `${[1] * -1}` renders `[]`.
+  Every element a slice, a sum or a repetition produces is charged to the collection-element ceiling, and
+  the text or the digits it holds to the byte ceiling, before the list is built. As in xacro, a mapping
+  taken out of a loaded list by `+` or `*` answers no dotted read, where one taken out by a slice does.
+- `evaluator_construct::sequence_slice`, named `"sequence-slice"`: a load reports a slice it took of a
+  list, a split result or a loaded sequence.
+- `value::without_yaml_origin()`, which answers the value without the mark an auxiliary document's values
+  carry.
 - `evaluator_construct::list_literal` and `evaluator_construct::sequence_membership`, named
   `"list-literal"` and `"sequence-membership"`: a load reports a list literal it read and a membership
   test it answered in a list, a split result or a loaded sequence.
@@ -217,7 +230,8 @@ changes onwards to a stable `v1.0.0` release.
 
 - The built-in evaluator refuses to build a list or a `dict(...)` nested deeper than 128 levels, under
   `expansion_budget_exceeded`, where a `dict(...)` nested through properties could exhaust the stack. A
-  string kept in either now counts against the byte ceiling once for each copy.
+  string, and the digits of an integer past 64 bits, kept in either now count against the byte ceiling
+  once for each copy.
 - The built-in evaluator refuses `min` and `max` of one list, one mapping or one string that is not
   exactly one character as unsupported, left to eval-python. Before, it handed the argument back as the
   answer, so `${max('abc')}` rendered `abc` where xacro renders `c`. One number and a one-character
@@ -336,6 +350,14 @@ changes onwards to a stable `v1.0.0` release.
   mapping operation of a loaded document named without a call (`${c.items}`), and a bytes literal
   (`${b'a'}`). xacro writes each as its Python representation, most with a memory address. A function
   name used to refuse as undefined, and a bytes literal as malformed.
+- In the built-in evaluator a colon is read where a slice may hold one, so what is wrong in a slice is
+  refused for its own cause. A bound of another kind (`${xs['a':]}`), a zero step (`${xs[::0]}`), a slice
+  of a value that is no list (`${None[:1]}`) and a malformed one (`${xs[1:2,]}`) refuse as
+  `expression_error` under every policy, and so does list arithmetic with another kind, such as
+  `${[1] + 'a'}`; a slice used to refuse as unsupported, where the `warn` and `skip` policies kept the
+  expression as written. A colon anywhere else is refused in a branch that is not taken too, so
+  `${1 if True else 2: 3}`, which rendered `1`, refuses as it does in xacro, and `${dict(a:1)}` refuses as
+  `expression_error`.
 - Under the built-in evaluator a list or a mapping that cannot be written into text refuses as
   `unsupported_expression`, so the `warn` and `skip` policies keep its expression verbatim; before, any
   list or mapping there refused as `expression_error` under every policy.

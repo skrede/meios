@@ -15,25 +15,26 @@
 #include <cstdint>
 #include <utility>
 #include <optional>
+#include <string_view>
 
 namespace meios::detail
 {
-namespace
-{
 
-// A count past 64 bits is a fault even beside the empty string.
-std::optional<std::int64_t> repetition_count(parser &p, const value &count)
+std::optional<std::int64_t> repetition_count(parser &p, const value &count, std::string_view repeated)
 {
     if(const std::optional<bool> flag = count.boolean())
         return *flag ? 1 : 0;
     if(const std::optional<std::int64_t> number = count.integer())
         return number;
     if(count.kind() == value_kind::wide_integer)
-        p.fail("a repetition count past 64 bits does not size a string");
+        p.fail("a repetition count past 64 bits does not size " + std::string(repeated));
     else
-        p.fail("a string repeats only by an integer count, not by " + with_article(kind_name(count.kind())));
+        p.fail(std::string(repeated) + " repeats only by an integer count, not by " + with_article(kind_name(count.kind())));
     return std::nullopt;
 }
+
+namespace
+{
 
 // Admitted before anything is built, so a count sizing a string past the ceiling costs no allocation;
 // a product the size type cannot hold crosses every ceiling.
@@ -66,7 +67,7 @@ value repeated(parser &p, const std::string &text, std::int64_t count)
 value repeat_text(parser &p, const value &a, const value &b)
 {
     const bool text_first = a.kind() == value_kind::string;
-    const std::optional<std::int64_t> count = repetition_count(p, text_first ? b : a);
+    const std::optional<std::int64_t> count = repetition_count(p, text_first ? b : a, "a string");
     if(!count)
         return value{};
     return repeated(p, *(text_first ? a : b).text(), *count);

@@ -31,8 +31,9 @@ value text_result(parser &p, std::string text);
 // bounds how many empty elements one expression may produce.
 bool admits_element(parser &p);
 
-// Asked for each value before a container keeps it. A kept string is a copy of its own, so its bytes are charged again;
-// any other value costs nothing more than its element.
+// Asked for each value before a container keeps it. A kept string or wide integer is a copy of its own, so its bytes are
+// charged again; any other value costs nothing more than its element.
+std::size_t stored_bytes(const value &item);
 bool admits_stored_bytes(parser &p, const value &item);
 bool admits_container_of(parser &p, const value &item);
 

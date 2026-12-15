@@ -39,10 +39,31 @@ std::string nested(std::size_t depth)
     return "${" + opening(depth) + "n" + closing(depth) + "}";
 }
 
-std::size_t deepest_literal(std::size_t cap)
+std::string bound_opening(std::size_t depth)
+{
+    std::string text;
+    for(std::size_t at = 0; at < depth; ++at)
+        text += "[1, 1][";
+    return text;
+}
+
+std::string bound_closing(std::size_t depth)
+{
+    std::string text;
+    for(std::size_t at = 0; at < depth; ++at)
+        text += ":][0]";
+    return text;
+}
+
+std::string nested_bounds(std::size_t depth)
+{
+    return "${" + bound_opening(depth) + "1" + bound_closing(depth) + "}";
+}
+
+std::size_t deepest(std::string (&shape)(std::size_t), std::size_t cap)
 {
     std::size_t depth = 0;
-    while(depth < cap && resolve(nested(depth + 1)).survived)
+    while(depth < cap && resolve(shape(depth + 1)).survived)
         ++depth;
     return depth;
 }
@@ -51,7 +72,7 @@ std::size_t deepest_literal(std::size_t cap)
 
 TEST_CASE("nested list literals keep ninefold headroom at the deepest the ceiling admits", "[native][depth][headroom]")
 {
-    const std::size_t most = deepest_literal(15);
+    const std::size_t most = deepest(nested, 15);
     CHECK(most == 13);
     skip_unless_metered();
     CHECK(keeps_ninefold([] { return resolve(nested(0)).survived; }, [most] { return resolve(nested(most)).survived; }));
@@ -71,6 +92,25 @@ TEST_CASE("deferred reads inside twelve list levels keep ninefold headroom at 16
     CHECK(ceiling::refused_on_depth(load(deferred_chain(1, opening(13), closing(13)))));
     skip_unless_metered();
     CHECK(keeps_ninefold(opening(12), closing(12), chain_levels));
+}
+
+TEST_CASE("nested slice bounds keep ninefold headroom at the deepest the ceiling admits", "[native][depth][headroom]")
+{
+    const std::size_t most = deepest(nested_bounds, 20);
+    CHECK(most == 12);
+    skip_unless_metered();
+    CHECK(keeps_ninefold([] { return resolve(nested_bounds(0)).survived; }, [most] { return resolve(nested_bounds(most)).survived; }));
+}
+
+TEST_CASE("deferred reads inside nested slice bounds keep ninefold headroom at 164 levels", "[native][depth][headroom]")
+{
+    std::size_t most = 0;
+    while(load(deferred_chain(1, bound_opening(most + 1), bound_closing(most + 1))).rendered)
+        ++most;
+    CHECK(most == 11);
+    CHECK(load(deferred_chain(chain_levels, bound_opening(most), bound_closing(most))).rendered);
+    skip_unless_metered();
+    CHECK(keeps_ninefold(bound_opening(most), bound_closing(most), chain_levels));
 }
 
 TEST_CASE("a container at the deepest level admitted is built, compared, written and destroyed on a 512 KiB thread", "[native][depth][headroom]")

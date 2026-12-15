@@ -7,7 +7,8 @@
 # substring containment and the named split -- then the arithmetic,
 # comparison and logical spellings, the mathematics called by bare name,
 # the dotted read of a loaded key, and the list literal with membership
-# in it and the equality of two containers. Each is driven through a
+# in it, its text, its slices, sums and repetitions, and the equality of
+# two containers. Each is driven through a
 # minimized document seeding the names it reads. A refusing row renders
 # REFUSED and carries the failure's first line. Which accepted form each
 # family measures is stated in tests/unit/accepted_forms_coverage.h and
@@ -664,3 +665,75 @@ l124	'%s %s' % [1, 2]	REFUSED	not enough arguments for format string
 l125	'%s %r' % ([1], dict(a='b'))	[1] {'a': 'b'}	
 l126	'%*s|' % (6, [1])	   [1]|	
 l127	'%(k)s' % dict(k=[1])	[1]	
+l128	[1, 2, 3, 4][:2]	[1, 2]	
+l129	[1, 2, 3, 4][-2:]	[3, 4]	
+l130	[1, 2, 3, 4][1:]	[2, 3, 4]	
+l131	[1, 2, 3, 4][:-1]	[1, 2, 3]	
+l132	[1, 2, 3, 4][1:3]	[2, 3]	
+l133	[1, 2, 3, 4][:]	[1, 2, 3, 4]	
+l134	[1, 2, 3, 4][::]	[1, 2, 3, 4]	
+l135	[1, 2, 3, 4][::-1]	[4, 3, 2, 1]	
+l136	[1, 2, 3, 4][::2]	[1, 3]	
+l137	[1, 2, 3, 4][3:0:-2]	[4, 2]	
+l138	[1, 2, 3, 4][5:]	[]	
+l139	[1, 2, 3, 4][3:1]	[]	
+l140	[1, 2, 3, 4][-99:99]	[1, 2, 3, 4]	
+l141	[1, 2, 3, 4][99::-1]	[4, 3, 2, 1]	
+l142	[1, 2, 3, 4][True:]	[2, 3, 4]	
+l143	[1, 2, 3, 4][None:2]	[1, 2]	
+l144	[1, 2, 3, 4][10**30:]	[]	
+l145	[1, 2, 3, 4][:10**30]	[1, 2, 3, 4]	
+l146	[1, 2, 3, 4][-(10**30):]	[1, 2, 3, 4]	
+l147	[1, 2, 3, 4][::10**30]	[1]	
+l148	[1, 2, 3, 4][::-(10**30)]	[4]	
+l149	[1, 2, 3, 4][1 if False else 2:3]	[3]	
+l150	[1, 2, 3, 4][(1 if True else 2):]	[2, 3, 4]	
+l151	[1, 2, 3, 4][1 or 2:3]	[2, 3]	
+l152	[1, 2, 3, 4][:2][0]	1	
+l153	[][:]	[]	
+l154	sec_bounds[1:]	[0.0, 6.28]	
+l155	'a b c'.split()[1:]	['b', 'c']	
+l156	2 in [1, 2, 3][:2]	True	
+l157	[[1, 2], [3]][0][1:]	[2]	
+l158	3 if True else [1][1:2, ::3]	3	
+l159	[1, 2][::0]	REFUSED	slice step cannot be zero 
+l160	[1, 2][1.0:]	REFUSED	slice indices must be integers or None or have an __index__ method 
+l161	[1, 2]['a':]	REFUSED	slice indices must be integers or None or have an __index__ method 
+l162	[1, 2][1:2,]	REFUSED	list indices must be integers or slices, not tuple 
+l163	[1, 2][:::]	REFUSED	invalid syntax (<expression>, line 1) 
+l164	dict(a=1)[:1]	REFUSED	slice(None, 1, None) 
+l165	None[:1]	REFUSED	'NoneType' object is not subscriptable 
+l166	[1] + [2]	[1, 2]	
+l167	[2] + [1] + [3]	[2, 1, 3]	
+l168	[] + []	[]	
+l169	[1] + ['a', None]	[1, 'a', None]	
+l170	'a b'.split() + ['c']	['a', 'b', 'c']	
+l171	sec_bounds + [1]	[-6.28, 0.0, 6.28, 1]	
+l172	[1, 2, 3][:1] + [1, 2, 3][1:]	[1, 2, 3]	
+l173	[1] + [2] == [1, 2]	True	
+l174	[1] + [2] in [[1, 2]]	True	
+l175	3 if [] + [] else 4	4	
+l176	[1] + 'a'	REFUSED	can only concatenate list (not "str") to list 
+l177	'a' + [1]	REFUSED	can only concatenate str (not "list") to str 
+l178	[1] + 1	REFUSED	can only concatenate list (not "int") to list 
+l179	1 + [1]	REFUSED	unsupported operand type(s) for +: 'int' and 'list' 
+l180	[1] + None	REFUSED	can only concatenate list (not "NoneType") to list 
+l181	[1] + dict()	REFUSED	can only concatenate list (not "dict") to list 
+l182	[1] - [1]	REFUSED	unsupported operand type(s) for -: 'list' and 'list' 
+l183	[1, 2] * 2	[1, 2, 1, 2]	
+l184	2 * [1, 2]	[1, 2, 1, 2]	
+l185	[1] * True	[1]	
+l186	[1] * False	[]	
+l187	[1] * 0	[]	
+l188	[1] * -1	[]	
+l189	[] * 3	[]	
+l190	[1] + [2] * 2	[1, 2, 2]	
+l191	['a'] * 2	['a', 'a']	
+l192	[[1]] * 2	[[1], [1]]	
+l193	sec_bounds * 2	[-6.28, 0.0, 6.28, -6.28, 0.0, 6.28]	
+l194	[1] * 2.0	REFUSED	can't multiply sequence by non-int of type 'float' 
+l195	[1] * None	REFUSED	can't multiply sequence by non-int of type 'NoneType' 
+l196	[1] * [2]	REFUSED	can't multiply sequence by non-int of type 'list' 
+l197	[1] * 'a'	REFUSED	can't multiply sequence by non-int of type 'str' 
+l198	[0] * 10**30	REFUSED	cannot fit 'int' into an index-sized integer 
+l199	[] * 10**30	REFUSED	cannot fit 'int' into an index-sized integer 

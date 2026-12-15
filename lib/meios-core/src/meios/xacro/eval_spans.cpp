@@ -1,5 +1,6 @@
 #include "lexer.h"
 #include "eval_spans.h"
+#include "token_groups.h"
 
 #include <limits>
 #include <vector>
@@ -28,19 +29,9 @@ running restarted(std::size_t at)
     return running{ unset, at, at, at };
 }
 
-bool opens_group(token_kind kind)
-{
-    return kind == token_kind::lparen || kind == token_kind::lbracket;
-}
-
-bool closes_group(token_kind kind)
-{
-    return kind == token_kind::rparen || kind == token_kind::rbracket;
-}
-
 bool cuts_group(token_kind kind)
 {
-    return kind == token_kind::comma || kind == token_kind::end;
+    return kind == token_kind::comma || kind == token_kind::colon || kind == token_kind::end;
 }
 
 void stop_operands(running &state, std::size_t at)

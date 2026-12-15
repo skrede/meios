@@ -106,7 +106,10 @@ inline constexpr form_spelling form_spellings[] = {
     { form::unit_tag_expression, "unit-tag-expression" },
     { form::list_literal, "list-literal" },
     { form::sequence_membership, "sequence-membership" },
-    { form::container_equality, "container-equality" }
+    { form::container_equality, "container-equality" },
+    { form::sequence_slice, "sequence-slice" },
+    { form::sequence_concatenation, "sequence-concatenation" },
+    { form::sequence_repetition, "sequence-repetition" }
 };
 
 inline constexpr std::size_t form_count = std::size(form_spellings);
@@ -121,7 +124,7 @@ constexpr bool form_spellings_are_paired()
 }
 
 static_assert(form_spellings_are_paired(), "each spelling sits at the index of the form it names");
-static_assert(static_cast<std::size_t>(form::container_equality) + 1 == form_count,
+static_assert(static_cast<std::size_t>(form::sequence_repetition) + 1 == form_count,
               "every accepted form carries a spelling");
 
 inline std::string_view form_name(form one)

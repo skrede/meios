@@ -47,10 +47,18 @@ bool admits_element(parser &p)
     return p.refuse_exhausted();
 }
 
+std::size_t stored_bytes(const value &item)
+{
+    if(const std::optional<std::string> text = item.text())
+        return text->size();
+    const std::optional<wide_integer> wide = item.wide();
+    return wide ? wide->spelling().size() : 0;
+}
+
 bool admits_stored_bytes(parser &p, const value &item)
 {
-    const std::optional<std::string> text = item.text();
-    if(!text || p.session.charge_bytes(text->size(), p.log, p.anchor))
+    const std::size_t bytes = stored_bytes(item);
+    if(bytes == 0 || p.session.charge_bytes(bytes, p.log, p.anchor))
         return true;
     return p.refuse_exhausted();
 }

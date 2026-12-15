@@ -59,6 +59,7 @@ token_kind one_char_kind(char c)
         case '[': return token_kind::lbracket;
         case ']': return token_kind::rbracket;
         case ',': return token_kind::comma;
+        case ':': return token_kind::colon;
         case '.': return token_kind::dot;
         case '<': return token_kind::less;
         case '>': return token_kind::greater;

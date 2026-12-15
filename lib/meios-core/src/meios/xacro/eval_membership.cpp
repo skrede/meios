@@ -1,5 +1,6 @@
 #include "lexer.h"
 #include "eval_parser.h"
+#include "token_groups.h"
 #include "eval_equality.h"
 #include "eval_membership.h"
 #include "eval_numeric_ops.h"
@@ -29,20 +30,10 @@ value substring_of(parser &p, const value &needle, const std::string &haystack)
     return value{ haystack.find(*text) != std::string::npos };
 }
 
-bool opens_group(token_kind kind)
-{
-    return kind == token_kind::lparen || kind == token_kind::lbracket;
-}
-
-bool closes_group(token_kind kind)
-{
-    return kind == token_kind::rparen || kind == token_kind::rbracket;
-}
-
 bool parts_operands(token_kind kind)
 {
-    return kind == token_kind::comma || kind == token_kind::kw_and || kind == token_kind::kw_or || kind == token_kind::kw_if
-        || kind == token_kind::kw_else;
+    return kind == token_kind::comma || kind == token_kind::colon || kind == token_kind::kw_and || kind == token_kind::kw_or
+        || kind == token_kind::kw_if || kind == token_kind::kw_else;
 }
 
 // Reads back from the end of the haystack, so the test's own `in` is the first link met and a second one is the chain.

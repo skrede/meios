@@ -149,6 +149,16 @@ inline constexpr coverage form_coverage[] = {
       "l49 l50 l51 l52 l53 l54 l55 l56 l57 l58 l59 l60 l61 l62 l63 l64 l65 l66 l67 l68 "
       "l69 l70 l71 l72 l73 l74 l75 l76 l77 l78 l79 l80 l81 l82 l83 l84 l85 l86 l87 l88 "
       "l89 l90 l91 l92",
+      "" },
+    { form::sequence_slice, "expressions",
+      "l128 l129 l130 l131 l132 l133 l134 l135 l136 l137 l138 l139 l140 l141 l142 l143 l144 l145 l146 l147 "
+      "l148 l149 l150 l151 l152 l153 l154 l155 l156 l157 l158 l159 l160 l161 l162 l163 l164 l165",
+      "" },
+    { form::sequence_concatenation, "expressions",
+      "l166 l167 l168 l169 l170 l171 l172 l173 l174 l175 l176 l177 l178 l179 l180 l181 l182",
+      "" },
+    { form::sequence_repetition, "expressions",
+      "l183 l184 l185 l186 l187 l188 l189 l190 l191 l192 l193 l194 l195 l196 l197 l198 l199",
       "" }
 };
 

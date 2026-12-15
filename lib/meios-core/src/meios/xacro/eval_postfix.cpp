@@ -1,9 +1,8 @@
 #include "lexer.h"
+#include "eval_slice.h"
 #include "eval_parser.h"
 
 #include "meios/xacro/value.h"
-
-#include <string>
 
 namespace meios::detail
 {
@@ -22,13 +21,7 @@ value apply_postfix(parser &p, value base)
         }
         if(!p.accept(token_kind::lbracket))
             break;
-        const value key = parse_ternary(p);
-        if(p.ok && p.at(token_kind::unsupported))
-            return p.fail_unsupported("unsupported subscript form at '"
-                                      + std::string(p.peek().text) + "' — use eval-python");
-        if(!p.accept(token_kind::rbracket))
-            return p.fail("expected ']' after a subscript key");
-        base = index_into(p, base, key);
+        base = subscripted(p, base);
     }
     return base;
 }

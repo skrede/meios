@@ -47,6 +47,8 @@ public:
     bool from_yaml() const { return m_from_yaml; }
 
     value with_yaml_origin() const;
+    // Clears the mark of this value alone, not of what it holds.
+    value without_yaml_origin() const;
 
     std::optional<bool> boolean() const { return held<bool>(); }
     std::optional<double> real() const { return held<double>(); }

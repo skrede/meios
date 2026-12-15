@@ -97,6 +97,9 @@ enum class form : std::uint32_t
     list_literal,
     sequence_membership,
     container_equality,
+    sequence_slice,
+    sequence_concatenation,
+    sequence_repetition,
 };
 
 }
