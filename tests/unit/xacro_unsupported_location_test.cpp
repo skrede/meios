@@ -101,8 +101,8 @@ TEST_CASE("a slice or a backslash escape in a string refuses as unsupported at t
     require_located_at("  <xacro:property name=\"p\" value=\"${'abc'[1:]}\"/>\n  <link name=\"${p}\"/>", 4);
 }
 
-TEST_CASE("a comprehension refuses as unsupported at the line it sits on", "[xacro][unsupported][location]")
+TEST_CASE("a nested comprehension clause refuses as unsupported at the line it sits on", "[xacro][unsupported][location]")
 {
-    require_located_at("  <link name=\"${[i for i in [1, 2]]}\"/>", 4);
-    require_located_at("  <link name=\"base2\">\n    <a>${[c for c in 'ab']}</a>\n  </link>", 5);
+    require_located_at("  <link name=\"${[i for i in [1, 2] for j in [3]]}\"/>", 4);
+    require_located_at("  <link name=\"base2\">\n    <a>${[c for c in 'ab' for d in c]}</a>\n  </link>", 5);
 }

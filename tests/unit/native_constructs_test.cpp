@@ -37,10 +37,10 @@ std::vector<row> expression_rows()
              { "'a' + 'b'", "", { "string-concatenation" } },
              { "'a' in 'abc'", "", { "string-membership" } },
              { "not 'x'", "", { "string-truth" } },
-             { "'a b'.split(' ')", "", { "named-split" } },
-             { "radians(180)", "", { "math-call" } },
+             { "'a b'.split(' ')", "", { "named-split" } }, { "radians(180)", "", { "math-call" } },
              { "1 in [1]", "", { "list-literal", "sequence-membership" } },
-             { "not [1][:1]", "", { "list-literal", "sequence-slice" } } };
+             { "not [1][:1]", "", { "list-literal", "sequence-slice" } },
+             { "not [x for x in 'ab' if x]", "", { "string-truth", "list-comprehension" } } };
 }
 
 std::string joined(const names &spellings)
@@ -95,7 +95,7 @@ TEST_CASE("the vocabulary pairs every member with exactly one spelling", "[nativ
         CHECK(meios::construct_name(one.construct) == one.name);
         CHECK(meios::construct_from_name(one.name) == std::optional{ one.construct });
     }
-    CHECK(meios::evaluator_construct_count == 18);
+    CHECK(meios::evaluator_construct_count == 19);
 }
 
 TEST_CASE("a spelling the vocabulary does not carry resolves to nothing", "[native][constructs]")

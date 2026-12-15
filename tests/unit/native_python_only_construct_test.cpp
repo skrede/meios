@@ -96,11 +96,11 @@ expansion_result expand_text(std::string_view span, meios::eval_policy policy, h
 
 }
 
-TEST_CASE("a comprehension or a generator expression refuses as unsupported and suggests eval-python",
+TEST_CASE("a generator expression refuses as unsupported and suggests eval-python",
           "[native][expression][python_only]")
 {
-    check_unsupported({ "[x for x in l]", "max(x for x in l)", "(x for x in l)", "[x for x in l if x]" },
-                      "comprehension or generator expression");
+    check_unsupported({ "x for x in l", "max(x for x in l)", "(x for x in l)", "[y for y in (x for x in l if x)]" },
+                      "generator expression");
 }
 
 TEST_CASE("a lambda refuses as unsupported and suggests eval-python", "[native][expression][python_only]")
@@ -149,7 +149,7 @@ TEST_CASE("bytes, escapes and an empty literal keep their readings", "[native][e
 TEST_CASE("a lenient policy leaves a Python-only form in the output", "[native][expression][python_only]")
 {
     for(const meios::eval_policy policy : { meios::eval_policy::warn, meios::eval_policy::skip })
-        for(const std::string_view span : { "${[x for x in l]}", "${(lambda: 3)()}", "${r'a'}", "${'''a'''}",
+        for(const std::string_view span : { "${max(x for x in l)}", "${(lambda: 3)()}", "${r'a'}", "${'''a'''}",
                                             "${'a' 'b'}", "${\"\"\"a\nb\"\"\"}" })
         {
             INFO(span);

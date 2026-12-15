@@ -104,6 +104,7 @@ enum class form : std::uint32_t
     string_lowering,
     string_replacement,
     keys_view,
+    list_comprehension,
 };
 
 }

@@ -57,7 +57,7 @@ recorder run(std::string_view expression, bool &failed)
 TEST_CASE("out-of-subset forms loud-fail with an error diagnostic", "[xacro][unsupported]")
 {
     const std::string_view forms[] = {
-        "[x for x in y]",
+        "(x for x in y)",
         "{'a': 1}",
         "foo(1, 2)",
         "python::eval",

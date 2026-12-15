@@ -3,6 +3,7 @@
 #include "lexer_string.h"
 #include "token_groups.h"
 #include "eval_atom_message.h"
+#include "eval_comprehension_scan.h"
 
 #include "meios/xacro/value.h"
 
@@ -39,7 +40,7 @@ bool follows_operand(token_kind kind)
                           token_kind::less_equal, token_kind::greater, token_kind::greater_equal,
                           token_kind::equal_equal, token_kind::not_equal, token_kind::kw_and,
                           token_kind::kw_or, token_kind::kw_in, token_kind::kw_is, token_kind::kw_if,
-                          token_kind::kw_else, token_kind::comma });
+                          token_kind::kw_else, token_kind::kw_for, token_kind::comma });
 }
 
 // A closing bracket the walk has admitted completes a value, and so does a token the lexer
@@ -125,17 +126,25 @@ bool string_literal(const token &one)
         && (one.text.front() == '\'' || one.text.front() == '"' || raw_literal(one.text));
 }
 
-// Neither 'for' nor 'lambda' can be a Python name, so a token spelled either way always opens its construct. A lexical
-// failure anywhere answers first, as Python's tokenizer reports it ahead of any construct.
-std::optional<std::string_view> python_only(const std::vector<token> &tokens)
+std::optional<std::string_view> unread_brace(const token &one, std::string_view source)
+{
+    if(one.kind != token_kind::unsupported || one.text != "{") return std::nullopt;
+    return braced_comprehension(source.substr(static_cast<std::size_t>(one.text.data() - source.data()) + 1));
+}
+
+// 'lambda' cannot be a Python name, so a token spelled so always opens its construct. A lexical failure anywhere answers
+// first, as Python's tokenizer reports it ahead of any construct.
+std::optional<std::string_view> python_only(const std::vector<token> &tokens, std::string_view source)
 {
     if(std::ranges::any_of(tokens, [](const token &one) { return one.kind == token_kind::error; })) return std::nullopt;
+    comprehension_forms forms;
     for(std::size_t i = 0; i < tokens.size(); ++i)
     {
-        const bool name = tokens[i].kind == token_kind::name;
-        if(name && tokens[i].text == "for")
-            return "a comprehension or generator expression is not read by the built-in evaluator — use eval-python";
-        if(name && tokens[i].text == "lambda")
+        if(const std::optional<std::string_view> form = forms.read(tokens, i))
+            return form;
+        if(const std::optional<std::string_view> form = unread_brace(tokens[i], source))
+            return form;
+        if(tokens[i].kind == token_kind::name && tokens[i].text == "lambda")
             return "a lambda is not read by the built-in evaluator — use eval-python";
         if(i > 0 && tokens[i - 1].kind == token_kind::string && string_literal(tokens[i]))
             return "string literals written side by side are not joined by the built-in evaluator — use eval-python";
@@ -145,14 +154,15 @@ std::optional<std::string_view> python_only(const std::vector<token> &tokens)
 
 }
 
-bool refuse_malformed_syntax(parser &p)
+bool refuse_malformed_syntax(parser &p, std::string_view source)
 {
-    if(const std::optional<std::string_view> construct = python_only(p.tokens))
+    if(const std::optional<std::string_view> construct = python_only(p.tokens, source))
     {
         p.fail_unsupported(std::string(*construct));
         return true;
     }
-    const std::optional<std::size_t> offender = first_malformed(p.tokens);
+    const std::optional<std::size_t> operand  = first_malformed(p.tokens);
+    const std::optional<std::size_t> offender = operand ? operand : malformed_comprehension(p.tokens);
     if(!offender) return false;
     refuse_malformed(p, *offender);
     return true;

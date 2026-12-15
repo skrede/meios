@@ -9,6 +9,7 @@
 #include "reference_names.h"
 #include "eval_math_result.h"
 #include "eval_numeric_ops.h"
+#include "eval_loop_binding.h"
 #include "eval_truth_operand.h"
 #include "eval_xacro_helpers.h"
 
@@ -165,12 +166,13 @@ value parse_name(parser &p)
     std::string_view name = name_of(p.peek());
     ++p.pos;
     if(p.accept(token_kind::dot)) return parse_dotted(p, name);
+    if(loop_binds(p, name)) return read_loop(p, name);
     if(p.at(token_kind::lparen)) return call_name(p, name);
     const name_read bound = read_name(p.scope, name, p.nesting);
     if(bound.failed()) return p.fail_reported(bound.failure);
     if(bound.space) return refuse_namespace_read(p, name);
     if(!bound.bound) return unbound_name(p, name);
-    return *bound.bound;
+    return read_copy(p, *bound.bound);
 }
 
 value call_math(parser &p, std::string_view name, const std::vector<value> &args)

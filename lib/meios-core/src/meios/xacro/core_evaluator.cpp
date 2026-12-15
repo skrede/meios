@@ -36,7 +36,7 @@ value core_evaluator::eval(std::string_view expression, const eval_scope &scope,
     }
     detail::parser state(tokens, scope, log, session, at);
     value result =
-        detail::refuse_malformed_syntax(state) ? value{} : detail::parse_ternary(state);
+        detail::refuse_malformed_syntax(state, expression) ? value{} : detail::parse_ternary(state);
     if(state.ok && !state.at(detail::token_kind::end))
         result = state.fail("unexpected trailing tokens in expression");
     m_failed = !state.ok;

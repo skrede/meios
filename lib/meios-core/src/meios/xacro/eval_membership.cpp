@@ -27,6 +27,8 @@ value substring_of(parser &p, const value &needle, const std::string &haystack)
     const std::optional<std::string> text = needle.text();
     if(!text)
         return p.fail("only a string is contained in a string, not " + named_kind(needle));
+    if(!admits_search_of(p, haystack.size(), text->size()))
+        return value{};
     p.exercised(evaluator_construct::string_membership);
     return value{ haystack.find(*text) != std::string::npos };
 }
@@ -37,6 +39,11 @@ bool parts_operands(token_kind kind)
         || kind == token_kind::kw_if || kind == token_kind::kw_else;
 }
 
+bool opens_iterable(const parser &p, std::size_t at)
+{
+    return p.tokens[at].kind == token_kind::kw_in && at > 1 && p.tokens[at - 2].kind == token_kind::kw_for;
+}
+
 // Reads back from the end of the haystack, so the test's own `in` is the first link met and a second one is the chain.
 bool ends_a_chain(const parser &p)
 {
@@ -45,7 +52,7 @@ bool ends_a_chain(const parser &p)
     for(std::size_t at = p.pos; at > 0 && links < 2; --at)
     {
         const token_kind kind = p.tokens[at - 1].kind;
-        if(inside == 0 && (opens_group(kind) || parts_operands(kind)))
+        if(inside == 0 && (opens_group(kind) || parts_operands(kind) || opens_iterable(p, at - 1)))
             return false;
         if(closes_group(kind))
             ++inside;

@@ -4,6 +4,8 @@
 # side refuses. Upstream also indexes and slices a string, which this side refuses, so no row does either.
 # Of the result of keys(), upstream writes text, compares it for equality, orders two of them, subtracts them and takes their
 # maximum, and this side answers none of those, so no row asks for one.
+# Upstream reads a generator expression, a second 'for' in one comprehension, a loop variable that unpacks its item and the set
+# and mapping comprehensions, and this side refuses each by name, so no row holds one.
 LIST_PROBES = ("[]", "[1]", "[1, 2, 3]", "[1, ]", "[[1, [2]], []]", "[1, 2.5, 'a', None, True, 10**30]",
                "[dict(a=1)]", "[dict(a=[1, 2]), []]", "[name, 1 + 1, 'a' + 'b']",
                "[1, 2, 3][0]", "[1, 2, 3][-1]", "[1, [2, 3]][1][0]", "[dict(a=1)][0]['a']",
@@ -79,4 +81,23 @@ LIST_PROBES = ("[]", "[1]", "[1, 2, 3]", "[1, ]", "[[1, [2]], []]", "[1, 2.5, 'a
                "dict(a=1, b=2).keys() * 2", "dict(a=1, b=2).keys() < 1", "dict(a=1, b=2).keys() < ['a']",
                "-dict(a=1, b=2).keys()", "dict(a=1, b=2).keys().a",
                "dict(a=1, b=2).keys().keys()", "'%d' % dict(a=1, b=2).keys()", "'abc' % dict(a=1, b=2).keys()",
-               "[1] in dict(a=1, b=2).keys()", "dict(a=1).keys(1)", "dict(a=1).keys(k=1)")
+               "[1] in dict(a=1, b=2).keys()", "dict(a=1).keys(1)", "dict(a=1).keys(k=1)",
+               "[n for n in ['a', 'b', 'c'] if n in dict(a=1, c=2)]", "[x * 2 for x in [1, 2, 3] if x > 1 if x < 3]",
+               "[x for x in []]", "[x for x in [1, 2]]", "[c for c in 'ab']", "[c for c in 'é日']", "[c for c in '']",
+               "[k for k in dict(a=1, b=2)]", "[k for k in dict(a=1, b=2).keys()]", "[k for k in dict()]",
+               "[x for x in sec_bounds]", "[k for k in sec_collisions]",
+               "[str(x) + 'm' for x in sec_bounds if not x == 2 or x is None]", "[x if x else 0 for x in [None, 2]]",
+               "[x for x in [0, 1, '', 'a'] if x]", "[x for x in 5 in [1] or [3]]",
+               "[[x + y for x in [1, 2]] for y in [10, 20]]", "[y for y in [x for x in [1, 2]]]",
+               "[x for x in [1, 2, 3] if x in [y * 2 for y in [1, 2]]]", "[[x for x in [x, x + 1]] for x in [1, 2]]",
+               "[x[0] for x in [[1, 2], [3]]]", "[c.lower() for c in 'AB']", "[d['a'] for d in [dict(a=1), dict(a=2)]]",
+               "[name for name in [1, 2]]", "[math for math in [1, 2] if math]", "[pi for pi in [1]]",
+               "[len for len in [1]] + [len('ab')]", "[name for name in ['a']] + [name]", "[undefined for x in []]",
+               "[1 / 0 for x in [1] if x > 1]", "[x for x in [1] if False if undefined]", "[x for x in [1, 2]][::-1]",
+               "[x for x in [1]] + [x for x in [2]]", "[x for x in [1, 2]] == [1, 2]", "2 in [x for x in [1, 2]]",
+               "len([x for x in 'abc' if x != 'b'])", "3 if [x for x in [1] if x > 1] else 4",
+               "'%s' % [x for x in [1, 'a']]", "1 if True else [undefined for x in [1]]", "[1 / x for x in [1, 0]]",
+               "[x for x in 5]", "[x for x in 1.5]", "[x for x in None]", "[x() for x in [1]]",
+               "[x['a'] for x in [dict()]]", "[x + 'a' for x in [1]]", "[x[2] for x in [[1]]]", "[for x in [1]]",
+               "[x for x [1]]", "[x for x in]", "[x for x in [1] if]", "[x for x in [1], 2]", "[x for 1 in [1]]",
+               "[x if 1 for x in [1]]", "[x for x in [1] if 1 else 2]")

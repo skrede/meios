@@ -75,18 +75,6 @@ value elements_of(parser &p, const value &one)
     return p.ok ? value::make_sequence(std::move(items)) : value{};
 }
 
-value list_of(parser &p, const value &one)
-{
-    if(one.kind() == value_kind::string)
-        return characters_of(p, *one.text());
-    if(one.kind() == value_kind::sequence)
-        return elements_of(p, one);
-    if(one.kind() != value_kind::mapping)
-        return p.fail("list takes the characters of text or the elements of a collection, not " + named_kind(one));
-    std::optional<std::vector<value>> keys = keys_of(p, one);
-    return keys ? value::make_sequence(std::move(*keys)) : value{};
-}
-
 value answer(parser &p, std::string_view name, const std::optional<value> &one)
 {
     if(name == "len")
@@ -117,6 +105,18 @@ value refuse_shadowed(parser &p, std::string_view name)
     return p.fail("'" + std::string(name) + "' is bound to a value here, which is not a function to call");
 }
 
+}
+
+value list_of(parser &p, const value &one)
+{
+    if(one.kind() == value_kind::string)
+        return characters_of(p, *one.text());
+    if(one.kind() == value_kind::sequence)
+        return elements_of(p, one);
+    if(one.kind() != value_kind::mapping)
+        return p.fail("list takes the characters of text or the elements of a collection, not " + named_kind(one));
+    std::optional<std::vector<value>> keys = keys_of(p, one);
+    return keys ? value::make_sequence(std::move(*keys)) : value{};
 }
 
 bool builtin_named(std::string_view name)

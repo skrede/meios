@@ -140,6 +140,36 @@ TEST_CASE("nested mappings read by their keys keep ninefold headroom at the deep
     check_nested("list(dict(a=", "n", ").keys())", 5);
 }
 
+TEST_CASE("comprehensions nested in their elements keep ninefold headroom at the deepest the ceiling admits", "[native][depth][headroom]")
+{
+    check_nested("[", "n", " for x in [1]]", 10);
+}
+
+TEST_CASE("comprehensions nested in their iterables keep ninefold headroom at the deepest the ceiling admits", "[native][depth][headroom]")
+{
+    check_nested("[x for x in ", "n", "]", 11);
+}
+
+TEST_CASE("comprehensions nested in their conditions keep ninefold headroom at the deepest the ceiling admits", "[native][depth][headroom]")
+{
+    check_nested("[1 for x in [1] if ", "n", "]", 10);
+}
+
+TEST_CASE("deferred reads inside nested elements keep ninefold headroom at 164 levels", "[native][depth][headroom]")
+{
+    check_deferred("[", " for x in [1]][0]", 9);
+}
+
+TEST_CASE("deferred reads inside nested iterables keep ninefold headroom at 164 levels", "[native][depth][headroom]")
+{
+    check_deferred("[x for x in ", " and 'a']", 10);
+}
+
+TEST_CASE("deferred reads inside nested conditions keep ninefold headroom at 164 levels", "[native][depth][headroom]")
+{
+    check_deferred("[1 for x in [1] if ", "]", 9);
+}
+
 TEST_CASE("a container at the deepest level admitted is built, compared, written and destroyed on a 512 KiB thread", "[native][depth][headroom]")
 {
     const std::size_t most  = meios::detail::container_depth_bound;

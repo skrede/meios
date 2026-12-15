@@ -82,6 +82,17 @@ bool admits_reading_of(parser &p, std::uint64_t bytes)
     return p.refuse_exhausted();
 }
 
+bool admits_search_of(parser &p, std::size_t text, std::size_t pattern)
+{
+    const std::uint64_t starts = text < pattern ? 0 : std::uint64_t{text} - pattern + 1;
+    return admits_reading_of(p, text + starts * pattern);
+}
+
+value read_copy(parser &p, const value &one)
+{
+    return admits_reading_of(p, stored_bytes(one)) ? one : value{};
+}
+
 // Only a finite real operand is bounded: an integer operand of a power computed as a real, like an infinity or a NaN,
 // costs no more than the one std::pow call. An operand with no arithmetic meaning is admitted here and refuses below,
 // where the diagnostic names its kind rather than a ceiling it never reached.

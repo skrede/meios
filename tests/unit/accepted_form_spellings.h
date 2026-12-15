@@ -113,7 +113,8 @@ inline constexpr form_spelling form_spellings[] = {
     { form::python_builtin_call, "python-builtin-call" },
     { form::string_lowering, "string-lowering" },
     { form::string_replacement, "string-replacement" },
-    { form::keys_view, "keys-view" }
+    { form::keys_view, "keys-view" },
+    { form::list_comprehension, "list-comprehension" }
 };
 
 inline constexpr std::size_t form_count = std::size(form_spellings);
@@ -128,7 +129,7 @@ constexpr bool form_spellings_are_paired()
 }
 
 static_assert(form_spellings_are_paired(), "each spelling sits at the index of the form it names");
-static_assert(static_cast<std::size_t>(form::keys_view) + 1 == form_count,
+static_assert(static_cast<std::size_t>(form::list_comprehension) + 1 == form_count,
               "every accepted form carries a spelling");
 
 inline std::string_view form_name(form one)

@@ -25,6 +25,7 @@ enum class token_kind
     kw_else,
     kw_in,
     kw_is,
+    kw_for,
     plus,
     minus,
     star,

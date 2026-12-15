@@ -15,6 +15,9 @@ namespace meios::detail
 bool builtin_named(std::string_view name);
 value builtin_call(parser &p, std::string_view name);
 
+// What list() makes of one value, every element charged before it is kept.
+value list_of(parser &p, const value &one);
+
 }
 
 #endif

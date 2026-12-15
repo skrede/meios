@@ -96,7 +96,8 @@ foreach(stem IN ITEMS native_value native_value_key native_value_scope native_re
                       native_format_operator native_format_arguments native_list
                       native_list_bounds native_container_equality native_collection_text
                       native_slice native_list_arith native_text_member
-                      native_builtin native_keys_view)
+                      native_builtin native_keys_view native_comprehension
+                      native_comprehension_refusal)
     meios_add_native_test(${stem} evaluator)
 endforeach()
 

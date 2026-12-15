@@ -49,14 +49,6 @@ std::uint64_t matches(const replacement &one, std::uint64_t most)
     return found;
 }
 
-// A search may compare the whole pattern at every place it can start.
-bool admits_search(parser &p, const replacement &one)
-{
-    const std::uint64_t pattern = one.pattern.size();
-    const std::uint64_t starts  = one.text.size() < pattern ? 0 : one.text.size() - pattern + 1;
-    return admits_reading_of(p, one.text.size() + starts * pattern);
-}
-
 bool admits_result(parser &p, const replacement &one, std::uint64_t times)
 {
     const std::size_t kept = one.text.size() - static_cast<std::size_t>(times) * one.pattern.size();
@@ -87,7 +79,7 @@ std::string substituted(const replacement &one, std::uint64_t times)
 
 value replaced(parser &p, const replacement &one, std::uint64_t most)
 {
-    if(!admits_search(p, one))
+    if(!admits_search_of(p, one.text.size(), one.pattern.size()))
         return value{};
     const std::uint64_t times = matches(one, most);
     if(!admits_result(p, one, times))

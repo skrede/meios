@@ -2,6 +2,7 @@
 #include "eval_list.h"
 #include "eval_parser.h"
 #include "eval_numeric_ops.h"
+#include "eval_comprehension.h"
 
 #include "meios/xacro/value.h"
 
@@ -44,6 +45,8 @@ value parse_list(parser &p)
     if(!level.admitted())
         return value{};
     p.accept(token_kind::lbracket);
+    if(opens_comprehension(p))
+        return parse_comprehension(p);
     std::vector<value> items;
     while(opens_element(p))
         keep_element(p, items, parse_ternary(p));

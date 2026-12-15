@@ -31,6 +31,7 @@ token classify_name(std::string_view word)
     if(word == "else")  return token{ token_kind::kw_else, word };
     if(word == "in")    return token{ token_kind::kw_in, word };
     if(word == "is")    return token{ token_kind::kw_is, word };
+    if(word == "for")   return token{ token_kind::kw_for, word };
     return token{ token_kind::name, word };
 }
 

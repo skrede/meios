@@ -31,7 +31,7 @@ running restarted(std::size_t at)
 
 bool cuts_group(token_kind kind)
 {
-    return kind == token_kind::comma || kind == token_kind::colon || kind == token_kind::end;
+    return kind == token_kind::comma || kind == token_kind::colon || kind == token_kind::kw_for || kind == token_kind::end;
 }
 
 void stop_operands(running &state, std::size_t at)

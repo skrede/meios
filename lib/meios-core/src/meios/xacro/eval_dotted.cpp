@@ -5,6 +5,7 @@
 #include "eval_keys_view.h"
 #include "reference_names.h"
 #include "eval_numeric_ops.h"
+#include "eval_loop_binding.h"
 #include "eval_text_members.h"
 #include "eval_xacro_helpers.h"
 
@@ -139,14 +140,17 @@ value parse_member(parser &p, const value &base)
     return member_of(p, base, member);
 }
 
-// An include namespace or a property named math, python or xacro shadows that global namespace, as in xacro. Any other
-// head naming nothing in scope refuses by name rather than meaning something here other than it does in xacro.
+// A loop variable, an include namespace or a property named math, python or xacro shadows that global namespace, as in
+// xacro. Any other head naming nothing in scope refuses by name rather than meaning something here other than it does in
+// xacro.
 value parse_dotted(parser &p, std::string_view head)
 {
     if(!p.at(token_kind::name))
         return refuse_dotted(p);
     const std::string_view member = name_of(p.peek());
     ++p.pos;
+    if(loop_binds(p, head))
+        return read_loop_member(p, head, member);
     if(const std::optional<scope_namespace> space = p.scope.namespace_of(head))
         return namespace_member(p, *space, head, member);
     const name_read bound = read_name(p.scope, head, p.nesting);

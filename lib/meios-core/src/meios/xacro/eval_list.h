@@ -8,7 +8,7 @@
 namespace meios::detail
 {
 
-// A bracket list literal, its opening bracket next. The sequence carries no document origin, so it has no member path.
+// A bracket list literal or a list comprehension, its opening bracket next. The sequence carries no document origin, so it has no member path.
 value parse_list(parser &p);
 
 }

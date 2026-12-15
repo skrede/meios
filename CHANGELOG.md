@@ -237,6 +237,17 @@ changes onwards to a stable `v1.0.0` release.
   still refuse.
 - `value::make_keys_view` and `value::is_keys_view()`: the result of `keys()` is a sequence carrying a mark, and the
   query tells it from a list.
+- A substring test in the built-in evaluator is charged evaluation steps for the places its text can start, and a read of
+  a long string a step for each thousand bytes, so a search that would run for seconds refuses as exhausted.
+- The built-in evaluator reads a list comprehension with one `for`, one variable and any number of conditions, so
+  `${[x * 2 for x in [1, 2, 3] if x > 1]}` renders `[4, 6]`. It runs over the elements of a list, the characters of a
+  string and the keys of a mapping. The variable hides a property, a function or an include namespace of the same name
+  and is gone once the comprehension ends; a property read inside the loop does not see it. Each item is charged an
+  evaluation step and a further one for each thousand bytes read again for it, and each kept element is charged to the
+  collection-element ceiling with the text it holds to the byte ceiling. A comprehension enters three expression-depth
+  levels beside that of its bracket. A generator expression, a second `for` in one comprehension, a variable that
+  unpacks its item, and a set or mapping comprehension are refused by name as unsupported and left to eval-python.
+- `evaluator_construct::list_comprehension`, named `"list-comprehension"`: a load reports a comprehension that answered.
 - `evaluator_construct::sequence_slice`, named `"sequence-slice"`: a load reports a slice it took of a
   list, a split result or a loaded sequence.
 - `value::without_yaml_origin()`, which answers the value without the mark an auxiliary document's values
@@ -277,8 +288,8 @@ changes onwards to a stable `v1.0.0` release.
   eval-python, which refuses them too. Under the `warn` and `skip` policies they refuse instead of
   leaving the expression as written. A called `values` or `items` on a loaded mapping still
   refuses as unsupported but no longer suggests eval-python, which writes no such view as text.
-- Comprehensions, generator expressions and lambdas, and raw, triple-quoted and side-by-side string
-  literals, as in `${[x for x in l]}`, `${(lambda: 3)()}`, `${r'a'}`, `${'''a'''}` and `${'a' 'b'}`,
+- Generator expressions and lambdas, and raw, triple-quoted and side-by-side string literals, as in
+  `${max(x for x in l)}`, `${(lambda: 3)()}`, `${r'a'}`, `${'''a'''}` and `${'a' 'b'}`,
   now refuse under the built-in evaluator as unsupported and suggest eval-python, which reads them,
   instead of refusing as malformed or as an unbound name. Under the `warn` and `skip` policies they are
   left in the output as written, as any unsupported expression is. An unterminated raw or

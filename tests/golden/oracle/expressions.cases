@@ -9,12 +9,13 @@
 # the dotted read of a loaded key, and the list literal with membership
 # in it, its text, its slices, sums and repetitions, the equality of
 # two containers, the calls len, str and list, the lower and replace
-# members of a string and the keys of a mapping. Each is driven through a
-# minimized document seeding the names it reads. A refusing row renders
-# REFUSED and carries the failure's first line. Which accepted form each
-# family measures is stated in tests/unit/accepted_forms_coverage.h and
-# paired against these rows in both directions: a form no row measures
-# fails, and a row no form names fails.
+# members of a string, the keys of a mapping and the list comprehension.
+# Each is driven through a minimized document seeding the names it reads.
+# A refusing row renders REFUSED and carries the failure's first line.
+# Which accepted form each family measures is stated in
+# tests/unit/accepted_forms_coverage.h and paired against these rows in
+# both directions: a form no row measures fails, and a row no form names
+# fails.
 e01	shoulder_pan_lower_limit + safety_pos_margin	-5.85	
 e02	shoulder_pan_upper_limit - safety_pos_margin	5.85	
 e03	shoulder_lift_lower_limit + safety_pos_margin	-6.85	
@@ -862,3 +863,58 @@ l320	'abc' % dict(a=1, b=2).keys()	REFUSED	not all arguments converted during st
 l321	[1] in dict(a=1, b=2).keys()	REFUSED	cannot use 'list' as a dict key (unhashable type: 'list') 
 l322	dict(a=1).keys(1)	REFUSED	dict.keys() takes no arguments (1 given) 
 l323	dict(a=1).keys(k=1)	REFUSED	dict.keys() takes no keyword arguments 
+l324	[n for n in ['a', 'b', 'c'] if n in dict(a=1, c=2)]	['a', 'c']	
+l325	[x * 2 for x in [1, 2, 3] if x > 1 if x < 3]	[4]	
+l326	[x for x in []]	[]	
+l327	[x for x in [1, 2]]	[1, 2]	
+l328	[c for c in 'ab']	['a', 'b']	
+l329	[c for c in 'é日']	['é', '日']	
+l330	[c for c in '']	[]	
+l331	[k for k in dict(a=1, b=2)]	['a', 'b']	
+l332	[k for k in dict(a=1, b=2).keys()]	['a', 'b']	
+l333	[k for k in dict()]	[]	
+l334	[x for x in sec_bounds]	[-6.28, 0.0, 6.28]	
+l335	[k for k in sec_collisions]	['keys', 'values', 'plain']	
+l336	[str(x) + 'm' for x in sec_bounds if not x == 2 or x is None]	['-6.28m', '0.0m', '6.28m']	
+l337	[x if x else 0 for x in [None, 2]]	[0, 2]	
+l338	[x for x in [0, 1, '', 'a'] if x]	[1, 'a']	
+l339	[x for x in 5 in [1] or [3]]	[3]	
+l340	[[x + y for x in [1, 2]] for y in [10, 20]]	[[11, 12], [21, 22]]	
+l341	[y for y in [x for x in [1, 2]]]	[1, 2]	
+l342	[x for x in [1, 2, 3] if x in [y * 2 for y in [1, 2]]]	[2]	
+l343	[[x for x in [x, x + 1]] for x in [1, 2]]	[[1, 2], [2, 3]]	
+l344	[x[0] for x in [[1, 2], [3]]]	[1, 3]	
+l345	[c.lower() for c in 'AB']	['a', 'b']	
+l346	[d['a'] for d in [dict(a=1), dict(a=2)]]	[1, 2]	
+l347	[name for name in [1, 2]]	[1, 2]	
+l348	[math for math in [1, 2] if math]	[1, 2]	
+l349	[pi for pi in [1]]	[1]	
+l350	[len for len in [1]] + [len('ab')]	[1, 2]	
+l351	[name for name in ['a']] + [name]	['a', 'base']	
+l352	[undefined for x in []]	[]	
+l353	[1 / 0 for x in [1] if x > 1]	[]	
+l354	[x for x in [1] if False if undefined]	[]	
+l355	[x for x in [1, 2]][::-1]	[2, 1]	
+l356	[x for x in [1]] + [x for x in [2]]	[1, 2]	
+l357	[x for x in [1, 2]] == [1, 2]	True	
+l358	2 in [x for x in [1, 2]]	True	
+l359	len([x for x in 'abc' if x != 'b'])	2	
+l360	3 if [x for x in [1] if x > 1] else 4	4	
+l361	'%s' % [x for x in [1, 'a']]	[1, 'a']	
+l362	1 if True else [undefined for x in [1]]	1	
+l363	[1 / x for x in [1, 0]]	REFUSED	division by zero 
+l364	[x for x in 5]	REFUSED	'int' object is not iterable 
+l365	[x for x in 1.5]	REFUSED	'float' object is not iterable 
+l366	[x for x in None]	REFUSED	'NoneType' object is not iterable 
+l367	[x() for x in [1]]	REFUSED	'int' object is not callable 
+l368	[x['a'] for x in [dict()]]	REFUSED	'a' 
+l369	[x + 'a' for x in [1]]	REFUSED	unsupported operand type(s) for +: 'int' and 'str' 
+l370	[x[2] for x in [[1]]]	REFUSED	list index out of range 
+l371	[for x in [1]]	REFUSED	invalid syntax (<expression>, line 1) 
+l372	[x for x [1]]	REFUSED	'in' expected after for-loop variables (<expression>, line 1) 
+l373	[x for x in]	REFUSED	invalid syntax (<expression>, line 1) 
+l374	[x for x in [1] if]	REFUSED	invalid syntax (<expression>, line 1) 
+l375	[x for x in [1], 2]	REFUSED	invalid syntax (<expression>, line 1) 
+l376	[x for 1 in [1]]	REFUSED	cannot assign to literal (<expression>, line 1) 
+l377	[x if 1 for x in [1]]	REFUSED	expected 'else' after 'if' expression (<expression>, line 1) 
+l378	[x for x in [1] if 1 else 2]	REFUSED	invalid syntax (<expression>, line 1) 

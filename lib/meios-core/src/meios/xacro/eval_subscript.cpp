@@ -1,5 +1,6 @@
 #include "eval_parser.h"
 #include "eval_keys_view.h"
+#include "eval_numeric_ops.h"
 
 #include "meios/xacro/value.h"
 
@@ -27,7 +28,7 @@ value key_into(parser &p, const value &container, const value &key)
     const std::optional<value> found = container.at(*name);
     if(!found)
         return p.fail("key '" + *name + "' is not present", diagnostic_code::undefined_property);
-    return *found;
+    return read_copy(p, *found);
 }
 
 // A negative index counts back from the end. A real is refused rather than truncated, since xacro reads it as a type
@@ -47,7 +48,7 @@ value position_into(parser &p, const value &container, const value &key)
     p.exercised(evaluator_construct::sequence_subscript);
     if(asked < 0)
         p.exercised(evaluator_construct::negative_index);
-    return *container.at(static_cast<std::size_t>(at));
+    return read_copy(p, *container.at(static_cast<std::size_t>(at)));
 }
 
 }

@@ -1,6 +1,7 @@
 #include "lexer.h"
 #include "eval_parser.h"
 #include "scope_chain.h"
+#include "eval_loop_binding.h"
 #include "eval_truth_operand.h"
 #include "eval_namespace_operand.h"
 
@@ -18,7 +19,7 @@ namespace
 {
 
 constexpr token_kind operand_ends[] = {token_kind::end,    token_kind::kw_and,   token_kind::kw_or, token_kind::kw_if, token_kind::kw_else,
-                                       token_kind::rparen, token_kind::rbracket, token_kind::comma, token_kind::colon};
+                                       token_kind::rparen, token_kind::rbracket, token_kind::comma, token_kind::colon, token_kind::kw_for};
 
 struct comparand
 {
@@ -119,6 +120,8 @@ std::size_t run_end(const parser &p, std::size_t at)
 // Each name after the first is looked up in the namespace before it, as a dotted read walks it.
 std::optional<namespace_run> namespace_run_at(const parser &p, std::size_t at, std::size_t end)
 {
+    if(loop_binds(p, name_of(p.tokens[at])))
+        return std::nullopt;
     std::optional<std::size_t> table = chain_access::cursor(p.scope);
     for(std::size_t name = at; table && name < end; name += 2)
         table = chain_access::namespace_table(p.scope, *table, name_of(p.tokens[name]));

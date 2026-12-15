@@ -40,6 +40,12 @@ bool admits_container_of(parser &p, const value &item);
 // Asked before text is searched or counted rather than copied: a step per thousand bytes, which the byte axes do not see.
 bool admits_reading_of(parser &p, std::uint64_t bytes);
 
+// The same for a search, whose worst case reads the whole pattern at each place it can start.
+bool admits_search_of(parser &p, std::size_t text, std::size_t pattern);
+
+// A value read by name or by key is a copy, which a comprehension can ask for once per item.
+value read_copy(parser &p, const value &one);
+
 // Asked before the exponentiation runs, since a check on its result cannot bound the work.
 bool admits_power(parser &p, const value &a, const value &b);
 

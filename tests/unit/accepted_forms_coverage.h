@@ -147,24 +147,22 @@ inline constexpr coverage form_coverage[] = {
       "l128 l129 l130 l131 l132 l133 l134 l135 l136 l137 l138 l139 l140 l141 l142 l143 l144 l145 l146 l147 l148 l149 l150 l151 l152 l153 l154 l155 l156 l157 l158 l159 l160 l161 "
       "l162 l163 l164 l165",
       "" },
-    { form::sequence_concatenation, "expressions",
-      "l166 l167 l168 l169 l170 l171 l172 l173 l174 l175 l176 l177 l178 l179 l180 l181 l182",
-      "" },
-    { form::sequence_repetition, "expressions",
-      "l183 l184 l185 l186 l187 l188 l189 l190 l191 l192 l193 l194 l195 l196 l197 l198 l199",
-      "" },
+    { form::sequence_concatenation, "expressions", "l166 l167 l168 l169 l170 l171 l172 l173 l174 l175 l176 l177 l178 l179 l180 l181 l182", "" },
+    { form::sequence_repetition, "expressions", "l183 l184 l185 l186 l187 l188 l189 l190 l191 l192 l193 l194 l195 l196 l197 l198 l199", "" },
     { form::python_builtin_call, "expressions",
       "l200 l201 l202 l203 l204 l205 l206 l207 l208 l209 l210 l211 l212 l213 l214 l215 l216 l217 l218 l219 l220 l221 l222 l223 l224 l225 l226 l227 l228 l229 l230 l231 l232 l233 "
       "l234 l235 l236 l237 l238 l239 l240 l241 l242 l243 l244 l245 l246 l247 l248 l249 l250 l251 l252 l253",
       "" },
-    { form::string_lowering, "expressions",
-      "l254 l255 l256 l257 l258 l259",
-      "" },
+    { form::string_lowering, "expressions", "l254 l255 l256 l257 l258 l259", "" },
     { form::string_replacement, "expressions",
       "l260 l261 l262 l263 l264 l265 l266 l267 l268 l269 l270 l271 l272 l273 l274 l275 l276 l277 l278 l279 l280 l281 l282 l283 l284 l285 l286 l287 l288 l289",
       "" },
     { form::keys_view, "expressions",
       "l290 l291 l292 l293 l294 l295 l296 l297 l298 l299 l300 l301 l302 l303 l304 l305 l306 l307 l308 l309 l310 l311 l312 l313 l314 l315 l316 l317 l318 l319 l320 l321 l322 l323",
+      "" },
+    { form::list_comprehension, "expressions",
+      "l324 l325 l326 l327 l328 l329 l330 l331 l332 l333 l334 l335 l336 l337 l338 l339 l340 l341 l342 l343 l344 l345 l346 l347 l348 l349 l350 l351 l352 l353 l354 l355 l356 l357 "
+      "l358 l359 l360 l361 l362 l363 l364 l365 l366 l367 l368 l369 l370 l371 l372 l373 l374 l375 l376 l377 l378",
       "" }
 };
 

@@ -140,7 +140,8 @@ TEST_CASE("a comparison is charged the text it reads and the keys it searches", 
     const meios::value brief{std::string("x")};
     const meios::value lengthy{std::string(100'000, 'x')};
 
-    CHECK(steps_of(lengthy, lengthy) == steps_of(brief, brief) + 200);
+    // 200 steps for the two names read and 200 for the text compared.
+    CHECK(steps_of(lengthy, lengthy) == steps_of(brief, brief) + 400);
     CHECK(steps_of(numbered(1'000, false), numbered(1'000, true)) > 10 * 1'000);
 }
 

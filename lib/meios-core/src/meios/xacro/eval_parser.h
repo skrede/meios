@@ -28,12 +28,14 @@
 namespace meios::detail
 {
 
+struct loop_binding;
+
 struct parser
 {
     parser(const std::vector<token> &token_stream, const eval_scope &names, log_sink &sink,
            eval_session &load, const source_location &origin = {})
         : tokens(token_stream), spans(build_token_spans(token_stream)), scope(names), log(sink),
-          session(load), anchor(origin), pos(0), nesting(0), ok(true),
+          session(load), loops(nullptr), anchor(origin), pos(0), nesting(0), ok(true),
           failure(eval_failure_kind::none)
     {}
 
@@ -59,6 +61,8 @@ struct parser
     const eval_scope &scope;
     log_sink &log;
     eval_session &session;
+    // The innermost open loop of a comprehension, null where none is open.
+    const loop_binding *loops;
     source_location anchor;
     std::size_t pos;
     std::size_t nesting;
@@ -141,7 +145,7 @@ inline std::optional<bool> truthy(const value &v)
     return std::nullopt;
 }
 
-bool refuse_malformed_syntax(parser &p);
+bool refuse_malformed_syntax(parser &p, std::string_view source);
 value parse_ternary(parser &p);
 value parse_or(parser &p);
 value parse_and(parser &p);
