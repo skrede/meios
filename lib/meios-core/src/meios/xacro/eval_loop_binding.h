@@ -20,20 +20,17 @@ struct loop_binding
     const loop_binding *outer;
 };
 
-// Links its frame for as long as it stands and unlinks it on every way out of the loop.
+// Links its frame for as long as it stands and unlinks it on every way out of the loop. Both are defined out of line: once
+// they are inlined at -O3, gcc 13 and 15 take the linked frame for a dangling pointer (-Wdangling-pointer).
 class open_loop
 {
 public:
-    open_loop(parser &owner, std::string_view name)
-        : m_parser(owner), m_binding{name, value{}, owner.loops}
-    {
-        m_parser.loops = &m_binding;
-    }
+    open_loop(parser &owner, std::string_view name);
 
     open_loop(const open_loop &) = delete;
     open_loop &operator=(const open_loop &) = delete;
 
-    ~open_loop() { m_parser.loops = m_binding.outer; }
+    ~open_loop();
 
     void bind(value item) { m_binding.item = std::move(item); }
 

@@ -23,7 +23,7 @@ public:
 private:
     struct group
     {
-        bool bracket;
+        token_kind opener;
         bool looped;
     };
 

@@ -28,6 +28,17 @@ value refuse_loop_call(parser &p, std::string_view name)
 
 }
 
+open_loop::open_loop(parser &owner, std::string_view name)
+    : m_parser(owner), m_binding{name, value{}, owner.loops}
+{
+    m_parser.loops = &m_binding;
+}
+
+open_loop::~open_loop()
+{
+    m_parser.loops = m_binding.outer;
+}
+
 bool loop_binds(const parser &p, std::string_view name)
 {
     for(const loop_binding *one = p.loops; one != nullptr; one = one->outer)

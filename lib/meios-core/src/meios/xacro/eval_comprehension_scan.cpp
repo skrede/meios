@@ -103,7 +103,7 @@ std::optional<std::string_view> comprehension_forms::read(const std::vector<toke
 {
     const token_kind kind = tokens[at].kind;
     if(opens_group(kind))
-        m_groups.push_back(group{kind == token_kind::lbracket, false});
+        m_groups.push_back(group{kind, false});
     else if(closes_group(kind) && !m_groups.empty())
         m_groups.pop_back();
     return kind == token_kind::kw_for ? opened(tokens, at + 1) : std::nullopt;
@@ -111,7 +111,7 @@ std::optional<std::string_view> comprehension_forms::read(const std::vector<toke
 
 std::optional<std::string_view> comprehension_forms::opened(const std::vector<token> &tokens, std::size_t target)
 {
-    if(m_groups.empty() || !m_groups.back().bracket)
+    if(m_groups.empty() || m_groups.back().opener != token_kind::lbracket)
         return generator;
     if(m_groups.back().looped)
         return nested;
