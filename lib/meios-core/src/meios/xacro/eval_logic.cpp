@@ -1,8 +1,10 @@
 #include "lexer.h"
 #include "big_integer.h"
 #include "eval_parser.h"
+#include "eval_builtins.h"
 #include "numeric_order.h"
 #include "eval_constants.h"
+#include "eval_keys_view.h"
 #include "numeric_detail.h"
 #include "reference_names.h"
 #include "eval_math_result.h"
@@ -11,13 +13,11 @@
 #include "eval_xacro_helpers.h"
 
 #include "meios/xacro/value.h"
-#include "meios/xacro/value_render.h"
 
 #include "meios/xacro/detail/text_form.h"
 #include "meios/xacro/detail/scope_read.h"
 
 #include "meios/detail/utf8.h"
-#include "meios/detail/article.h"
 
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/diagnostic_code.h"
@@ -69,7 +69,7 @@ bool reduces_elements(const value &only)
 
 value refuse_elements(parser &p, std::string_view name, const value &only)
 {
-    return p.fail_unsupported(std::string(name) + "() over the elements of " + with_article(kind_name(only.kind()))
+    return p.fail_unsupported(std::string(name) + "() over the elements of " + named_kind(only)
                               + " is not read by the built-in evaluator — use eval-python");
 }
 
@@ -108,7 +108,12 @@ value call_unary(parser &p, std::string_view name, const value &arg)
 
 bool is_constructor(std::string_view name)
 {
-    return name == "list" || name == "set" || name == "tuple";
+    return name == "set" || name == "tuple";
+}
+
+value refuse_constructor(parser &p, std::string_view name)
+{
+    return p.fail_unsupported("the Python constructor '" + std::string(name) + "()' — use eval-python");
 }
 
 value parse_call(parser &p, std::string_view name)
@@ -148,9 +153,8 @@ value call_name(parser &p, std::string_view name)
 {
     if(name == "dict") return parse_dict(p);
     if(bare_helper_named(name)) return bare_helper_call(p, name);
-    if(is_constructor(name))
-        return p.fail_unsupported("the Python constructor '" + std::string(name)
-                                  + "()' — use eval-python");
+    if(builtin_named(name)) return builtin_call(p, name);
+    if(is_constructor(name)) return refuse_constructor(p, name);
     return parse_call(p, name);
 }
 

@@ -127,7 +127,7 @@ TEST_CASE("a name spelled like a bytes prefix but not followed by a quote reads 
 
 TEST_CASE("a called mapping view refuses without naming eval-python", "[xacro][text_form]")
 {
-    for(const char *view : {"keys", "values", "items"})
+    for(const char *view : {"values", "items"})
     {
         DYNAMIC_SECTION(view)
         {
@@ -135,6 +135,12 @@ TEST_CASE("a called mapping view refuses without naming eval-python", "[xacro][t
             REQUIRE(refuses_without_python(std::string(loaded) + "<link name=\"l${c." + view + "()}\"/>", spelling));
         }
     }
+}
+
+TEST_CASE("the keys of a mapping refuse to be text and name the list that has one", "[xacro][text_form]")
+{
+    REQUIRE(refuses_without_python(std::string(loaded) + "<link name=\"l${c.keys()}\"/>", "write list(...) around it"));
+    REQUIRE(include_tree::renders_link(expand_body(std::string(loaded) + "<link name=\"l${list(c.keys())}\"/>"), "l['a', 'l', 'm']"));
 }
 
 TEST_CASE("a called mapping operation that is not a view is left to eval-python", "[xacro][text_form]")

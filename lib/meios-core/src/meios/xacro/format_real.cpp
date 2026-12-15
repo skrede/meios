@@ -2,13 +2,11 @@
 #include "eval_parser.h"
 #include "format_spec.h"
 #include "eval_session.h"
+#include "eval_keys_view.h"
 #include "numeric_detail.h"
 #include "eval_numeric_ops.h"
 
 #include "meios/xacro/value.h"
-#include "meios/xacro/value_render.h"
-
-#include "meios/detail/article.h"
 
 #include <cmath>
 #include <limits>
@@ -135,7 +133,7 @@ std::optional<std::string> format_real(parser &p, const format_spec &spec, const
 {
     if(!is_number(operand))
     {
-        p.fail("the '" + std::string(1, spec.conversion) + "' conversion formats a number, not " + with_article(kind_name(operand.kind())));
+        p.fail("the '" + std::string(1, spec.conversion) + "' conversion formats a number, not " + named_kind(operand));
         return std::nullopt;
     }
     const double number = need_double(p, operand);

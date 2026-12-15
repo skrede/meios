@@ -1,11 +1,10 @@
 #include "eval_parser.h"
 #include "format_spec.h"
+#include "eval_equality.h"
+#include "eval_keys_view.h"
 #include "format_operands.h"
 
 #include "meios/xacro/value.h"
-#include "meios/xacro/value_render.h"
-
-#include "meios/detail/article.h"
 
 #include "meios/diagnostic/diagnostic_code.h"
 
@@ -57,7 +56,7 @@ bool take_key(parser &p, std::string_view key, format_operands &operands)
 {
     if(!operands.mapping || operands.mapping->kind() != value_kind::mapping)
     {
-        p.fail("a conversion naming a key needs a mapping operand");
+        p.fail("a conversion naming a key needs a mapping operand" + (operands.single.is_keys_view() ? ", not " + named_kind(operands.single) : std::string()));
         return false;
     }
     const std::optional<value> found = operands.mapping->at(key);
@@ -77,7 +76,7 @@ std::optional<std::int64_t> star_count(parser &p, format_operands &operands)
     if(!taken)
         return std::nullopt;
     if(!is_int(*taken) && taken->kind() != value_kind::wide_integer)
-        p.fail("a '*' width or precision takes an integer, not " + with_article(kind_name(taken->kind())));
+        p.fail("a '*' width or precision takes an integer, not " + named_kind(*taken));
     else if(!is_int(*taken) || *as_int(*taken) < -count_ceiling || *as_int(*taken) > count_ceiling)
         p.fail(std::string(oversized_count));
     if(!p.ok)
@@ -108,7 +107,7 @@ bool fill_stars(parser &p, format_spec &spec, format_operands &operands)
 
 format_operands single_operand(const value &operand)
 {
-    const bool untaken = operand.kind() == value_kind::sequence || operand.kind() == value_kind::mapping;
+    const bool untaken = holds_container(operand) && !operand.is_keys_view();
     return format_operands{ {}, untaken ? std::optional<value>(operand) : std::nullopt, operand, -2, -1, false };
 }
 
@@ -131,7 +130,7 @@ bool all_taken(parser &p, const format_operands &operands)
     if(operands.next >= operands.count || operands.mapping)
         return true;
     if(operands.count < 0)
-        p.fail("the format string has no conversion for its operand");
+        p.fail("the format string has no conversion for " + (operands.single.is_keys_view() ? named_kind(operands.single) : std::string("its operand")));
     else
         p.fail("the format string converts fewer values than " + list_phrase(operands.count) + " holds");
     return false;

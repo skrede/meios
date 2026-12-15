@@ -63,6 +63,13 @@ inline value value::make_mapping(std::vector<entry> entries)
     return value(std::make_shared<const detail::mapping_node>(std::move(keys), std::move(items)));
 }
 
+inline value value::make_keys_view(std::vector<value> keys)
+{
+    value view       = make_sequence(std::move(keys));
+    view.m_keys_view = true;
+    return view;
+}
+
 inline value value::with_yaml_origin() const
 {
     value marked(*this);
@@ -125,7 +132,7 @@ inline std::optional<detail::scalar_key> value::key_at(std::size_t index) const
 
 inline bool value::operator==(const value &other) const
 {
-    if(kind() != other.kind() || m_from_yaml != other.m_from_yaml)
+    if(kind() != other.kind() || m_from_yaml != other.m_from_yaml || m_keys_view != other.m_keys_view)
         return false;
     if(kind() != value_kind::sequence && kind() != value_kind::mapping)
         return m_data == other.m_data;

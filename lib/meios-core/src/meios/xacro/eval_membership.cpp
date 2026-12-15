@@ -2,6 +2,7 @@
 #include "eval_parser.h"
 #include "token_groups.h"
 #include "eval_equality.h"
+#include "eval_keys_view.h"
 #include "eval_membership.h"
 #include "eval_numeric_ops.h"
 
@@ -25,7 +26,7 @@ value substring_of(parser &p, const value &needle, const std::string &haystack)
 {
     const std::optional<std::string> text = needle.text();
     if(!text)
-        return p.fail("only a string is contained in a string, not " + with_article(kind_name(needle.kind())));
+        return p.fail("only a string is contained in a string, not " + named_kind(needle));
     p.exercised(evaluator_construct::string_membership);
     return value{ haystack.find(*text) != std::string::npos };
 }
@@ -63,7 +64,10 @@ value element_of(parser &p, const value &needle, const value &haystack)
 {
     if(ends_a_chain(p))
         return p.fail_unsupported("a membership test in a chain of comparisons — use eval-python");
-    p.exercised(evaluator_construct::sequence_membership);
+    if(haystack.is_keys_view() && holds_container(needle))
+        return p.fail(named_kind(needle) + " is not a key here");
+    if(!haystack.is_keys_view())
+        p.exercised(evaluator_construct::sequence_membership);
     bool found = false;
     for(std::size_t i = 0; p.ok && !found && i < haystack.size(); ++i)
         found = python_equal(p, needle, *haystack.at(i));
@@ -80,7 +84,7 @@ value contained_in(parser &p, const value &needle, const value &haystack)
         return p.fail_unsupported("membership against " + with_article(kind_name(haystack.kind())) + " — use eval-python");
     const std::optional<std::string> name = needle.text();
     if(!name)
-        return p.fail(with_article(kind_name(needle.kind())) + " is not a key here");
+        return p.fail(named_kind(needle) + " is not a key here");
     return value{ haystack.at(*name).has_value() };
 }
 

@@ -93,24 +93,9 @@ value split_space(parser &p, std::string_view text, std::uint64_t count)
     return split_result(p, std::move(fields));
 }
 
-std::optional<std::uint64_t> split_count(parser &p, const std::optional<value> &given)
-{
-    if(!given)
-        return unlimited;
-    if(const std::optional<bool> flag = given->boolean())
-        return *flag ? 1 : 0;
-    if(const std::optional<std::int64_t> number = given->integer())
-        return *number < 0 ? unlimited : static_cast<std::uint64_t>(*number);
-    if(given->kind() == value_kind::wide_integer)
-        p.fail("a split count past 64 bits does not bound a split");
-    else
-        p.fail("the split count must be an integer, not " + with_article(kind_name(given->kind())));
-    return std::nullopt;
-}
-
 value split_bound(parser &p, const std::string &text, const bound_arguments &bound)
 {
-    const std::optional<std::uint64_t> count = split_count(p, bound[1]);
+    const std::optional<std::uint64_t> count = match_count(p, bound[1], "split");
     if(!count)
         return value{};
     if(!bound[0] || bound[0]->kind() == value_kind::null)
@@ -125,7 +110,23 @@ value split_bound(parser &p, const std::string &text, const bound_arguments &bou
 
 }
 
-value parse_split(parser &p, const std::string &text)
+std::optional<std::uint64_t> match_count(parser &p, const std::optional<value> &given, std::string_view member)
+{
+    if(!given)
+        return unlimited;
+    if(const std::optional<bool> flag = given->boolean())
+        return *flag ? 1 : 0;
+    if(const std::optional<std::int64_t> number = given->integer())
+        return *number < 0 ? unlimited : static_cast<std::uint64_t>(*number);
+    const std::string spelling(member);
+    if(given->kind() == value_kind::wide_integer)
+        p.fail("a " + spelling + " count past 64 bits does not bound a " + spelling);
+    else
+        p.fail("the " + spelling + " count must be an integer, not " + with_article(kind_name(given->kind())));
+    return std::nullopt;
+}
+
+value parse_split(parser &p, const value &given)
 {
     const std::optional<call_arguments> arguments = read_call_arguments(p, "split");
     if(!arguments)
@@ -133,7 +134,7 @@ value parse_split(parser &p, const std::string &text)
     const std::optional<bound_arguments> bound = bound_parameters(p, *arguments, parameters, "split");
     if(!bound)
         return value{};
-    return split_bound(p, text, *bound);
+    return split_bound(p, *given.text(), *bound);
 }
 
 }

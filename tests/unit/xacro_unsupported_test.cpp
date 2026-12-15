@@ -121,7 +121,7 @@ TEST_CASE("a mapping constructor argument that is not a keyword loud-fails namin
 TEST_CASE("the remaining Python constructor calls loud-fail naming the construct",
           "[xacro][unsupported]")
 {
-    const std::string_view names[] = { "list", "set", "tuple" };
+    const std::string_view names[] = { "set", "tuple" };
 
     for(std::string_view name : names)
     {

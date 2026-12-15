@@ -122,43 +122,49 @@ inline constexpr coverage form_coverage[] = {
     { form::string_ordering, "expressions", "t64 t65 t66 t67 t68 t69 t70 t71 t72 t73 t74 t75 t78 t79 t80", "" },
     { form::split_count, "expressions", "t81 t82 t83 t84 t85 t86 t87 t88 t89 t90 t91 t92 t93 t94 t95 t96 t97 t98 t99 t100 t101 t102 t103 t104 t105 t106 t107 t108 t109 t110 t111 t112 t113 t114 t115 t116 t117 t118 t119 t120 t121 t122 t123 t124 t125 t126 t127 t128 t129 t130 t131", "" },
     { form::format_operator, "expressions",
-      "t132 t133 t134 t135 t136 t137 t138 t139 t140 t141 t142 t143 t144 t145 t146 t147 t148 t149 t150 t151 "
-      "t152 t153 t154 t155 t156 t157 t158 t159 t160 t161 t162 t163 t164 t165 t166 t167 t168 t169 t170 t171 "
-      "t172 t173 t174 t175 t176 t177 t178 t179 t180 t181 t182 t183 t184 t185 t186 t187 t188 t189 t190 t191 "
-      "t192 t193 t194 t195 t196 t197 t198 t199 t200 t201 t202 t203 t204 t205 t206 t207 t208 t209 t210 t211 "
-      "t212 t213 t214 t215 t216 t217 t218 t219 t220 t221 t222 t223 t224 t225 t226 t227 t228 t229 t230 t231 "
-      "t232 t233 t234 t235 t236 t237 t238 t239 t240 t241 t242 t243 t244 t245 t246 t247 t248 t249 t250 t251 "
-      "t252 t253 t254 t255 t256 t257 t258 t259 t260 t261 t262 t263 t264 t265 t266 t267 t268 t269 t270 t271 "
-      "t272 t273 t274 t275 t276 t277 t278 t279 t280 t281 t282 t283 t323 t324 t325 t326 t327 t328 t329 t330 "
-      "l93 l94 l95 l96 l97 l98 l99 l100 l101 l102 l103 l104 l105 l106 l107 l108 l109 l110 l111 l112 l113 l114 "
-      "l115 l116 l117 l118 l119 l120 l121 l122 l123 l124",
+      "t132 t133 t134 t135 t136 t137 t138 t139 t140 t141 t142 t143 t144 t145 t146 t147 t148 t149 t150 t151 t152 t153 t154 t155 t156 t157 t158 t159 t160 t161 t162 t163 t164 t165 "
+      "t166 t167 t168 t169 t170 t171 t172 t173 t174 t175 t176 t177 t178 t179 t180 t181 t182 t183 t184 t185 t186 t187 t188 t189 t190 t191 t192 t193 t194 t195 t196 t197 t198 t199 "
+      "t200 t201 t202 t203 t204 t205 t206 t207 t208 t209 t210 t211 t212 t213 t214 t215 t216 t217 t218 t219 t220 t221 t222 t223 t224 t225 t226 t227 t228 t229 t230 t231 t232 t233 "
+      "t234 t235 t236 t237 t238 t239 t240 t241 t242 t243 t244 t245 t246 t247 t248 t249 t250 t251 t252 t253 t254 t255 t256 t257 t258 t259 t260 t261 t262 t263 t264 t265 t266 t267 "
+      "t268 t269 t270 t271 t272 t273 t274 t275 t276 t277 t278 t279 t280 t281 t282 t283 t323 t324 t325 t326 t327 t328 t329 t330 l93 l94 l95 l96 l97 l98 l99 l100 l101 l102 l103 "
+      "l104 l105 l106 l107 l108 l109 l110 l111 l112 l113 l114 l115 l116 l117 l118 l119 l120 l121 l122 l123 l124",
       "" },
     { form::format_argument_list, "expressions",
-      "t284 t285 t286 t287 t288 t289 t290 t291 t292 t293 t294 t295 t296 t297 "
-      "t298 t299 t300 t301 t302 t303 t304 t305 t306 t307 t308 t309 t310 l125 l126",
+      "t284 t285 t286 t287 t288 t289 t290 t291 t292 t293 t294 t295 t296 t297 t298 t299 t300 t301 t302 t303 t304 t305 t306 t307 t308 t309 t310 l125 l126",
       "" },
     { form::format_mapping, "expressions", "t311 t312 t313 t314 t315 t316 t317 t318 t319 t320 t321 t322 l127", "" },
     // The unit-tag record keys its rows by tag, so this form names the tags whose rows carry an expression operand.
     { form::unit_tag_expression, "unit_tags", "!radians !degrees !meters", "" },
     { form::list_literal, "expressions", "l01 l02 l03 l04 l05 l06 l07 l08 l09 l10 l11 l12 l13 l14 l15 l16 l17 l18", "" },
     { form::sequence_membership, "expressions",
-      "l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 l38 "
-      "l39 l40 l41 l42 l43 l44 l45 l46 l47 l48",
+      "l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 l38 l39 l40 l41 l42 l43 l44 l45 l46 l47 l48",
       "" },
     { form::container_equality, "expressions",
-      "l49 l50 l51 l52 l53 l54 l55 l56 l57 l58 l59 l60 l61 l62 l63 l64 l65 l66 l67 l68 "
-      "l69 l70 l71 l72 l73 l74 l75 l76 l77 l78 l79 l80 l81 l82 l83 l84 l85 l86 l87 l88 "
-      "l89 l90 l91 l92",
+      "l49 l50 l51 l52 l53 l54 l55 l56 l57 l58 l59 l60 l61 l62 l63 l64 l65 l66 l67 l68 l69 l70 l71 l72 l73 l74 l75 l76 l77 l78 l79 l80 l81 l82 l83 l84 l85 l86 l87 l88 l89 l90 l91 "
+      "l92",
       "" },
     { form::sequence_slice, "expressions",
-      "l128 l129 l130 l131 l132 l133 l134 l135 l136 l137 l138 l139 l140 l141 l142 l143 l144 l145 l146 l147 "
-      "l148 l149 l150 l151 l152 l153 l154 l155 l156 l157 l158 l159 l160 l161 l162 l163 l164 l165",
+      "l128 l129 l130 l131 l132 l133 l134 l135 l136 l137 l138 l139 l140 l141 l142 l143 l144 l145 l146 l147 l148 l149 l150 l151 l152 l153 l154 l155 l156 l157 l158 l159 l160 l161 "
+      "l162 l163 l164 l165",
       "" },
     { form::sequence_concatenation, "expressions",
       "l166 l167 l168 l169 l170 l171 l172 l173 l174 l175 l176 l177 l178 l179 l180 l181 l182",
       "" },
     { form::sequence_repetition, "expressions",
       "l183 l184 l185 l186 l187 l188 l189 l190 l191 l192 l193 l194 l195 l196 l197 l198 l199",
+      "" },
+    { form::python_builtin_call, "expressions",
+      "l200 l201 l202 l203 l204 l205 l206 l207 l208 l209 l210 l211 l212 l213 l214 l215 l216 l217 l218 l219 l220 l221 l222 l223 l224 l225 l226 l227 l228 l229 l230 l231 l232 l233 "
+      "l234 l235 l236 l237 l238 l239 l240 l241 l242 l243 l244 l245 l246 l247 l248 l249 l250 l251 l252 l253",
+      "" },
+    { form::string_lowering, "expressions",
+      "l254 l255 l256 l257 l258 l259",
+      "" },
+    { form::string_replacement, "expressions",
+      "l260 l261 l262 l263 l264 l265 l266 l267 l268 l269 l270 l271 l272 l273 l274 l275 l276 l277 l278 l279 l280 l281 l282 l283 l284 l285 l286 l287 l288 l289",
+      "" },
+    { form::keys_view, "expressions",
+      "l290 l291 l292 l293 l294 l295 l296 l297 l298 l299 l300 l301 l302 l303 l304 l305 l306 l307 l308 l309 l310 l311 l312 l313 l314 l315 l316 l317 l318 l319 l320 l321 l322 l323",
       "" }
 };
 

@@ -1,12 +1,10 @@
 #include "eval_parser.h"
 #include "eval_session.h"
+#include "eval_keys_view.h"
 #include "eval_string_ops.h"
 #include "eval_numeric_ops.h"
 
 #include "meios/xacro/value.h"
-#include "meios/xacro/value_render.h"
-
-#include "meios/detail/article.h"
 
 #include <limits>
 #include <string>
@@ -29,7 +27,7 @@ std::optional<std::int64_t> repetition_count(parser &p, const value &count, std:
     if(count.kind() == value_kind::wide_integer)
         p.fail("a repetition count past 64 bits does not size " + std::string(repeated));
     else
-        p.fail(std::string(repeated) + " repeats only by an integer count, not by " + with_article(kind_name(count.kind())));
+        p.fail(std::string(repeated) + " repeats only by an integer count, not by " + named_kind(count));
     return std::nullopt;
 }
 

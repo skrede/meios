@@ -9,6 +9,7 @@
 #include <string>
 #include <cstddef>
 #include <optional>
+#include <string_view>
 
 using ceiling::load;
 using ceiling::resolve;
@@ -39,25 +40,12 @@ std::string nested(std::size_t depth)
     return "${" + opening(depth) + "n" + closing(depth) + "}";
 }
 
-std::string bound_opening(std::size_t depth)
+std::string repeated(std::string_view one, std::size_t times)
 {
     std::string text;
-    for(std::size_t at = 0; at < depth; ++at)
-        text += "[1, 1][";
+    for(std::size_t at = 0; at < times; ++at)
+        text += one;
     return text;
-}
-
-std::string bound_closing(std::size_t depth)
-{
-    std::string text;
-    for(std::size_t at = 0; at < depth; ++at)
-        text += ":][0]";
-    return text;
-}
-
-std::string nested_bounds(std::size_t depth)
-{
-    return "${" + bound_opening(depth) + "1" + bound_closing(depth) + "}";
 }
 
 std::size_t deepest(std::string (&shape)(std::size_t), std::size_t cap)
@@ -66,6 +54,29 @@ std::size_t deepest(std::string (&shape)(std::size_t), std::size_t cap)
     while(depth < cap && resolve(shape(depth + 1)).survived)
         ++depth;
     return depth;
+}
+
+// The deepest the ceiling admits is counted and not only metered, so a level that comes to cost less shows here.
+void check_nested(std::string_view open, std::string_view inner, std::string_view close, std::size_t expected)
+{
+    const auto shape = [=](std::size_t depth) { return "${" + repeated(open, depth) + std::string(inner) + repeated(close, depth) + "}"; };
+    std::size_t most = 0;
+    while(most < 40 && resolve(shape(most + 1)).survived)
+        ++most;
+    CHECK(most == expected);
+    skip_unless_metered();
+    CHECK(keeps_ninefold([&] { return resolve(shape(0)).survived; }, [&] { return resolve(shape(most)).survived; }));
+}
+
+void check_deferred(std::string_view open, std::string_view close, std::size_t expected)
+{
+    std::size_t most = 0;
+    while(most < 40 && load(deferred_chain(1, repeated(open, most + 1), repeated(close, most + 1))).rendered)
+        ++most;
+    CHECK(most == expected);
+    CHECK(load(deferred_chain(chain_levels, repeated(open, most), repeated(close, most))).rendered);
+    skip_unless_metered();
+    CHECK(keeps_ninefold(repeated(open, most), repeated(close, most), chain_levels));
 }
 
 }
@@ -96,21 +107,37 @@ TEST_CASE("deferred reads inside twelve list levels keep ninefold headroom at 16
 
 TEST_CASE("nested slice bounds keep ninefold headroom at the deepest the ceiling admits", "[native][depth][headroom]")
 {
-    const std::size_t most = deepest(nested_bounds, 20);
-    CHECK(most == 12);
-    skip_unless_metered();
-    CHECK(keeps_ninefold([] { return resolve(nested_bounds(0)).survived; }, [most] { return resolve(nested_bounds(most)).survived; }));
+    check_nested("[1, 1][", "1", ":][0]", 12);
 }
 
 TEST_CASE("deferred reads inside nested slice bounds keep ninefold headroom at 164 levels", "[native][depth][headroom]")
 {
-    std::size_t most = 0;
-    while(load(deferred_chain(1, bound_opening(most + 1), bound_closing(most + 1))).rendered)
-        ++most;
-    CHECK(most == 11);
-    CHECK(load(deferred_chain(chain_levels, bound_opening(most), bound_closing(most))).rendered);
-    skip_unless_metered();
-    CHECK(keeps_ninefold(bound_opening(most), bound_closing(most), chain_levels));
+    check_deferred("[1, 1][", ":][0]", 11);
+}
+
+TEST_CASE("nested len and str calls keep ninefold headroom at the deepest the ceiling admits", "[native][depth][headroom]")
+{
+    check_nested("str(len(", "n", "))", 5);
+}
+
+TEST_CASE("deferred reads inside nested str calls keep ninefold headroom at 164 levels", "[native][depth][headroom]")
+{
+    check_deferred("str(", ")", 9);
+}
+
+TEST_CASE("nested replace calls keep ninefold headroom at the deepest the ceiling admits", "[native][depth][headroom]")
+{
+    check_nested("'a'.replace('a', ", "n", ")", 10);
+}
+
+TEST_CASE("deferred reads inside nested replace calls keep ninefold headroom at 164 levels", "[native][depth][headroom]")
+{
+    check_deferred("'a'.replace('a', str(", "))", 4);
+}
+
+TEST_CASE("nested mappings read by their keys keep ninefold headroom at the deepest the ceiling admits", "[native][depth][headroom]")
+{
+    check_nested("list(dict(a=", "n", ").keys())", 5);
 }
 
 TEST_CASE("a container at the deepest level admitted is built, compared, written and destroyed on a 512 KiB thread", "[native][depth][headroom]")

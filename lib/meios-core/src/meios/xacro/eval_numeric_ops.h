@@ -37,6 +37,9 @@ std::size_t stored_bytes(const value &item);
 bool admits_stored_bytes(parser &p, const value &item);
 bool admits_container_of(parser &p, const value &item);
 
+// Asked before text is searched or counted rather than copied: a step per thousand bytes, which the byte axes do not see.
+bool admits_reading_of(parser &p, std::uint64_t bytes);
+
 // Asked before the exponentiation runs, since a check on its result cannot bound the work.
 bool admits_power(parser &p, const value &a, const value &b);
 

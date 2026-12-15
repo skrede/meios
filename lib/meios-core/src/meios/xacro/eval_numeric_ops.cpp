@@ -2,15 +2,13 @@
 #include "eval_format.h"
 #include "eval_parser.h"
 #include "eval_list_ops.h"
+#include "eval_keys_view.h"
 #include "eval_math_result.h"
 #include "eval_numeric_ops.h"
 
 #include "meios/xacro/value.h"
-#include "meios/xacro/value_render.h"
 
 #include "meios/xacro/detail/wide_integer.h"
-
-#include "meios/detail/article.h"
 
 #include <cmath>
 #include <string>
@@ -27,7 +25,7 @@ namespace
 // refuses as unsupported, which a lenient policy may retain. Any other kind is a genuine fault.
 value refuse_kind(parser &p, const value &v)
 {
-    const std::string message = with_article(kind_name(v.kind())) + " operand has no arithmetic meaning here";
+    const std::string message = named_kind(v) + " operand has no arithmetic meaning here";
     if(v.kind() == value_kind::string)
         return p.fail_unsupported(message + " — use eval-python");
     return p.fail(message);
@@ -44,7 +42,7 @@ value concatenate(parser &p, const value &a, const value &b)
         p.exercised(evaluator_construct::string_concatenation);
         return text_result(p, *left + *right);
     }
-    return p.fail("a string concatenates only with another string operand, not with " + with_article(kind_name(left ? b.kind() : a.kind())));
+    return p.fail("a string concatenates only with another string operand, not with " + named_kind(left ? b : a));
 }
 
 // Counts the divisor from the exact remainder so the quotient never rounds up across a whole
@@ -131,6 +129,8 @@ value add_sub_mul(parser &p, const value &a, const value &b, token_kind op)
         return concatenate(p, a, b);
     if(op == token_kind::plus && (a.kind() == value_kind::sequence || b.kind() == value_kind::sequence))
         return join_lists(p, a, b);
+    if(op == token_kind::minus && (a.is_keys_view() || b.is_keys_view()))
+        return refuse_view_difference(p, a, b);
     if(is_integral(a) && is_integral(b))
         return integer_arithmetic(p, a, b, op);
     double x = need_double(p, a), y = need_double(p, b);

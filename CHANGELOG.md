@@ -216,6 +216,27 @@ changes onwards to a stable `v1.0.0` release.
   Every element a slice, a sum or a repetition produces is charged to the collection-element ceiling, and
   the text or the digits it holds to the byte ceiling, before the list is built. As in xacro, a mapping
   taken out of a loaded list by `+` or `*` answers no dotted read, where one taken out by a slice does.
+- The built-in evaluator calls `len`, `str` and `list`, so `${len([1, 2])}` renders `2`, `${'joint' + str(1 + 1)}`
+  renders `joint2` and `${list('ab')}` renders `['a', 'b']`. `len` counts the characters of a string, the elements of a
+  list and the entries of a mapping; `str` writes what the evaluator writes as text; `list` takes the characters, the
+  elements or the keys. A number or `None` given to `len` or `list`, and an argument the function does not take, refuse
+  as expression errors. `str` of a list or a mapping holding a non-ASCII string is left to eval-python, as that text is.
+  A property or a macro parameter of one of these names is what the name reads, and calling it refuses. `python.len` and
+  the other `python.` spellings are still left to eval-python.
+- The built-in evaluator lowers and replaces in a string, so `${'AICO1-V2'.lower().replace('-', '_')}` renders
+  `aico1_v2`. `replace` takes a count, positionally or as `count=`, and an empty text to find matches before every
+  character and at the end, as in xacro. The length of the result is checked against the string-length ceiling before it
+  is built. A text or a count of another kind refuses as an expression error. Lowering a string that holds a non-ASCII
+  character is refused as unsupported and left to eval-python.
+- The built-in evaluator answers `keys()` on a loaded mapping and on one `dict(...)` built. The result goes into
+  `list(...)` and `len(...)`, takes `in` and `not in`, and has a truth value, so `${list(dict(a=1).keys())}` renders
+  `['a']` and `${'a' in dict(a=1).keys()}` renders `True`. It is not a list: indexing, slicing, adding to or repeating
+  it refuses as an expression error, as it does in xacro. Compared for equality, ordered against another such result,
+  subtracted or given alone to `min` or `max`, it is refused as unsupported and left to eval-python. It has no text in
+  this evaluator, so written into a document it refuses and asks for `list(...)` around it. `values()` and `items()`
+  still refuse.
+- `value::make_keys_view` and `value::is_keys_view()`: the result of `keys()` is a sequence carrying a mark, and the
+  query tells it from a list.
 - `evaluator_construct::sequence_slice`, named `"sequence-slice"`: a load reports a slice it took of a
   list, a split result or a loaded sequence.
 - `value::without_yaml_origin()`, which answers the value without the mark an auxiliary document's values
@@ -254,7 +275,7 @@ changes onwards to a stable `v1.0.0` release.
   integer, and a string ordered against an operand that is not a string, as in `${'mesh.' + 2}`,
   `${'ab' * 1.0}` and `${'a' < 1}`, now refuse as expression errors and no longer suggest
   eval-python, which refuses them too. Under the `warn` and `skip` policies they refuse instead of
-  leaving the expression as written. A called `keys`, `values` or `items` on a loaded mapping still
+  leaving the expression as written. A called `values` or `items` on a loaded mapping still
   refuses as unsupported but no longer suggests eval-python, which writes no such view as text.
 - Comprehensions, generator expressions and lambdas, and raw, triple-quoted and side-by-side string
   literals, as in `${[x for x in l]}`, `${(lambda: 3)()}`, `${r'a'}`, `${'''a'''}` and `${'a' 'b'}`,

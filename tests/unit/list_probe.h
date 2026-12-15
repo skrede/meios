@@ -32,6 +32,15 @@ inline meios::value loaded_list()
     return meios::value::make_sequence(std::move(items)).with_yaml_origin();
 }
 
+inline meios::value loaded_mapping()
+{
+    std::vector<meios::value::entry> entries;
+    entries.emplace_back("b", meios::value{std::int64_t{1}});
+    entries.emplace_back("keys", meios::value{std::int64_t{5}});
+    entries.emplace_back(std::int64_t{3}, meios::value{std::string("x")});
+    return meios::value::make_mapping(std::move(entries)).with_yaml_origin();
+}
+
 inline meios::eval_scope scope()
 {
     meios::eval_scope names;
@@ -40,6 +49,7 @@ inline meios::eval_scope scope()
         numbers.push_back(meios::value{at});
     names.set("xs", meios::value::make_sequence(std::move(numbers)));
     names.set("loaded", loaded_list());
+    names.set("kit", loaded_mapping());
     names.set("s", meios::value{std::string(100, 'x')});
     return names;
 }

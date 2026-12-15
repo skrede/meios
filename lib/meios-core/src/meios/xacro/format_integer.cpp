@@ -3,13 +3,11 @@
 #include "eval_parser.h"
 #include "format_spec.h"
 #include "eval_session.h"
+#include "eval_keys_view.h"
 #include "numeric_detail.h"
 #include "eval_numeric_ops.h"
 
 #include "meios/xacro/value.h"
-#include "meios/xacro/value_render.h"
-
-#include "meios/detail/article.h"
 
 #include <array>
 #include <cmath>
@@ -87,7 +85,7 @@ std::optional<signed_digits> digits_of(parser &p, char conversion, const value &
     if(operand.kind() == value_kind::real && radix == 10)
         return truncated_digits(p, conversion, *operand.real());
     const std::string wanted = radix == 10 ? "a number" : "an integer";
-    p.fail("the '" + std::string(1, conversion) + "' conversion formats " + wanted + ", not " + with_article(kind_name(operand.kind())));
+    p.fail("the '" + std::string(1, conversion) + "' conversion formats " + wanted + ", not " + named_kind(operand));
     return std::nullopt;
 }
 

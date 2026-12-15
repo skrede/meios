@@ -59,6 +59,14 @@ inline utf8_point decode_utf8(std::string_view text, std::size_t at)
     return utf8_scalar(value, length) ? utf8_point{value, length} : utf8_point{malformed_utf8, 1};
 }
 
+inline std::size_t code_points(std::string_view text)
+{
+    std::size_t count = 0;
+    for(std::size_t at = 0; at < text.size(); ++count)
+        at += decode_utf8(text, at).length;
+    return count;
+}
+
 inline void append_utf8(std::string &out, char32_t point)
 {
     constexpr std::uint8_t leads[] = {0x00, 0x00, 0xC0, 0xE0, 0xF0};

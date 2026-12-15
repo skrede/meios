@@ -2,13 +2,12 @@
 #include "eval_parser.h"
 #include "format_spec.h"
 #include "eval_session.h"
+#include "eval_keys_view.h"
 #include "eval_collection_text.h"
 
 #include "meios/xacro/value.h"
-#include "meios/xacro/value_render.h"
 
 #include "meios/detail/utf8.h"
-#include "meios/detail/article.h"
 
 #include <string>
 #include <cstddef>
@@ -31,14 +30,6 @@ std::size_t leading_bytes(std::string_view text, std::size_t points)
     for(; at < text.size() && points > 0; --points)
         at += decode_utf8(text, at).length;
     return at;
-}
-
-std::size_t code_points(std::string_view text)
-{
-    std::size_t count = 0;
-    for(std::size_t at = 0; at < text.size(); ++count)
-        at += decode_utf8(text, at).length;
-    return count;
 }
 
 std::optional<std::string> string_text(parser &p, char conversion, const value &operand)
@@ -78,7 +69,7 @@ std::optional<std::string> character_text(parser &p, const value &operand)
     }
     if(is_int(operand) || operand.kind() == value_kind::wide_integer)
         return code_point_text(p, operand);
-    p.fail("the 'c' conversion takes an integer or a one-character string, not " + with_article(kind_name(operand.kind())));
+    p.fail("the 'c' conversion takes an integer or a one-character string, not " + named_kind(operand));
     return std::nullopt;
 }
 

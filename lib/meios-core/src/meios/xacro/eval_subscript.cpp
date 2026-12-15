@@ -1,11 +1,9 @@
 #include "eval_parser.h"
+#include "eval_keys_view.h"
 
 #include "meios/xacro/value.h"
-#include "meios/xacro/value_render.h"
 
 #include "meios/xacro/detail/wide_integer.h"
-
-#include "meios/detail/article.h"
 
 #include "meios/diagnostic/diagnostic_code.h"
 
@@ -25,7 +23,7 @@ value key_into(parser &p, const value &container, const value &key)
 {
     const std::optional<std::string> name = key.text();
     if(!name)
-        return p.fail(with_article(kind_name(key.kind())) + " is not a subscript key here");
+        return p.fail(named_kind(key) + " is not a subscript key here");
     const std::optional<value> found = container.at(*name);
     if(!found)
         return p.fail("key '" + *name + "' is not present", diagnostic_code::undefined_property);
@@ -39,7 +37,7 @@ value position_into(parser &p, const value &container, const value &key)
     if(const std::optional<wide_integer> wide = key.wide())
         return p.fail("index " + wide->spelling() + " is outside the sequence", diagnostic_code::undefined_property);
     if(!is_int(key))
-        return p.fail("a sequence index must be an integer, not " + with_article(kind_name(key.kind())));
+        return p.fail("a sequence index must be an integer, not " + named_kind(key));
     const std::int64_t asked = *as_int(key);
     const std::int64_t extent = static_cast<std::int64_t>(container.size());
     const std::int64_t at = asked < 0 ? asked + extent : asked;
@@ -58,9 +56,9 @@ value index_into(parser &p, const value &container, const value &key)
 {
     if(container.kind() == value_kind::mapping)
         return key_into(p, container, key);
-    if(container.kind() == value_kind::sequence)
+    if(container.kind() == value_kind::sequence && !container.is_keys_view())
         return position_into(p, container, key);
-    return p.fail(with_article(kind_name(container.kind())) + " cannot be subscripted here");
+    return p.fail(named_kind(container) + " cannot be subscripted here");
 }
 
 }

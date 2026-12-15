@@ -45,6 +45,12 @@ bool admits_lookup(parser &p, const scalar_key &key, std::size_t keys)
     return admits_reading(p, keys * (sizeof(scalar_key) + (text ? text->size() : 0)) / bytes_per_step);
 }
 
+bool refuse_view_equality(parser &p)
+{
+    p.fail_unsupported("comparing the result of keys() for equality is not read by the built-in evaluator — use eval-python");
+    return false;
+}
+
 bool same_text(const value &a, const value &b)
 {
     return a.text() == b.text();
@@ -79,6 +85,8 @@ bool same_entries(parser &p, const value &a, const value &b)
 
 bool python_equal(parser &p, const value &a, const value &b)
 {
+    if(a.is_keys_view() || b.is_keys_view())
+        return refuse_view_equality(p);
     if(!admits_pair(p, a, b))
         return false;
     if(const std::optional<std::partial_ordering> order = numeric_order(a, b))

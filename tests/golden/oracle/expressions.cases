@@ -7,8 +7,9 @@
 # substring containment and the named split -- then the arithmetic,
 # comparison and logical spellings, the mathematics called by bare name,
 # the dotted read of a loaded key, and the list literal with membership
-# in it, its text, its slices, sums and repetitions, and the equality of
-# two containers. Each is driven through a
+# in it, its text, its slices, sums and repetitions, the equality of
+# two containers, the calls len, str and list, the lower and replace
+# members of a string and the keys of a mapping. Each is driven through a
 # minimized document seeding the names it reads. A refusing row renders
 # REFUSED and carries the failure's first line. Which accepted form each
 # family measures is stated in tests/unit/accepted_forms_coverage.h and
@@ -737,3 +738,127 @@ l196	[1] * [2]	REFUSED	can't multiply sequence by non-int of type 'list'
 l197	[1] * 'a'	REFUSED	can't multiply sequence by non-int of type 'str' 
 l198	[0] * 10**30	REFUSED	cannot fit 'int' into an index-sized integer 
 l199	[] * 10**30	REFUSED	cannot fit 'int' into an index-sized integer 
+l200	len('ab')	2	
+l201	len('é日')	2	
+l202	len('')	0	
+l203	len([1, 2])	2	
+l204	len([])	0	
+l205	len(dict(a=1, b=2))	2	
+l206	len(sec_bounds)	3	
+l207	len(sec_collisions)	3	
+l208	len(len('a'))	REFUSED	object of type 'int' has no len() 
+l209	len()	REFUSED	len() takes exactly one argument (0 given) 
+l210	len('a', 'b')	REFUSED	len() takes exactly one argument (2 given) 
+l211	len(obj='a')	REFUSED	len() takes no keyword arguments 
+l212	len(1)	REFUSED	object of type 'int' has no len() 
+l213	len(1.5)	REFUSED	object of type 'float' has no len() 
+l214	len(True)	REFUSED	object of type 'bool' has no len() 
+l215	len(None)	REFUSED	object of type 'NoneType' has no len() 
+l216	str()		
+l217	str('a')	a	
+l218	str(1)	1	
+l219	str(1.0)	1.0	
+l220	str(1e16)	1e+16	
+l221	str(10**30)	1000000000000000000000000000000	
+l222	str(True)	True	
+l223	str(None)	None	
+l224	str([1, 'a'])	[1, 'a']	
+l225	str(dict(a=1, b=2))	{'a': 1, 'b': 2}	
+l226	str([1, 'a']) == "[1, 'a']"	True	
+l227	str(object=[1])	[1]	
+l228	str(foo=1)	REFUSED	str() got an unexpected keyword argument 'foo' 
+l229	str(1, object=2)	REFUSED	argument for str() given by name ('object') and position (1) 
+l230	str(1, 2)	REFUSED	str() argument 'encoding' must be str, not int 
+l231	'joint' + str(1 + 1)	joint2	
+l232	list()	[]	
+l233	list('ab')	['a', 'b']	
+l234	list('')	[]	
+l235	list([1, [2]])	[1, [2]]	
+l236	list(dict(a=1, b=2))	['a', 'b']	
+l237	list(sec_bounds)	[-6.28, 0.0, 6.28]	
+l238	list('ab')[0]	a	
+l239	list('abc')[:-1]	['a', 'b']	
+l240	list(list('ab'))	['a', 'b']	
+l241	list('ab') + ['c']	['a', 'b', 'c']	
+l242	list(1)	REFUSED	'int' object is not iterable 
+l243	list(1.5)	REFUSED	'float' object is not iterable 
+l244	list(None)	REFUSED	'NoneType' object is not iterable 
+l245	list([1], [2])	REFUSED	list expected at most 1 argument, got 2 
+l246	list(iterable=[1])	REFUSED	list() takes no keyword arguments 
+l247	len('a') + len('b') == 2	True	
+l248	'%s' % list('ab')	['a', 'b']	
+l249	not len('')	True	
+l250	not str()	True	
+l251	not list('')	True	
+l252	len[0]	REFUSED	'builtin_function_or_method' object is not subscriptable 
+l253	len(len)	REFUSED	object of type 'builtin_function_or_method' has no len() 
+l254	'aXa'.lower()	axa	
+l255	''.lower()		
+l256	'a1-B'.lower()	a1-b	
+l257	'a'.lower(1)	REFUSED	str.lower() takes no arguments (1 given) 
+l258	'a'.lower(x=1)	REFUSED	str.lower() takes no keyword arguments 
+l259	'AB'.lower() == 'ab'	True	
+l260	'a-b-c'.replace('-', '_')	a_b_c	
+l261	'abc'.replace('', '.')	.a.b.c.	
+l262	'abc'.replace('', '.', 2)	.a.bc	
+l263	'aa'.replace('a', 'b', 1)	ba	
+l264	'aa'.replace('a', 'b', True)	ba	
+l265	'aa'.replace('a', 'b', False)	aa	
+l266	'ab'.replace('a', 'b', -1)	bb	
+l267	'ab'.replace('a', 'b', -(10**30))	REFUSED	Python int too large to convert to C ssize_t 
+l268	'aa'.replace('a', 'b', count=1)	ba	
+l269	'aaa'.replace('aa', 'b')	ba	
+l270	''.replace('', 'x')	x	
+l271	''.replace('', 'x', 1)	x	
+l272	''.replace('a', 'x')		
+l273	'é日'.replace('', '.')	.é.日.	
+l274	'abc'.replace('abc', '')		
+l275	'AICO1-4-V2'.lower().replace('-', '_')	aico1_4_v2	
+l276	'a-b'.replace('-', ' ').split()	['a', 'b']	
+l277	'ab'.replace()	REFUSED	replace() takes at least 2 positional arguments (0 given) 
+l278	'ab'.replace('a')	REFUSED	replace() takes at least 2 positional arguments (1 given) 
+l279	'ab'.replace('a', 1)	REFUSED	replace() argument 2 must be str, not int 
+l280	'ab'.replace(1, 'a')	REFUSED	replace() argument 1 must be str, not int 
+l281	'ab'.replace('a', 'b', None)	REFUSED	'NoneType' object cannot be interpreted as an integer 
+l282	'ab'.replace('a', 'b', 1.0)	REFUSED	'float' object cannot be interpreted as an integer 
+l283	'ab'.replace('a', 'b', 'c')	REFUSED	'str' object cannot be interpreted as an integer 
+l284	'ab'.replace('a', 'b', 10**30)	REFUSED	Python int too large to convert to C ssize_t 
+l285	'ab'.replace('a', 'b', 1, 2)	REFUSED	replace() takes at most 3 arguments (4 given) 
+l286	'ab'.replace('a', new='b')	REFUSED	replace() takes at least 2 positional arguments (1 given) 
+l287	'ab'.replace(old='a', new='b')	REFUSED	replace() takes at least 2 positional arguments (0 given) 
+l288	'ab'.replace('a', 'b', foo=1)	REFUSED	replace() got an unexpected keyword argument 'foo' 
+l289	'ab'.replace('a', 'b', 1, count=1)	REFUSED	replace() takes at most 3 arguments (4 given) 
+l290	list(dict(a=1, b=2).keys())	['a', 'b']	
+l291	list(dict(a=1, b=2).keys()) == ['a', 'b']	True	
+l292	list(dict(a=1, b=2).keys())[0]	a	
+l293	len(dict(a=1, b=2).keys())	2	
+l294	len(dict().keys())	0	
+l295	'a' in dict(a=1, b=2).keys()	True	
+l296	'c' in dict(a=1, b=2).keys()	False	
+l297	'c' not in dict(a=1, b=2).keys()	True	
+l298	1 in dict(a=1, b=2).keys()	False	
+l299	None in dict(a=1, b=2).keys()	False	
+l300	list(sec_collisions.keys())	['keys', 'values', 'plain']	
+l301	'keys' in sec_collisions.keys()	True	
+l302	len(sec_collisions.keys())	3	
+l303	1 if dict(a=1, b=2).keys() else 2	1	
+l304	1 if dict().keys() else 2	2	
+l305	not dict().keys()	True	
+l306	dict(a=1, b=2).keys() is None	False	
+l307	len([dict(a=1, b=2).keys()][0])	2	
+l308	dict(a=1, b=2).keys()[0]	REFUSED	'dict_keys' object is not subscriptable 
+l309	dict(a=1, b=2).keys()['a']	REFUSED	'dict_keys' object is not subscriptable 
+l310	dict(a=1, b=2).keys()[:1]	REFUSED	'dict_keys' object is not subscriptable 
+l311	dict(a=1, b=2).keys() + [1]	REFUSED	unsupported operand type(s) for +: 'dict_keys' and 'list' 
+l312	[1] + dict(a=1, b=2).keys()	REFUSED	can only concatenate list (not "dict_keys") to list 
+l313	dict(a=1, b=2).keys() * 2	REFUSED	unsupported operand type(s) for *: 'dict_keys' and 'int' 
+l314	dict(a=1, b=2).keys() < 1	REFUSED	'<' not supported between instances of 'dict_keys' and 'int' 
+l315	dict(a=1, b=2).keys() < ['a']	REFUSED	'<' not supported between instances of 'dict_keys' and 'list' 
+l316	-dict(a=1, b=2).keys()	REFUSED	bad operand type for unary -: 'dict_keys' 
+l317	dict(a=1, b=2).keys().a	REFUSED	'dict_keys' object has no attribute 'a' 
+l318	dict(a=1, b=2).keys().keys()	REFUSED	'dict_keys' object has no attribute 'keys' 
+l319	'%d' % dict(a=1, b=2).keys()	REFUSED	%d format: a real number is required, not dict_keys 
+l320	'abc' % dict(a=1, b=2).keys()	REFUSED	not all arguments converted during string formatting 
+l321	[1] in dict(a=1, b=2).keys()	REFUSED	cannot use 'list' as a dict key (unhashable type: 'list') 
+l322	dict(a=1).keys(1)	REFUSED	dict.keys() takes no arguments (1 given) 
+l323	dict(a=1).keys(k=1)	REFUSED	dict.keys() takes no keyword arguments 

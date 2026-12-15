@@ -79,7 +79,7 @@ void require_located_at(const std::string &offending, std::int32_t line, meios::
 TEST_CASE("an unsupported form in an attribute refuses at the line of its element", "[xacro][unsupported][location]")
 {
     require_located_at("  <link name=\"${tuple(1)}\"/>", 4);
-    require_located_at("  <link name=\"${list(1)}\"/>", 4);
+    require_located_at("  <link name=\"${set(1)}\"/>", 4);
 }
 
 TEST_CASE("an unsupported form in a property value refuses at the line of the property", "[xacro][unsupported][location]")

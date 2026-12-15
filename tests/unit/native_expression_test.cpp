@@ -180,7 +180,7 @@ TEST_CASE("a construct outside the measured surface refuses by name", "[native][
     const std::pair<std::string_view, std::string_view> refused[] = {
         { "math.log(1)", "unsupported function 'math.log'" },
         { "mass.base", "not an auxiliary document" },
-        { "list(1)", "the Python constructor 'list()'" },
+        { "set(1)", "the Python constructor 'set()'" },
         { "name[1:2]", "a slice of a string" },
         { "[x for x in sec_mesh_files]", "a comprehension or generator expression" },
         { "\"conti\\nuous\"", "unsupported expression at '\"conti\\nuous\"'" },

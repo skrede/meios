@@ -100,7 +100,7 @@ TEST_CASE("every constructor argument shape but the keyword one refuses naming w
 
 TEST_CASE("the constructor spellings with no representable result still refuse by name", "[native][expression]")
 {
-    for(std::string_view form : {"list()", "list([1])", "set()", "tuple(1, 2)"})
+    for(std::string_view form : {"set()", "set([1])", "tuple()", "tuple(1, 2)"})
     {
         INFO("expression: " << form);
         const outcome ran = evaluate(form);

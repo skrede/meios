@@ -100,6 +100,10 @@ enum class form : std::uint32_t
     sequence_slice,
     sequence_concatenation,
     sequence_repetition,
+    python_builtin_call,
+    string_lowering,
+    string_replacement,
+    keys_view,
 };
 
 }

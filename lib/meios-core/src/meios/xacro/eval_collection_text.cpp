@@ -29,6 +29,10 @@ constexpr std::size_t bytes_per_step = 1'000;
 constexpr std::string_view unspelled =
     "holding a string with a non-ASCII character, which the built-in evaluator does not write as text — use eval-python";
 
+constexpr std::string_view view_itself = "that keys() gives, which has no text in the built-in evaluator — write list(...) around it";
+
+constexpr std::string_view view_within = "holding the result of keys(), which has no text in the built-in evaluator — write list(...) around it";
+
 bool ascii(std::string_view text)
 {
     return std::ranges::all_of(text, [](char one) { return static_cast<unsigned char>(one) < 0x80; });
@@ -70,6 +74,7 @@ public:
     text_writer(eval_session &session, log_sink &log, const source_location &at)
             : m_log(log)
             , m_text()
+            , m_refusal()
             , m_session(session)
             , m_at(at)
             , m_failure(eval_failure_kind::none)
@@ -80,12 +85,13 @@ public:
     {
         if(write(subject))
             return container_text{std::move(m_text), {}, m_failure};
-        return container_text{std::nullopt, m_failure == eval_failure_kind::unsupported ? std::string(unspelled) : std::string(), m_failure};
+        return container_text{std::nullopt, std::string(m_refusal), m_failure};
     }
 
 private:
     log_sink &m_log;
     std::string m_text;
+    std::string_view m_refusal;
     eval_session &m_session;
     const source_location &m_at;
     eval_failure_kind m_failure;
@@ -95,6 +101,13 @@ private:
         if(!charged)
             m_failure = eval_failure_kind::exhausted;
         return charged;
+    }
+
+    bool refuse(std::string_view refusal)
+    {
+        m_refusal = refusal;
+        m_failure = eval_failure_kind::unsupported;
+        return false;
     }
 
     bool visit(std::size_t read)
@@ -115,10 +128,7 @@ private:
     {
         if(!visit(text.size()))
             return false;
-        if(ascii(text))
-            return append(in_quotes(text));
-        m_failure = eval_failure_kind::unsupported;
-        return false;
+        return ascii(text) ? append(in_quotes(text)) : refuse(unspelled);
     }
 
     template <typename Scalar>
@@ -145,6 +155,8 @@ private:
 
     bool write(const value &one)
     {
+        if(one.is_keys_view())
+            return refuse(view_within);
         return holds_container(one) ? write_items(one) : write_scalar(one);
     }
 };
@@ -155,6 +167,8 @@ container_text python_text(eval_session &session, const value &subject, log_sink
 {
     if(!holds_container(subject))
         return container_text{render_scalar(subject), {}, eval_failure_kind::none};
+    if(subject.is_keys_view())
+        return container_text{std::nullopt, std::string(view_itself), eval_failure_kind::unsupported};
     return text_writer(session, log, at).written(subject);
 }
 

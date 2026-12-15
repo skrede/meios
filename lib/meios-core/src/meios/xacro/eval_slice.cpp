@@ -1,15 +1,13 @@
 #include "lexer.h"
 #include "eval_slice.h"
 #include "eval_parser.h"
+#include "eval_keys_view.h"
 #include "weighted_level.h"
 #include "eval_numeric_ops.h"
 
 #include "meios/xacro/value.h"
-#include "meios/xacro/value_render.h"
 
 #include "meios/xacro/detail/wide_integer.h"
-
-#include "meios/detail/article.h"
 
 #include <array>
 #include <limits>
@@ -51,7 +49,7 @@ std::optional<std::int64_t> bound_of(parser &p, const value &read)
         return wide->negative() ? -furthest : furthest;
     if(is_int(read))
         return std::max(*as_int(read), -furthest);
-    p.fail("a slice bound must be an integer or None, not " + with_article(kind_name(read.kind())));
+    p.fail("a slice bound must be an integer or None, not " + named_kind(read));
     return std::nullopt;
 }
 
@@ -133,8 +131,8 @@ value cut_from(parser &p, const value &base, const slice_bounds &bounds)
         return p.fail("the step of a slice is zero");
     if(base.kind() == value_kind::string)
         return p.fail_unsupported("a slice of a string is not read by the built-in evaluator — use eval-python");
-    if(base.kind() != value_kind::sequence)
-        return p.fail(with_article(kind_name(base.kind())) + " cannot be sliced");
+    if(base.kind() != value_kind::sequence || base.is_keys_view())
+        return p.fail(named_kind(base) + " cannot be sliced");
     return taken(p, base, run_over(bounds, static_cast<std::int64_t>(base.size())));
 }
 

@@ -7,10 +7,13 @@
 #include "meios/xacro/detail/wide_integer.h"
 
 #include <cmath>
+#include <limits>
 #include <string>
 #include <cstddef>
+#include <cstdint>
 #include <utility>
 #include <optional>
+#include <algorithm>
 
 namespace meios::detail
 {
@@ -66,6 +69,15 @@ bool admits_stored_bytes(parser &p, const value &item)
 bool admits_container_of(parser &p, const value &item)
 {
     if(p.session.admits_container_depth(item.depth() + 1, p.log, p.anchor))
+        return true;
+    return p.refuse_exhausted();
+}
+
+bool admits_reading_of(parser &p, std::uint64_t bytes)
+{
+    constexpr std::uint64_t bytes_per_step = 1'000;
+    const std::uint64_t most               = std::numeric_limits<std::size_t>::max();
+    if(p.session.charge_steps(static_cast<std::size_t>(std::min(bytes / bytes_per_step, most)), p.log, p.anchor))
         return true;
     return p.refuse_exhausted();
 }

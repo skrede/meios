@@ -2,6 +2,8 @@
 # Python, as it does a membership test inside a chain of comparisons; a row that renders there and refuses here pairs with
 # nothing, so neither has one. Nor has a conversion of a container holding a non-ASCII string, which upstream writes and this
 # side refuses. Upstream also indexes and slices a string, which this side refuses, so no row does either.
+# Of the result of keys(), upstream writes text, compares it for equality, orders two of them, subtracts them and takes their
+# maximum, and this side answers none of those, so no row asks for one.
 LIST_PROBES = ("[]", "[1]", "[1, 2, 3]", "[1, ]", "[[1, [2]], []]", "[1, 2.5, 'a', None, True, 10**30]",
                "[dict(a=1)]", "[dict(a=[1, 2]), []]", "[name, 1 + 1, 'a' + 'b']",
                "[1, 2, 3][0]", "[1, 2, 3][-1]", "[1, [2, 3]][1][0]", "[dict(a=1)][0]['a']",
@@ -45,4 +47,36 @@ LIST_PROBES = ("[]", "[1]", "[1, 2, 3]", "[1, ]", "[[1, [2]], []]", "[1, 2.5, 'a
                "[1] - [1]",
                "[1, 2] * 2", "2 * [1, 2]", "[1] * True", "[1] * False", "[1] * 0", "[1] * -1", "[] * 3",
                "[1] + [2] * 2", "['a'] * 2", "[[1]] * 2", "sec_bounds * 2", "[1] * 2.0", "[1] * None", "[1] * [2]",
-               "[1] * 'a'", "[0] * 10**30", "[] * 10**30")
+               "[1] * 'a'", "[0] * 10**30", "[] * 10**30",
+               "len('ab')", "len('é日')", "len('')", "len([1, 2])", "len([])", "len(dict(a=1, b=2))", "len(sec_bounds)",
+               "len(sec_collisions)", "len(len('a'))", "len()", "len('a', 'b')", "len(obj='a')", "len(1)", "len(1.5)",
+               "len(True)", "len(None)", "str()", "str('a')", "str(1)", "str(1.0)", "str(1e16)", "str(10**30)",
+               "str(True)", "str(None)", "str([1, 'a'])", "str(dict(a=1, b=2))", "str([1, 'a']) == \"[1, 'a']\"",
+               "str(object=[1])", "str(foo=1)", "str(1, object=2)", "str(1, 2)", "'joint' + str(1 + 1)", "list()",
+               "list('ab')", "list('')", "list([1, [2]])", "list(dict(a=1, b=2))", "list(sec_bounds)", "list('ab')[0]",
+               "list('abc')[:-1]", "list(list('ab'))", "list('ab') + ['c']", "list(1)", "list(1.5)", "list(None)",
+               "list([1], [2])", "list(iterable=[1])", "len('a') + len('b') == 2", "'%s' % list('ab')", "not len('')",
+               "not str()", "not list('')", "len[0]", "len(len)",
+               "'aXa'.lower()", "''.lower()", "'a1-B'.lower()", "'a'.lower(1)", "'a'.lower(x=1)", "'AB'.lower() == 'ab'",
+               "'a-b-c'.replace('-', '_')", "'abc'.replace('', '.')", "'abc'.replace('', '.', 2)",
+               "'aa'.replace('a', 'b', 1)", "'aa'.replace('a', 'b', True)", "'aa'.replace('a', 'b', False)",
+               "'ab'.replace('a', 'b', -1)", "'ab'.replace('a', 'b', -(10**30))", "'aa'.replace('a', 'b', count=1)",
+               "'aaa'.replace('aa', 'b')", "''.replace('', 'x')", "''.replace('', 'x', 1)", "''.replace('a', 'x')",
+               "'é日'.replace('', '.')", "'abc'.replace('abc', '')", "'AICO1-4-V2'.lower().replace('-', '_')",
+               "'a-b'.replace('-', ' ').split()", "'ab'.replace()", "'ab'.replace('a')", "'ab'.replace('a', 1)",
+               "'ab'.replace(1, 'a')", "'ab'.replace('a', 'b', None)", "'ab'.replace('a', 'b', 1.0)",
+               "'ab'.replace('a', 'b', 'c')", "'ab'.replace('a', 'b', 10**30)", "'ab'.replace('a', 'b', 1, 2)",
+               "'ab'.replace('a', new='b')", "'ab'.replace(old='a', new='b')", "'ab'.replace('a', 'b', foo=1)",
+               "'ab'.replace('a', 'b', 1, count=1)",
+               "list(dict(a=1, b=2).keys())", "list(dict(a=1, b=2).keys()) == ['a', 'b']",
+               "list(dict(a=1, b=2).keys())[0]", "len(dict(a=1, b=2).keys())", "len(dict().keys())",
+               "'a' in dict(a=1, b=2).keys()", "'c' in dict(a=1, b=2).keys()", "'c' not in dict(a=1, b=2).keys()",
+               "1 in dict(a=1, b=2).keys()", "None in dict(a=1, b=2).keys()", "list(sec_collisions.keys())",
+               "'keys' in sec_collisions.keys()", "len(sec_collisions.keys())", "1 if dict(a=1, b=2).keys() else 2",
+               "1 if dict().keys() else 2", "not dict().keys()", "dict(a=1, b=2).keys() is None",
+               "len([dict(a=1, b=2).keys()][0])", "dict(a=1, b=2).keys()[0]", "dict(a=1, b=2).keys()['a']",
+               "dict(a=1, b=2).keys()[:1]", "dict(a=1, b=2).keys() + [1]", "[1] + dict(a=1, b=2).keys()",
+               "dict(a=1, b=2).keys() * 2", "dict(a=1, b=2).keys() < 1", "dict(a=1, b=2).keys() < ['a']",
+               "-dict(a=1, b=2).keys()", "dict(a=1, b=2).keys().a",
+               "dict(a=1, b=2).keys().keys()", "'%d' % dict(a=1, b=2).keys()", "'abc' % dict(a=1, b=2).keys()",
+               "[1] in dict(a=1, b=2).keys()", "dict(a=1).keys(1)", "dict(a=1).keys(k=1)")

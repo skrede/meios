@@ -30,21 +30,40 @@ bool refused(parser &p, const std::string &message)
     return false;
 }
 
-bool read_one(parser &p, call_arguments &arguments)
+// Puts the name in place before its value is read, so that the frame the value is read under holds no string.
+bool open_keyword(parser &p, call_arguments &arguments)
 {
-    if(!at_keyword(p))
-    {
-        if(!arguments.keywords.empty())
-            return refused(p, "a positional argument follows a keyword argument");
-        arguments.positional.push_back(parse_ternary(p));
-        return p.ok;
-    }
     std::string name(name_of(p.peek()));
     if(named(arguments, name))
         return refused(p, "the keyword argument '" + name + "' is given twice");
     p.pos += 2;
-    arguments.keywords.emplace_back(std::move(name), parse_ternary(p));
+    arguments.keywords.emplace_back(std::move(name), value{});
+    return true;
+}
+
+bool admits_positional(parser &p, const call_arguments &arguments)
+{
+    return arguments.keywords.empty() || refused(p, "a positional argument follows a keyword argument");
+}
+
+bool read_one(parser &p, call_arguments &arguments)
+{
+    const bool keyword = at_keyword(p);
+    if(!(keyword ? open_keyword(p, arguments) : admits_positional(p, arguments)))
+        return false;
+    value &slot = keyword ? arguments.keywords.back().second : arguments.positional.emplace_back();
+    slot = parse_ternary(p);
     return p.ok;
+}
+
+std::nullopt_t refuse_uncalled(parser &p, std::string_view spelling)
+{
+    return refused_call(p, named_without_text(spelling, "a function") + "; call it with its arguments");
+}
+
+std::nullopt_t refuse_unclosed(parser &p)
+{
+    return refused_call(p, "expected ')' after arguments");
 }
 
 std::optional<std::size_t> slot_of(std::span<const std::string_view> parameters, std::string_view name)
@@ -73,7 +92,7 @@ bool at_keyword(const parser &p)
 std::optional<call_arguments> read_call_arguments(parser &p, std::string_view spelling)
 {
     if(!p.accept(token_kind::lparen))
-        return refused_call(p, named_without_text(spelling, "a function") + "; call it with its arguments");
+        return refuse_uncalled(p, spelling);
     call_arguments arguments;
     while(!p.at(token_kind::rparen))
     {
@@ -83,7 +102,7 @@ std::optional<call_arguments> read_call_arguments(parser &p, std::string_view sp
             break;
     }
     if(!p.accept(token_kind::rparen))
-        return refused_call(p, "expected ')' after arguments");
+        return refuse_unclosed(p);
     return arguments;
 }
 
@@ -99,7 +118,7 @@ std::optional<bound_arguments> bound_parameters(parser &p, const call_arguments 
 {
     const std::string callee(spelling);
     if(arguments.positional.size() > parameters.size())
-        return refused_call(p, callee + " takes at most " + std::to_string(parameters.size()) + " arguments");
+        return refused_call(p, callee + " takes at most " + std::to_string(parameters.size()) + (parameters.size() == 1 ? " argument" : " arguments"));
     bound_arguments slots(arguments.positional.begin(), arguments.positional.end());
     slots.resize(parameters.size());
     for(const auto &[name, given] : arguments.keywords)

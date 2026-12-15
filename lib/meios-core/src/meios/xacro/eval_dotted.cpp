@@ -2,8 +2,10 @@
 #include "eval_split.h"
 #include "eval_parser.h"
 #include "eval_constants.h"
+#include "eval_keys_view.h"
 #include "reference_names.h"
 #include "eval_numeric_ops.h"
+#include "eval_text_members.h"
 #include "eval_xacro_helpers.h"
 
 #include "meios/xacro/value.h"
@@ -38,7 +40,7 @@ constexpr std::string_view colliding[] = { "clear",      "copy",   "fromkeys", "
                                            "items",      "keys",   "pop",      "popitem",
                                            "setdefault", "update", "values" };
 
-constexpr std::string_view views[] = { "items", "keys", "values" };
+constexpr std::string_view views[] = { "items", "values" };
 
 bool collides(std::string_view member)
 {
@@ -58,15 +60,44 @@ value refuse_operation(parser &p, std::string_view member)
     return p.fail_unsupported(message + " — use eval-python");
 }
 
-// Text, not privilege: the origin mark does not gate this, because a string carries the same
-// operation whether a document produced it or an author wrote it. One operation is admitted by
-// name, and no other member spelling on a string yields anything at all.
-value string_member(parser &p, const std::string &text, std::string_view member)
+// Each refusal of a member that is not answered is written apart from the functions that nest, where an unoptimized build
+// would keep the message's temporaries at every level.
+value refuse_string_member(parser &p, std::string_view member)
 {
-    if(member == "split" && p.at(token_kind::lparen))
-        return parse_split(p, text);
-    return p.fail_unsupported("a string answers no member '" + std::string(member)
-                              + "' here — use eval-python");
+    return p.fail_unsupported("a string answers no member '" + std::string(member) + "' here — use eval-python");
+}
+
+value refuse_base(parser &p, const value &base, std::string_view member)
+{
+    if(!base.from_yaml())
+        return p.fail_unsupported("dotted access '." + std::string(member) + "' on a value that is not an auxiliary document — use eval-python");
+    return p.fail(with_article(kind_name(base.kind())) + " has no member '" + std::string(member) + '\'');
+}
+
+value loaded_member(parser &p, const value &base, std::string_view member)
+{
+    p.exercised(evaluator_construct::dotted_member);
+    return index_into(p, base, value{ std::string(member) });
+}
+
+value refuse_dunder(parser &p)
+{
+    return p.fail_unsupported("a member written with a leading '__' reaches the object protocol rather than the document — use eval-python");
+}
+
+// Text, not privilege: the origin mark does not gate this, because a string carries the same
+// operation whether a document produced it or an author wrote it. Three operations are admitted by
+// name, and no other member spelling on a string yields anything at all.
+value string_member(parser &p, const value &base, std::string_view member)
+{
+    const bool called = p.at(token_kind::lparen);
+    if(called && member == "split")
+        return parse_split(p, base);
+    if(called && member == "lower")
+        return parse_lower(p, base);
+    if(called && member == "replace")
+        return parse_replace(p, base);
+    return refuse_string_member(p, member);
 }
 
 }
@@ -85,20 +116,18 @@ value member_of(parser &p, const value &base, std::string_view member)
     if(!level.admitted())
         return value{};
     if(base.kind() == value_kind::string)
-        return string_member(p, *base.text(), member);
-    if(!base.from_yaml())
-        return p.fail_unsupported("dotted access '." + std::string(member)
-                                  + "' on a value that is not an auxiliary document"
-                                    " — use eval-python");
-    if(base.kind() != value_kind::mapping)
-        return p.fail(with_article(kind_name(base.kind())) + " has no member '" + std::string(member) + '\'');
+        return string_member(p, base, member);
+    if(member == "keys" && base.kind() == value_kind::mapping && p.at(token_kind::lparen))
+        return parse_keys(p, base);
+    if(base.is_keys_view())
+        return refuse_view_member(p, member);
+    if(!base.from_yaml() || base.kind() != value_kind::mapping)
+        return refuse_base(p, base, member);
     if(member.starts_with("__"))
-        return p.fail_unsupported("a member written with a leading '__' reaches the object "
-                                  "protocol rather than the document — use eval-python");
+        return refuse_dunder(p);
     if(collides(member))
         return refuse_operation(p, member);
-    p.exercised(evaluator_construct::dotted_member);
-    return index_into(p, base, value{ std::string(member) });
+    return loaded_member(p, base, member);
 }
 
 value parse_member(parser &p, const value &base)

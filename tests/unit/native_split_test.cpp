@@ -81,7 +81,7 @@ TEST_CASE("the named operation reaches no base but a string", "[native][string]"
 
 TEST_CASE("no other member spelling on a string yields anything at all", "[native][string]")
 {
-    for(std::string_view form : { "'abc'.upper()", "'abc'.strip()", "'abc'.replace('a', 'b')",
+    for(std::string_view form : { "'abc'.upper()", "'abc'.strip()", "'abc'.title()",
                                   "'abc'.join(fields)", "'abc'.format()", "'abc'.upper",
                                   "'abc'.split", "prefix.__class__" })
     {

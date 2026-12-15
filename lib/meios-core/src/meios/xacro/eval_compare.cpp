@@ -2,15 +2,13 @@
 #include "eval_parser.h"
 #include "eval_equality.h"
 #include "numeric_order.h"
+#include "eval_keys_view.h"
 #include "eval_membership.h"
 #include "eval_string_ops.h"
 #include "eval_numeric_ops.h"
 #include "eval_namespace_operand.h"
 
 #include "meios/xacro/value.h"
-#include "meios/xacro/value_render.h"
-
-#include "meios/detail/article.h"
 
 #include <string>
 #include <compare>
@@ -65,13 +63,16 @@ bool compare_text(parser &p, token_kind op, const value &a, const value &b)
     return holds(op, *order);
 }
 
-// Python orders two lists element by element and raises a type error for every other pair that holds a container.
+// Python orders two lists element by element and two keys views as sets, and raises a type error for every other pair that
+// holds a container.
 void refuse_container_order(parser &p, const value &a, const value &b)
 {
-    if(a.kind() != b.kind())
-        p.fail("no order between " + with_article(kind_name(a.kind())) + " and " + with_article(kind_name(b.kind())));
+    if(a.kind() != b.kind() || a.is_keys_view() != b.is_keys_view())
+        p.fail("no order between " + named_kind(a) + " and " + named_kind(b));
     else if(a.kind() == value_kind::mapping)
         p.fail("no order between two mappings");
+    else if(a.is_keys_view())
+        p.fail_unsupported("the order of two results of keys() — use eval-python");
     else
         p.fail_unsupported("the order of two lists — use eval-python");
 }
@@ -89,6 +90,8 @@ bool compare_containers(parser &p, token_kind op, const value &a, const value &b
 
 bool compare_pair(parser &p, token_kind op, const value &a, const value &b)
 {
+    if(a.is_keys_view() || b.is_keys_view())
+        return compare_containers(p, op, a, b);
     if(a.kind() == value_kind::null || b.kind() == value_kind::null)
         return compare_null(p, op, a, b);
     if(a.kind() == value_kind::string || b.kind() == value_kind::string)

@@ -40,7 +40,7 @@ value marked(parser &p, const value &one)
     const level_guard level(p);
     if(!level.admitted())
         return value{};
-    if(one.from_yaml())
+    if(one.from_yaml() || one.is_keys_view())
         return one;
     if(one.kind() == value_kind::mapping)
         return marked_entries(p, one);
