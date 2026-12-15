@@ -94,6 +94,9 @@ enum class form : std::uint32_t
     format_argument_list,
     format_mapping,
     unit_tag_expression,
+    list_literal,
+    sequence_membership,
+    container_equality,
 };
 
 }

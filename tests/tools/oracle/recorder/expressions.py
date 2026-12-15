@@ -5,6 +5,7 @@ from recorder.rendering import render, escape, refusal_text
 from recorder.probes import (SEEDS, LIMIT_SEEDS, SEED_YAML, SEQUENCE_YAML, COLLISION_YAML,
                              SEQUENCE_PROBES, COLLISION_PROBES, CONSTRUCTOR_PROBES,
                              GRAMMAR_PROBES, MATH_PROBES, MEMBER_PROBES)
+from recorder.list_probes import LIST_PROBES
 from recorder.probe_families import STRING_PROBES
 
 
@@ -77,9 +78,13 @@ def member_cases():
     return [("p{:02d}".format(at + 1), one) for at, one in enumerate(MEMBER_PROBES)]
 
 
+def list_cases():
+    return [("l{:02d}".format(at + 1), one) for at, one in enumerate(LIST_PROBES)]
+
+
 def authored_cases():
     return (sequence_cases() + collision_cases() + constructor_cases() + string_cases()
-            + grammar_cases() + math_cases() + member_cases())
+            + grammar_cases() + math_cases() + member_cases() + list_cases())
 
 
 def expression_cases(share):

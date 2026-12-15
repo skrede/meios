@@ -137,7 +137,17 @@ inline constexpr coverage form_coverage[] = {
       "" },
     { form::format_mapping, "expressions", "t311 t312 t313 t314 t315 t316 t317 t318 t319 t320 t321 t322", "" },
     // The unit-tag record keys its rows by tag, so this form names the tags whose rows carry an expression operand.
-    { form::unit_tag_expression, "unit_tags", "!radians !degrees !meters", "" }
+    { form::unit_tag_expression, "unit_tags", "!radians !degrees !meters", "" },
+    { form::list_literal, "expressions", "l01 l02 l03 l04 l05 l06 l07 l08 l09 l10 l11 l12 l13 l14 l15 l16 l17 l18", "" },
+    { form::sequence_membership, "expressions",
+      "l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 l38 "
+      "l39 l40 l41 l42 l43 l44 l45 l46 l47 l48",
+      "" },
+    { form::container_equality, "expressions",
+      "l49 l50 l51 l52 l53 l54 l55 l56 l57 l58 l59 l60 l61 l62 l63 l64 l65 l66 l67 l68 "
+      "l69 l70 l71 l72 l73 l74 l75 l76 l77 l78 l79 l80 l81 l82 l83 l84 l85 l86 l87 l88 "
+      "l89 l90 l91 l92",
+      "" }
 };
 
 inline constexpr std::size_t form_coverage_count = std::size(form_coverage);

@@ -192,6 +192,15 @@ changes onwards to a stable `v1.0.0` release.
   `${'b' in ['a', 'b']}` renders `True`. Numbers compare by value and lists and mappings by content, so
   `${1 in [1.0]}` and `${[1] in [[1]]}` render `True`. Each comparison is charged to the evaluation-step
   ceiling by what it reads. A list written as text still refuses as unsupported, left to eval-python.
+- The built-in evaluator compares two lists or two mappings with `==` and `!=` by content, so
+  `${[1, [2]] == [1.0, [2]]}` renders `True`, as does `${dict(a=1, b=2) == dict(b=2, a=1)}`, key order not
+  counting. A list or a mapping is unequal to a value of any other kind, where the comparison used to
+  refuse. An ordering between two lists, such as `${[1] < [2]}`, is refused as unsupported and left to
+  eval-python, and so is a test for membership in a list written inside a chain of comparisons, such as
+  `${2 == 2 in [2]}`.
+- `evaluator_construct::list_literal` and `evaluator_construct::sequence_membership`, named
+  `"list-literal"` and `"sequence-membership"`: a load reports a list literal it read and a membership
+  test it answered in a list, a split result or a loaded sequence.
 - `meios::value::depth`, the nesting depth of a value: zero for a scalar, and one more than its deepest
   element for a sequence or a mapping.
 

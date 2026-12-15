@@ -38,7 +38,8 @@ std::vector<row> expression_rows()
              { "'a' in 'abc'", "", { "string-membership" } },
              { "not 'x'", "", { "string-truth" } },
              { "'a b'.split(' ')", "", { "named-split" } },
-             { "radians(180)", "", { "math-call" } } };
+             { "radians(180)", "", { "math-call" } },
+             { "1 in [1]", "", { "list-literal", "sequence-membership" } } };
 }
 
 std::string joined(const names &spellings)
@@ -93,7 +94,7 @@ TEST_CASE("the vocabulary pairs every member with exactly one spelling", "[nativ
         CHECK(meios::construct_name(one.construct) == one.name);
         CHECK(meios::construct_from_name(one.name) == std::optional{ one.construct });
     }
-    CHECK(meios::evaluator_construct_count == 15);
+    CHECK(meios::evaluator_construct_count == 17);
 }
 
 TEST_CASE("a spelling the vocabulary does not carry resolves to nothing", "[native][constructs]")
@@ -187,6 +188,13 @@ TEST_CASE("two loads driven from one configuration report their own sets",
         CHECK(listed(first.exercised) == "document-sequence, sequence-subscript, negative-index");
         CHECK(listed(second.exercised) == "mapping-literal");
     }
+}
+
+TEST_CASE("a list literal and a membership test report apart, and a mapping reports neither", "[native][constructs][yaml]")
+{
+    CHECK(listed(read("not [1]").exercised) == "list-literal");
+    CHECK(listed(read("1 in xacro.load_yaml('aux.yaml')['a']", "a:\n  - 1\n", meios::make_yaml_parser()).exercised) == "document-sequence, sequence-membership");
+    CHECK(listed(read("'a' in xacro.load_yaml('aux.yaml')", "a: 1\n", meios::make_yaml_parser()).exercised).empty());
 }
 
 #endif

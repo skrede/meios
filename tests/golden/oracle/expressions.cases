@@ -5,13 +5,14 @@
 # keyword-argument mapping constructor, and the string meanings a vendor
 # description evaluates: two strings added, a string's truth value,
 # substring containment and the named split -- then the arithmetic,
-# comparison and logical spellings, the mathematics called by bare name
-# and the dotted read of a loaded key. Each is driven through a minimized
-# document seeding the names it reads. A refusing row renders REFUSED and
-# carries the failure's first line. Which accepted form each family
-# measures is stated in tests/unit/accepted_forms_coverage.h and paired
-# against these rows in both directions: a form no row measures fails, and
-# a row no form names fails.
+# comparison and logical spellings, the mathematics called by bare name,
+# the dotted read of a loaded key, and the list literal with membership
+# in it and the equality of two containers. Each is driven through a
+# minimized document seeding the names it reads. A refusing row renders
+# REFUSED and carries the failure's first line. Which accepted form each
+# family measures is stated in tests/unit/accepted_forms_coverage.h and
+# paired against these rows in both directions: a form no row measures
+# fails, and a row no form names fails.
 e01	shoulder_pan_lower_limit + safety_pos_margin	-5.85	
 e02	shoulder_pan_upper_limit - safety_pos_margin	5.85	
 e03	shoulder_lift_lower_limit + safety_pos_margin	-6.85	
@@ -536,3 +537,95 @@ m43	min(-1e999, 1)	-inf
 p01	sec_mesh_files.base	{'visual': {'mesh': {'package': 'ur_description', 'path': 'meshes/base.dae'}}}	
 p02	sec_mesh_files.base.visual	{'mesh': {'package': 'ur_description', 'path': 'meshes/base.dae'}}	
 p03	sec_mesh_files.missing	REFUSED	The yaml dictionary has no key 'missing' 
+l01	[]	[]	
+l02	[1]	[1]	
+l03	[1, 2, 3]	[1, 2, 3]	
+l04	[1, ]	[1]	
+l05	[[1, [2]], []]	[[1, [2]], []]	
+l06	[1, 2.5, 'a', None, True, 10**30]	[1, 2.5, 'a', None, True, 1000000000000000000000000000000]	
+l07	[dict(a=1)]	[{'a': 1}]	
+l08	[dict(a=[1, 2]), []]	[{'a': [1, 2]}, []]	
+l09	[name, 1 + 1, 'a' + 'b']	['base', 2, 'ab']	
+l10	[1, 2, 3][0]	1	
+l11	[1, 2, 3][-1]	3	
+l12	[1, [2, 3]][1][0]	2	
+l13	[dict(a=1)][0]['a']	1	
+l14	1 if [] else 2	2	
+l15	1 if [0] else 2	1	
+l16	not []	True	
+l17	[1, 2][2]	REFUSED	list index out of range 
+l18	[1, 2]['a']	REFUSED	list indices must be integers or slices, not str 
+l19	1 in [1]	True	
+l20	2 in [1]	False	
+l21	1 in []	False	
+l22	1 in [1.0]	True	
+l23	2.0 in [1, 2]	True	
+l24	0.5 in [1]	False	
+l25	True in [1]	True	
+l26	0 in [False]	True	
+l27	2 in [True]	False	
+l28	10**30 in [10**30]	True	
+l29	'a' in ['a', 'b']	True	
+l30	'c' in ['a', 'b']	False	
+l31	'1' in [1]	False	
+l32	1 in ['1']	False	
+l33	'' in [None]	False	
+l34	None in [None]	True	
+l35	None in [0, False, '']	False	
+l36	[1] in [[1]]	True	
+l37	[1] in [[True]]	True	
+l38	[1] in [1]	False	
+l39	[] in [[]]	True	
+l40	[] in [None]	False	
+l41	dict(a=1) in [dict(a=1.0)]	True	
+l42	dict(a=1) in [dict(b=1)]	False	
+l43	dict(a=1) in [[1]]	False	
+l44	'c' not in ['a', 'b']	True	
+l45	'a' not in ['a', 'b']	False	
+l46	[1] not in [[2]]	True	
+l47	'b' in 'a b'.split()	True	
+l48	0 in sec_bounds	True	
+l49	[1, [2]] == [1.0, [2]]	True	
+l50	[] == []	True	
+l51	[1, 2] == [2, 1]	False	
+l52	[1] == [1, 1]	False	
+l53	['a'] == ['a']	True	
+l54	['1'] == [1]	False	
+l55	[None] == [None]	True	
+l56	[1] != [2]	True	
+l57	[1, 2] != [1, 2]	False	
+l58	'a b'.split() == ['a', 'b']	True	
+l59	dict() == dict()	True	
+l60	dict(a=1) == dict(a=True)	True	
+l61	dict(a=1, b=2) == dict(b=2, a=1)	True	
+l62	dict(a=1) == dict(b=1)	False	
+l63	dict(a=1) != dict(a=2)	True	
+l64	dict(a=[1]) == dict(a=[1])	True	
+l65	[1] == 1	False	
+l66	1 == [1]	False	
+l67	[1] == 1.0	False	
+l68	[True] == True	False	
+l69	[10**30] == 10**30	False	
+l70	[1] == 'a'	False	
+l71	'a' == ['a']	False	
+l72	[] == None	False	
+l73	None == []	False	
+l74	[] == dict()	False	
+l75	dict() == None	False	
+l76	dict(a=1) == 1	False	
+l77	dict(a=1) == 'a'	False	
+l78	[1] != 1	True	
+l79	[] != None	True	
+l80	[] != dict()	True	
+l81	dict(a=1) != 'a'	True	
+l82	sec_mesh_files == 1	False	
+l83	sec_mesh_files != []	True	
+l84	sec_bounds == [-6.28, 0, 6.28]	True	
+l85	[1] == [1] == [True]	True	
+l86	[1] == [1] == [2]	False	
+l87	[1] < 2	REFUSED	'<' not supported between instances of 'list' and 'int' 
+l88	[1] < None	REFUSED	'<' not supported between instances of 'list' and 'NoneType' 
+l89	[1] < 'a'	REFUSED	'<' not supported between instances of 'list' and 'str' 
+l90	[1] > dict(a=1)	REFUSED	'>' not supported between instances of 'list' and 'dict' 
+l91	dict(a=1) < dict(a=2)	REFUSED	'<' not supported between instances of 'dict' and 'dict' 
+l92	1.5 >= [1]	REFUSED	'>=' not supported between instances of 'float' and 'list' 

@@ -92,4 +92,9 @@ bool python_equal(parser &p, const value &a, const value &b)
     return a.kind() == value_kind::null || (a.kind() == value_kind::mapping && same_entries(p, a, b));
 }
 
+bool holds_container(const value &one)
+{
+    return one.kind() == value_kind::sequence || one.kind() == value_kind::mapping;
+}
+
 }

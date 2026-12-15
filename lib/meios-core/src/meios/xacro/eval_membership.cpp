@@ -29,17 +29,56 @@ value substring_of(parser &p, const value &needle, const std::string &haystack)
     return value{ haystack.find(*text) != std::string::npos };
 }
 
+bool opens_group(token_kind kind)
+{
+    return kind == token_kind::lparen || kind == token_kind::lbracket;
+}
+
+bool closes_group(token_kind kind)
+{
+    return kind == token_kind::rparen || kind == token_kind::rbracket;
+}
+
+bool parts_operands(token_kind kind)
+{
+    return kind == token_kind::comma || kind == token_kind::kw_and || kind == token_kind::kw_or || kind == token_kind::kw_if
+        || kind == token_kind::kw_else;
+}
+
+// Reads back from the end of the haystack, so the test's own `in` is the first link met and a second one is the chain.
+bool ends_a_chain(const parser &p)
+{
+    std::size_t links = 0;
+    std::size_t inside = 0;
+    for(std::size_t at = p.pos; at > 0 && links < 2; --at)
+    {
+        const token_kind kind = p.tokens[at - 1].kind;
+        if(inside == 0 && (opens_group(kind) || parts_operands(kind)))
+            return false;
+        if(closes_group(kind))
+            ++inside;
+        else if(opens_group(kind))
+            --inside;
+        else if(inside == 0 && (kind == token_kind::kw_in || is_comparison(kind)))
+            ++links;
+    }
+    return links == 2;
+}
+
+// Python chains a membership test and a relational operator as one comparison (`a in b == c` means
+// `(a in b) and (b == c)`), where they sit at separate precedence levels here. Either reading puts a boolean on one side
+// of a membership test. A mapping, a string and a boolean refuse it there; a list would answer, so a list refuses the chain.
 value element_of(parser &p, const value &needle, const value &haystack)
 {
+    if(ends_a_chain(p))
+        return p.fail_unsupported("a membership test in a chain of comparisons — use eval-python");
+    p.exercised(evaluator_construct::sequence_membership);
     bool found = false;
     for(std::size_t i = 0; p.ok && !found && i < haystack.size(); ++i)
         found = python_equal(p, needle, *haystack.at(i));
     return value{ found };
 }
 
-// Python chains a membership test and a relational operator as one comparison (`a in b == c` means
-// `(a in b) and (b == c)`), where they sit at separate precedence levels here. Either reading puts a boolean on one side
-// of a membership test, which is neither a mapping key nor a substring, so a mixed run always refuses.
 value contained_in(parser &p, const value &needle, const value &haystack)
 {
     if(haystack.kind() == value_kind::string)

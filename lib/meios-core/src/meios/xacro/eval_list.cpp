@@ -32,6 +32,7 @@ value closed_list(parser &p, std::vector<value> &&items)
     if(!p.ok)
         return value{};
     p.accept(token_kind::rbracket);
+    p.exercised(evaluator_construct::list_literal);
     return value::make_sequence(std::move(items));
 }
 

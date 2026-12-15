@@ -13,6 +13,8 @@ namespace meios::detail
 // false with the parser refused.
 bool python_equal(parser &p, const value &a, const value &b);
 
+bool holds_container(const value &one);
+
 }
 
 #endif
