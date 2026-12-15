@@ -58,7 +58,6 @@ TEST_CASE("out-of-subset forms loud-fail with an error diagnostic", "[xacro][uns
 {
     const std::string_view forms[] = {
         "[x for x in y]",
-        "[1, 2, 3]",
         "{'a': 1}",
         "foo(1, 2)",
         "python::eval",

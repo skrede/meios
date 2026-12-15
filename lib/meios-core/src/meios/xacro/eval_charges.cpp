@@ -47,6 +47,21 @@ bool admits_element(parser &p)
     return p.refuse_exhausted();
 }
 
+bool admits_stored_bytes(parser &p, const value &item)
+{
+    const std::optional<std::string> text = item.text();
+    if(!text || p.session.charge_bytes(text->size(), p.log, p.anchor))
+        return true;
+    return p.refuse_exhausted();
+}
+
+bool admits_container_of(parser &p, const value &item)
+{
+    if(p.session.admits_container_depth(item.depth() + 1, p.log, p.anchor))
+        return true;
+    return p.refuse_exhausted();
+}
+
 // Only a finite real operand is bounded: an integer operand of a power computed as a real, like an infinity or a NaN,
 // costs no more than the one std::pow call. An operand with no arithmetic meaning is admitted here and refuses below,
 // where the diagnostic names its kind rather than a ceiling it never reached.

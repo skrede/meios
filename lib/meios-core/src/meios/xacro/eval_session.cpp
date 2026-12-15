@@ -82,6 +82,14 @@ bool eval_session::admits_yaml_depth(std::size_t depth, log_sink &log, const sou
     return admits(counters.yaml_depth, limits.yaml_depth, depth, "auxiliary depth", log, at);
 }
 
+bool eval_session::admits_container_depth(std::size_t depth, log_sink &log, const source_location &at)
+{
+    if(failure != eval_failure_kind::exhausted && depth <= container_depth_bound)
+        return true;
+    latch_exhausted(*this, "container depth", log, at);
+    return false;
+}
+
 bool eval_session::admits_expression_depth(std::size_t depth, log_sink &log, const source_location &at)
 {
     return admits(counters.expression_depth, limits.expression_depth, depth, "expression depth", log, at);

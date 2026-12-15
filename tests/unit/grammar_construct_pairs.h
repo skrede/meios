@@ -74,7 +74,7 @@ inline constexpr pairing element_pairings[] = {
         {"attrs.xacro_include", carrier::agreement, "included_root_namespace_lifted", standing::agrees},
         {"attrs.xacro_include", carrier::agreement, "include_namespace_reads_global_constant include_namespace_reads_math", standing::agrees},
         {"attrs.xacro_include", carrier::agreement, "include_namespace_read_as_value include_namespace_truth", standing::agrees},
-        {"attrs.xacro_include", carrier::manifest, "include_namespace_not_text", standing::refuses_listed},
+        {"attrs.xacro_include", carrier::agreement, "include_namespace_not_text", standing::agrees},
         {"attrs.xacro_include", carrier::agreement, "include_glob_matching_nothing", standing::agrees},
         {"attrs.xacro_include", carrier::agreement, "include_without_filename include_optional_missing_file include_optional_directory", standing::agrees},
         {"attrs.xacro_include", carrier::manifest, "include_optional_from_expression include_optional_nested_missing", standing::deliberate},

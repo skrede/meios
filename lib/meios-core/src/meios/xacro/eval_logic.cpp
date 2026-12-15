@@ -11,9 +11,13 @@
 #include "eval_xacro_helpers.h"
 
 #include "meios/xacro/value.h"
+#include "meios/xacro/value_render.h"
 
 #include "meios/xacro/detail/text_form.h"
 #include "meios/xacro/detail/scope_read.h"
+
+#include "meios/detail/utf8.h"
+#include "meios/detail/article.h"
 
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/diagnostic_code.h"
@@ -54,11 +58,27 @@ value rounded_integer(parser &p, const value &v, math_fn rounding)
     return integer_result(p, *big_integer::from_spelling(integral_digits(whole)), "rounding");
 }
 
+// Python reads an only argument as the elements to reduce, where a one-character string is its own only element.
+bool reduces_elements(const value &only)
+{
+    const std::optional<std::string> text = only.text();
+    if(text)
+        return text->empty() || decode_utf8(*text, 0).length != text->size();
+    return only.kind() == value_kind::sequence || only.kind() == value_kind::mapping;
+}
+
+value refuse_elements(parser &p, std::string_view name, const value &only)
+{
+    return p.fail_unsupported(std::string(name) + "() over the elements of " + with_article(kind_name(only.kind()))
+                              + " is not read by the built-in evaluator — use eval-python");
+}
+
 // The first of equal arguments is the answer, so an argument replaces it only when strictly
 // greater for max or strictly smaller for min.
 value math_reduce(parser &p, std::string_view name, const std::vector<value> &args)
 {
     if(args.empty()) return p.fail(std::string(name) + "() needs an argument");
+    if(args.size() == 1 && reduces_elements(args[0])) return refuse_elements(p, name, args[0]);
     const std::partial_ordering wanted = name == "max" ? std::partial_ordering::greater : std::partial_ordering::less;
     value best = args[0];
     for(std::size_t i = 1; i < args.size(); ++i)

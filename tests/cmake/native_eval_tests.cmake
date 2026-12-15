@@ -93,7 +93,8 @@ foreach(stem IN ITEMS native_value native_value_key native_value_scope native_re
                       native_wide_real native_number_literal native_prefixed_literal native_malformed_literal
                       native_string_literal native_nonfinite native_nonfinite_math native_constants
                       native_null native_string_ops native_split_forms native_format_real
-                      native_format_operator native_format_arguments)
+                      native_format_operator native_format_arguments native_list
+                      native_list_bounds)
     meios_add_native_test(${stem} evaluator)
 endforeach()
 
@@ -107,6 +108,7 @@ endforeach()
 # The headroom cases meter the shapes the depth cases bound, so they build into the same stem.
 if(TARGET native_span_depth_test)
     target_sources(native_span_depth_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_span_headroom_test.cpp)
+    target_sources(native_span_depth_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_list_headroom_test.cpp)
 endif()
 
 # The other encodings an auxiliary document may arrive in carry the same key-less cases.

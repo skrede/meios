@@ -156,7 +156,7 @@ TEST_CASE("a refusal at the end of a chain of 40 is one record composed through 
 
 TEST_CASE("a warning from a property read before a long chain reaches the log once, as one pass would", "[xacro][deferred]")
 {
-    const std::string head = "<xacro:property name=\"w\" value=\"${[1, 2]}\"/>\n";
+    const std::string head = "<xacro:property name=\"w\" value=\"${'a'.upper()}\"/>\n";
     for(const std::size_t levels : {std::size_t{2}, std::size_t{40}})
     {
         INFO(levels << " levels");

@@ -19,7 +19,7 @@ const std::string head = "<robot name=\"p\" xmlns:xacro=\"http://www.ros.org/wik
                          "<xacro:property name=\"x\" value=\"vx\"/><xacro:arg name=\"y\" default=\"Y\"/>\n";
 
 const std::vector<std::string> atoms = {
-    "${[1, 2]}", "${x}", "${nope}", "$(arg y)", "$(arg nope)", "$(arg $(x))", "$(arg ${x)", "${'$(arg $(x))'}",
+    "${'a'.upper()}", "${x}", "${nope}", "$(arg y)", "$(arg nope)", "$(arg $(x))", "$(arg ${x)", "${'$(arg $(x))'}",
     "$$x", "$${x}", "${x", "$(x", "$", "a", " ", "}", ")",
 };
 

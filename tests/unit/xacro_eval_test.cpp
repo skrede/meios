@@ -180,8 +180,8 @@ TEST_CASE("an unsupported construct loud-fails instead of guessing", "[xacro][ev
     REQUIRE(unknown_call.failed);
     REQUIRE(unknown_call.diagnostics >= 1);
 
-    const failure list_literal = eval_failure("[1, 2]");
-    REQUIRE(list_literal.failed);
+    const failure mapping_literal = eval_failure("{1: 2}");
+    REQUIRE(mapping_literal.failed);
 
     const failure absent_name = eval_failure("undefined_property");
     REQUIRE(absent_name.failed);
@@ -190,7 +190,7 @@ TEST_CASE("an unsupported construct loud-fails instead of guessing", "[xacro][ev
 
 TEST_CASE("the lexer separates an unsupported lexeme from a genuine error", "[xacro][lexer]")
 {
-    REQUIRE(eval_kind("['x']") == meios::eval_failure_kind::unsupported);
+    REQUIRE(eval_kind("['x']") == meios::eval_failure_kind::none);
     REQUIRE(eval_kind("{'a': 1}") == meios::eval_failure_kind::unsupported);
     REQUIRE(eval_kind("1.2.3") == meios::eval_failure_kind::error);
     REQUIRE(eval_kind("undefined_property") == meios::eval_failure_kind::error);

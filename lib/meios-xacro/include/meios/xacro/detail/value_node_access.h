@@ -7,6 +7,7 @@
 #include <vector>
 #include <cstddef>
 #include <utility>
+#include <algorithm>
 #include <string_view>
 
 namespace meios
@@ -15,7 +16,18 @@ namespace meios
 namespace detail
 {
 
-inline sequence_node::sequence_node(std::vector<value> items) : m_items(std::move(items)) {}
+inline std::size_t depth_holding(const std::vector<value> &items)
+{
+    std::size_t deepest = 0;
+    for(const value &item : items)
+        deepest = std::max(deepest, item.depth());
+    return deepest + 1;
+}
+
+inline sequence_node::sequence_node(std::vector<value> items)
+    : m_items(std::move(items)), m_depth(depth_holding(m_items))
+{
+}
 
 inline std::size_t sequence_node::size() const
 {
@@ -28,7 +40,7 @@ inline const value *sequence_node::at(std::size_t index) const
 }
 
 inline mapping_node::mapping_node(std::vector<scalar_key> keys, std::vector<value> items)
-    : m_keys(std::move(keys)), m_items(std::move(items))
+    : m_keys(std::move(keys)), m_items(std::move(items)), m_depth(depth_holding(m_items))
 {
 }
 

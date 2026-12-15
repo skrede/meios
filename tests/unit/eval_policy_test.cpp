@@ -81,21 +81,21 @@ TEST_CASE("an injected genuine error hard-fails regardless of policy", "[xacro][
 
 TEST_CASE("a leading python-only span is left verbatim under skip and warn", "[xacro][eval_policy]")
 {
-    const outcome skipped = run(span_document("${['x']}"), meios::eval_policy::skip);
+    const outcome skipped = run(span_document("${'a'.upper()}"), meios::eval_policy::skip);
     REQUIRE(skipped.expanded.has_value());
-    REQUIRE(leaves(skipped, "${['x']}"));
+    REQUIRE(leaves(skipped, "${'a'.upper()}"));
     REQUIRE(skipped.errors == 0);
 
-    const outcome warned = run(span_document("${['x']}"), meios::eval_policy::warn);
+    const outcome warned = run(span_document("${'a'.upper()}"), meios::eval_policy::warn);
     REQUIRE(warned.expanded.has_value());
-    REQUIRE(leaves(warned, "${['x']}"));
+    REQUIRE(leaves(warned, "${'a'.upper()}"));
     REQUIRE(warned.errors == 0);
     REQUIRE(warned.warnings >= 1);
 }
 
 TEST_CASE("a leading python-only span still aborts under fail", "[xacro][eval_policy]")
 {
-    const outcome aborted = run(span_document("${['x']}"), meios::eval_policy::fail);
+    const outcome aborted = run(span_document("${'a'.upper()}"), meios::eval_policy::fail);
     REQUIRE_FALSE(aborted.expanded.has_value());
     REQUIRE(aborted.errors >= 1);
 }

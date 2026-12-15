@@ -186,9 +186,24 @@ changes onwards to a stable `v1.0.0` release.
   bytes answers are looked up literally, as before.
 - `diagnostic_code::unmatched_include_glob`, named `"unmatched_include_glob"`: the warning for an
   include filename whose pattern matched no file. It clears no claim.
+- The built-in evaluator reads a bracket list literal as a value: nested, empty, with a trailing comma
+  and holding any value the evaluator has, so `${[1, 2][-1]}` renders `2` and `${1 if [] else 2}`
+  renders `2`. `in` and `not in` test membership in a list, a split result and a loaded sequence, so
+  `${'b' in ['a', 'b']}` renders `True`. Numbers compare by value and lists and mappings by content, so
+  `${1 in [1.0]}` and `${[1] in [[1]]}` render `True`. Each comparison is charged to the evaluation-step
+  ceiling by what it reads. A list written as text still refuses as unsupported, left to eval-python.
+- `meios::value::depth`, the nesting depth of a value: zero for a scalar, and one more than its deepest
+  element for a sequence or a mapping.
 
 ### Changed
 
+- The built-in evaluator refuses to build a list or a `dict(...)` nested deeper than 128 levels, under
+  `expansion_budget_exceeded`, where a `dict(...)` nested through properties could exhaust the stack. A
+  string kept in either now counts against the byte ceiling once for each copy.
+- The built-in evaluator refuses `min` and `max` of one list, one mapping or one string that is not
+  exactly one character as unsupported, left to eval-python. Before, it handed the argument back as the
+  answer, so `${max('abc')}` rendered `abc` where xacro renders `c`. One number and a one-character
+  string answer as before.
 - An include filename holding a glob character no longer refuses under `unresolved_include` when no
   file has that exact name; it is globbed instead.
 - Under the built-in evaluator a raw U+0001 to U+0004 written directly into element text or an

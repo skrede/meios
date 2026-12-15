@@ -155,6 +155,18 @@ inline std::string deferred_chain(std::size_t levels, std::string_view open = ""
     return "<robot name=\"r\" xmlns:xacro=\"http://www.ros.org/wiki/xacro\">\n" + body + "</robot>";
 }
 
+// Property 0 is bound to 0 and property i holds one container around property i - 1, so the last nests as deep as its
+// number; the document's one link is named by the expression `asked`.
+inline std::string wrapped_properties(std::size_t levels, std::string_view open, std::string_view close, std::string_view asked)
+{
+    std::string body = "<xacro:property name=\"p0\" value=\"0\"/>\n";
+    for(std::size_t at = 1; at <= levels; ++at)
+        body += "<xacro:property name=\"p" + std::to_string(at) + "\" value=\"${" + std::string(open) + "p"
+              + std::to_string(at - 1) + std::string(close) + "}\"/>\n";
+    body += "<link name=\"${" + std::string(asked) + "}\"/>\n";
+    return "<robot name=\"r\" xmlns:xacro=\"http://www.ros.org/wiki/xacro\">\n" + body + "</robot>";
+}
+
 }
 
 #endif

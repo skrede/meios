@@ -23,6 +23,12 @@ value refuse_shape(parser &p)
                               + std::string(p.peek().text) + "' — use eval-python");
 }
 
+void keep_entry(parser &p, std::vector<value::entry> &entries, const std::string &name, value &&item)
+{
+    if(p.ok && admits_stored_bytes(p, item) && admits_container_of(p, item))
+        entries.emplace_back(scalar_key(name), std::move(item));
+}
+
 // A repeated keyword refuses, because resolving it would render a document xacro refuses to load.
 // The repetition is read off the built mapping's own extent rather than searched for, so the
 // first-position last-value rule stays the mapping's alone.
@@ -56,7 +62,7 @@ value parse_dict(parser &p)
                 return value{};
             const std::string name(name_of(p.peek()));
             p.pos += 2;
-            entries.emplace_back(scalar_key(name), parse_ternary(p));
+            keep_entry(p, entries, name, parse_ternary(p));
             if(!p.ok)
                 return value{};
         } while(p.accept(token_kind::comma));

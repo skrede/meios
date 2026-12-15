@@ -55,6 +55,8 @@ public:
     std::optional<detail::wide_integer> wide() const { return held<detail::wide_integer>(); }
 
     std::size_t size() const;
+    // Zero for a scalar, and one more than its deepest element for a container.
+    std::size_t depth() const;
     std::optional<value> at(std::size_t index) const;
     std::optional<value> at(std::string_view key) const;
     std::optional<value> at(const detail::scalar_key &key) const;

@@ -18,6 +18,10 @@
 namespace meios::detail
 {
 
+// A container is destroyed recursively, where nothing can refuse, and this many levels of it leave more than half of a
+// 512 KiB stack in an unoptimized build.
+inline constexpr std::size_t container_depth_bound = 128;
+
 struct read_anchor
 {
     source_location at;
@@ -62,6 +66,7 @@ struct eval_session
     bool charge_yaml_nodes(std::size_t amount, log_sink &log, const source_location &at);
     bool charge_elements(std::size_t amount, log_sink &log, const source_location &at);
     bool admits_yaml_depth(std::size_t depth, log_sink &log, const source_location &at);
+    bool admits_container_depth(std::size_t depth, log_sink &log, const source_location &at);
     bool admits_expression_depth(std::size_t depth, log_sink &log, const source_location &at);
     bool admits_expression_tokens(std::size_t count, log_sink &log, const source_location &at);
     bool admits_string_length(std::size_t length, log_sink &log, const source_location &at);

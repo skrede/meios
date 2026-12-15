@@ -125,7 +125,7 @@ TEST_CASE("a refusal one deferred property deep names that property and where it
 
 TEST_CASE("a warning raised while resolving a deferred property reaches the caller once", "[xacro][deferred]")
 {
-    const outcome out = expand_body("<xacro:property name=\"p\" value=\"${[1, 2]}\"/>\n"
+    const outcome out = expand_body("<xacro:property name=\"p\" value=\"${'a'.upper()}\"/>\n"
                                     "<link name=\"x${p}${p}\"/>\n",
                                     meios::eval_policy::warn);
     REQUIRE(out.result.has_value());

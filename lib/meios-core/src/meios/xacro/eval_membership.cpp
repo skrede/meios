@@ -1,5 +1,6 @@
 #include "lexer.h"
 #include "eval_parser.h"
+#include "eval_equality.h"
 #include "eval_membership.h"
 #include "eval_numeric_ops.h"
 
@@ -9,6 +10,7 @@
 #include "meios/detail/article.h"
 
 #include <string>
+#include <cstddef>
 #include <optional>
 
 namespace meios::detail
@@ -27,6 +29,14 @@ value substring_of(parser &p, const value &needle, const std::string &haystack)
     return value{ haystack.find(*text) != std::string::npos };
 }
 
+value element_of(parser &p, const value &needle, const value &haystack)
+{
+    bool found = false;
+    for(std::size_t i = 0; p.ok && !found && i < haystack.size(); ++i)
+        found = python_equal(p, needle, *haystack.at(i));
+    return value{ found };
+}
+
 // Python chains a membership test and a relational operator as one comparison (`a in b == c` means
 // `(a in b) and (b == c)`), where they sit at separate precedence levels here. Either reading puts a boolean on one side
 // of a membership test, which is neither a mapping key nor a substring, so a mixed run always refuses.
@@ -34,6 +44,8 @@ value contained_in(parser &p, const value &needle, const value &haystack)
 {
     if(haystack.kind() == value_kind::string)
         return substring_of(p, needle, *haystack.text());
+    if(haystack.kind() == value_kind::sequence)
+        return element_of(p, needle, haystack);
     if(haystack.kind() != value_kind::mapping)
         return p.fail_unsupported("membership against " + with_article(kind_name(haystack.kind())) + " — use eval-python");
     const std::optional<std::string> name = needle.text();

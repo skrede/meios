@@ -1,4 +1,5 @@
 #include "lexer.h"
+#include "eval_list.h"
 #include "eval_parser.h"
 #include "lexer_string.h"
 #include "number_token.h"
@@ -100,6 +101,19 @@ value multiply(parser &p, const value &a, const value &b)
     return add_sub_mul(p, a, b, token_kind::star);
 }
 
+// Apart from the functions that nest, where an unoptimized build would keep the message's temporaries at every level.
+value refuse_atom(parser &p, const token &here)
+{
+    return p.fail_unsupported(unsupported_message(here.text));
+}
+
+value list_or_refusal(parser &p, const token &here)
+{
+    if(p.at(token_kind::lbracket))
+        return parse_list(p);
+    return refuse_atom(p, here);
+}
+
 }
 
 value parse_atom(parser &p)
@@ -115,7 +129,7 @@ value parse_atom(parser &p)
     if(p.at(token_kind::lparen))       return parse_parenthesized(p);
     if(p.at(token_kind::name)) return parse_name(p);
     if(p.at(token_kind::error)) return p.fail(lexical_message(here.text));
-    return p.fail_unsupported(unsupported_message(here.text));
+    return list_or_refusal(p, here);
 }
 
 value parse_power(parser &p)

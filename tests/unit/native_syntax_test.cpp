@@ -127,17 +127,18 @@ TEST_CASE("an unsupported construct ahead of a malformed literal leaves the span
     }
 }
 
-// This evaluator reads no mapping or sequence literal, so the scan leaves both to the parser, which parses only the
-// branch taken; settling their verdict in the scan would re-encode the parser's grammar.
+// This evaluator reads no mapping literal, so the scan leaves one to the parser, which parses only the branch taken;
+// settling its verdict in the scan would re-encode the parser's grammar.
 TEST_CASE("a construct the parser owns keeps its own verdict whichever way the decision goes", "[native][syntax]")
 {
     CHECK(probe::evaluate("1 if True else {1: 2}").rendered == "1");
     CHECK(probe::evaluate("1 if True else [3]").rendered == "1");
+    CHECK(probe::evaluate("(1 if False else [3])[0]").rendered == "3");
     CHECK(probe::evaluate("True or {1: 2}").rendered == "True");
     // A refused disjunction yields no value and so renders the null spelling; the failure flag,
     // not that spelling, is what marks a refusal here.
     CHECK(probe::evaluate("False or {1: 2}").rendered == "None");
-    for(const quoted_at &owned : {quoted_at{"1 if False else {1: 2}", "'{'"}, quoted_at{"1 if False else [3]", "'['"}, quoted_at{"False or {1: 2}", "'{'"}})
+    for(const quoted_at &owned : {quoted_at{"1 if False else {1: 2}", "'{'"}, quoted_at{"False or {1: 2}", "'{'"}})
     {
         INFO("expression: " << owned.text);
         const probe::outcome ran = probe::evaluate(owned.text);
@@ -147,14 +148,17 @@ TEST_CASE("a construct the parser owns keeps its own verdict whichever way the d
     }
 }
 
-// A container literal refuses as unsupported rather than as a fault, so a lenient policy may
-// leave the span verbatim; the strict policy is where the refusal is observable as a failed load.
+// Each refuses as unsupported rather than as a fault, the mapping literal as a construct and the list as a value with no
+// text, so a lenient policy may leave the span verbatim; the strict policy is where the refusal fails the load.
 TEST_CASE("a container written in a substitution span still refuses", "[native][syntax]")
 {
     CHECK_FALSE(loads("${ {'a': 1} }", meios::eval_policy::fail));
     CHECK_FALSE(loads("${[1, 2]}", meios::eval_policy::fail));
     for(meios::eval_policy policy : {meios::eval_policy::fail, meios::eval_policy::warn, meios::eval_policy::skip})
+    {
         CHECK(loads("${dict(a=1)['a']}", policy));
+        CHECK(loads("${[1, 2][0]}", policy));
+    }
 }
 
 TEST_CASE("an integer literal other than zero written with a leading zero refuses", "[native][syntax]")

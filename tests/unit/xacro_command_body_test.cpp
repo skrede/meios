@@ -126,7 +126,7 @@ TEST_CASE("a refusal or a kept span inside a command is reported at its offset i
     REQUIRE_FALSE(refused.has_value());
     CHECK(refused.error().message == "unterminated ${ substitution span at offset 6");
     std::vector<kept_message> kept;
-    CHECK_FALSE(run_under(declaring_y("$(arg ${[1, 2]})"), meios::eval_policy::warn, kept).has_value());
+    CHECK_FALSE(run_under(declaring_y("$(arg ${1j})"), meios::eval_policy::warn, kept).has_value());
     for(const kept_message &m : kept)
         UNSCOPED_INFO("logged: " << m.text);
     CHECK(logged(kept, meios::diagnostic_code::unsupported_expression, "verbatim at offset 6"));

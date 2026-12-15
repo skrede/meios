@@ -25,10 +25,13 @@ public:
 
     std::size_t size() const;
 
+    std::size_t depth() const { return m_depth; }
+
     const value *at(std::size_t index) const;
 
 private:
     std::vector<value> m_items;
+    std::size_t m_depth;
 };
 
 class mapping_node
@@ -37,6 +40,8 @@ public:
     mapping_node(std::vector<scalar_key> keys, std::vector<value> items);
 
     std::size_t size() const { return m_keys.size(); }
+
+    std::size_t depth() const { return m_depth; }
 
     const value *at(std::size_t index) const;
 
@@ -51,6 +56,7 @@ public:
 private:
     std::vector<scalar_key> m_keys;
     std::vector<value> m_items;
+    std::size_t m_depth;
 };
 
 }

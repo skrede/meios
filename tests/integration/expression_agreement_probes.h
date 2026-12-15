@@ -27,6 +27,7 @@ inline const std::vector<agreement_probe> expression_agreement_probes{
         agreement_probe{"format_mapping_loaded", "format_mapping_loaded", {}},
         agreement_probe{"property_chain_deeper_than_depth_ceiling", "property_chain_deeper_than_depth_ceiling", {}},
         agreement_probe{"property_chain_arithmetic_deep", "property_chain_arithmetic_deep", {}},
+        agreement_probe{"include_namespace_not_text", "include_namespace_not_text", {}, meios::diagnostic_code::xacro_structural_error},
 };
 
 }

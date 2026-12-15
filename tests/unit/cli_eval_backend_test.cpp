@@ -20,9 +20,9 @@ using meios::cli::verb_context;
 namespace
 {
 
-// A python-only list literal the core evaluator declines: fail aborts, lenient policies leave it verbatim, and
+// A string method the core evaluator declines: fail aborts, lenient policies leave it verbatim, and
 // the python backend renders it.
-constexpr std::string_view python_span_doc = "<robot name=\"probe_${['x']}\" xmlns:xacro=\"http://www.ros.org/wiki/xacro\">"
+constexpr std::string_view python_span_doc = "<robot name=\"probe_${'a'.upper()}\" xmlns:xacro=\"http://www.ros.org/wiki/xacro\">"
                                              "<link name=\"base_link\"/></robot>";
 
 // Reaches the process's own authority: the restricted evaluator refuses it, and an unguarded one would emit
@@ -97,7 +97,7 @@ TEST_CASE("cli_eval_backend: --eval python resolves a python-only span when the 
     std::filesystem::remove(doc);
 
     REQUIRE(code == 0);
-    REQUIRE(out.str().find("probe_['x']") != std::string::npos);
+    REQUIRE(out.str().find("probe_A") != std::string::npos);
 }
 
 TEST_CASE("cli_eval_backend: --eval python binds the restricted evaluator and refuses a reaching span")

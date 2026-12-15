@@ -114,8 +114,8 @@ TEST_CASE("a lookahead refusal is terminal under a lenient policy", "[xacro][lex
 {
     for(meios::eval_policy policy : { meios::eval_policy::warn, meios::eval_policy::skip })
     {
-        require_refused(expand_name("${[1, 2]}$$x", policy), meios::diagnostic_code::expression_error, "a run of '$' escapes only a '{' or '(' that follows it: $$x");
-        const expansion_result unterminated = expand_name("${[1, 2]}${x", policy);
+        require_refused(expand_name("${'a'.upper()}$$x", policy), meios::diagnostic_code::expression_error, "a run of '$' escapes only a '{' or '(' that follows it: $$x");
+        const expansion_result unterminated = expand_name("${'a'.upper()}${x", policy);
         REQUIRE_FALSE(unterminated.has_value());
         CHECK(unterminated.error().code == meios::diagnostic_code::unterminated_substitution);
     }
@@ -123,9 +123,9 @@ TEST_CASE("a lookahead refusal is terminal under a lenient policy", "[xacro][lex
 
 TEST_CASE("an expression the core leaves verbatim under a lenient policy is still kept", "[xacro][lex_lookahead]")
 {
-    const expansion_result out = expand_name("${[1, 2]}$x", meios::eval_policy::warn);
+    const expansion_result out = expand_name("${'a'.upper()}$x", meios::eval_policy::warn);
     REQUIRE(out.has_value());
-    CHECK(out->document.find("name=\"${[1, 2]}$x\"") != std::string::npos);
+    CHECK(out->document.find("name=\"${'a'.upper()}$x\"") != std::string::npos);
 }
 
 TEST_CASE("an unterminated span inside a command is not reported as kept verbatim under a lenient policy",
@@ -133,7 +133,7 @@ TEST_CASE("an unterminated span inside a command is not reported as kept verbati
 {
     std::vector<xacro_probe::captured> records;
     meios::log_sink_f log{ xacro_probe::recorder{ records } };
-    const expansion_result out = expand_doc("<link name=\"${[1, 2]}$(arg ${x)\"/>", meios::eval_policy::warn, log);
+    const expansion_result out = expand_doc("<link name=\"${'a'.upper()}$(arg ${x)\"/>", meios::eval_policy::warn, log);
     REQUIRE_FALSE(out.has_value());
     CHECK(out.error().code == meios::diagnostic_code::unterminated_substitution);
     CHECK(xacro_probe::coded(records, meios::diagnostic_code::unterminated_substitution) == 1);
@@ -147,7 +147,7 @@ TEST_CASE("a nested command after a span the core leaves verbatim refuses under 
           "[xacro][lex_lookahead]")
 {
     for(meios::eval_policy policy : { meios::eval_policy::warn, meios::eval_policy::skip })
-        for(const char *raw : { "${[1, 2]}$(arg $(x))", "${[1, 2]}${'$(arg $(x))'}" })
+        for(const char *raw : { "${'a'.upper()}$(arg $(x))", "${'a'.upper()}${'$(arg $(x))'}" })
         {
             INFO("raw: " << raw << ", warn: " << (policy == meios::eval_policy::warn));
             std::vector<xacro_probe::captured> records;
@@ -168,7 +168,7 @@ TEST_CASE("a nested command after a span the core leaves verbatim refuses under 
 TEST_CASE("a span past the expression-depth ceiling after a span the core leaves verbatim refuses under a lenient policy",
           "[xacro][lex_lookahead]")
 {
-    std::string nested = "${[1, 2]}";
+    std::string nested = "${'a'.upper()}";
     for(int i = 0; i < 86; ++i)
         nested += "${";
     nested += "1" + std::string(86, '}');

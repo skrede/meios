@@ -17,7 +17,7 @@ inline constexpr pairing site_pairings[] = {
         {"raise.invalid_expression_next", carrier::agreement, "dollar_run_at_end dollar_run_after_undefined_name dollar_run_before_text dollar_run_inside_expression", standing::agrees},
         {"raise.invalid_expression_next", carrier::generated, "include_005", standing::agrees},
         {"raise.namespaces_are_supported_with_in_order_option_only", carrier::agreement, "include_namespace_mapping_name", standing::agrees},
-        {"raise.namespaces_are_supported_with_in_order_option_only", carrier::manifest, "include_namespace_not_text", standing::refuses_listed},
+        {"raise.namespaces_are_supported_with_in_order_option_only", carrier::agreement, "include_namespace_not_text", standing::agrees},
         {"raise.invalid_use_of_macro_name_call", carrier::agreement, "macro_named_call", standing::agrees},
         {"raise.macro_names_must_not_contain_reserved_for_namespaces", carrier::agreement, "macro_name_with_dot", standing::agrees},
         {"raise.property_names_must_be_valid_python_identifiers", carrier::agreement, "property_name_not_identifier property_name_non_ascii_not_identifier property_name_not_normalized",

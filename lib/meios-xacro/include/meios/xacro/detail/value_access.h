@@ -79,6 +79,15 @@ inline std::size_t value::size() const
     return 0;
 }
 
+inline std::size_t value::depth() const
+{
+    if(const detail::sequence_node *items = node_or_null<detail::sequence_node>())
+        return items->depth();
+    if(const detail::mapping_node *table = node_or_null<detail::mapping_node>())
+        return table->depth();
+    return 0;
+}
+
 inline std::optional<value> value::at(std::size_t index) const
 {
     if(const detail::sequence_node *items = node_or_null<detail::sequence_node>())
