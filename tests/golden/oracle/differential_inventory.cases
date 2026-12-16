@@ -917,7 +917,12 @@ fr3.urdf.xacro	document
 fr3v2.urdf.xacro	document
 fr3v2_1.urdf.xacro	document
 tmrv0_2.urdf.xacro	document
+fr3_duo.urdf.xacro	document
+mobile_fr3_duo_v0_2.urdf.xacro	document
 dof=7	document
+robot_type=Rizon4	document
+robot_type=AICO1-4-V2	document
+openarm_v20.urdf.xacro	document
 name=ur_mocked ur_type=ur5e	document
 gantry.urdf.xacro	document
 property_default_over_argument	agreement

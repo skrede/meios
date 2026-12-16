@@ -28,6 +28,9 @@ option(MEIOS_CORPUS_BREADTH
 # # license[franka_description]: Apache-2.0 (frankarobotics/franka_description, package.xml <license> declares "Apache 2.0")
 # # license[kortex_description]: BSD-3-Clause (Kinovarobotics/ros2_kortex, root LICENSE;
 # #   kortex_description/package.xml declares "BSD")
+# # license[flexiv_description]: Apache-2.0 (flexivrobotics/flexiv_description, root LICENSE;
+# #   package.xml declares "Apache License 2.0")
+# # license[openarm_description]: Apache-2.0 (enactic/openarm_description, root LICENSE.txt)
 # # license[corpus_faulty]: crafted in-repo fixture (project-owned)
 # # license[corpus_merged]: authored in-repo description (project-owned)
 #
@@ -128,18 +131,41 @@ meios_declare_resource(
 meios_corpus_check_license(kortex_description
     "${MEIOS_CORPUS_KORTEX_DIR}/kortex_description/package.xml" "${_corpus_self}" "BSD")
 
+meios_declare_resource(
+    NAME flexiv_description
+    URL  https://github.com/flexivrobotics/flexiv_description/archive/f33331a7f75b9a25ec903674595ddfebbe1fb998.tar.gz
+    HASH SHA256=d23019e32823cb2e9ab74f21520cff3d231f91ff94c6550a4fc786b6371b0ad4
+    STRIP_TOP_LEVEL
+    OUT_DIR MEIOS_CORPUS_FLEXIV_DIR)  # flexiv_description v3.0.0
+meios_corpus_check_license(flexiv_description "${MEIOS_CORPUS_FLEXIV_DIR}/package.xml"
+    "${_corpus_self}" "Apache License 2.0")
+
+meios_declare_resource(
+    NAME openarm_description
+    URL  https://github.com/enactic/openarm_description/archive/1fba2cbc05001f05b4514120b70130b4ac06f409.tar.gz
+    HASH SHA256=586b54f7d1bb4c76a16f9fdf1025bd48299f32086a9bfb68370b47dfdb054ff2
+    STRIP_TOP_LEVEL
+    OUT_DIR MEIOS_CORPUS_OPENARM_DIR)  # openarm_description v1.0.0
+meios_corpus_check_license(openarm_description "${MEIOS_CORPUS_OPENARM_DIR}/package.xml"
+    "${_corpus_self}" "Apache-2.0")
+
 # The resolver's containment guard rejects a package root reached through a symlink, so
 # every self-contained fetch is copied under the name it resolves itself by. The copy is
 # scratch belonging to whichever build tree is running, which is why it is anchored at the
-# top of the build rather than under meios's own binary directory. Four packages anchor
-# here: ur_description, lbr_med14_r820_description, franka_description, and kuka_experimental
-# — whose own kr6r900sixx document keeps resolving against the raw fetch directory, unchanged.
+# top of the build rather than under meios's own binary directory. Six packages anchor
+# here: ur_description, lbr_med14_r820_description, franka_description, flexiv_description,
+# openarm_description, and kuka_experimental — whose own kr6r900sixx document keeps resolving
+# against the raw fetch directory, unchanged.
 set(MEIOS_CORPUS_PACKAGE_ROOT "${CMAKE_BINARY_DIR}/_meios_corpus_packages")
 file(COPY "${MEIOS_CORPUS_UR_DIR}/" DESTINATION "${MEIOS_CORPUS_PACKAGE_ROOT}/ur_description")
 file(COPY "${MEIOS_CORPUS_LBR_DIR}/"
      DESTINATION "${MEIOS_CORPUS_PACKAGE_ROOT}/lbr_med14_r820_description")
 file(COPY "${MEIOS_CORPUS_FRANKA_DIR}/"
      DESTINATION "${MEIOS_CORPUS_PACKAGE_ROOT}/franka_description")
+file(COPY "${MEIOS_CORPUS_FLEXIV_DIR}/"
+     DESTINATION "${MEIOS_CORPUS_PACKAGE_ROOT}/flexiv_description")
+file(COPY "${MEIOS_CORPUS_OPENARM_DIR}/"
+     DESTINATION "${MEIOS_CORPUS_PACKAGE_ROOT}/openarm_description")
 file(COPY "${MEIOS_CORPUS_KUKA_DIR}/" DESTINATION "${MEIOS_CORPUS_PACKAGE_ROOT}/kuka_experimental")
 
 # A description this project authored rather than a vendor's, because no surveyed vendor writes a

@@ -1,0 +1,128 @@
+# fact <TAB> value, measured from the document upstream renders. A joint that
+# declares no limit element carries no joint.limit row at all, and one that declares
+# no safety_controller carries no joint.safety row -- an absence the comparison
+# asserts rather than skips, because presence is paired in both directions. A row
+# carries only the attributes its element declares, so a guard naming two of the
+# four is recorded as naming two.
+link.count	15
+joint.count	14
+link.name.0	world
+link.name.1	aico1_4_v2_base_link
+link.name.2	aico1_4_v2_torso_mount
+link.name.3	aico1_4_v2_link1
+link.name.4	aico1_4_v2_neck_link
+link.name.5	aico1_4_v2_head_link
+link.name.6	base_link
+link.name.7	link1
+link.name.8	link2
+link.name.9	link3
+link.name.10	link4
+link.name.11	link5
+link.name.12	link6
+link.name.13	link7
+link.name.14	flange
+joint.name.0	world_to_platform
+joint.name.1	aico1_4_v2_base_to_torso_mount
+joint.name.2	aico1_4_v2_joint1
+joint.name.3	aico1_4_v2_joint2
+joint.name.4	aico1_4_v2_joint_head
+joint.name.5	aico1_4_v2_arm_adapter
+joint.name.6	joint1
+joint.name.7	joint2
+joint.name.8	joint3
+joint.name.9	joint4
+joint.name.10	joint5
+joint.name.11	joint6
+joint.name.12	joint7
+joint.name.13	link7_to_flange
+joint.type.world_to_platform	fixed
+joint.type.aico1_4_v2_base_to_torso_mount	fixed
+joint.type.aico1_4_v2_joint1	revolute
+joint.limit.aico1_4_v2_joint1	lower=-0.523598775598 upper=1.57079632679 effort=1000 velocity=1
+joint.type.aico1_4_v2_joint2	revolute
+joint.limit.aico1_4_v2_joint2	lower=-1.57079632679 upper=1.57079632679 effort=50 velocity=1
+joint.type.aico1_4_v2_joint_head	revolute
+joint.limit.aico1_4_v2_joint_head	lower=0 upper=0.436332312999 effort=80 velocity=1
+joint.type.aico1_4_v2_arm_adapter	fixed
+joint.type.joint1	revolute
+joint.limit.joint1	lower=-2.8798 upper=2.8798 effort=123 velocity=2.0944
+joint.safety.joint1	soft_lower_limit=-2.7925 soft_upper_limit=2.7925 k_position=100.0 k_velocity=40.0
+joint.type.joint2	revolute
+joint.limit.joint2	lower=-2.3562 upper=2.3562 effort=123 velocity=2.0944
+joint.safety.joint2	soft_lower_limit=-2.2689 soft_upper_limit=2.2689 k_position=100.0 k_velocity=40.0
+joint.type.joint3	revolute
+joint.limit.joint3	lower=-3.0543 upper=3.0543 effort=64 velocity=2.4435
+joint.safety.joint3	soft_lower_limit=-2.9671 soft_upper_limit=2.9671 k_position=100.0 k_velocity=40.0
+joint.type.joint4	revolute
+joint.limit.joint4	lower=-1.9548 upper=2.7751 effort=64 velocity=2.4435
+joint.safety.joint4	soft_lower_limit=-1.8675 soft_upper_limit=2.6878 k_position=100.0 k_velocity=40.0
+joint.type.joint5	revolute
+joint.limit.joint5	lower=-3.0543 upper=3.0543 effort=39 velocity=4.8869
+joint.safety.joint5	soft_lower_limit=-2.9671 soft_upper_limit=2.9671 k_position=100.0 k_velocity=40.0
+joint.type.joint6	revolute
+joint.limit.joint6	lower=-1.4835 upper=4.6251 effort=39 velocity=4.8869
+joint.safety.joint6	soft_lower_limit=-1.3963 soft_upper_limit=4.5379 k_position=100.0 k_velocity=40.0
+joint.type.joint7	revolute
+joint.limit.joint7	lower=-3.0543 upper=3.0543 effort=39 velocity=4.8869
+joint.safety.joint7	soft_lower_limit=-2.9671 soft_upper_limit=2.9671 k_position=100.0 k_velocity=40.0
+joint.type.link7_to_flange	fixed
+mesh.filename.0	package://flexiv_description/meshes/AICO1-4-V2/visual/base_link.obj
+mesh.filename.1	package://flexiv_description/meshes/AICO1-4-V2/collision/base_link.stl
+mesh.filename.2	package://flexiv_description/meshes/AICO1-4-V2/visual/torso_mount.obj
+mesh.filename.3	package://flexiv_description/meshes/AICO1-4-V2/collision/torso_mount.stl
+mesh.filename.4	package://flexiv_description/meshes/AICO1-4-V2/visual/link1.obj
+mesh.filename.5	package://flexiv_description/meshes/AICO1-4-V2/collision/link1.stl
+mesh.filename.6	package://flexiv_description/meshes/AICO1-4-V2/visual/neck_link.obj
+mesh.filename.7	package://flexiv_description/meshes/AICO1-4-V2/collision/neck_link.stl
+mesh.filename.8	package://flexiv_description/meshes/AICO1-4-V2/visual/head_link.obj
+mesh.filename.9	package://flexiv_description/meshes/AICO1-4-V2/collision/head_link.stl
+mesh.filename.10	package://flexiv_description/meshes/Rizon4/visual/link0.obj
+mesh.filename.11	package://flexiv_description/meshes/Rizon4/collision/link0.stl
+mesh.filename.12	package://flexiv_description/meshes/Rizon4/visual/link1.obj
+mesh.filename.13	package://flexiv_description/meshes/Rizon4/visual/ring.obj
+mesh.filename.14	package://flexiv_description/meshes/Rizon4/collision/link1.stl
+mesh.filename.15	package://flexiv_description/meshes/Rizon4/visual/link2.obj
+mesh.filename.16	package://flexiv_description/meshes/Rizon4/collision/link2.stl
+mesh.filename.17	package://flexiv_description/meshes/Rizon4/visual/link3.obj
+mesh.filename.18	package://flexiv_description/meshes/Rizon4/collision/link3.stl
+mesh.filename.19	package://flexiv_description/meshes/Rizon4/visual/link4.obj
+mesh.filename.20	package://flexiv_description/meshes/Rizon4/collision/link4.stl
+mesh.filename.21	package://flexiv_description/meshes/Rizon4/visual/link5.obj
+mesh.filename.22	package://flexiv_description/meshes/Rizon4/collision/link5.stl
+mesh.filename.23	package://flexiv_description/meshes/Rizon4/visual/link6.obj
+mesh.filename.24	package://flexiv_description/meshes/Rizon4/collision/link6.stl
+mesh.filename.25	package://flexiv_description/meshes/Rizon4/visual/link7.obj
+mesh.filename.26	package://flexiv_description/meshes/Rizon4/collision/link7.stl
+origin.aico1_4_v2_base_link.visual	xyz=0 0 0 rpy=0 0 0
+origin.aico1_4_v2_base_link.collision	xyz=0 0 0 rpy=0 0 0
+origin.aico1_4_v2_torso_mount.visual	xyz=0 0 0 rpy=0 0 0
+origin.aico1_4_v2_torso_mount.collision	xyz=0 0 0 rpy=0 0 0
+origin.aico1_4_v2_link1.visual	xyz=0 0 0 rpy=0 0 0
+origin.aico1_4_v2_link1.collision	xyz=0 0 0 rpy=0 0 0
+origin.aico1_4_v2_neck_link.visual	xyz=0 0 0 rpy=0 0 0
+origin.aico1_4_v2_neck_link.collision	xyz=0 0 0 rpy=0 0 0
+origin.aico1_4_v2_head_link.visual	xyz=0 0 0 rpy=0 0 0
+origin.aico1_4_v2_head_link.collision	xyz=0 0 0 rpy=0 0 0
+origin.base_link.visual	xyz=0 0 0 rpy=0 0 0
+origin.base_link.collision	xyz=0 0 0 rpy=0 0 0
+origin.link1.visual	xyz=0 0 0 rpy=0 0 0
+origin.link1.visual.1	xyz=0 0 -0.0025 rpy=0 0 0
+origin.link1.collision	xyz=0 0 0 rpy=0 0 0
+origin.link2.visual	xyz=0 0 0 rpy=0 0 0
+origin.link2.visual.1	xyz=0 -0.0025 0 rpy=1.5707963 0 0
+origin.link2.collision	xyz=0 0 0 rpy=0 0 0
+origin.link3.visual	xyz=0 0 0 rpy=0 0 0
+origin.link3.visual.1	xyz=0 0 -0.0025 rpy=0 0 0
+origin.link3.collision	xyz=0 0 0 rpy=0 0 0
+origin.link4.visual	xyz=0 0 0 rpy=0 0 0
+origin.link4.visual.1	xyz=0 -0.0025 0 rpy=1.5707963 0 0
+origin.link4.collision	xyz=0 0 0 rpy=0 0 0
+origin.link5.visual	xyz=0 0 0 rpy=0 0 0
+origin.link5.visual.1	xyz=0 0 -0.0025 rpy=0 0 0
+origin.link5.collision	xyz=0 0 0 rpy=0 0 0
+origin.link6.visual	xyz=0 0 0 rpy=0 0 0
+origin.link6.visual.1	xyz=0 -0.0025 0 rpy=1.5707963 0 0
+origin.link6.collision	xyz=0 0 0 rpy=0 0 0
+origin.link7.visual	xyz=0 0 0 rpy=0 0 0
+origin.link7.visual.1	xyz=0 0 -0.0025 rpy=0 0 0
+origin.link7.collision	xyz=0 0 0 rpy=0 0 0

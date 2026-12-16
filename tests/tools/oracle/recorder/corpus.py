@@ -4,11 +4,11 @@ from collections import namedtuple
 
 REPO = Path(__file__).resolve().parents[4]
 
-# Every top-level document the pinned Franka tree ships whose stem names its own directory and
-# whose renders this project reproduces. All eight were rendered and compared: no two are alike, so
-# each of these carries its own measurement rather than standing in for a sibling. The two absent
-# ones build an arm list with a bracket literal and slice it, which this grammar does not read.
-FRANKA_DOCUMENTS = ("fer", "fp3", "fr3", "fr3v2", "fr3v2_1", "tmrv0_2")
+# Every top-level document the pinned Franka tree ships, each with a stem that names its own
+# directory. All eight were rendered and compared: no two are alike, so each carries its own
+# measurement rather than standing in for a sibling.
+FRANKA_DOCUMENTS = ("fer", "fp3", "fr3", "fr3v2", "fr3v2_1", "tmrv0_2", "fr3_duo",
+                    "mobile_fr3_duo_v0_2")
 
 # One entry point of the pinned corpus: the share its description resolves against, its path under
 # the root that share names, the arguments upstream is driven with, the arguments the corpus record
@@ -47,6 +47,12 @@ CORPUS_DOCUMENTS = (
           for one in FRANKA_DOCUMENTS) + (
     entry_point("kortex_description", "robots/gen3.xacro", {"dof": "7"}, "dof=7",
                 "kortex_description", "gen3_facts.cases"),
+    entry_point("flexiv_description", "urdf/flexiv.urdf.xacro", {"robot_type": "Rizon4"},
+                "robot_type=Rizon4", "flexiv_description", "rizon4_facts.cases"),
+    entry_point("flexiv_description", "urdf/flexiv.urdf.xacro", {"robot_type": "AICO1-4-V2"},
+                "robot_type=AICO1-4-V2", "flexiv_description", "aico1_facts.cases"),
+    entry_point("openarm_description", "assets/robot/openarm_v2.0/urdf/openarm_v20.urdf.xacro", {},
+                "", "openarm_description", "openarm_v20_facts.cases"),
     # Driven with a distinguishing name as well as the variant: the variant alone would key this
     # document identically to the plain ur.urdf.xacro entry point above.
     entry_point("ur_description", "urdf/ur_mocked.urdf.xacro", dict(UR, name="ur_mocked"),

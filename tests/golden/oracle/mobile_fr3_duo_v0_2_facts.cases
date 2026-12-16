@@ -1,0 +1,362 @@
+# fact <TAB> value, measured from the document upstream renders. A joint that
+# declares no limit element carries no joint.limit row at all, and one that declares
+# no safety_controller carries no joint.safety row -- an absence the comparison
+# asserts rather than skips, because presence is paired in both directions. A row
+# carries only the attributes its element declares, so a guard naming two of the
+# four is recorded as naming two.
+link.count	82
+joint.count	81
+link.name.0	base_link
+link.name.1	base_inertia
+link.name.2	caster_front_left_fixed_link
+link.name.3	caster_front_left_steering_link
+link.name.4	caster_front_left_link
+link.name.5	argo_drive_front_fixed_link
+link.name.6	argo_drive_front_steering_link
+link.name.7	argo_drive_front_link
+link.name.8	rocker_arm_link
+link.name.9	caster_rear_right_fixed_link
+link.name.10	caster_rear_right_steering_link
+link.name.11	caster_rear_right_link
+link.name.12	argo_drive_rear_fixed_link
+link.name.13	argo_drive_rear_steering_link
+link.name.14	argo_drive_rear_link
+link.name.15	imu_mounting_point
+link.name.16	front_mounting_point
+link.name.17	rear_mounting_point
+link.name.18	right_mounting_point
+link.name.19	left_mounting_point
+link.name.20	lidar_front_mounting_point
+link.name.21	lidar_rear_mounting_point
+link.name.22	franka_spine_mounting_point
+link.name.23	franka_spine
+link.name.24	fr3_duo_mount_mounting_point
+link.name.25	fr3_duo_mount_origin
+link.name.26	fr3_duo_mount_left
+link.name.27	fr3_duo_mount_right
+link.name.28	head_link
+link.name.29	head_camera_mounting_point
+link.name.30	left_base
+link.name.31	left_fr3v2_1_link0
+link.name.32	left_fr3v2_1_link0_accelerometer_top
+link.name.33	left_fr3v2_1_link0_accelerometer_bottom
+link.name.34	left_fr3v2_1_link1
+link.name.35	left_fr3v2_1_link1_accelerometer_top
+link.name.36	left_fr3v2_1_link1_accelerometer_bottom
+link.name.37	left_fr3v2_1_link2
+link.name.38	left_fr3v2_1_link2_accelerometer_top
+link.name.39	left_fr3v2_1_link2_accelerometer_bottom
+link.name.40	left_fr3v2_1_link3
+link.name.41	left_fr3v2_1_link3_accelerometer_top
+link.name.42	left_fr3v2_1_link3_accelerometer_bottom
+link.name.43	left_fr3v2_1_link4
+link.name.44	left_fr3v2_1_link4_accelerometer_top
+link.name.45	left_fr3v2_1_link4_accelerometer_bottom
+link.name.46	left_fr3v2_1_link5
+link.name.47	left_fr3v2_1_link5_accelerometer_top
+link.name.48	left_fr3v2_1_link5_accelerometer_bottom
+link.name.49	left_fr3v2_1_link6
+link.name.50	left_fr3v2_1_link7
+link.name.51	left_fr3v2_1_link8
+link.name.52	left_fr3v2_1_hand
+link.name.53	left_fr3v2_1_hand_tcp
+link.name.54	left_fr3v2_1_leftfinger
+link.name.55	left_fr3v2_1_rightfinger
+link.name.56	right_base
+link.name.57	right_fr3v2_1_link0
+link.name.58	right_fr3v2_1_link0_accelerometer_top
+link.name.59	right_fr3v2_1_link0_accelerometer_bottom
+link.name.60	right_fr3v2_1_link1
+link.name.61	right_fr3v2_1_link1_accelerometer_top
+link.name.62	right_fr3v2_1_link1_accelerometer_bottom
+link.name.63	right_fr3v2_1_link2
+link.name.64	right_fr3v2_1_link2_accelerometer_top
+link.name.65	right_fr3v2_1_link2_accelerometer_bottom
+link.name.66	right_fr3v2_1_link3
+link.name.67	right_fr3v2_1_link3_accelerometer_top
+link.name.68	right_fr3v2_1_link3_accelerometer_bottom
+link.name.69	right_fr3v2_1_link4
+link.name.70	right_fr3v2_1_link4_accelerometer_top
+link.name.71	right_fr3v2_1_link4_accelerometer_bottom
+link.name.72	right_fr3v2_1_link5
+link.name.73	right_fr3v2_1_link5_accelerometer_top
+link.name.74	right_fr3v2_1_link5_accelerometer_bottom
+link.name.75	right_fr3v2_1_link6
+link.name.76	right_fr3v2_1_link7
+link.name.77	right_fr3v2_1_link8
+link.name.78	right_fr3v2_1_hand
+link.name.79	right_fr3v2_1_hand_tcp
+link.name.80	right_fr3v2_1_leftfinger
+link.name.81	right_fr3v2_1_rightfinger
+joint.name.0	base_inertia_joint
+joint.name.1	caster_front_left_fixed_joint
+joint.name.2	caster_front_left_steering_joint
+joint.name.3	caster_front_left_joint
+joint.name.4	argo_drive_front_fixed_joint
+joint.name.5	tmrv0_2_joint_0
+joint.name.6	tmrv0_2_joint_1
+joint.name.7	rocker_arm_joint
+joint.name.8	caster_rear_right_fixed_joint
+joint.name.9	caster_rear_right_steering_joint
+joint.name.10	caster_rear_right_joint
+joint.name.11	argo_drive_rear_fixed_joint
+joint.name.12	tmrv0_2_joint_2
+joint.name.13	tmrv0_2_joint_3
+joint.name.14	imu_mounting_point_joint
+joint.name.15	front_mounting_point_joint
+joint.name.16	rear_mounting_point_joint
+joint.name.17	right_mounting_point_joint
+joint.name.18	left_mounting_point_joint
+joint.name.19	lidar_front_mounting_point_joint
+joint.name.20	lidar_rear_mounting_point_joint
+joint.name.21	franka_spine_fixed_joint
+joint.name.22	franka_spine_vertical_joint
+joint.name.23	fr3_duo_mount_origin_joint
+joint.name.24	fr3_duo_mount_left_joint
+joint.name.25	fr3_duo_mount_right_joint
+joint.name.26	mount_joint
+joint.name.27	head_joint
+joint.name.28	head_camera_mounting_point_joint
+joint.name.29	left_base_joint
+joint.name.30	left_fr3v2_1_left_base_joint
+joint.name.31	left_fr3v2_1_link0_accelerometer_top_joint
+joint.name.32	left_fr3v2_1_link0_accelerometer_bottom_joint
+joint.name.33	left_fr3v2_1_link1_accelerometer_top_joint
+joint.name.34	left_fr3v2_1_link1_accelerometer_bottom_joint
+joint.name.35	left_fr3v2_1_joint1
+joint.name.36	left_fr3v2_1_link2_accelerometer_top_joint
+joint.name.37	left_fr3v2_1_link2_accelerometer_bottom_joint
+joint.name.38	left_fr3v2_1_joint2
+joint.name.39	left_fr3v2_1_link3_accelerometer_top_joint
+joint.name.40	left_fr3v2_1_link3_accelerometer_bottom_joint
+joint.name.41	left_fr3v2_1_joint3
+joint.name.42	left_fr3v2_1_link4_accelerometer_top_joint
+joint.name.43	left_fr3v2_1_link4_accelerometer_bottom_joint
+joint.name.44	left_fr3v2_1_joint4
+joint.name.45	left_fr3v2_1_link5_accelerometer_top_joint
+joint.name.46	left_fr3v2_1_link5_accelerometer_bottom_joint
+joint.name.47	left_fr3v2_1_joint5
+joint.name.48	left_fr3v2_1_joint6
+joint.name.49	left_fr3v2_1_joint7
+joint.name.50	left_fr3v2_1_joint8
+joint.name.51	left_fr3v2_1_hand_joint
+joint.name.52	left_fr3v2_1_hand_tcp_joint
+joint.name.53	left_fr3v2_1_finger_joint1
+joint.name.54	left_fr3v2_1_finger_joint2
+joint.name.55	right_base_joint
+joint.name.56	right_fr3v2_1_right_base_joint
+joint.name.57	right_fr3v2_1_link0_accelerometer_top_joint
+joint.name.58	right_fr3v2_1_link0_accelerometer_bottom_joint
+joint.name.59	right_fr3v2_1_link1_accelerometer_top_joint
+joint.name.60	right_fr3v2_1_link1_accelerometer_bottom_joint
+joint.name.61	right_fr3v2_1_joint1
+joint.name.62	right_fr3v2_1_link2_accelerometer_top_joint
+joint.name.63	right_fr3v2_1_link2_accelerometer_bottom_joint
+joint.name.64	right_fr3v2_1_joint2
+joint.name.65	right_fr3v2_1_link3_accelerometer_top_joint
+joint.name.66	right_fr3v2_1_link3_accelerometer_bottom_joint
+joint.name.67	right_fr3v2_1_joint3
+joint.name.68	right_fr3v2_1_link4_accelerometer_top_joint
+joint.name.69	right_fr3v2_1_link4_accelerometer_bottom_joint
+joint.name.70	right_fr3v2_1_joint4
+joint.name.71	right_fr3v2_1_link5_accelerometer_top_joint
+joint.name.72	right_fr3v2_1_link5_accelerometer_bottom_joint
+joint.name.73	right_fr3v2_1_joint5
+joint.name.74	right_fr3v2_1_joint6
+joint.name.75	right_fr3v2_1_joint7
+joint.name.76	right_fr3v2_1_joint8
+joint.name.77	right_fr3v2_1_hand_joint
+joint.name.78	right_fr3v2_1_hand_tcp_joint
+joint.name.79	right_fr3v2_1_finger_joint1
+joint.name.80	right_fr3v2_1_finger_joint2
+joint.type.base_inertia_joint	fixed
+joint.type.caster_front_left_fixed_joint	fixed
+joint.type.caster_front_left_steering_joint	continuous
+joint.limit.caster_front_left_steering_joint	effort=500 velocity=20
+joint.type.caster_front_left_joint	continuous
+joint.limit.caster_front_left_joint	effort=500 velocity=20
+joint.type.argo_drive_front_fixed_joint	fixed
+joint.type.tmrv0_2_joint_0	continuous
+joint.limit.tmrv0_2_joint_0	effort=500 velocity=20
+joint.type.tmrv0_2_joint_1	continuous
+joint.limit.tmrv0_2_joint_1	effort=500 velocity=20
+joint.type.rocker_arm_joint	revolute
+joint.limit.rocker_arm_joint	lower=-0.16 upper=0.18 effort=500 velocity=20
+joint.type.caster_rear_right_fixed_joint	fixed
+joint.type.caster_rear_right_steering_joint	continuous
+joint.limit.caster_rear_right_steering_joint	effort=500 velocity=20
+joint.type.caster_rear_right_joint	continuous
+joint.limit.caster_rear_right_joint	effort=500 velocity=20
+joint.type.argo_drive_rear_fixed_joint	fixed
+joint.type.tmrv0_2_joint_2	continuous
+joint.limit.tmrv0_2_joint_2	effort=500 velocity=20
+joint.type.tmrv0_2_joint_3	continuous
+joint.limit.tmrv0_2_joint_3	effort=500 velocity=20
+joint.type.imu_mounting_point_joint	fixed
+joint.type.front_mounting_point_joint	fixed
+joint.type.rear_mounting_point_joint	fixed
+joint.type.right_mounting_point_joint	fixed
+joint.type.left_mounting_point_joint	fixed
+joint.type.lidar_front_mounting_point_joint	fixed
+joint.type.lidar_rear_mounting_point_joint	fixed
+joint.type.franka_spine_fixed_joint	fixed
+joint.type.franka_spine_vertical_joint	prismatic
+joint.limit.franka_spine_vertical_joint	lower=0.0 upper=0.85 effort=100 velocity=0.1
+joint.type.fr3_duo_mount_origin_joint	fixed
+joint.type.fr3_duo_mount_left_joint	fixed
+joint.type.fr3_duo_mount_right_joint	fixed
+joint.type.mount_joint	fixed
+joint.type.head_joint	fixed
+joint.type.head_camera_mounting_point_joint	fixed
+joint.type.left_base_joint	fixed
+joint.type.left_fr3v2_1_left_base_joint	fixed
+joint.type.left_fr3v2_1_link0_accelerometer_top_joint	fixed
+joint.type.left_fr3v2_1_link0_accelerometer_bottom_joint	fixed
+joint.type.left_fr3v2_1_link1_accelerometer_top_joint	fixed
+joint.type.left_fr3v2_1_link1_accelerometer_bottom_joint	fixed
+joint.type.left_fr3v2_1_joint1	revolute
+joint.limit.left_fr3v2_1_joint1	lower=-2.9007400166666666 upper=2.9007400166666666 effort=87.0 velocity=2.62
+joint.safety.left_fr3v2_1_joint1	soft_lower_limit=-2.9007400166666666 soft_upper_limit=2.9007400166666666 k_position=100.0 k_velocity=40.0
+joint.type.left_fr3v2_1_link2_accelerometer_top_joint	fixed
+joint.type.left_fr3v2_1_link2_accelerometer_bottom_joint	fixed
+joint.type.left_fr3v2_1_joint2	revolute
+joint.limit.left_fr3v2_1_joint2	lower=-1.8360900166666667 upper=1.8360900166666667 effort=87.0 velocity=2.62
+joint.safety.left_fr3v2_1_joint2	soft_lower_limit=-1.8360900166666667 soft_upper_limit=1.8360900166666667 k_position=100.0 k_velocity=40.0
+joint.type.left_fr3v2_1_link3_accelerometer_top_joint	fixed
+joint.type.left_fr3v2_1_link3_accelerometer_bottom_joint	fixed
+joint.type.left_fr3v2_1_joint3	revolute
+joint.limit.left_fr3v2_1_joint3	lower=-2.9007400166666666 upper=2.9007400166666666 effort=87.0 velocity=2.62
+joint.safety.left_fr3v2_1_joint3	soft_lower_limit=-2.9007400166666666 soft_upper_limit=2.9007400166666666 k_position=100.0 k_velocity=40.0
+joint.type.left_fr3v2_1_link4_accelerometer_top_joint	fixed
+joint.type.left_fr3v2_1_link4_accelerometer_bottom_joint	fixed
+joint.type.left_fr3v2_1_joint4	revolute
+joint.limit.left_fr3v2_1_joint4	lower=-3.077020016666667 upper=-0.11693708333333333 effort=87.0 velocity=2.62
+joint.safety.left_fr3v2_1_joint4	soft_lower_limit=-3.077020016666667 soft_upper_limit=-0.11693708333333333 k_position=100.0 k_velocity=40.0
+joint.type.left_fr3v2_1_link5_accelerometer_top_joint	fixed
+joint.type.left_fr3v2_1_link5_accelerometer_bottom_joint	fixed
+joint.type.left_fr3v2_1_joint5	revolute
+joint.limit.left_fr3v2_1_joint5	lower=-2.87630335 upper=2.87630335 effort=12.0 velocity=5.26
+joint.safety.left_fr3v2_1_joint5	soft_lower_limit=-2.87630335 soft_upper_limit=2.87630335 k_position=100.0 k_velocity=40.0
+joint.type.left_fr3v2_1_joint6	revolute
+joint.limit.left_fr3v2_1_joint6	lower=0.43982265 upper=4.62163335 effort=12.0 velocity=4.18
+joint.safety.left_fr3v2_1_joint6	soft_lower_limit=0.43982265 soft_upper_limit=4.62163335 k_position=100.0 k_velocity=40.0
+joint.type.left_fr3v2_1_joint7	revolute
+joint.limit.left_fr3v2_1_joint7	lower=-3.05083335 upper=3.05083335 effort=12.0 velocity=5.26
+joint.safety.left_fr3v2_1_joint7	soft_lower_limit=-3.05083335 soft_upper_limit=3.05083335 k_position=100.0 k_velocity=40.0
+joint.type.left_fr3v2_1_joint8	fixed
+joint.type.left_fr3v2_1_hand_joint	fixed
+joint.type.left_fr3v2_1_hand_tcp_joint	fixed
+joint.type.left_fr3v2_1_finger_joint1	prismatic
+joint.limit.left_fr3v2_1_finger_joint1	lower=0.0 upper=0.04 effort=100 velocity=0.2
+joint.type.left_fr3v2_1_finger_joint2	prismatic
+joint.limit.left_fr3v2_1_finger_joint2	lower=0.0 upper=0.04 effort=100 velocity=0.2
+joint.type.right_base_joint	fixed
+joint.type.right_fr3v2_1_right_base_joint	fixed
+joint.type.right_fr3v2_1_link0_accelerometer_top_joint	fixed
+joint.type.right_fr3v2_1_link0_accelerometer_bottom_joint	fixed
+joint.type.right_fr3v2_1_link1_accelerometer_top_joint	fixed
+joint.type.right_fr3v2_1_link1_accelerometer_bottom_joint	fixed
+joint.type.right_fr3v2_1_joint1	revolute
+joint.limit.right_fr3v2_1_joint1	lower=-2.9007400166666666 upper=2.9007400166666666 effort=87.0 velocity=2.62
+joint.safety.right_fr3v2_1_joint1	soft_lower_limit=-2.9007400166666666 soft_upper_limit=2.9007400166666666 k_position=100.0 k_velocity=40.0
+joint.type.right_fr3v2_1_link2_accelerometer_top_joint	fixed
+joint.type.right_fr3v2_1_link2_accelerometer_bottom_joint	fixed
+joint.type.right_fr3v2_1_joint2	revolute
+joint.limit.right_fr3v2_1_joint2	lower=-1.8360900166666667 upper=1.8360900166666667 effort=87.0 velocity=2.62
+joint.safety.right_fr3v2_1_joint2	soft_lower_limit=-1.8360900166666667 soft_upper_limit=1.8360900166666667 k_position=100.0 k_velocity=40.0
+joint.type.right_fr3v2_1_link3_accelerometer_top_joint	fixed
+joint.type.right_fr3v2_1_link3_accelerometer_bottom_joint	fixed
+joint.type.right_fr3v2_1_joint3	revolute
+joint.limit.right_fr3v2_1_joint3	lower=-2.9007400166666666 upper=2.9007400166666666 effort=87.0 velocity=2.62
+joint.safety.right_fr3v2_1_joint3	soft_lower_limit=-2.9007400166666666 soft_upper_limit=2.9007400166666666 k_position=100.0 k_velocity=40.0
+joint.type.right_fr3v2_1_link4_accelerometer_top_joint	fixed
+joint.type.right_fr3v2_1_link4_accelerometer_bottom_joint	fixed
+joint.type.right_fr3v2_1_joint4	revolute
+joint.limit.right_fr3v2_1_joint4	lower=-3.077020016666667 upper=-0.11693708333333333 effort=87.0 velocity=2.62
+joint.safety.right_fr3v2_1_joint4	soft_lower_limit=-3.077020016666667 soft_upper_limit=-0.11693708333333333 k_position=100.0 k_velocity=40.0
+joint.type.right_fr3v2_1_link5_accelerometer_top_joint	fixed
+joint.type.right_fr3v2_1_link5_accelerometer_bottom_joint	fixed
+joint.type.right_fr3v2_1_joint5	revolute
+joint.limit.right_fr3v2_1_joint5	lower=-2.87630335 upper=2.87630335 effort=12.0 velocity=5.26
+joint.safety.right_fr3v2_1_joint5	soft_lower_limit=-2.87630335 soft_upper_limit=2.87630335 k_position=100.0 k_velocity=40.0
+joint.type.right_fr3v2_1_joint6	revolute
+joint.limit.right_fr3v2_1_joint6	lower=0.43982265 upper=4.62163335 effort=12.0 velocity=4.18
+joint.safety.right_fr3v2_1_joint6	soft_lower_limit=0.43982265 soft_upper_limit=4.62163335 k_position=100.0 k_velocity=40.0
+joint.type.right_fr3v2_1_joint7	revolute
+joint.limit.right_fr3v2_1_joint7	lower=-3.05083335 upper=3.05083335 effort=12.0 velocity=5.26
+joint.safety.right_fr3v2_1_joint7	soft_lower_limit=-3.05083335 soft_upper_limit=3.05083335 k_position=100.0 k_velocity=40.0
+joint.type.right_fr3v2_1_joint8	fixed
+joint.type.right_fr3v2_1_hand_joint	fixed
+joint.type.right_fr3v2_1_hand_tcp_joint	fixed
+joint.type.right_fr3v2_1_finger_joint1	prismatic
+joint.limit.right_fr3v2_1_finger_joint1	lower=0.0 upper=0.04 effort=100 velocity=0.2
+joint.type.right_fr3v2_1_finger_joint2	prismatic
+joint.limit.right_fr3v2_1_finger_joint2	lower=0.0 upper=0.04 effort=100 velocity=0.2
+mesh.filename.0	package://franka_description/meshes/robots/tmrv0_2/visual/tmrv0_2.dae
+mesh.filename.1	package://franka_description/meshes/robots/tmrv0_2/collision/tmrv0_2.stl
+mesh.filename.2	package://franka_description/meshes/accessories/franka_spine_v0_1/visual/franka_spine.dae
+mesh.filename.3	package://franka_description/meshes/accessories/franka_spine_v0_1/collision/franka_spine.stl
+mesh.filename.4	package://franka_description/meshes/accessories/fr3_duo_mount_v0_3/visual/fr3_duo_mount.dae
+mesh.filename.5	package://franka_description/meshes/accessories/fr3_duo_mount_v0_3/visual/fr3_duo_cover.dae
+mesh.filename.6	package://franka_description/meshes/accessories/fr3_duo_mount_v0_3/collision/fr3_duo_mount.stl
+mesh.filename.7	package://franka_description/meshes/accessories/fr3_duo_mount_v0_3/collision/fr3_duo_cover.stl
+mesh.filename.8	package://franka_description/meshes/accessories/franka_head_v0_2/visual/franka_head.dae
+mesh.filename.9	package://franka_description/meshes/accessories/franka_head_v0_2/collision/franka_head.stl
+mesh.filename.10	package://franka_description/meshes/robots/fr3v2_1/visual/link0.dae
+mesh.filename.11	package://franka_description/meshes/robots/fr3v2_1/collision/link0.stl
+mesh.filename.12	package://franka_description/meshes/robots/fr3v2_1/visual/link1.dae
+mesh.filename.13	package://franka_description/meshes/robots/fr3v2_1/collision/link1.stl
+mesh.filename.14	package://franka_description/meshes/robots/fr3v2_1/visual/link2.dae
+mesh.filename.15	package://franka_description/meshes/robots/fr3v2_1/collision/link2.stl
+mesh.filename.16	package://franka_description/meshes/robots/fr3v2_1/visual/link3.dae
+mesh.filename.17	package://franka_description/meshes/robots/fr3v2_1/collision/link3.stl
+mesh.filename.18	package://franka_description/meshes/robots/fr3v2_1/visual/link4.dae
+mesh.filename.19	package://franka_description/meshes/robots/fr3v2_1/collision/link4.stl
+mesh.filename.20	package://franka_description/meshes/robots/fr3v2_1/visual/link5.dae
+mesh.filename.21	package://franka_description/meshes/robots/fr3v2_1/collision/link5.stl
+mesh.filename.22	package://franka_description/meshes/robots/fr3v2_1/visual/link6.dae
+mesh.filename.23	package://franka_description/meshes/robots/fr3v2_1/collision/link6.stl
+mesh.filename.24	package://franka_description/meshes/robots/fr3v2_1/visual/link7.dae
+mesh.filename.25	package://franka_description/meshes/robots/fr3v2_1/collision/link7.stl
+mesh.filename.26	package://franka_description/meshes/robot_ee/franka_hand_white/visual/hand.dae
+mesh.filename.27	package://franka_description/meshes/robot_ee/franka_hand_white/collision/hand.stl
+mesh.filename.28	package://franka_description/meshes/robot_ee/franka_hand_white/visual/finger.dae
+origin.base_link.visual	xyz=0 0 0 rpy=0 0 0
+origin.base_link.collision	xyz=0 0 0 rpy=0 0 0
+origin.caster_front_left_fixed_link.visual	xyz=0 0 -0.0015
+origin.caster_front_left_fixed_link.collision	xyz=0 0 -0.0015
+origin.caster_front_left_link.visual	rpy=1.5707963267948966 0 0
+origin.caster_front_left_link.collision	rpy=1.5707963267948966 0 0
+origin.argo_drive_front_fixed_link.visual	xyz=0 0.039999999999999994 0.0345
+origin.argo_drive_front_fixed_link.collision	xyz=0 0.039999999999999994 0.0345
+origin.argo_drive_front_link.visual	rpy=1.5707963267948966 0 0
+origin.argo_drive_front_link.collision	rpy=1.5707963267948966 0 0
+origin.rocker_arm_link.visual	rpy=1.5707963267948966 0 1.5707963267948966
+origin.caster_rear_right_fixed_link.visual	xyz=0 0 -0.0015
+origin.caster_rear_right_fixed_link.collision	xyz=0 0 -0.0015
+origin.caster_rear_right_link.visual	rpy=1.5707963267948966 0 0
+origin.caster_rear_right_link.collision	rpy=1.5707963267948966 0 0
+origin.argo_drive_rear_fixed_link.visual	xyz=0 -0.039999999999999994 0.0345
+origin.argo_drive_rear_fixed_link.collision	xyz=0 -0.039999999999999994 0.0345
+origin.argo_drive_rear_link.visual	rpy=1.5707963267948966 0 0
+origin.argo_drive_rear_link.collision	rpy=1.5707963267948966 0 0
+origin.fr3_duo_mount_mounting_point.visual.1	xyz=0 0 0.068 rpy=0 0 0
+origin.fr3_duo_mount_mounting_point.collision.1	xyz=0 0 0.068 rpy=0 0 0
+origin.left_fr3v2_1_leftfinger.collision	xyz=0 18.5e-3 11e-3 rpy=0 0 0
+origin.left_fr3v2_1_leftfinger.collision.1	xyz=0 6.8e-3 2.2e-3 rpy=0 0 0
+origin.left_fr3v2_1_leftfinger.collision.2	xyz=0 15.9e-3 28.35e-3 rpy=0.5235987755982988 0 0
+origin.left_fr3v2_1_leftfinger.collision.3	xyz=0 7.58e-3 45.25e-3 rpy=0 0 0
+origin.left_fr3v2_1_rightfinger.visual	xyz=0 0 0 rpy=0 0 0
+origin.left_fr3v2_1_rightfinger.collision	xyz=0 18.5e-3 11e-3 rpy=0 0 0
+origin.left_fr3v2_1_rightfinger.collision.1	xyz=0 6.8e-3 2.2e-3 rpy=0 0 0
+origin.left_fr3v2_1_rightfinger.collision.2	xyz=0 15.9e-3 28.35e-3 rpy=-0.5235987755982988 0 3.141592653589793
+origin.left_fr3v2_1_rightfinger.collision.3	xyz=0 7.58e-3 45.25e-3 rpy=0 0 0
+origin.right_fr3v2_1_leftfinger.collision	xyz=0 18.5e-3 11e-3 rpy=0 0 0
+origin.right_fr3v2_1_leftfinger.collision.1	xyz=0 6.8e-3 2.2e-3 rpy=0 0 0
+origin.right_fr3v2_1_leftfinger.collision.2	xyz=0 15.9e-3 28.35e-3 rpy=0.5235987755982988 0 0
+origin.right_fr3v2_1_leftfinger.collision.3	xyz=0 7.58e-3 45.25e-3 rpy=0 0 0
+origin.right_fr3v2_1_rightfinger.visual	xyz=0 0 0 rpy=0 0 0
+origin.right_fr3v2_1_rightfinger.collision	xyz=0 18.5e-3 11e-3 rpy=0 0 0
+origin.right_fr3v2_1_rightfinger.collision.1	xyz=0 6.8e-3 2.2e-3 rpy=0 0 0
+origin.right_fr3v2_1_rightfinger.collision.2	xyz=0 15.9e-3 28.35e-3 rpy=-0.5235987755982988 0 3.141592653589793
+origin.right_fr3v2_1_rightfinger.collision.3	xyz=0 7.58e-3 45.25e-3 rpy=0 0 0

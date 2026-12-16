@@ -1,0 +1,154 @@
+# fact <TAB> value, measured from the document upstream renders. A joint that
+# declares no limit element carries no joint.limit row at all, and one that declares
+# no safety_controller carries no joint.safety row -- an absence the comparison
+# asserts rather than skips, because presence is paired in both directions. A row
+# carries only the attributes its element declares, so a guard naming two of the
+# four is recorded as naming two.
+link.count	22
+joint.count	21
+link.name.0	world
+link.name.1	openarm_body_link0
+link.name.2	openarm_left_base_link
+link.name.3	openarm_left_link1
+link.name.4	openarm_left_link2
+link.name.5	openarm_left_link3
+link.name.6	openarm_left_link4
+link.name.7	openarm_left_link5
+link.name.8	openarm_left_link6
+link.name.9	openarm_left_ee_base_link
+link.name.10	openarm_left_ee_link1
+link.name.11	openarm_left_ee_link2
+link.name.12	openarm_right_base_link
+link.name.13	openarm_right_link1
+link.name.14	openarm_right_link2
+link.name.15	openarm_right_link3
+link.name.16	openarm_right_link4
+link.name.17	openarm_right_link5
+link.name.18	openarm_right_link6
+link.name.19	openarm_right_ee_base_link
+link.name.20	openarm_right_ee_link1
+link.name.21	openarm_right_ee_link2
+joint.name.0	openarm_body_link0_mount_joint
+joint.name.1	openarm_left_base_link_mount_joint
+joint.name.2	openarm_left_joint1
+joint.name.3	openarm_left_joint2
+joint.name.4	openarm_left_joint3
+joint.name.5	openarm_left_joint4
+joint.name.6	openarm_left_joint5
+joint.name.7	openarm_left_joint6
+joint.name.8	openarm_left_joint7
+joint.name.9	openarm_left_finger_joint1
+joint.name.10	openarm_left_finger_joint2
+joint.name.11	openarm_right_base_link_mount_joint
+joint.name.12	openarm_right_joint1
+joint.name.13	openarm_right_joint2
+joint.name.14	openarm_right_joint3
+joint.name.15	openarm_right_joint4
+joint.name.16	openarm_right_joint5
+joint.name.17	openarm_right_joint6
+joint.name.18	openarm_right_joint7
+joint.name.19	openarm_right_finger_joint1
+joint.name.20	openarm_right_finger_joint2
+joint.type.openarm_body_link0_mount_joint	fixed
+joint.type.openarm_left_base_link_mount_joint	fixed
+joint.type.openarm_left_joint1	revolute
+joint.limit.openarm_left_joint1	lower=-3.4907 upper=1.3963 effort=40 velocity=16.755
+joint.type.openarm_left_joint2	revolute
+joint.limit.openarm_left_joint2	lower=-3.3161 upper=0.17453 effort=40 velocity=16.755
+joint.type.openarm_left_joint3	revolute
+joint.limit.openarm_left_joint3	lower=-1.5708 upper=1.5708 effort=27 velocity=5.4454
+joint.type.openarm_left_joint4	revolute
+joint.limit.openarm_left_joint4	lower=0 upper=2.4435 effort=27 velocity=5.4454
+joint.type.openarm_left_joint5	revolute
+joint.limit.openarm_left_joint5	lower=-1.5708 upper=1.5708 effort=7 velocity=20.944
+joint.type.openarm_left_joint6	revolute
+joint.limit.openarm_left_joint6	lower=-0.7854 upper=0.7854 effort=7 velocity=20.944
+joint.type.openarm_left_joint7	revolute
+joint.limit.openarm_left_joint7	lower=-1.5708 upper=1.5708 effort=7 velocity=20.944
+joint.type.openarm_left_finger_joint1	revolute
+joint.limit.openarm_left_finger_joint1	lower=0 upper=0.7854 effort=7 velocity=5
+joint.type.openarm_left_finger_joint2	revolute
+joint.limit.openarm_left_finger_joint2	lower=0 upper=0.7854 effort=7 velocity=5
+joint.type.openarm_right_base_link_mount_joint	fixed
+joint.type.openarm_right_joint1	revolute
+joint.limit.openarm_right_joint1	lower=-1.3963 upper=3.4907 effort=40 velocity=16.755
+joint.type.openarm_right_joint2	revolute
+joint.limit.openarm_right_joint2	lower=-0.17453 upper=3.3161 effort=40 velocity=16.755
+joint.type.openarm_right_joint3	revolute
+joint.limit.openarm_right_joint3	lower=-1.5708 upper=1.5708 effort=27 velocity=5.4454
+joint.type.openarm_right_joint4	revolute
+joint.limit.openarm_right_joint4	lower=0 upper=2.4435 effort=27 velocity=5.4454
+joint.type.openarm_right_joint5	revolute
+joint.limit.openarm_right_joint5	lower=-1.5708 upper=1.5708 effort=7 velocity=20.944
+joint.type.openarm_right_joint6	revolute
+joint.limit.openarm_right_joint6	lower=-0.7854 upper=0.7854 effort=7 velocity=20.944
+joint.type.openarm_right_joint7	revolute
+joint.limit.openarm_right_joint7	lower=-1.5708 upper=1.5708 effort=7 velocity=20.944
+joint.type.openarm_right_finger_joint1	revolute
+joint.limit.openarm_right_finger_joint1	lower=-0.7854 upper=0 effort=7 velocity=5
+joint.type.openarm_right_finger_joint2	revolute
+joint.limit.openarm_right_finger_joint2	lower=-0.7854 upper=0 effort=7 velocity=5
+mesh.filename.0	package://openarm_description/assets/robot/openarm_v2.0/meshes/body/visual/body_link0.dae
+mesh.filename.1	package://openarm_description/assets/robot/openarm_v2.0/meshes/body/collision/body_link0_symp.stl
+mesh.filename.2	package://openarm_description/assets/robot/openarm_v2.0/meshes/arm/visual/base_link.dae
+mesh.filename.3	package://openarm_description/assets/robot/openarm_v2.0/meshes/arm/collision/base_link.stl
+mesh.filename.4	package://openarm_description/assets/robot/openarm_v2.0/meshes/arm/visual/link1.dae
+mesh.filename.5	package://openarm_description/assets/robot/openarm_v2.0/meshes/arm/collision/link1.stl
+mesh.filename.6	package://openarm_description/assets/robot/openarm_v2.0/meshes/arm/visual/link2.dae
+mesh.filename.7	package://openarm_description/assets/robot/openarm_v2.0/meshes/arm/collision/link2.stl
+mesh.filename.8	package://openarm_description/assets/robot/openarm_v2.0/meshes/arm/visual/link3.dae
+mesh.filename.9	package://openarm_description/assets/robot/openarm_v2.0/meshes/arm/collision/link3.stl
+mesh.filename.10	package://openarm_description/assets/robot/openarm_v2.0/meshes/arm/visual/link4.dae
+mesh.filename.11	package://openarm_description/assets/robot/openarm_v2.0/meshes/arm/collision/link4.stl
+mesh.filename.12	package://openarm_description/assets/robot/openarm_v2.0/meshes/arm/visual/link5.dae
+mesh.filename.13	package://openarm_description/assets/robot/openarm_v2.0/meshes/arm/collision/link5.stl
+mesh.filename.14	package://openarm_description/assets/robot/openarm_v2.0/meshes/arm/visual/link6.dae
+mesh.filename.15	package://openarm_description/assets/robot/openarm_v2.0/meshes/arm/collision/link6.stl
+mesh.filename.16	package://openarm_description/assets/end_effector/pinch_gripper/meshes/visual/ee_base_link.dae
+mesh.filename.17	package://openarm_description/assets/end_effector/pinch_gripper/meshes/collision/ee_base_link.stl
+mesh.filename.18	package://openarm_description/assets/end_effector/pinch_gripper/meshes/visual/finger_inner.dae
+mesh.filename.19	package://openarm_description/assets/end_effector/pinch_gripper/meshes/collision/finger_inner.stl
+mesh.filename.20	package://openarm_description/assets/end_effector/pinch_gripper/meshes/visual/finger_outer.dae
+mesh.filename.21	package://openarm_description/assets/end_effector/pinch_gripper/meshes/collision/finger_outer.stl
+origin.openarm_body_link0.visual	xyz=0.0 0.0 0.0 rpy=0.0 0.0 0.0
+origin.openarm_body_link0.collision	xyz=0.0 0.0 0.0 rpy=0.0 0.0 0.0
+origin.openarm_left_base_link.visual	xyz=0 0 0 rpy=0 0 0
+origin.openarm_left_base_link.collision	xyz=0 0 0 rpy=0 0 0
+origin.openarm_left_link1.visual	xyz=0 0 0 rpy=0 0 0
+origin.openarm_left_link1.collision	xyz=0 0 0 rpy=0 0 0
+origin.openarm_left_link2.visual	xyz=0 0 0 rpy=0 0 0
+origin.openarm_left_link2.collision	xyz=0 0 0 rpy=0 0 0
+origin.openarm_left_link3.visual	xyz=0 0 0 rpy=0 0 0
+origin.openarm_left_link3.collision	xyz=0 0 0 rpy=0 0 0
+origin.openarm_left_link4.visual	xyz=0 0 0 rpy=0 0 0
+origin.openarm_left_link4.collision	xyz=0 0 0 rpy=0 0 0
+origin.openarm_left_link5.visual	xyz=0 0 0 rpy=0 0 0
+origin.openarm_left_link5.collision	xyz=0 0 0 rpy=0 0 0
+origin.openarm_left_link6.visual	xyz=0 0 0 rpy=0 0 0
+origin.openarm_left_link6.collision	xyz=0 0 0 rpy=0 0 0
+origin.openarm_left_ee_base_link.visual	xyz=0.0205 -0.0 0.0 rpy=0.0 -0.0 0.0
+origin.openarm_left_ee_base_link.collision	xyz=0.0205 -0.0 0.0 rpy=0.0 -0.0 0.0
+origin.openarm_left_ee_link1.visual	xyz=0 0 0 rpy=0 0 0
+origin.openarm_left_ee_link1.collision	xyz=0 0 0 rpy=0 0 0
+origin.openarm_left_ee_link2.visual	xyz=0 0 0 rpy=0 0 0
+origin.openarm_left_ee_link2.collision	xyz=0 0 0 rpy=0 0 0
+origin.openarm_right_base_link.visual	xyz=0 0 0 rpy=0 0 0
+origin.openarm_right_base_link.collision	xyz=0 0 0 rpy=0 0 0
+origin.openarm_right_link1.visual	xyz=0 0 0 rpy=0 0 0
+origin.openarm_right_link1.collision	xyz=0 0 0 rpy=0 0 0
+origin.openarm_right_link2.visual	xyz=0 0 0 rpy=0 0 0
+origin.openarm_right_link2.collision	xyz=0 0 0 rpy=0 0 0
+origin.openarm_right_link3.visual	xyz=0 0 0 rpy=0 0 0
+origin.openarm_right_link3.collision	xyz=0 0 0 rpy=0 0 0
+origin.openarm_right_link4.visual	xyz=0 0 0 rpy=0 0 0
+origin.openarm_right_link4.collision	xyz=0 0 0 rpy=0 0 0
+origin.openarm_right_link5.visual	xyz=0 0 0 rpy=0 0 0
+origin.openarm_right_link5.collision	xyz=0 0 0 rpy=0 0 0
+origin.openarm_right_link6.visual	xyz=0 0 0 rpy=0 0 0
+origin.openarm_right_link6.collision	xyz=0 0 0 rpy=0 0 0
+origin.openarm_right_ee_base_link.visual	xyz=0.0205 0.0 0.0 rpy=0.0 -0.0 0.0
+origin.openarm_right_ee_base_link.collision	xyz=0.0205 0.0 0.0 rpy=0.0 -0.0 0.0
+origin.openarm_right_ee_link1.visual	xyz=0 0 0 rpy=0 0 0
+origin.openarm_right_ee_link1.collision	xyz=0 0 0 rpy=0 0 0
+origin.openarm_right_ee_link2.visual	xyz=0 0 0 rpy=0 0 0
+origin.openarm_right_ee_link2.collision	xyz=0 0 0 rpy=0 0 0

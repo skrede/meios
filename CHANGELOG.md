@@ -255,6 +255,11 @@ changes onwards to a stable `v1.0.0` release.
 - `evaluator_construct::list_literal` and `evaluator_construct::sequence_membership`, named
   `"list-literal"` and `"sequence-membership"`: a load reports a list literal it read and a membership
   test it answered in a list, a split result or a loaded sequence.
+- Five more robot documents load with the built-in evaluator alone; none needs Python. They are the
+  `Rizon4` and `AICO1-4-V2` models of `flexivrobotics/flexiv_description` at tag `v3.0.0`, the
+  `openarm_v20` document of `enactic/openarm_description` at tag `v1.0.0`, and `fr3_duo` and
+  `mobile_fr3_duo_v0_2` of the `frankarobotics/franka_description` release the corpus pinned already.
+  The corpus test loads each, and the live comparison holds each whole to what xacro renders.
 - `meios::value::depth`, the nesting depth of a value: zero for a scalar, and one more than its deepest
   element for a sequence or a mapping.
 

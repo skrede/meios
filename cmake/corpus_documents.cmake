@@ -65,15 +65,11 @@ meios_corpus_document(
     "${MEIOS_CORPUS_PACKAGE_ROOT}/lbr_med14_r820_description/urdf/lbr_med14_r820.urdf.xacro"
     "" native "${MEIOS_CORPUS_PACKAGE_ROOT}")
 
-# The only family here whose descriptions read a loaded mapping by a dotted member name, and the
-# only one that carries such a mapping through a macro parameter. All eight top-level documents it
-# ships were rendered against the upstream this project measures and their renders compared byte
-# for byte: no two are alike, so none of the six below stands in for another and each carries its
-# own measurement. Every declared argument of each defaults, so none takes an override.
-#
-# The two absent ones are a finding rather than an omission. fr3_duo and mobile_fr3_duo_v0_2 build
-# their arm list with a bracket literal and then take a slice of it; neither spelling is admitted
-# here, so both refuse and a corpus document that does not load would claim coverage it has none of.
+# All eight top-level documents this family ships are loaded. They were rendered against the
+# upstream this project measures and their renders compared byte for byte: no two are alike, so none
+# stands in for another and each carries its own measurement. Every declared argument of each
+# defaults, so none takes an override. The two duo documents list their robots in a bracket literal,
+# and the mobile one slices that list to pass on its arms without the base.
 #
 # Nothing under robots/common, accessories or end_effectors is a document -- those are the macro
 # fragments the rule at the top of this file describes. Neither is a .srdf.xacro: a semantic
@@ -94,6 +90,12 @@ meios_corpus_document(
 meios_corpus_document(
     "${MEIOS_CORPUS_PACKAGE_ROOT}/franka_description/robots/tmrv0_2/tmrv0_2.urdf.xacro"
     "" native "${MEIOS_CORPUS_PACKAGE_ROOT}")
+meios_corpus_document(
+    "${MEIOS_CORPUS_PACKAGE_ROOT}/franka_description/robots/fr3_duo/fr3_duo.urdf.xacro"
+    "" native "${MEIOS_CORPUS_PACKAGE_ROOT}")
+meios_corpus_document(
+    "${MEIOS_CORPUS_PACKAGE_ROOT}/franka_description/robots/mobile_fr3_duo_v0_2/mobile_fr3_duo_v0_2.urdf.xacro"
+    "" native "${MEIOS_CORPUS_PACKAGE_ROOT}")
 
 # Multi-package, so the fetch directory is its own package root, as kr6r900sixx above already is.
 # The dof argument selects the seven-degree arm; gripper defaults empty, and the two references to
@@ -101,6 +103,19 @@ meios_corpus_document(
 # does not open -- a load reaching one would refuse, since no such package is in the tarball.
 meios_corpus_document("${MEIOS_CORPUS_KORTEX_DIR}/kortex_description/robots/gen3.xacro"
     "dof=7" native "${MEIOS_CORPUS_KORTEX_DIR}")
+
+# Two models of one entry point: the AICO1 model derives its base link's name from the robot type
+# with the string members lower and replace, a branch the Rizon4 model does not take.
+meios_corpus_document("${MEIOS_CORPUS_PACKAGE_ROOT}/flexiv_description/urdf/flexiv.urdf.xacro"
+    "robot_type=Rizon4" native "${MEIOS_CORPUS_PACKAGE_ROOT}")
+meios_corpus_document("${MEIOS_CORPUS_PACKAGE_ROOT}/flexiv_description/urdf/flexiv.urdf.xacro"
+    "robot_type=AICO1-4-V2" native "${MEIOS_CORPUS_PACKAGE_ROOT}")
+
+# The default preset enables the body, both arms and both end effectors, and the description
+# filters that component list with comprehensions, so the defaults already reach them.
+meios_corpus_document(
+    "${MEIOS_CORPUS_PACKAGE_ROOT}/openarm_description/assets/robot/openarm_v2.0/urdf/openarm_v20.urdf.xacro"
+    "" native "${MEIOS_CORPUS_PACKAGE_ROOT}")
 
 # A second top-level document of the Universal Robots package above, driven with a distinguishing
 # name because ur_type alone would key it identically to the plain ur.urdf.xacro entry point and a
