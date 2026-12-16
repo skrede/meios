@@ -1051,9 +1051,12 @@ and a description relying on it does not load under xacro.
 refuse here; xacro computes them.** An expression that would build a list or a `dict(...)` more than
 128 levels deep, as one property holding the one before it can, refuses with
 `expansion_budget_exceeded` at every policy; the bound is fixed and keeps such a value from exhausting
-the stack. An auxiliary document stays under it, since its own nesting is bounded at 64. Brackets
-written inside one another in one expression meet the expression-depth ceiling first, which admits
-thirteen. The load's ceilings hold the rest. Every element a list literal, a slice, a sum, a
+the stack. It does not cover a value an auxiliary document builds through aliases: the document's own
+nesting is bounded at 64, but an anchor that wraps an alias to the one before it adds a level without
+nesting, so a chain of them loads deeper. Under a debug build, 400 such levels were measured
+overflowing a 512 KiB stack when the value is released, where 1400 load on 8 MiB; no test carries this.
+Brackets written inside one another in one expression meet the expression-depth ceiling first, which
+admits thirteen. The load's ceilings hold the rest. Every element a list literal, a slice, a sum, a
 repetition, `list(...)` or a comprehension produces counts toward the 100 000 elements of one load, so
 `${len([0] * 100001)}`, which xacro renders, refuses; a comprehension over text or over a mapping is
 charged each character or key once more, also when a condition drops it. The text and the long integers
