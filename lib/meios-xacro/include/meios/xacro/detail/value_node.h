@@ -15,6 +15,11 @@ class value;
 namespace detail
 {
 
+// A container is destroyed recursively, where nothing can refuse, and this many levels of it leave more than half of a
+// 512 KiB stack in an unoptimized build. No node enforces it: the built-in evaluator and the YAML module each refuse a
+// container past it.
+inline constexpr std::size_t container_depth_bound = 128;
+
 // Elements are a vector of the incomplete value, with mapping keys in a vector beside it, as only the container itself
 // is sanctioned for an incomplete type; no node has a mutator. Members indexing the vector live in value_node_access.h,
 // since libc++ rejects that indexing at an inline body's closing brace.

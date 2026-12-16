@@ -377,8 +377,8 @@ grammar itself — the mapping constructor builds a mapping, and brackets, a com
 the split and `xacro.tokenize` build a sequence. Which of the two an expression is holding still
 matters, because only a document's mapping, or one `xacro.dotify` opened, answers a dotted member read.
 A collection the grammar builds is charged one element for each it holds before that element is built,
-and the text it keeps, so a produced collection cannot outgrow a loaded one, and it nests at most 128
-levels deep.
+and the text it keeps, so a produced collection cannot outgrow a loaded one. Loaded or built, a
+collection under the built-in evaluator nests at most 128 levels deep.
 
 **A string is text, and the operations on it are the ones a real description evaluates.** String
 literals evaluate, compare for equality against another string, and serve as mapping keys. Two strings
@@ -580,8 +580,11 @@ answer as a whole one. Beside the eleven, an integer under the built-in evaluato
 digits, a fixed bound that cannot be configured and is crossed as the others are: an integer of more
 digits arising anywhere in an expression halts the load under `expansion_budget_exceeded`, and an
 integer raised to a non-negative integer exponent is bounded by it instead of by the magnitude ceiling,
-refused before the work. A list or a mapping an expression builds nests at most 128 levels deep, a
-second fixed bound that halts the load the same way. A power
+refused before the work. A list or a mapping nests at most 128 levels deep under the built-in
+evaluator, whether an expression builds it or an auxiliary document does, a second fixed bound that
+halts the load the same way. A document's own nesting meets its ceiling of 64 first; a chain of
+anchors, each wrapping an alias to the one before, meets this bound, and so does nesting where a caller
+raises that ceiling. A power
 refused that way says it would produce an integer of more than 4300 digits, where a result computed past
 the ceiling says it produced one. Each arithmetic operation that converts an integer wider than 64 bits
 to work on it is charged one evaluation step for every nine of its digits, plus one, so repeated

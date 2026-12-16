@@ -1,5 +1,7 @@
 #include "eval_session.h"
 
+#include "meios/xacro/detail/value_node.h"
+
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/diagnostic_code.h"

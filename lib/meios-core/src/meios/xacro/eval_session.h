@@ -18,10 +18,6 @@
 namespace meios::detail
 {
 
-// A container is destroyed recursively, where nothing can refuse, and this many levels of it leave more than half of a
-// 512 KiB stack in an unoptimized build.
-inline constexpr std::size_t container_depth_bound = 128;
-
 struct read_anchor
 {
     source_location at;

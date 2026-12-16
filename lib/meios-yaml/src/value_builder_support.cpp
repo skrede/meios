@@ -3,6 +3,8 @@
 
 #include "meios/xacro/value.h"
 
+#include "meios/xacro/detail/value_node.h"
+
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/diagnostic_code.h"
 
@@ -84,11 +86,14 @@ void value_builder::admit_depth(std::size_t depth)
 }
 
 // Every value this builder produces passes through here, so a child later extracted from a mapping
-// or a sequence carries the YAML origin by construction.
+// or a sequence carries the YAML origin by construction. Each part was admitted here before the value
+// around it was built, so a refused value is one level past the bound and still safe to destroy.
 void value_builder::deliver(value produced, std::size_t denoted, YAML::anchor_t anchor,
                             const YAML::Mark &mark)
 {
     refuse_held();
+    if(produced.depth() > container_depth_bound)
+        throw exhausted("container depth");
     value marked = produced.with_yaml_origin();
     remember(anchor, marked, denoted);
     if(m_frames.empty())

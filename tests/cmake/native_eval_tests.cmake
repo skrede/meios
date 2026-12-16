@@ -84,7 +84,7 @@ foreach(stem IN ITEMS native_value native_value_key native_value_scope native_re
                       native_budget native_branch native_arith native_string native_split
                       native_syntax native_syntax_bracket native_syntax_scan native_syntax_table
                       native_branch_logic native_limits native_ceilings
-                      native_span_depth native_depth_guard native_step_growth
+                      native_depth_guard native_step_growth
                       native_ceiling_location native_elements native_scope_chain
                       native_boolean_value native_root_symbols native_identifier
                       native_identifier_read native_identifier_fault native_expression_space
@@ -102,9 +102,9 @@ foreach(stem IN ITEMS native_value native_value_key native_value_scope native_re
 endforeach()
 
 foreach(stem IN ITEMS native_yaml native_yaml_ceiling native_yaml_resolver native_yaml_seam native_yaml_sweep
-                      native_yaml_alias native_yaml_merge native_yaml_empty_key native_load_yaml native_load_yaml_bare
-                      native_sequence native_sequence_edge native_constructs native_yaml_nonfinite native_unit_operand
-                      native_unit_expression)
+                      native_yaml_alias native_yaml_merge native_yaml_empty_key native_yaml_depth native_load_yaml
+                      native_load_yaml_bare native_sequence native_sequence_edge native_constructs native_yaml_nonfinite
+                      native_unit_operand native_unit_expression native_span_depth)
     meios_add_native_test(${stem} yaml)
 endforeach()
 
@@ -112,6 +112,7 @@ endforeach()
 if(TARGET native_span_depth_test)
     target_sources(native_span_depth_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_span_headroom_test.cpp)
     target_sources(native_span_depth_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_list_headroom_test.cpp)
+    target_sources(native_span_depth_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_yaml_headroom_test.cpp)
 endif()
 
 if(TARGET native_collection_text_test)

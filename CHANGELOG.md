@@ -268,6 +268,10 @@ changes onwards to a stable `v1.0.0` release.
   `expansion_budget_exceeded`, where a `dict(...)` nested through properties could exhaust the stack. A
   string, and the digits of an integer past 64 bits, kept in either now count against the byte ceiling
   once for each copy.
+- The built-in evaluator refuses an auxiliary document that builds a list or a mapping nested deeper
+  than 128 levels, under `expansion_budget_exceeded` at every policy. A chain of YAML anchors, each
+  wrapping an alias to the one before, could build one, and a long chain overflowed the stack when the
+  value was released. A shorter chain past the bound loaded before and refuses now.
 - The built-in evaluator refuses `min` and `max` of one list, one mapping or one string that is not
   exactly one character as unsupported, left to eval-python. Before, it handed the argument back as the
   answer, so `${max('abc')}` rendered `abc` where xacro renders `c`. One number and a one-character
