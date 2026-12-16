@@ -103,11 +103,10 @@ changes onwards to a stable `v1.0.0` release.
   `${'ab' * 3}` renders `ababab`, a count at or below zero renders the empty string and a boolean
   count reads as 0 or 1; a single-quoted macro default `p:='1'` therefore renders `11` under
   `${p*2}`. The produced length is charged against the string-length ceiling before the string is
-  built. A real, string or null count is still refused as unsupported, and a count past 64 bits
-  refuses.
+  built. A count past 64 bits refuses, and so does a count of any other kind.
 - The built-in evaluator orders two strings by their code points, so `${'a' < 'b'}` renders `True`
   and `${'B' >= 'a'}` renders `False`, chained comparisons included. Ordering a string against any
-  other kind is still refused as unsupported.
+  other kind refuses.
 - The built-in evaluator splits a string with no separator or with `None` on runs of whitespace,
   the Unicode spaces included, and keeps no empty field, so `${'  a  b '.split()[1]}` renders `b`.
   A split also takes a count, positionally or as `maxsplit=`, and the separator as `sep=`:
@@ -256,10 +255,10 @@ changes onwards to a stable `v1.0.0` release.
   `"list-literal"` and `"sequence-membership"`: a load reports a list literal it read and a membership
   test it answered in a list, a split result or a loaded sequence.
 - Five more robot documents load with the built-in evaluator alone; none needs Python. They are the
-  `Rizon4` and `AICO1-4-V2` models of `flexivrobotics/flexiv_description` at tag `v3.0.0`, the
-  `openarm_v20` document of `enactic/openarm_description` at tag `v1.0.0`, and `fr3_duo` and
-  `mobile_fr3_duo_v0_2` of the `frankarobotics/franka_description` release the corpus pinned already.
-  The corpus test loads each, and the live comparison holds each whole to what xacro renders.
+  `Rizon4` and `AICO1-4-V2` models of `flexivrobotics/flexiv_description` 3.0.0, the `openarm_v20`
+  document of `enactic/openarm_description` 1.0.0, each at the commit the corpus pins, and `fr3_duo`
+  and `mobile_fr3_duo_v0_2` of the `frankarobotics/franka_description` release the corpus pinned
+  already. The corpus test loads each, and the live comparison holds each whole to what xacro renders.
 - `meios::value::depth`, the nesting depth of a value: zero for a scalar, and one more than its deepest
   element for a sequence or a mapping.
 
@@ -390,11 +389,14 @@ changes onwards to a stable `v1.0.0` release.
 - In the built-in evaluator a colon is read where a slice may hold one, so what is wrong in a slice is
   refused for its own cause. A bound of another kind (`${xs['a':]}`), a zero step (`${xs[::0]}`), a slice
   of a value that is no list (`${None[:1]}`) and a malformed one (`${xs[1:2,]}`) refuse as
-  `expression_error` under every policy, and so does list arithmetic with another kind, such as
-  `${[1] + 'a'}`; a slice used to refuse as unsupported, where the `warn` and `skip` policies kept the
-  expression as written. A colon anywhere else is refused in a branch that is not taken too, so
-  `${1 if True else 2: 3}`, which rendered `1`, refuses as it does in xacro, and `${dict(a:1)}` refuses as
-  `expression_error`.
+  `expression_error` under every policy. So do a list added to, repeated by or ordered against another
+  kind (`${[1] + 'a'}`, `${[1] * 'a'}`, `${[1] < 2}`) and a function given what it cannot read
+  (`${len(1)}`), and an index past a list literal (`${[1][5]}`) refuses as `undefined_property`, as one
+  past a loaded list does. A slice, a list literal and these functions used to refuse as unsupported,
+  where the `warn` and `skip` policies kept the expression as written; a description relying on that
+  for one of these now stops. A colon anywhere else is refused in a branch that is not taken too, so
+  `${1 if True else 2: 3}`, which rendered `1`, refuses as it does in xacro, and `${dict(a:1)}` refuses
+  as `expression_error`.
 - Under the built-in evaluator a list or a mapping that cannot be written into text refuses as
   `unsupported_expression`, so the `warn` and `skip` policies keep its expression verbatim; before, any
   list or mapping there refused as `expression_error` under every policy.

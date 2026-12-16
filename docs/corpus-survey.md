@@ -10,8 +10,9 @@ description's expressions may run belongs to [evaluation](evaluation.md), what t
 expanded document belongs to the [URDF profile](urdf-profile.md), and what is not yet proven belongs to
 [known limitations](known-limitations.md). Nothing on this page restates any of those. A candidate
 appearing here was not pinned when the survey ran and is not claimed to load on the strength of
-appearing here. One of them — the Kinova arm — has since been pinned, after being driven through this
-project's own loader and compared against xacro; its row says so, and it is the only one.
+appearing here. Three of them — the Kinova arm, `flexivrobotics/flexiv_description` and
+`enactic/openarm_description` — have since been pinned, each after being driven through this project's
+own loader and compared against xacro; their rows say so, and they are the only ones.
 
 A second question was answered later and is recorded in a section of its own near the end: for each
 candidate, what happens when this project's own loader is pointed at it. That is a different
@@ -90,23 +91,24 @@ one license spelled two ways and which this project's own acquisition gate recor
 
 ## The gap list
 
-The evaluator names fifteen constructs it can observe a load exercising. **Fourteen of the fifteen
+The evaluator names nineteen constructs it can observe a load exercising. **Eighteen of the nineteen
 are now recorded against at least one pinned entry point, and one is not.** That is the current state
-and it is not the state this survey was written in: when the tables below were compiled, the
-vocabulary had fourteen members, six were recorded and eight were being looked for. Eight rows of this
-page are therefore a record of a search, and what the search produced is stated here rather than left
-to be inferred from an out-of-date count. The fifteenth member, `math-call`, was added after the
-survey, when the KUKA KR6 R900 sixx was found calling `radians()` nineteen times with no member naming
-it. The KR6 is the only pinned entry point whose load evaluates a mathematics call, so its row is the
-only one recording `math-call`.
+and it is not the state this survey was written in: when the tables below were compiled, the vocabulary
+had fourteen members, six were recorded and eight were being looked for. Eight rows of this page are
+therefore a record of a search, and what the search produced is stated here rather than left to be
+inferred from an out-of-date count. The fifteenth member, `math-call`, was added after the survey, when
+the KUKA KR6 R900 sixx was found calling `radians()` nineteen times with no member naming it. The last
+four, `list-literal`, `sequence-membership`, `sequence-slice` and `list-comprehension`, were added when
+the built-in evaluator began to read those forms, and were not searched for here: the pinned Flexiv,
+openarm and Franka descriptions carry them.
 
 What closed the other seven:
 
 | Construct | How it closed |
 |---|---|
-| `sequence-subscript`, `string-membership`, `named-split` | already inside the pinned Franka description, and reached once a block argument's contents were evaluated where the caller wrote them rather than where a macro inserts them. No acquisition. Five pinned rows carry them. |
-| `mapping-literal` | pinned twice: the Kinova arm, and a second top-level document of the already-pinned Universal Robots package. Both reach it through a macro-parameter default the caller overrides, which is only evaluated at all because a default is now evaluated whether or not the caller supplied the parameter. |
-| `merge-key`, `document-sequence`, `negative-index` | witnessed together by a gantry description written in this repository, exactly as the finding below recommends: its joint-limit table factors a repeated block behind an anchor, and a table like that writes each axis's range and vector as a short sequence and reads the ends of a range by index. |
+| `sequence-subscript`, `string-membership`, `named-split` | already inside the pinned Franka description, and reached once a block argument's contents were evaluated where the caller wrote them rather than where a macro inserts them. No acquisition. Seven pinned Franka rows carry all three, and the gantry and the openarm rows carry the first as well. |
+| `mapping-literal` | pinned first in the Kinova arm and in a second top-level document of the already-pinned Universal Robots package. Both of these reach it through a macro-parameter default the caller overrides, which is only evaluated at all because a default is now evaluated whether or not the caller supplied the parameter. The openarm description, pinned since, carries it too. |
+| `merge-key`, `document-sequence`, `negative-index` | witnessed together by a gantry description written in this repository, exactly as the finding below recommends: its joint-limit table factors a repeated block behind an anchor, and a table like that writes each axis's range and vector as a short sequence and reads the ends of a range by index. The openarm description, pinned since, carries the last two as well. |
 | `non-string-key` | **still unwitnessed, and deliberately so.** The key is admitted and takes its place in the mapping, but every subscript spelling here is text, so a load exercising it would exercise a dead end rather than a construct. Its evidence is a unit case and a divergence-manifest row instead of a pinned row. |
 
 The eight the survey set out to find carriers for were:
@@ -234,7 +236,7 @@ list; the column says what was checked.
 
 | Repository | Revision · license | Why not selected |
 |---|---|---|
-| `flexivrobotics/flexiv_description` | `f33331a7f75b` · Apache-2.0 | maintained and it does read auxiliary documents, but every `in` test in it is against a mapping and every subscript is by name — nothing on the gap list. Its sixty-five auxiliary documents hold no merge key, no anchor and no non-text key |
+| `flexivrobotics/flexiv_description` | `f33331a7f75b` · Apache-2.0 | maintained and it does read auxiliary documents, but its `in` tests are against a mapping or a bracket list and every subscript is by name — nothing on the gap list. It has since been pinned for the list literal and the membership in it, which were not on that list. Its sixty-five auxiliary documents hold no merge key, no anchor and no non-text key |
 | `DoosanRobotics/doosan-robot2` | `ec9242546ec6` · BSD-3-Clause | 111 auxiliary documents parsed, none carrying a gap-list construct; no split, no sequence index, no mapping constructor in any of its descriptions |
 | `TechmanRobotInc/tmr_ros2` | `c40bfc0d2963` · BSD-3-Clause | 124 auxiliary documents parsed, same result |
 | `pal-robotics/tiago_robot` | `f1c33c92bdde` · Apache-2.0 | maintained, but its descriptions load no auxiliary document at all and its expressions stay within arithmetic and comparison |
@@ -283,22 +285,23 @@ own evidence; what is recorded here is a probe of candidates, not a gate.
 ### The three candidates the survey selected
 
 All three were selected because xacro evaluated a gap-list construct while rendering them. All three
-refuse here, each on a different thing:
+refused here when they were probed, each on a different thing, and two of them load now:
 
 | Candidate | Entry point driven | Verdict | Refuses on |
 |---|---|---|---|
-| `shadow-robot/sr_common` | `sr_description/robots/sr_hand.urdf.xacro` | **refuses** | a namespaced set constructor, `${python.set('hand_e hand_g hand_c'.split())}`. Behind it, as found when the candidate was driven and not re-driven since: a set value kind the model does not have, a bracket list literal, string methods and string subscripting, and xacro's own message helper. The no-separator split it also writes was refused then, and this evaluator now reads it. Its bimanual sibling fails at the same site and there is no third entry point. |
-| `enactic/openarm_description` | `assets/robot/openarm_v2.0/urdf/openarm_v20.urdf.xacro` | **refuses** | a bracket list comprehension. Comprehensions are named outright as future work rather than as a gap. Its v1.0 entry point refuses independently on a tuple literal, and its gripper entry point on a numeric constructor; the repository also writes a lazy-evaluation attribute on 154 properties, which this evaluator now reads. |
+| `shadow-robot/sr_common` | `sr_description/robots/sr_hand.urdf.xacro` | **refuses** | a namespaced set constructor, `${python.set('hand_e hand_g hand_c'.split())}`. Behind it, as found when the candidate was driven and not re-driven since: a set value kind the model does not have, a bracket list literal, string methods and string subscripting, and xacro's own message helper. The no-separator split, the list literal and the message helper it also writes were refused then, and this evaluator now reads them. Its bimanual sibling fails at the same site and there is no third entry point. |
+| `enactic/openarm_description` | `assets/robot/openarm_v2.0/urdf/openarm_v20.urdf.xacro` | **refused when probed; loads now** | it refused on a bracket list comprehension. The built-in evaluator has since come to read that, with the list slices, the calls of `len` and `str` and the formatted lists behind it, and the document is now a pinned corpus entry point whose flattened output matches xacro's element for element. Its v1.0 entry point refused independently on a tuple literal, and its gripper entry point on a numeric constructor; neither form is read here today. The repository also writes a lazy-evaluation attribute on 154 properties, which this evaluator reads. |
 | `Kinovarobotics/ros2_kortex` | `kortex_description/robots/gen3.xacro dof:=7` | **refused when probed; loads now** | it refused on a property declaring a fallback attribute, and then on the order a block argument is expanded in. Both behaviors have since changed in this project, and the document is now a pinned corpus entry point whose flattened output matches xacro's element for element. |
 
-That the first two refuse is not a correction to this survey's method. The closing section states
+That the first two refused is not a correction to this survey's method. The closing section states
 plainly what its *evaluated* column means, and it never meant native loadability. What was missing was
 the measurement, and this is it.
 
 ### The nine candidates the survey did not select
 
-They were driven anyway, because the question they answer — how much of this ecosystem loads here
-today — is worth a table and is expensive to re-derive.
+They were driven anyway, because the question they answer — how much of this ecosystem loads here — is
+worth a table and is expensive to re-derive. The table and the counts below it are as measured then; a
+candidate whose verdict has changed says so in its row, and the others have not been driven again.
 
 | Candidate | Entry points driven | Verdict | Constructs the load exercises |
 |---|---|---|---|
@@ -309,11 +312,11 @@ today — is worth a table and is expensive to re-derive.
 | `Interbotix/interbotix_ros_manipulators` | two, `px150` and `uxarm7` | **loads**, two of two | none |
 | `unitreerobotics/unitree_ros` | `go2`, a legged topology | **loads** | none |
 | " | `b1` | refuses | an unset substitution argument the driver is expected to supply — a usage question, not an evaluator gap |
-| `flexivrobotics/flexiv_description` | `urdf/flexiv.urdf.xacro` | **refuses** | a bracket list literal, `${robot_type_str in ['AICO1-4-V1', …]}` — its *first* blocker |
+| `flexivrobotics/flexiv_description` | `urdf/flexiv.urdf.xacro` | **refused when probed; loads now** | it refused on a bracket list literal, `${robot_type_str in ['AICO1-4-V1', …]}`. The built-in evaluator now reads the literal and the `lower` and `replace` one of its models calls, and the document is a pinned corpus entry point at two models, `Rizon4` and `AICO1-4-V2`, whose flattened output matches xacro's element for element |
 | `pal-robotics/tiago_robot` | `tiago_description/robots/tiago.urdf.xacro` | **refuses** | the same form negated, `${base_type not in ['pmb2', 'omni_base']}` — also its first blocker |
 | `rai-opensource/spot_ros2` | — | not applicable | ships no URDF or xacro at all; it is a driver repository, not a description candidate |
 
-**Six vendors load natively today with no change to this library, and every one of them exercises
+**Six vendors loaded natively with no change to this library, and every one of them exercised
 nothing.** That is a settled negative result rather than an absence of data: the construct set each
 load exercises was read off the load itself with the same instrument the compatibility record uses,
 validated three-for-three against that record's own rows before it was trusted, and it came back empty
@@ -328,18 +331,20 @@ carrying a construct, because none was observed to carry one.
 
 ### The correlation this exposes, which is the survey's most useful conclusion
 
-**Everything that loads is arithmetic, and everything with semantics reaches for a form this evaluator
-refuses.** The six that load exercise nothing. The four that refuse — two here, and the two selected
-candidates that are out of reach — refuse on a list comprehension, a set constructor, or a bracket list
-literal. The gap-list filter this survey applied was not an arbitrary narrowing: it was tracking that
-correlation, and a candidate rich enough to contribute a distinct case is, in this ecosystem, a
-candidate written in a form this grammar does not read.
+**When the candidates were driven, everything that loaded was arithmetic, and everything with semantics
+reached for a form this evaluator refused.** The six that loaded exercised nothing. The four that
+refused — two here, and two of the selected candidates — refused on a list comprehension, a set
+constructor, or a bracket list literal. The gap-list filter this survey applied was not an arbitrary
+narrowing: it was tracking that correlation, and a candidate rich enough to contribute a distinct case
+was, in this ecosystem, a candidate written in a form this grammar did not read.
 
-**One form would change the answer more than any other: the bracket list literal.** It is the first
-blocker for `flexivrobotics/flexiv_description` and for `pal-robotics/tiago_robot`; it is what keeps
-the two-arm and mobile two-arm assemblies of the already-pinned Franka description outside the corpus;
-and it is one of several things `shadow-robot/sr_common` needs. Four independent repositories stand
-behind one spelling.
+**One form changed the answer more than any other: the bracket list literal.** It was the first blocker
+for `flexivrobotics/flexiv_description` and for `pal-robotics/tiago_robot`, it stood between the corpus
+and the two-arm and mobile two-arm assemblies of the already-pinned Franka description, and it was one
+of several things `shadow-robot/sr_common` needed. The built-in evaluator now reads it, with
+membership, slices and the list comprehension beside it. Flexiv, openarm and the two Franka assemblies
+load and are pinned. `pal-robotics/tiago_robot` has not been driven again, so what it meets behind that
+blocker is not known; `shadow-robot/sr_common` still needs the set constructor.
 
 ## What was checked, and what was not
 
@@ -357,8 +362,8 @@ Stated plainly, so a later reader can tell the survey's reach from its conclusio
   configuration, which is why the merge-key rows above say *which* file carried it.
 - **What "evaluated" means and does not mean.** It means the instrumented xacro reported evaluating
   that expression while rendering that document. It does **not** mean the document loads in meios —
-  several of these descriptions use comprehensions, method calls on loaded mappings and namespaced
-  helpers this evaluator refuses, and any of them would need that measured before it could be pinned.
+  several of these descriptions were written, when the survey ran, in forms this evaluator refused, and
+  each of the others would need that measured before it could be pinned.
 - **What was not checked.** No license was verified beyond the repository's own declaration. No
   candidate was rendered on more than one argument set unless the row says so. No repository outside
   those in the authority table was searched, and no non-public source of any kind was consulted. No

@@ -510,9 +510,9 @@ carries.
 binds, so `${sum(x*k for x in range(3))}` with `k` bound to `3` renders `9` under this backend; xacro's
 expression globals hold no name of that spelling, so a description written with it does not load under
 xacro. `abs` is another builtin this backend binds that xacro's table lacks. The built-in evaluator
-refuses `${sum([1, 2])}`, for a cause of its own: it reads no list literal, so it refuses the expression
-as unsupported. That difference is a row of the divergence manifest; the Python backend's rendering has
-none, because the differential renders meios through the built-in evaluator.
+refuses `${sum([1, 2])}`, for a cause of its own: it calls no function `sum`, so it refuses the
+expression as unsupported. That difference is a row of the divergence manifest; the Python backend's
+rendering has none, because the differential renders meios through the built-in evaluator.
 
 **The Python backend has no bound on resource exhaustion.** Under `meios::eval-python` an expression
 such as `${10**10**10}` or `${[0]*10**12}` is refused by nothing — it names no withheld builtin,
@@ -521,8 +521,8 @@ restriction above is about authority (the filesystem, the network, the process),
 availability. A real bound needs a per-expression watchdog against an embedded interpreter holding
 the interpreter lock, portable across macOS, Linux and Windows; there is none today. The built-in
 evaluator, which is the default path, does not share this: eleven finite ceilings bound one load, and
-both expressions above fail loudly there — the first on its 4300-digit integer ceiling before any
-work, the second because the grammar has no list literal to multiply.
+both expressions above fail loudly there — the first on its 4300-digit integer ceiling before any work,
+the second on its ceiling of 100 000 elements, before a list is built.
 
 **Python xacro expressions are recovered by literal re-parsing.** With the Python evaluation
 enrichment enabled, the result of a Python expression is re-hydrated by re-parsing its literal form.
@@ -535,14 +535,14 @@ path is not yet in place.
 
 ## Expression evaluation
 
-**Thirty-four ways this evaluator differs from xacro are measured, and further ones no row can carry are
-written down beside them.** That is not a claim that the list is complete. The reviewed manifest
-carries thirty-four rows and the differential drives them on every push in both directions, so a
+**Thirty-three ways this evaluator differs from xacro are measured, and further ones no row can carry
+are written down beside them.** That is not a claim that the list is complete. The reviewed manifest
+carries thirty-three rows and the differential drives them on every push in both directions, so a
 divergence that quietly stopped reproducing fails the comparison as loudly as a new one does.
-Twenty-two of them are the grammar record's, set out after this list. Of the rest, five are
-constructs xacro renders and this evaluator refuses — the three the two entries below name, the mapping
-key an auxiliary document did not write as text, which has an entry of its own further down, and a link
-beside a document leading out of its directory, whose entry is under sources and resolution:
+Twenty-one of them are the grammar record's, set out after this list. Of the rest, five are constructs
+xacro renders and this evaluator refuses — the three the two entries below name, the mapping key an
+auxiliary document did not write as text, which has an entry of its own further down, and a link beside
+a document leading out of its directory, whose entry is under sources and resolution:
 
 - The mapping constructor built from a sequence of pairs, and from a positional argument mixed with
   keyword ones. `dict(a=1, b=2)` is the one admitted shape, and the other two are among the constructs
@@ -580,87 +580,87 @@ committed measurement of what xacro's wrapper answers. The separator a located p
 the other: it is observable on Windows alone, and the job that renders a fresh xacro to compare against
 runs on Linux, where meios and xacro write the same character.
 
-Nineteen of the thirty-four are rows meios keeps by decision, as an extension, as the meaning a
+Nineteen of the thirty-three are rows meios keeps by decision, as an extension, as the meaning a
 construct evidently has where xacro does otherwise, or as a bound of its own. Eighteen of them are
 paired with their constructs under the reviewed standing rather than the open one. The nineteenth, the
-raw `<` in an attribute value, named above, is kept by decision as well and carries no pairing, since no
-construct of xacro's grammar carries it. The eighteen are five named above, the closing brace inside a
-string literal, the nested span, the argument declared without a default, `$(dirname)` and the
+raw `<` in an attribute value, named above, is kept by decision as well and carries no pairing, since
+no construct of xacro's grammar carries it. The eighteen are five named above, the closing brace inside
+a string literal, the nested span, the argument declared without a default, `$(dirname)` and the
 `package://` include filename, and thirteen of the grammar record's; each but the two span rows has an
 entry of its own further down or under sources and resolution. Of those thirteen, six more render here
 where xacro refuses: a condition written `1.0`, a condition padding one span with spaces, an include
 whose `optional` attribute an expression yields, an `xacro:attribute` whose value is not text, an
 evaluated name that is not text, and an include a find leads through a relative root, read from a
 document outside the working directory. Four render under both with different answers: an
-`xacro:attribute` under a conditional, a macro's body, an included document's root or a block's wrapper,
-each a node the output drops, sets its attribute on an element here and is lost under xacro. Three
-refuse here where xacro renders: a missing include inside a file that an optional include read, an
-integer of more than 4300 digits computed inside an expression, which is the bound meios keeps, and a
-file a symlink install links in from where the build generated it.
+`xacro:attribute` under a conditional, a macro's body, an included document's root or a block's
+wrapper, each a node the output drops, sets its attribute on an element here and is lost under xacro.
+Three refuse here where xacro renders: a missing include inside a file that an optional include read,
+an integer of more than 4300 digits computed inside an expression, which is the bound meios keeps, and
+a file a symlink install links in from where the build generated it.
 
-**The grammar record lists twenty-two measured differences in xacro's own grammar, nine of them not
-yet closed.** Each is a construct of the element grammar, the attribute lists, the substitution lexer or
-its commands, measured against the pinned xacro on a minimized document both read, and each is a row of
-the divergence manifest held in both directions; none is claimed to agree. Not yet closed means not
+**The grammar record lists twenty-one measured differences in xacro's own grammar, eight of them not
+yet closed.** Each is a construct of the element grammar, the attribute lists, the substitution lexer
+or its commands, measured against the pinned xacro on a minimized document both read, and each is a row
+of the divergence manifest held in both directions; none is claimed to agree. Not yet closed means not
 paired under the reviewed standing, on this page wherever it is used. Thirteen of them are paired under
-that standing, each a row meios keeps by decision with an entry of its own further down or under sources
-and resolution: a condition written `1.0`, `xacro:attribute` under a conditional, a macro's body, an
-included document's root and a block's wrapper, an `xacro:attribute` value that is not text, an include
-whose `optional` attribute an expression yields, a missing include inside a file an optional include
-read, an integer of more than 4300 digits computed inside an expression, a condition padding one span
-with spaces, an evaluated name that is not text, a file a symlink install links in from where the build
-generated it, and an include a find leads through a relative root, read from a document outside the
-working directory. The nine not yet closed are, in the manifest's order, comments and processing
-instructions, which meios does not parse, so none reaches its expansion: a comment, which xacro keeps;
-the comments after one holding `xacro:eval-comments`, which xacro evaluates until an element, non-empty
-text or the marker that switches evaluation off; a comment directly before an element of xacro's
-grammar, which xacro deletes; and processing instructions, which xacro also keeps. They are also an
-include whose namespace evaluates to a list, which meios and xacro refuse for different causes, xacro because a
-list cannot key a table and meios because it does not read a bracketed list literal. They are also a
-comment after one holding `xacro:eval-comments:off`, which xacro keeps verbatim since its evaluation
-stops there, and a find read with no package index. The pinned install ships none, so there xacro
-refuses every find as a substitution it cannot support, where meios refuses a find no configured source
-answers as unresolved; that probe alone is rendered without the package index vendored beside the
-oracle. They are also a call to `sum`, which the built-in evaluator refuses because it does not support
-the list it is given, while xacro, whose expression globals do not bind `sum`, refuses `${sum([1, 2])}`
-as an undefined name, and an imaginary literal, which refuses here as unsupported and xacro renders;
-both are among the constructs the built-in evaluator leaves to `meios::eval-python`. A probe marked to
-keep comments is compared on its comments and processing instructions as well, which the canonical text
-drops. Its probes can be handed caller arguments, ordered package roots, their stage as working
-directory and one fixed environment, so that held finds, root precedence and the command layer are
-measured on equal terms. An attribute a property, an argument, a macro, an include, a block insertion or
-a conditional does not use warns here; the differential compares no warning, so a unit case pins it.
+that standing, each a row meios keeps by decision with an entry of its own further down or under
+sources and resolution: a condition written `1.0`, `xacro:attribute` under a conditional, a macro's
+body, an included document's root and a block's wrapper, an `xacro:attribute` value that is not text,
+an include whose `optional` attribute an expression yields, a missing include inside a file an optional
+include read, an integer of more than 4300 digits computed inside an expression, a condition padding
+one span with spaces, an evaluated name that is not text, a file a symlink install links in from where
+the build generated it, and an include a find leads through a relative root, read from a document
+outside the working directory. The eight not yet closed are, in the manifest's order, comments and
+processing instructions, which meios does not parse, so none reaches its expansion: a comment, which
+xacro keeps; the comments after one holding `xacro:eval-comments`, which xacro evaluates until an
+element, non-empty text or the marker that switches evaluation off; a comment directly before an
+element of xacro's grammar, which xacro deletes; and processing instructions, which xacro also keeps.
+They are also a comment after one holding `xacro:eval-comments:off`, which xacro keeps verbatim since
+its evaluation stops there, and a find read with no package index. The pinned install ships none, so
+there xacro refuses every find as a substitution it cannot support, where meios refuses a find no
+configured source answers as unresolved; that probe alone is rendered without the package index
+vendored beside the oracle. They are also a call to `sum`, which the built-in evaluator refuses because
+it calls no function of that name, while xacro, whose expression globals do not bind `sum`, refuses
+`${sum([1, 2])}` as an undefined name, and an imaginary literal, which refuses here as unsupported and
+xacro renders; both are among the constructs the built-in evaluator leaves to `meios::eval-python`. A
+probe marked to keep comments is compared on its comments and processing instructions as well, which
+the canonical text drops. Its probes can be handed caller arguments, ordered package roots, their stage
+as working directory and one fixed environment, so that held finds, root precedence and the command
+layer are measured on equal terms. An attribute a property, an argument, a macro, an include, a block
+insertion or a conditional does not use warns here; the differential compares no warning, so a unit
+case pins it.
 
-**Every construct of the pinned xacro grammar is paired with what measures it, or with the evidence that
-no document reaches it; six still have recorded differences not yet closed, and thirteen only reviewed
-ones.** The grammar is the derived record `grammar_constructs.cases`: ninety-seven constructs, one per
-element branch, attribute list, lexer token, substitution command, special form, raise site and warning
-site of the pinned source. Eighty-five are measured, and each is counted by its least settled standing:
-an open difference outranks a reviewed one, and either outranks agreement. Two of them have at least
-one open recorded difference on which meios renders something other than xacro; four more have open
-differences only where meios refuses; thirteen more have only reviewed differences, all of them ones
-meios keeps by decision, which are `xacro:if` and its attribute list, the raise site for a condition
-that is not a boolean, `xacro:macro`, `xacro:insert_block`, `xacro:element`, `xacro:attribute` and its
-attribute list, `xacro:include`, the attribute list of `xacro:arg`, the `dirname` and `find` commands
-and the raise site for a directory command that has no file to name; and sixty-six are carried by
-measurements on which meios and xacro agree, four of them warning sites carried by a unit case alone,
-since the differential compares no warning. The seven constructs of the `${}` expression surface and the
-command-line driver are left to the boundary rather than measured here. The five sites no document
-reaches under the pinned install are four raise sites, a filename read without a symbol table and three
-value conversions no caller requests, and the warning for a parent scope at the top, since every table
-has a parent there; each is paired with that evidence instead of a measurement, and its standing stays
-open. Of the four warning sites a unit case alone carries, two are raised here. An attribute that a
-property, an argument, a macro, an include, a block insertion or a conditional does not use warns at
-that element, and the warning is raised without a code, like the other warnings of the structural
-constructs, so a load whose document renders keeps its claims; and an include redeclaring a namespace
-prefix with another value keeps the outer value and warns. The other two are not raised here: an
-include's child elements are ignored without a warning, and a `default` written beside a `scope` binds
-without one. A macro name written with the `xacro:` prefix warns and defines the rest of the name, which
-the `macro_name_with_xacro_prefix` agreement probe compares against xacro and a unit case pins with its
-warning. The two warnings for built-in names are raised here: a property, a macro parameter or an
-include namespace named after a built-in redefines it with a warning, and removing a built-in keeps it
-with a warning. The `property_shadows_pi` and `property_removes_builtin` agreement probes compare the
-documents against xacro, and unit cases pin each warning, which the differential does not compare.
+**Every construct of the pinned xacro grammar is paired with what measures it, or with the evidence
+that no document reaches it; four still have recorded differences not yet closed, and fourteen only
+reviewed ones.** The grammar is the derived record `grammar_constructs.cases`: ninety-seven constructs,
+one per element branch, attribute list, lexer token, substitution command, special form, raise site and
+warning site of the pinned source. Eighty-five are measured, and each is counted by its least settled
+standing: an open difference outranks a reviewed one, and either outranks agreement. Two of them have
+at least one open recorded difference on which meios renders something other than xacro; two more have
+open differences only where meios refuses; fourteen more have only reviewed differences, all of them
+ones meios keeps by decision, which are `xacro:if` and its attribute list, the raise site for a
+condition that is not a boolean, `xacro:macro`, `xacro:insert_block`, `xacro:element`,
+`xacro:attribute` and its attribute list, `xacro:include` and its attribute list, the attribute list of
+`xacro:arg`, the `dirname` and `find` commands and the raise site for a directory command that has no
+file to name; and sixty-seven are carried by measurements on which meios and xacro agree, four of them
+warning sites carried by a unit case alone, since the differential compares no warning. The seven
+constructs of the `${}` expression surface and the command-line driver are left to the boundary rather
+than measured here. The five sites no document reaches under the pinned install are four raise sites, a
+filename read without a symbol table and three value conversions no caller requests, and the warning
+for a parent scope at the top, since every table has a parent there; each is paired with that evidence
+instead of a measurement, and its standing stays open. Of the four warning sites a unit case alone
+carries, two are raised here. An attribute that a property, an argument, a macro, an include, a block
+insertion or a conditional does not use warns at that element, and the warning is raised without a
+code, like the other warnings of the structural constructs, so a load whose document renders keeps its
+claims; and an include redeclaring a namespace prefix with another value keeps the outer value and
+warns. The other two are not raised here: an include's child elements are ignored without a warning,
+and a `default` written beside a `scope` binds without one. A macro name written with the `xacro:`
+prefix warns and defines the rest of the name, which the `macro_name_with_xacro_prefix` agreement probe
+compares against xacro and a unit case pins with its warning. The two warnings for built-in names are
+raised here: a property, a macro parameter or an include namespace named after a built-in redefines it
+with a warning, and removing a built-in keeps it with a warning. The `property_shadows_pi` and
+`property_removes_builtin` agreement probes compare the documents against xacro, and unit cases pin
+each warning, which the differential does not compare.
 
 **On Linux no generated case differs from the pinned xacro, a host that reduces a parent step holds
 one reviewed row, and a case that starts to differ fails the comparison.** The generated comparison
@@ -744,9 +744,10 @@ and an argument whose real is beyond the double range, such as `1.0e400`, reads 
 reads both. One form xacro reads refuses here instead, measured but not carried by the manifest: a name
 xacro binds to a function, read without a call, which xacro writes as the function's own text and which
 has no text form here, as the entry on such values states. That apart, the pinned xacro was measured
-above to give the same result for every form this entry names; the sixteen pinned corpus documents
-flatten byte for byte as they did before the change, and none of them reaches `$(eval)`. There is no
-shim, alias or migration note: this project is pre-release and the behavior was changed outright.
+above to give the same result for every form this entry names; the sixteen documents the corpus pinned
+when the change was made flattened byte for byte as they did before it, and none of the twenty-one
+pinned corpus documents reaches `$(eval)`. There is no shim, alias or migration note: this project is
+pre-release and the behavior was changed outright.
 
 **An argument declared without a default is a required argument.** The declaration binds nothing. A
 caller supplies the value, or a `$(arg n)` the expansion reaches refuses under `unresolved_arg`,
@@ -805,8 +806,9 @@ and here one located note names it.
 evaluated and written as text, so `value="${1}"` sets `a="1"`. xacro writes only a value that is
 already text and refuses the whole document otherwise. Measured on a link holding
 `<xacro:attribute name="a" value="${1}"/>`: the link renders with `a="1"` here and xacro refuses, which
-is the `attribute_value_not_text` row. A real and a boolean value, `${0.5}` and `${True}`, were measured
-refusing under xacro as well and write their text here; no row carries them.
+is the `attribute_value_not_text` row. A real and a boolean value, `${0.5}` and `${True}`, were
+measured refusing under xacro as well and write their text here, and so does a list or a mapping,
+`${[1, 2]}` as `[1, 2]`; no row carries them.
 
 **A mapping key an auxiliary document wrote as a boolean, a real or an integer within 64 bits loads, and
 nothing can read it.** Such a key is admitted, it counts toward the mapping's extent, and it collides
@@ -888,10 +890,11 @@ as an unmeasured risk; it has since been measured, by driving all four through m
 carrying multi-byte characters, and the two agree character for character. They have to. Well-formed
 UTF-8 is self-synchronizing, so a byte-wise search for a well-formed needle cannot match across a
 character boundary and a byte-wise split cannot cut one in half; byte equality and code-point equality
-coincide exactly; and none of the four operations exposes a length or an index, because this grammar has
-no string-length function and no string subscript. A byte sequence that is not well-formed text cannot
-be written into an XML document in the first place. The difference is real in the implementation and has
-no spelling that reaches it from a description.
+coincide exactly; and none of the four operations exposes a length or an index. What does expose one
+counts code points, as Python does: `len` and `list` of a string, the characters a comprehension runs
+over, and the places `replace` finds an empty text. A string's own index refuses, in an entry below. A
+byte sequence that is not well-formed text cannot be written into an XML document in the first place.
+The difference is real in the implementation and has no spelling that reaches it from a description.
 
 **A chain of properties, each reading the next, renders at any length the load's ceilings admit; xacro
 refuses one longer than one hundred and sixty-five.** A property is evaluated at its first read, and a
@@ -944,18 +947,24 @@ and refuses each, most of them with a message that says to use eval-python.** It
 and these are left out of it by decision rather than overlooked; under `meios::eval-python` they are
 Python's to evaluate. They are:
 
-- a function outside the fifteen the built-in evaluator calls, which are `abs`, `acos`, `asin`, `atan`,
-  `atan2`, `ceil`, `cos`, `degrees`, `floor`, `max`, `min`, `radians`, `sin`, `sqrt` and `tan`: among
-  them `log`, `pow`, `int`, `float`, `str`, `bool`, `len`, `round`, `list`, `map`, `filter`, `sum` and
-  the other mathematics functions, called bare or under `math.` or `python.`. The `math.` head calls
-  the fifteen and reads every constant, and the `python.` head calls `min`, `max`, `abs` and `dict`;
+- a function outside the eighteen the built-in evaluator calls, which are `abs`, `acos`, `asin`,
+  `atan`, `atan2`, `ceil`, `cos`, `degrees`, `floor`, `max`, `min`, `radians`, `sin`, `sqrt` and `tan`
+  from mathematics, and `len`, `str` and `list`: among those left out are `log`, `pow`, `int`, `float`,
+  `bool`, `round`, `sorted`, `range`, `map`, `filter`, `sum` and the other mathematics functions,
+  called bare or under `math.` or `python.`. The `math.` head calls the fifteen of mathematics and
+  reads every constant, and the `python.` head calls `min`, `max`, `abs` and `dict`, so `python.len`,
+  `python.str` and `python.list` are left out as well;
 - a backslash escape in a string literal, in either quote style;
-- a sequence or a mapping written into text: a list or a mapping an auxiliary document loaded, the
-  result of a mapping operation called, such as `${config.get('l')}`, an argument holding one, and one
-  formatted under `%s`;
+- every comprehension but a list comprehension with one `for` and one plain variable: a second `for`, a
+  target that is not one plain name, as the one that unpacks its item in `${[a for a, b in l]}`, a
+  generator expression, and a set or mapping comprehension;
 - `is` and `is not` against anything but `None`;
-- a list, tuple or set literal, a comprehension, a generator expression and `lambda`; a parenthesized
-  comma list is read only as the argument list a string's `%` formats against;
+- a tuple, a set or mapping literal in braces, and `lambda`; a parenthesized comma list is read only as
+  the argument list a string's `%` formats against. xacro ends a `${}` span at its first `}`, so it
+  reads the brace forms only in `$(eval)`;
+- a slice of a string, `${'abcd'[1:]}`, and every member of a string but `split`, `lower` and
+  `replace`;
+- a mapping operation called, such as `${config.get('l')}`, but for `keys()`;
 - a raw, triple-quoted or implicitly concatenated string literal;
 - the mapping constructor built from a sequence of pairs, or from a positional argument beside keyword
   ones;
@@ -963,23 +972,105 @@ Python's to evaluate. They are:
 - an imaginary literal.
 
 Each refuses with a message naming the construct and ending in `use eval-python`. Inside an expression
-span the code is `unsupported_expression`, so `--eval-policy skip` and `warn` leave the span as written,
-a comprehension, a `lambda` and the three literal spellings included; an argument holding a sequence or
-a mapping refuses under `unresolved_arg` when `$(arg)` writes it and under `expression_error` when
-`$(eval)` does. The one exception is a called `keys`, `values` or `items`, `${config.keys()}`: it
-refuses under `unsupported_expression` with a message pointing at the subscript spelling, `['keys']`,
-and does not name the backend, because the view it returns has no text form under `meios::eval-python`
-either. That backend reads a view only inside an expression, as in `${'l' in config.keys()}`, which the
-built-in evaluator refuses in the same words. Every other construct `meios::eval-python` renders as
-xacro does, and xacro writes the view as Python prints it.
-Three string operations are not among these constructs: a string added to another kind, repeated by a
-count that is not an integer, or ordered against another kind. Python refuses each of them as well, so
-the built-in evaluator refuses them under `expression_error`, at every policy, without naming the
-backend. The constructs are spelled as a description writes them for
-xacro, and a bare name xacro's expression globals do not bind, such as `sum`, refuses there too. The two
-constructor shapes, the call to `sum` and the imaginary literal are the `div_dict_pair_sequence`,
+span the code is `unsupported_expression`, so `--eval-policy skip` and `warn` leave the span as
+written, the comprehension forms, a `lambda` and the three literal spellings included. The one
+exception is a called `values` or `items` of a loaded mapping, `${config.values()}`: it refuses under
+`unsupported_expression` with a message pointing at the subscript spelling, `['values']`, and does not
+name the backend, because the view it returns has no text form under `meios::eval-python` either. That
+backend reads a view only inside an expression, as in `${1 in config.values()}`, which the built-in
+evaluator refuses in the same words. Every other construct `meios::eval-python` renders as xacro does,
+and xacro writes the view as Python prints it. Three string operations are not among these constructs:
+a string added to another kind, repeated by a count that is not an integer, or ordered against another
+kind. Python refuses each of them as well, so the built-in evaluator refuses them under
+`expression_error`, at every policy, without naming the backend. The refusal of the comprehension forms
+comes before anything is evaluated and looks at the `for` alone, so three spellings Python calls
+malformed refuse as unsupported too: a bare `x for x in l`, `(x, y for x in l)` and a call as the
+target, `[x for f(x) in l]`. Where a list, a string or a mapping is read here but not in every way
+xacro reads it, an entry below says so. The constructs are spelled as a description writes them for
+xacro, and a bare name xacro's expression globals do not bind, such as `sum`, refuses there too. The
+two constructor shapes, the call to `sum` and the imaginary literal are the `div_dict_pair_sequence`,
 `div_dict_mixed_arguments`, `sum_not_a_reference_global` and `number_literal_imaginary` rows of the
 divergence manifest; no row carries the rest.
+
+**A list or a mapping holding a non-ASCII string refuses where it is written as text; xacro writes
+it.** `${['é']}` and `${dict(a='é')}` render under xacro as `['é']` and `{'a': 'é'}`, and refuse here
+under `unsupported_expression`, whether the string is an element or a key and at any depth. Inside a
+container Python writes a character it counts printable as itself and any other as an escape, and the
+built-in evaluator carries no table of which characters those are, so it refuses rather than guess a
+spelling. The table is open work. Every list or mapping without such a string is written as xacro
+writes it, in an attribute and in element text, alone and between other text, under `%s`, `%r` and
+`%a`, by `str(...)` and in what `xacro.message` and its siblings log. The refusal is of the text alone:
+`${['é'][0]}` renders `é`, and such a list is counted, compared, sliced and looped over like any other.
+An argument holding one refuses under `unresolved_arg` where `$(arg)` writes it and under
+`expression_error` where `$(eval)` does.
+
+**Two lists in an order comparison refuse as unsupported, and so does membership in a list inside a
+chain of comparisons; xacro evaluates both.** `${[1] < [2]}` renders `True` under xacro and refuses
+here under `unsupported_expression`, left to `meios::eval-python`; so does `${[1] < ['a']}`, whose
+elements xacro cannot order either. `==` and `!=` between two lists or two mappings answer by content.
+Python reads `2 == 2 in [2]` as `2 == 2 and 2 in [2]`, which xacro renders `True`. A membership test in
+a list, a split result or the result of `keys()` is not read that way here, so a chain holding one
+refuses under `unsupported_expression`. Written out with `and`, or with one of the two tests in
+parentheses, the expression is read.
+
+**The result of `keys()` has no text and no equality here; xacro writes it and compares it.**
+`${dict(a=1).keys()}` renders `dict_keys(['a'])` under xacro and refuses here under
+`unsupported_expression`, with a message that asks for `list(...)` around it;
+`${list(dict(a=1).keys())}` renders `['a']` under both. Under `==` and `!=` it refuses whatever stands
+on the other side, a number or `None` included, where xacro answers `False`. The order of two such
+results, the difference of one and anything Python can walk, `isdisjoint`, and `min` or `max` over one
+refuse as left to `meios::eval-python`; `max` of two of them, which xacro answers with one of the two,
+refuses under `expression_error`. An index, a slice, `+` and `*` refuse as errors on both sides.
+`list`, `len`, `in`, a condition and a comprehension read the result as xacro does. An include
+namespace has no `keys()` here, so `${list(n.keys())}` refuses as an undefined name, where xacro lists
+the names the namespace binds.
+
+**A string's index refuses as an error and its slice as unsupported; xacro answers both.**
+`${'abcd'[0]}` renders `a` under xacro and refuses here under `expression_error`, at every policy, and
+the message does not name `meios::eval-python`, though that backend reads it. `${'abcd'[1:]}` renders
+`bcd` under xacro and refuses under `unsupported_expression`, so `skip` and `warn` leave the span as
+written. `${list('abcd')[0]}` renders `a` under both.
+
+**`lower()` refuses a string holding a non-ASCII character; xacro lowers it.** `${'É'.lower()}` renders
+`é` under xacro and refuses here under `unsupported_expression`, left to `meios::eval-python`. The
+built-in evaluator lowers the ASCII letters and carries no case table beyond them, so a character
+without a case, as in `${'日'.lower()}`, refuses as well.
+
+**`min` and `max` of a single list, mapping or longer string refuse; xacro reads its elements.**
+`${max([1, 2])}` renders `2`, `${max(dict(a=1))}` `a` and `${max('abc')}` `c` under xacro, and each
+refuses here under `unsupported_expression`, naming the kind of the argument. An empty one refuses
+under both. A string of exactly one character answers that character under both, and two or more
+numbers are compared with one another.
+
+**`min` and `max` of a single number, boolean or `None` answer it; xacro refuses it.** `${max(5)}`
+renders `5` here, `${min(True)}` `True` and `${max(None)}` `None`; Python cannot walk any of them, so
+xacro refuses the document. The answer is kept so that no description that loads here stops loading,
+and a description relying on it does not load under xacro.
+
+**A list or a mapping nested deeper than 128 levels, and a list, a loop or a search past a ceiling,
+refuse here; xacro computes them.** An expression that would build a list or a `dict(...)` more than
+128 levels deep, as one property holding the one before it can, refuses with
+`expansion_budget_exceeded` at every policy; the bound is fixed and keeps such a value from exhausting
+the stack. An auxiliary document stays under it, since its own nesting is bounded at 64. Brackets
+written inside one another in one expression meet the expression-depth ceiling first, which admits
+thirteen. The load's ceilings hold the rest. Every element a list literal, a slice, a sum, a
+repetition, `list(...)` or a comprehension produces counts toward the 100 000 elements of one load, so
+`${len([0] * 100001)}`, which xacro renders, refuses; a comprehension over text or over a mapping is
+charged each character or key once more, also when a condition drops it. The text and the long integers
+each copy keeps count toward the bytes. Each item a comprehension visits, each pair a comparison reads
+and the places a searched text can start are charged evaluation steps, so a test for a text of 400 000
+characters in a text of 900 000 refuses, where xacro answers it. The [evaluation
+guide](evaluation.md#what-refuses-and-by-which-rule) lists the ceilings.
+
+**A not-a-number and a date inside a list or a mapping read otherwise than under xacro.** Inside a
+container Python takes an object as equal to itself before it compares, so `${nan in [nan]}`,
+`${[nan] == [nan]}` and `${dict(a=nan) == dict(a=nan)}` render `True` under xacro; here a not-a-number
+equals nothing, inside a container as outside one, and each renders `False`. An auxiliary document's
+unquoted `2020-01-02` is text here, and a date under xacro. A list holding it is therefore written
+`['2020-01-02']` here and `[datetime.date(2020, 1, 2)]` there, and an equality with the text
+`'2020-01-02'`, or a test for that text in a list holding the date, answers `True` here and `False`
+there. Nothing refuses in either case. Written alone, such a date renders alike under both, and a time
+of day is written as the document spells it, where xacro writes it in Python's form.
 
 **Under a lenient policy, an unsupported construct ahead of a malformed literal leaves the span as written; xacro refuses the expression.**
 Under `--eval-policy skip` or `warn`, the reading of an expression stops at its first unsupported
@@ -1152,27 +1243,21 @@ is called actuated: a passive joint and a driven one count alike.
 
 ## What the description corpus proves
 
-**The blocking corpus reaches five vendors, plus one description this project wrote itself.** Every
+**The blocking corpus reaches seven vendors, plus one description this project wrote itself.** Every
 rule about what a description may say is held against pinned, real robot descriptions, and a rule that
-refuses one of them turns a pull request red. What that gate covers, exactly, is twenty top-level
+refuses one of them turns a pull request red. What that gate covers, exactly, is twenty-five top-level
 documents named outright in the build, never found by globbing a directory:
 `ros-industrial/kuka_experimental`'s `kr6r900sixx.xacro` and the four pre-expanded descriptions beside
 it, six documents of `UniversalRobots/Universal_Robots_ROS2_Description` — five variants of its main
 entry point and a second entry point the same package ships — the single entry point
-`lbr-stack/med14_r820_description` carries, six of the eight `frankarobotics/franka_description`
-ships, the seven-joint variant of `Kinovarobotics/ros2_kortex`, and a two-file gantry authored in this
-repository because no surveyed vendor writes a merge key into a file a description loads. Four of
-those twenty — the pre-expanded KUKA set — sit behind a breadth option that the blocking job turns on
-and a plain local build does not, so a developer running the corpus by hand sees sixteen. Five vendors
-is not every authoring style, and a description written in some other house style can still meet a
-refusal that nothing here would have caught.
-
-**Two of the pinned family's own entry points do not load.** All eight documents `franka_description`
-ships were rendered against the pinned xacro and compared; the six that are corpus documents load and
-agree, and the two that are not — its two-arm and mobile two-arm assemblies — build their arm list with
-a bracket literal and then take a slice of it. Neither spelling is read here, so both refuse rather
-than loading with the wrong model. A description assembling its parts that way is outside what the
-corpus proves.
+`lbr-stack/med14_r820_description` carries, all eight `frankarobotics/franka_description` ships, the
+seven-joint variant of `Kinovarobotics/ros2_kortex`, the `Rizon4` and `AICO1-4-V2` models of
+`flexivrobotics/flexiv_description`, `enactic/openarm_description`'s `openarm_v20.urdf.xacro`, and a
+two-file gantry authored in this repository because no surveyed vendor writes a merge key into a file a
+description loads. Four of those twenty-five — the pre-expanded KUKA set — sit behind a breadth option
+that the blocking job turns on and a plain local build does not, so a developer running the corpus by
+hand sees twenty-one. Seven vendors is not every authoring style, and a description written in some
+other house style can still meet a refusal that nothing here would have caught.
 
 **The corpus exercises two of the asset reference forms.** Nearly every asset reference in it is a
 `package://` URI or a `$(find …)` substitution. The absolute `file://` form is covered by one
@@ -1186,12 +1271,12 @@ it.** Every corpus document the built-in evaluator handles is expanded by it, wi
 binding switched off, and both that comparison and the pinned corpus run on every push — on Linux.
 Producing a fresh xacro render needs the pinned xacro tooling and only the Linux workflow installs it,
 which is the older half of this. The other half is that the corpus tier is a Linux gate too. What macOS
-and Windows fetch the corpus for is the `clean-consumer` job, and that job loads two of the twenty
+and Windows fetch the corpus for is the `clean-consumer` job, and that job loads two of the twenty-five
 documents — the `ur3e` variant and the KR6 — through a consumer that takes meios both by `find_package`
 against an installed package and by `FetchContent` from the source tree, checking them against the same
-recorded facts. So on those two platforms eighteen of the twenty pinned documents are not loaded at
-all, and no statement here that a pinned entry point loads on three platforms reaches further than that
-pair.
+recorded facts. So on those two platforms twenty-three of the twenty-five pinned documents are not
+loaded at all, and no statement here that a pinned entry point loads on three platforms reaches further
+than that pair.
 
 **The KUKA LBR family is pinned as a description package, not as its umbrella repository.**
 `lbr-stack/lbr_fri_ros2_stack` is deliberately not fetched: its published tarball contains no robot
@@ -1314,8 +1399,8 @@ guide](evaluation.md#where-meios-and-xacro-differ) instead.
   relative include and on a link whose target lies under no admitted root.
 - A construct whose meaning only Python gives refuses under the built-in evaluator, as the boundary
   above says, among them the mapping constructor built from pairs, a read of a mapping key an auxiliary
-  document did not write as text, an imaginary literal, and the bracket literal and slice two of the
-  pinned family's own entry points build their arm list with, each with an entry above.
+  document did not write as text, an imaginary literal, and the comprehension forms that entry names,
+  each with an entry above.
 - A value with no text form, such as a namespace, a function named without a call or a bytes literal,
   refuses where it is written into a document under either evaluator, where xacro writes its Python
   representation; see its entry above.
@@ -1344,8 +1429,6 @@ guide](evaluation.md#where-meios-and-xacro-differ) instead.
   refuses here, `${1e13 ** 1}` among them, where xacro renders it.
 - `xacro.abs_filename` over a `package://` spelling refuses here, since that spelling names a file in a
   package rather than beside the document, where xacro joins it onto the document's directory as text.
-- A collection among the text arguments of `xacro.message` refuses under the built-in evaluator, where
-  xacro prints its Python representation.
 - A `xacro.tokenize` separator set that a regular-expression class reads as syntax, such as a range, a
   `]` or a leading `^`, refuses under the built-in evaluator, where xacro splits on it as a class.
 - `${'%s%s' % ((1, 2))}` refuses under the built-in evaluator, which reads the doubled parentheses as a
@@ -1365,16 +1448,33 @@ guide](evaluation.md#where-meios-and-xacro-differ) instead.
 - Under `meios::eval-python` the code points U+0001 to U+0004 an evaluation writes are taken out of the
   output rather than refused, U+0003 written as `None`, where the built-in evaluator refuses them, as
   the [evaluation guide](evaluation.md#reading-a-loaded-configuration) says.
+- A list or a mapping holding a string with a non-ASCII character refuses where it is written as text,
+  where xacro writes it; see its entry above.
+- Two lists in an order comparison, and membership in a list inside a chain of comparisons, refuse as
+  unsupported, where xacro evaluates both; see the entry above.
+- The result of `keys()` refuses as text and under `==` and `!=`, where xacro writes and compares it;
+  see its entry above.
+- A string's index and slice refuse, where xacro answers both; see the entry above.
+- `lower()` of a string holding a non-ASCII character refuses, where xacro lowers it; see its entry
+  above.
+- `min` and `max` of a single list, mapping or string of more than one character refuse, where xacro
+  reads the elements; see the entry above.
+- `min` and `max` of a single number, boolean or `None` answer the argument, where xacro refuses it;
+  see the entry above.
+- A list or a mapping nested deeper than 128 levels, and a list, a loop or a search past one of the
+  load's ceilings, refuse here, where xacro computes them; see the entry above.
+- A not-a-number and a date inside a list or a mapping compare, and the date is written, otherwise than
+  under xacro; see the entry above.
 
 ## What carries each claim
 
-This page makes ninety-four claims — the bold sentence that opens each entry above — and this table
-says, for every one of them, what would fail if the claim stopped being true. A claim is carried by a
-case (named by the stem it lives in and its own wording), by a row in a committed record, or by
-nothing at all. **Nothing at all is a legitimate answer here and it is written as one**, because a
-good half of this page exists to say what is *not* measured; what is not legitimate is leaving a
-reader to guess which kind a sentence is. Where an entry says *nothing*, the sentence above it is the
-claim that nothing measures it, and the entry says what would have to be written to change that.
+This page makes one hundred and two claims — the bold sentence that opens each entry above — and this
+table says, for every one of them, what would fail if the claim stopped being true. A claim is carried
+by a case (named by the stem it lives in and its own wording), by a row in a committed record, or by
+nothing at all. **Nothing at all is a legitimate answer here and it is written as one**, because a good
+half of this page exists to say what is *not* measured; what is not legitimate is leaving a reader to
+guess which kind a sentence is. Where an entry says *nothing*, the sentence above it is the claim that
+nothing measures it, and the entry says what would have to be written to change that.
 
 The pairing is not enforced by a test. It is checked by reading, and it is written down so the
 reading can be repeated rather than redone from scratch by whoever next doubts a sentence.
@@ -1437,27 +1537,36 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 
 | Claim | Carried by |
 |---|---|
-| Thirty-four measured differences | The thirty-four rows of `tests/golden/oracle/differential_divergences.cases`, driven in both directions by `native_differential`. The count on the page and the row count of that file are the same number and are meant to be compared. The nineteen kept by decision are the rows the entry names; eighteen are paired under the reviewed standing in `tests/unit/grammar_construct_pairs.h`, `grammar_construct_lexical.h` or `grammar_construct_sites.h`, and the `attribute_value_raw_less_than` row, whose construct is none of the grammar's, carries no pairing. The span spelling holding a `#`: `xacro_span_comment.a brace inside a comment closes the span the comment sits in`, `xacro_span_comment.a newline ends a comment and the span runs on to its own closing brace` and `xacro_span_comment.the core evaluator renders a span a comment's brace closes, and the text after the brace follows it`, and under `meios::eval-python` `eval_python.a single-quoted brace inside a comment closes the span and the rest renders as text`. The alias inside the node it names is the `div_self_reference` row, and its located refusal through `xacro.load_yaml` is pinned by `native_load_yaml.an alias inside the node it names refuses at the line of the expression that loads it`, beside `native_yaml_alias.an alias to an anchor that is not yet complete refuses by name` at the reader; the reused anchor by `native_load_yaml.an anchor reused by an alias outside the node it names loads as the value it holds`. The colliding member names are checked against the committed measurement `tests/golden/oracle/collisions.cases` by `native_member_collision.the refusing member set is the measured one, name for name` and `native_member_collision.every measured collision refuses as a member and reads as a subscript`, and their refusal for want of a text form by `xacro_text_form.a mapping operation named without a call has no text form`. |
-| Twenty-two measured differences of the grammar record, nine not yet closed | The twenty-two entries of `differential::grammar_document_probes` in `tests/integration/grammar_document_probes.h`, listed at the same positions in `tests/tools/oracle/grammar_probes.py`, each a row of `tests/golden/oracle/differential_divergences.cases` driven in both directions by `native_differential.the divergence manifest matches the measured divergences and no others`. The count on the page and the length of that table are the same number. The thirteen reviewed among them are the rows whose pairings carry `standing::deliberate` in `tests/unit/grammar_construct_pairs.h`, `grammar_construct_lexical.h` and `grammar_construct_sites.h`, and the nine not yet closed are the rest. The arguments, ordered roots, working directory, relative root and document opened inside a probe's tree are the `args`, `roots`, `in_stage`, `relative_root` and `tree_document` members of `differential::document_probe`, mirrored by `GRAMMAR_PROBE_ARGUMENTS`, `GRAMMAR_PROBE_ROOTS`, `GRAMMAR_PROBES_IN_STAGE`, `RELATIVE_ROOT_PROBES` and `TREE_DOCUMENT_PROBES`, and the fixed environment is the `ENVIRONMENT` and `ENVIRONMENT_MODIFICATION` of `native_differential` in `tests/cmake/integration_tests.cmake`, set alike by `probe_environment()`. The comment comparison is the `keeps_comments` member of `differential::document_probe` and `differential::comments_and_instructions` in `tests/integration/differential_document.h`. The probe rendered without the package index is `GRAMMAR_PROBES_WITHOUT_PACKAGE_INDEX`, taken off the import path by `without_package_index()` in `tests/tools/oracle/grammar_probes.py`. The warning sentence is carried by `xacro_property.an attribute outside a property's attribute list warns at the property`. |
+| Thirty-three measured differences | The thirty-three rows of `tests/golden/oracle/differential_divergences.cases`, driven in both directions by `native_differential`. The count on the page and the row count of that file are the same number and are meant to be compared. The nineteen kept by decision are the rows the entry names; eighteen are paired under the reviewed standing in `tests/unit/grammar_construct_pairs.h`, `grammar_construct_lexical.h` or `grammar_construct_sites.h`, and the `attribute_value_raw_less_than` row, whose construct is none of the grammar's, carries no pairing. The span spelling holding a `#`: `xacro_span_comment.a brace inside a comment closes the span the comment sits in`, `xacro_span_comment.a newline ends a comment and the span runs on to its own closing brace` and `xacro_span_comment.the core evaluator renders a span a comment's brace closes, and the text after the brace follows it`, and under `meios::eval-python` `eval_python.a single-quoted brace inside a comment closes the span and the rest renders as text`. The alias inside the node it names is the `div_self_reference` row, and its located refusal through `xacro.load_yaml` is pinned by `native_load_yaml.an alias inside the node it names refuses at the line of the expression that loads it`, beside `native_yaml_alias.an alias to an anchor that is not yet complete refuses by name` at the reader; the reused anchor by `native_load_yaml.an anchor reused by an alias outside the node it names loads as the value it holds`. The colliding member names are checked against the committed measurement `tests/golden/oracle/collisions.cases` by `native_member_collision.the refusing member set is the measured one, name for name` and `native_member_collision.every measured collision refuses as a member and reads as a subscript`, and their refusal for want of a text form by `xacro_text_form.a mapping operation named without a call has no text form`. |
+| Twenty-one measured differences of the grammar record, eight not yet closed | The twenty-one entries of `differential::grammar_document_probes` in `tests/integration/grammar_document_probes.h`, listed at the same positions in `tests/tools/oracle/grammar_probes.py`, each a row of `tests/golden/oracle/differential_divergences.cases` driven in both directions by `native_differential.the divergence manifest matches the measured divergences and no others`. The count on the page and the length of that table are the same number. The thirteen reviewed among them are the rows whose pairings carry `standing::deliberate` in `tests/unit/grammar_construct_pairs.h`, `grammar_construct_lexical.h` and `grammar_construct_sites.h`, and the eight not yet closed are the rest. The arguments, ordered roots, working directory, relative root and document opened inside a probe's tree are the `args`, `roots`, `in_stage`, `relative_root` and `tree_document` members of `differential::document_probe`, mirrored by `GRAMMAR_PROBE_ARGUMENTS`, `GRAMMAR_PROBE_ROOTS`, `GRAMMAR_PROBES_IN_STAGE`, `RELATIVE_ROOT_PROBES` and `TREE_DOCUMENT_PROBES`, and the fixed environment is the `ENVIRONMENT` and `ENVIRONMENT_MODIFICATION` of `native_differential` in `tests/cmake/integration_tests.cmake`, set alike by `probe_environment()`. The comment comparison is the `keeps_comments` member of `differential::document_probe` and `differential::comments_and_instructions` in `tests/integration/differential_document.h`. The probe rendered without the package index is `GRAMMAR_PROBES_WITHOUT_PACKAGE_INDEX`, taken off the import path by `without_package_index()` in `tests/tools/oracle/grammar_probes.py`. The warning sentence is carried by `xacro_property.an attribute outside a property's attribute list warns at the property`. |
 | Each construct of the pinned xacro grammar paired with what measures it, or with the evidence that no document reaches it | `grammar_constructs.every construct the derived enumeration lists is paired, and by its scope` and `grammar_constructs.every pairing names a construct the record lists and a carrier its record holds`, over `grammar::element_pairings` in `tests/unit/grammar_construct_pairs.h`, `grammar::lexical_pairings` in `tests/unit/grammar_construct_lexical.h` and `grammar::site_pairings` in `tests/unit/grammar_construct_sites.h`, held against `tests/golden/oracle/grammar_constructs.cases` in both directions. Each standing is checked against the record its keys name: an agreeing construct points only at an agreement probe, a corpus document, a generated case with no reviewed row, an expression case with no reviewed row or a unit case of the named stem's own sources, and a recorded difference at a row of `differential_divergences.cases` or `generated_divergences.cases` whose column for meios reads `REFUSED` exactly where the standing says it refuses, and a reviewed difference, `standing::deliberate`, at a row the divergence manifest holds, whatever its columns read; `grammar_constructs.a deliberate pairing holds only where the manifest keeps its row` pins that last arm. The counts on the page are each construct's least settled standing across its pairings, counted from the three tables, a pairing standing open outranking one that refuses, either outranking a deliberate one, and that outranking agreement. The five unreached sites are paired with their evidence in `grammar::unreached_sites`, standing open, and no other pairing names them. The warning sentences are carried by the `xacro_property` and `xacro_include_read` cases tagged `[warning]`, the warning for an attribute an element does not use by `xacro_property.an attribute outside a property's attribute list warns at the property`, and the claims a load keeps beside it by `load_report.a load keeps every claim beside the warning for an attribute a xacro element does not read`; by the `macro_name_with_xacro_prefix` agreement probe beside `xacro_macro_redeclared.a macro name opening with the xacro prefix warns and defines the rest of the name`; by the `include_glob_matching_nothing` agreement probe beside `xacro_include_glob_miss.a pattern matching nothing warns at the include and includes nothing`; and by the `property_shadows_pi` and `property_removes_builtin` agreement probes beside the `xacro_property` cases that pin the two warnings for the built-in names. |
 | On Linux no generated case differs from the pinned xacro, and a host that reduces a parent step holds one reviewed row | `generated_differential.every generated case agrees with the pinned reference or is a reviewed divergence` over `tests/golden/oracle/generated_divergences.cases`, which holds its header and the `include_102` row marked for a reducing host, beside `generated_differential.every reviewed generated divergence still disagrees as recorded` and `generated_differential.the record holds the committed count in every family`; on Linux the marked row is set aside before either case reads the record. The row's Windows verdicts and `include_161`'s agreement there by nothing measured on a Windows host, as the entry says. |
 | A block argument's contents take effect where the caller wrote them | The `block_property_never_inserted`, `block_global_call_never_inserted`, `block_emitting_call_never_inserted`, `block_include_never_inserted`, `block_unbound_never_inserted` and `block_unbound_discarded` agreement verdicts of `native_differential`, each a minimized document loaded here and compared whole against a fresh xacro render, beside `xacro_block.a property written inside a block the macro never inserts takes effect at the call site` and `xacro_block.a block argument naming an unbound property fails the load where the macro discards it`. The include sentence is carried by `block_include_never_inserted`, one of the six. The insertion walked again in the inserting scope is held against xacro by the `block_evaluated_where_inserted`, `block_inserted_twice_evaluated_each_time`, `block_reads_inserting_scope`, `block_wrapper_attribute_evaluated` and `block_parameter_seen_by_nested_call` agreement verdicts. |
-| An argument is read only through the substitution commands | Thirty-five of the agreement verdicts of `native_differential`: thirty-two minimized binding documents, three of them driven again with a caller argument, each loaded as a consumer loads it and compared whole against a fresh xacro render, a refusal by both agreeing only where meios's diagnostic code is the one the cause xacro raised maps to. Beside them `xacro_property.the minimized binding documents render each name by its property, argument and parameter precedence`, `xacro_property.a read of an argument other than through the argument command refuses and names it`, `xacro_arg_domain.an argument read by its bare name refuses and names the argument command`, `xacro_arg_domain.a conditional testing an argument by its bare name refuses and names the argument command`, `xacro_arg_domain.a bare name computing on an argument refuses as the plain read does`, `xacro_arg_domain.a dotted read whose head is an argument refuses and names the argument command`, `load_arg_domain.a property default binds over an argument of the same name`, `load_arg_domain.a property default binds over a caller argument of the same name` and `load_arg_domain.a property defaulting to its argument reads the caller's value`. The python evaluator's refusal is carried by `eval_python.an argument read by its bare name refuses and names the argument command`, and on an interpreter that attaches no name to the error by `eval_python_argument.the argument hint is read from the error itself, whether or not the interpreter names the unbound name`. The one-word sentence is carried by the `argument_command_second_word`, `argument_command_second_word_bound`, `argument_command_expression_name` and `argument_command_expression_words` agreement verdicts, beside `xacro_subst_command.substitution command dispatch resolves find, arg, eval and dirname`. The sentences on the other commands are carried by the seven `command_` agreement verdicts and the `xacro_command_body` cases over the same documents. The `$(eval)` sentences are carried by twelve of the fifteen `eval_` agreement verdicts beside them, by the `xacro_eval_command` cases over the same documents, by `load_arg_domain.the evaluation command reads a caller's argument`, and under the python evaluator by the `eval_python_argument` cases. An argument's integer wider than 64 bits is carried by `xacro_eval_command.the evaluation command reads an argument's integer wider than 64 bits`. The constants and the real beyond the double range are carried by the `eval_command_constants` agreement verdict and `xacro_eval_command.the evaluation command reads an argument's real beyond the double range as infinity`, and the one form that refuses here by `xacro_text_form.a function the evaluation command binds, read without a call, has no text form`. The corpus sentence was measured when the change was made, by flattening each of the sixteen before and after it; the corpus arm of `native_differential` compares each against a fresh xacro render on every run, so a later change to their output surfaces there as a disagreement. |
+| An argument is read only through the substitution commands | Thirty-five of the agreement verdicts of `native_differential`: thirty-two minimized binding documents, three of them driven again with a caller argument, each loaded as a consumer loads it and compared whole against a fresh xacro render, a refusal by both agreeing only where meios's diagnostic code is the one the cause xacro raised maps to. Beside them `xacro_property.the minimized binding documents render each name by its property, argument and parameter precedence`, `xacro_property.a read of an argument other than through the argument command refuses and names it`, `xacro_arg_domain.an argument read by its bare name refuses and names the argument command`, `xacro_arg_domain.a conditional testing an argument by its bare name refuses and names the argument command`, `xacro_arg_domain.a bare name computing on an argument refuses as the plain read does`, `xacro_arg_domain.a dotted read whose head is an argument refuses and names the argument command`, `load_arg_domain.a property default binds over an argument of the same name`, `load_arg_domain.a property default binds over a caller argument of the same name` and `load_arg_domain.a property defaulting to its argument reads the caller's value`. The python evaluator's refusal is carried by `eval_python.an argument read by its bare name refuses and names the argument command`, and on an interpreter that attaches no name to the error by `eval_python_argument.the argument hint is read from the error itself, whether or not the interpreter names the unbound name`. The one-word sentence is carried by the `argument_command_second_word`, `argument_command_second_word_bound`, `argument_command_expression_name` and `argument_command_expression_words` agreement verdicts, beside `xacro_subst_command.substitution command dispatch resolves find, arg, eval and dirname`. The sentences on the other commands are carried by the seven `command_` agreement verdicts and the `xacro_command_body` cases over the same documents. The `$(eval)` sentences are carried by twelve of the fifteen `eval_` agreement verdicts beside them, by the `xacro_eval_command` cases over the same documents, by `load_arg_domain.the evaluation command reads a caller's argument`, and under the python evaluator by the `eval_python_argument` cases. An argument's integer wider than 64 bits is carried by `xacro_eval_command.the evaluation command reads an argument's integer wider than 64 bits`. The constants and the real beyond the double range are carried by the `eval_command_constants` agreement verdict and `xacro_eval_command.the evaluation command reads an argument's real beyond the double range as infinity`, and the one form that refuses here by `xacro_text_form.a function the evaluation command binds, read without a call, has no text form`. The corpus sentence was measured when the change was made, by flattening each of the sixteen documents pinned then before and after it; the corpus arm of `native_differential` compares each against a fresh xacro render on every run, so a later change to their output surfaces there as a disagreement. |
 | An argument declared without a default is a required argument | The `argument_without_default` row of the divergence manifest, driven as a whole document through both implementations, beside `xacro_arg_declaration.a declaration without a default is a required argument whose unsupplied use refuses naming it`, which pins the code, the line and the message, and `xacro_arg_declaration.a required argument renders where a caller supplies it or nothing uses it`. |
 | A condition written as a real number is read by its truth | The `conditional_real_one` row of the divergence manifest, driven as a whole document through both implementations, beside `native_boolean_value.a finite real spelling reads by whether it is nonzero` and `xacro_condition.a zero real takes an unless branch and an empty produced text refuses`. |
 | An include's `optional` attribute is evaluated before it is read | The `include_optional_from_expression` row of the divergence manifest, driven as a whole document through both implementations, beside `xacro_include_read.optional is read by the boolean rule once evaluated` and, for the note, `xacro_include_read.an optional include of a missing file includes nothing and notes it at the include`. |
 | A missing include inside a file that an optional include read refuses here | The `include_optional_nested_missing` row of the divergence manifest, driven as a whole document through both implementations, beside `xacro_include_read.an include missing inside a file an optional include read refuses`. The files `optional` skips: `xacro_include_read.an optional include of a missing file includes nothing and notes it at the include`, `xacro_include_read.an optional include of a directory includes nothing and notes it` and `xacro_include_read.an optional include of a file this process may not read is skipped`. |
 | An `xacro:attribute` whose parent the output drops sets its attribute on the element that parent's content lands in | The `attribute_under_conditional`, `attribute_under_macro_body`, `attribute_under_included_root` and `attribute_under_block_wrapper` rows of the divergence manifest, each driven as a whole document through both implementations, beside `xacro_attribute_place.an attribute under a conditional is placed on the element the conditional's content lands in`, `xacro_attribute_place.an attribute under a macro's body is placed on the element holding the call`, `xacro_attribute_place.an attribute under an included root is placed on the element holding the include` and `xacro_attribute_place.an attribute under a block's wrapper is placed where the block's content is inserted`, each asserting the one located note. The block property's body: `xacro_attribute_place.an attribute under a block property's body is placed where the property is inserted`, and xacro's loss of it by the measurement the entry states. The call's arguments: `xacro_attribute_place.an attribute among a call's arguments sets nothing and says so`. The overwrite: `xacro_attribute_place.xacro:attribute overwrites a value its element already holds`. |
-| An `xacro:attribute` value that is not text is written as its text | The `attribute_value_not_text` row of the divergence manifest, driven as a whole document through both implementations, beside `xacro_attribute_place.xacro:attribute evaluates its name and its value as text`. The real and boolean values are carried by the measurement the entry states. |
+| An `xacro:attribute` value that is not text is written as its text | The `attribute_value_not_text` row of the divergence manifest, driven as a whole document through both implementations, beside `xacro_attribute_place.xacro:attribute evaluates its name and its value as text`. The real, boolean, list and mapping values are carried by the measurement the entry states. |
 | A non-text mapping key loads and nothing reads it | The `non_text_mapping_key` row of the divergence manifest, driven as a whole document through both implementations, plus `native_yaml.a key is read in any of the scalar kinds a document can write`; the key outside 64 bits by `native_yaml_nonfinite.an integer outside 64 bits as a mapping key is refused`. The empty-scalar sentence beside it: `native_yaml_empty_key.an explicit empty key reads as the null key beside the other keys`, `native_yaml_empty_key.an explicit empty key, a tilde key and an explicit tilde key read alike`, `native_yaml_empty_key.an explicit empty key reads in flow, valueless, repeated and nested forms` and `native_yaml_empty_key.a mapping written in key position still refuses as a mapping key`, held against xacro by the `yaml_empty_scalar_key` agreement verdict of `native_differential`. The value with no key: `native_yaml_empty_key.a value with no key refuses at its position while an explicit empty key still reads`, held against xacro by the `yaml_value_without_key` agreement verdict of `native_differential`; in the wider encodings, `native_yaml_empty_key.a value with no key refuses at its position in a UTF-16 or UTF-32 document` and `native_yaml_empty_key.an explicit empty key reads as the null key in a UTF-16 or UTF-32 document`; with a doubled mark, `native_yaml_empty_key.a second UTF-8 byte-order mark is read as the first key's text, so a value with no key after it refuses`, beside `native_yaml_empty_key.a UTF-8 document reads alike with one byte-order mark and with none` and `native_yaml_empty_key.a zero byte right after a UTF-8 byte-order mark is read as UTF-8 text, never as UTF-16`; the ill-formed units, `native_yaml_empty_key.an unpaired surrogate or an out-of-range unit reads as U+FFFD and keeps the unit after it, as its UTF-8 spelling reads` and `native_yaml_empty_key.ill-formed UTF-8 reads as U+FFFD for each maximal subpart, as the same text in UTF-16 reads`; the cut-short final unit, `native_yaml_empty_key.a final UTF-16 or UTF-32 unit cut short reads as U+FFFD, as a truncated UTF-8 sequence reads, marked or unmarked`; the control characters, `native_yaml_empty_key.a C0 control character refuses as a document that does not parse, with the same message in every encoding` and `native_yaml_empty_key.DEL, a C1 control other than next line, U+FFFE and U+FFFF refuse as a document that does not parse, with the same message in every encoding` beside `native_yaml_empty_key.tab, line feed and carriage return read in every encoding`; next line, `native_yaml_empty_key.next line reads as a line break wherever a line feed reads, in every encoding` and `native_yaml_empty_key.the next line escapes write the character itself, as the no-break space escape does, and a refused character after a raw next line is named on the next line`; the unmarked encodings, `native_yaml_empty_key.an unmarked document whose second character is not narrow is read as UTF-8, so a zero byte in it refuses, while genuine unmarked UTF-16 and UTF-32 documents read`. |
 | `$(dirname)` renders the absolute directory of the document it is evaluated in, the calling document's inside a macro body | The `dirname_command` row of the divergence manifest, driven as a whole document through both implementations and paired under the reviewed standing, beside `xacro_include_identity.the directory command names the located directory of the file it is written in`, which pins the value inside a package include and a beside include and at the top, from two working directories, `xacro_dirname_command.the directory command names the absolute directory of a document named by a bare file name`, `xacro_dirname_command.the directory command names the parent of a document named by an absolute path` and `xacro_dirname_command.the directory command refuses in a document expanded without a file name`. The folded `.` and `..` elements: `xacro_dirname_command.the directory command names the normalized directory of a document named by a relative path with dot or parent elements` and `xacro_dirname_command.the directory command names the normalized directory of a document named by an absolute path with parent elements`; the spelling through a link: nothing, since the fold reads no file. The macro-body value: `xacro_dirname_command.the directory command in a macro body defined in an included file names the calling document's directory`; the linked-directory value by the measurement the entry states. |
 | A located path is written with generic separators | The assertions in `xacro_subst_command` that compose an expected path in the generic spelling, and `xacro_arg.a nested arg default resolves at declaration`, which is where the last native spelling was found. No manifest row is possible, and the entry says why. |
-| Four string operations work over bytes | Measured through both implementations over multi-byte text while this page was swept: the four operations agree, so there is no divergence for a row to carry. `native_string.membership against a string haystack tests substring containment` and `native_split.the named split yields the fields between separators, the empty ones included` carry meios's behavior. The operations that read code points: `native_string_ops.two strings order by their code points, in a chain too`, `native_split_forms.the whitespace split reads every space Python's isspace() holds, beyond ASCII` and `native_format_operator.s writes the text a substitution writes, its width and precision counting code points`. |
+| Four string operations work over bytes | Measured through both implementations over multi-byte text while this page was swept: the four operations agree, so there is no divergence for a row to carry. `native_string.membership against a string haystack tests substring containment` and `native_split.the named split yields the fields between separators, the empty ones included` carry meios's behavior. The operations that read code points: `native_string_ops.two strings order by their code points, in a chain too`, `native_split_forms.the whitespace split reads every space Python's isspace() holds, beyond ASCII` and `native_format_operator.s writes the text a substitution writes, its width and precision counting code points`, `native_builtin.len counts characters, elements and entries`, `native_builtin.list gives the characters, the elements or the keys of its argument` and `native_text_member.replace of an empty text inserts at every character boundary`. |
 | A chain of properties, each reading the next, renders at any length the load's ceilings admit; xacro refuses one longer than one hundred and sixty-five | The `property_chain_deeper_than_depth_ceiling` and `property_chain_arithmetic_deep` agreement verdicts of `native_differential`, each a whole document compared against a fresh xacro render, beside `xacro_deferred.a bare chain of 164 deferred properties renders, defined forward and backward, and so does one of 2 000`, `xacro_deferred.an arithmetic and a parenthesized chain of 164 deferred properties render`, `native_span_depth.a chain of deferred reads renders past the levels the depth ceiling admits nested`, `native_span_depth.a chain resolved on demand charges every counter but steps as one pass would` and `native_span_depth.a chain of 2 000 deferred reads refuses as exhausted under a lowered step ceiling, and renders under the default`, and the Python backend's by `eval_python_scope.a bare and an arithmetic chain of 164 render under the python backend`, `eval_python_scope.a deferred chain read by the backend renders past the levels the shared ceiling admits nested` and `eval_python_scope.a chain of 2 000 under a lowered step ceiling refuses as exhausted under the python backend`. xacro's refusal of one hundred and sixty-six was measured while this page was written and is carried by nothing. |
 | An integer of more than 4300 digits arising inside an expression refuses here; xacro computes it | The `integer_intermediate_past_digit_ceiling` row of the divergence manifest, driven as a whole document through both implementations, beside `native_ceilings.an integer past its digit ceiling is a crossed ceiling wherever an expression computes it`, which pins the exhausted refusal of the intermediate shapes and of a power past the ceiling, and `native_ceilings.each new ceiling is terminal under every evaluation policy`, which pins it terminal under every policy. The prefixed literal's refusal is pinned by `native_prefixed_literal.a prefixed literal whose value is past the digit ceiling refuses`. xacro's renders of the other three shapes and of the prefixed literal, and its refusal of a result that long written as text, were measured while this page was written and are carried by nothing. |
 | A `%` field longer than the produced-string ceiling refuses here; xacro builds it | `native_format_real.a field is charged against the string-length ceiling before it is built`, `native_format_operator.an integer, string or character field is charged before it is built` and `native_format_arguments.a star width is charged against the string-length ceiling before its field is built`, which pin the refusal before the field is built. xacro's two-million-character renders were measured while this page was written and are carried by nothing. |
 | An imaginary literal refuses here as unsupported; xacro renders it | The `number_literal_imaginary` row of the divergence manifest, driven as a whole document through both implementations, beside `native_number_literal.an imaginary literal refuses as unsupported, naming a complex number`, which pins the refusal of seven spellings, and `native_number_literal.a lenient policy leaves an imaginary literal's span as written`, which pins the span kept under `skip` and `warn`. xacro's render of `${1.5j}` was measured while this page was written and is carried by nothing; the `meios::eval-python` renders of `${str(7j)}` and of a complex magnitude by `eval_python.an imaginary literal renders under the python evaluator where its result has a text form`. |
-| The built-in evaluator leaves the constructs whose meaning only Python gives to `meios::eval-python` | `native_expression.a construct outside the measured surface refuses by name`, which also pins the comprehension's refusal by name, `native_constants.a name either namespace holds that the built-in evaluator does not call is left to the python evaluator`, `native_string_literal.a backslash in either quote style refuses as left to eval-python`, `native_null.an identity test against anything but None is left to the python evaluator`, `native_format_operator.a sequence or mapping under s and a string under r or a are left to eval-python`, `native_format_arguments.r or a of a string and a tuple outside the operand of percent are left to eval-python`, `xacro_text_form.a loaded collection written into text is left to eval-python`, `xacro_text_form.a called mapping operation that is not a view is left to eval-python`, `xacro_text_form.a called mapping view refuses without naming eval-python`, `xacro_text_form.an argument holding a collection names eval-python`, `native_expression_constructor.every constructor argument shape but the keyword one refuses naming what it met` and `native_number_literal.an imaginary literal refuses as unsupported, naming a complex number`, beside the `div_dict_pair_sequence`, `div_dict_mixed_arguments`, `sum_not_a_reference_global` and `number_literal_imaginary` rows of the divergence manifest, each driven as a whole document through both implementations. That `meios::eval-python` renders each construct is carried by the cases of `tests/unit/eval_python_python_only_test.cpp`, registered under the `eval_python` stem, among them `eval_python.a comprehension, a generator expression and a lambda render under the python evaluator`, and its refusal of a mapping's view by `eval_python_container.a dict view is refused without dumping the configuration it would have rendered`; xacro's renders were measured while this page was written. The refusals of a comprehension or a generator expression, of `lambda` and of the raw, triple-quoted and side-by-side literals are carried by `native_python_only_construct.a comprehension or a generator expression refuses as unsupported and suggests eval-python`, `native_python_only_construct.a lambda refuses as unsupported and suggests eval-python`, `native_python_only_construct.a raw string literal refuses as unsupported and suggests eval-python`, `native_python_only_construct.a triple-quoted literal refuses as unsupported and suggests eval-python` and `native_python_only_construct.string literals written side by side refuse as unsupported and suggest eval-python`, the span each leaves under `skip` and `warn` by `native_python_only_construct.a lenient policy leaves a Python-only form in the output`, and the line a comprehension's refusal names by `xacro_unsupported_location.a comprehension refuses as unsupported at the line it sits on`. The three string operations refused without the backend's name: `native_string.a string added to any other kind refuses as an error, naming the kind it met`, `native_string_ops.a string repeated by a count that is not an integer refuses as an error, naming the count's kind` and `native_string_ops.a string ordered against another kind refuses as an error, while equality still answers`. |
+| The built-in evaluator leaves the constructs whose meaning only Python gives to `meios::eval-python` | `native_expression.a construct outside the measured surface refuses by name`, which also pins a generator expression's refusal by name and a string slice's, `native_constants.a name either namespace holds that the built-in evaluator does not call is left to the python evaluator`, `native_string_literal.a backslash in either quote style refuses as left to eval-python`, `native_null.an identity test against anything but None is left to the python evaluator`, `native_format_operator.a sequence or mapping under s writes its text, and a string under r or a is left to eval-python`, `native_format_arguments.r or a of a string and a tuple outside the operand of percent are left to eval-python`, `xacro_text_form.a called mapping operation that is not a view is left to eval-python`, `xacro_text_form.a called mapping view refuses without naming eval-python`, `native_builtin.every other function and the python spellings keep refusing by name`, `native_text_member.every other member of a string and the uncalled spellings keep refusing by name`, `native_expression_constructor.every constructor argument shape but the keyword one refuses naming what it met` and `native_number_literal.an imaginary literal refuses as unsupported, naming a complex number`, beside the `div_dict_pair_sequence`, `div_dict_mixed_arguments`, `sum_not_a_reference_global` and `number_literal_imaginary` rows of the divergence manifest, each driven as a whole document through both implementations. That `meios::eval-python` renders each construct is carried by the cases of `tests/unit/eval_python_python_only_test.cpp`, registered under the `eval_python` stem, among them `eval_python.a comprehension, a generator expression and a lambda render under the python evaluator`, and its refusal of a mapping's view by `eval_python_container.a dict view is refused without dumping the configuration it would have rendered`; xacro's renders were measured while this page was written. The refusals of the comprehension forms are carried by `native_comprehension_refusal.each comprehension form the built-in evaluator leaves unread refuses by its own name`, `native_comprehension_refusal.an unread comprehension form refuses before anything is evaluated, in a branch not taken too`, `native_comprehension_refusal.a set or mapping comprehension refuses by name` and `native_comprehension_refusal.a lexical failure, a lambda and a tuple beside a comprehension keep their own refusals`; that three malformed spellings refuse as unsupported by the measurement the entry states. The refusals of a generator expression, of `lambda` and of the raw, triple-quoted and side-by-side literals are carried by `native_python_only_construct.a generator expression refuses as unsupported and suggests eval-python`, `native_python_only_construct.a lambda refuses as unsupported and suggests eval-python`, `native_python_only_construct.a raw string literal refuses as unsupported and suggests eval-python`, `native_python_only_construct.a triple-quoted literal refuses as unsupported and suggests eval-python` and `native_python_only_construct.string literals written side by side refuse as unsupported and suggest eval-python`, the span each leaves under `skip` and `warn` by `native_python_only_construct.a lenient policy leaves a Python-only form in the output`, and the line a second `for` refuses at by `xacro_unsupported_location.a nested comprehension clause refuses as unsupported at the line it sits on`. The three string operations refused without the backend's name: `native_string.a string added to any other kind refuses as an error, naming the kind it met`, `native_string_ops.a string repeated by a count that is not an integer refuses as an error, naming the count's kind` and `native_string_ops.a string ordered against another kind refuses as an error, while equality still answers`. |
+| A list or a mapping holding a non-ASCII string refuses where it is written as text | `native_collection_text.a non-ASCII string at any depth of a container refuses by name and is never printed`, which also pins the same string written alone and taken out of its list, `native_collection_text.an argument holding a non-ASCII string in a container refuses under the code of each way to read it` and `native_collection_text.a conversion and a message helper refuse a container holding a non-ASCII string`. The text of every other container: `native_collection_text.a list and a mapping are written with Python's spelling, whole and between other text`, `native_collection_text.a string in a container takes the quote and the escapes Python gives it`, the `container_text_seams` agreement verdict of `native_differential`, driven as a whole document through both implementations, and the `expression` rows of `tests/golden/oracle/expressions.cases`. xacro's text of the two refused shapes was measured while this page was written and is carried by nothing. |
+| Two lists in an order comparison refuse as unsupported, and so does membership in a list inside a chain of comparisons | `native_container_equality.an ordering of two lists is left to Python, and one Python refuses is an error`, `native_container_equality.an ordering of two lists leaves its span as written under the skip policy` and `native_container_equality.a membership test in a list refuses inside a chain of comparisons`, which also pins the spellings that are read; the result of `keys()` in a chain by `native_keys_view.membership in a keys view refuses a container, and a chain of comparisons`. Equality by content: `native_container_equality.two containers are equal when their contents are`. xacro's answers were measured while this page was written and are carried by nothing. |
+| The result of `keys()` has no text and no equality here | `native_keys_view.a keys view has no text at any depth`, `native_keys_view.an equality test that meets a keys view refuses by name`, `native_keys_view.an order or a difference refuses as Python does, and by name where Python answers a set`, `native_keys_view.min and max over a keys view refuse by name` and `native_keys_view.a keys view is never read as a list`; what is read, `native_keys_view.a keys view counts, lists and tests the keys of a mapping in stored order` and `native_keys_view.a keys view is true when the mapping holds a key`. `max` of two such results and `keys()` of an include namespace by the measurement the entry states; no case drives either. xacro's answers were measured while this page was written; those that take the result through `list`, `len`, `in` or a condition are rows of `tests/golden/oracle/expressions.cases`. |
+| A string's index refuses as an error and its slice as unsupported | The slice: `native_slice.a slice of a string refuses by name and is left as written` and `native_expression.a construct outside the measured surface refuses by name`. The index: **nothing**; its code and its message were measured while this page was written. xacro's answers were measured while this page was written and are carried by nothing. |
+| `lower()` refuses a string holding a non-ASCII character | `native_text_member.lower of a string holding a non-ASCII character refuses by name`, beside `native_text_member.lower maps the ASCII letters of a string`. xacro's answer was measured while this page was written and is carried by nothing. |
+| `min` and `max` of a single list, mapping or longer string refuse | `native_list.min and max refuse a single argument whose elements they would have to read`, which also pins the one-character string, and `native_keys_view.min and max over a keys view refuse by name`. xacro's answers were measured while this page was written and are carried by nothing. |
+| `min` and `max` of a single number, boolean or `None` answer it | `native_list.min and max refuse a single argument whose elements they would have to read`, whose last lines pin the answers. xacro's refusals were measured while this page was written and are carried by nothing. |
+| A list or a mapping nested deeper than 128 levels, and a list, a loop or a search past a ceiling, refuse here | The depth: `native_list_bounds.a container nested past the depth bound refuses under every policy` and `native_span_depth.a container at the deepest level admitted is built, compared, written and destroyed on a 512 KiB thread`; the thirteen brackets by `native_span_depth.nested list literals keep ninefold headroom at the deepest the ceiling admits`. The elements: `native_list_arith.a joined or repeated list past the element ceiling refuses before it is built`, `native_slice.a slice is charged its elements and the text they hold before it is built`, `native_builtin.the functions are held by the ceilings before they build` and `native_comprehension_refusal.a kept element is charged its place and its bytes, and a discarded one neither`. The bytes: `native_list_bounds.a container is charged the bytes of every string it keeps` and `native_list_arith.a repeated integer past 64 bits is charged the digits each copy holds`. The steps: `native_comprehension_refusal.a loop is charged a step for each item and refuses at the step ceiling`, `native_list_bounds.a comparison is charged the text it reads and the keys it searches` and `native_comprehension_refusal.a search in text is charged for the places its pattern can start`, which pins the text of 400 000 characters. That a dropped character or key stays charged by nothing. |
+| A not-a-number and a date inside a list or a mapping read otherwise than under xacro | The not-a-number: `native_container_equality.a not-a-number is unequal to itself inside a container too`; xacro's answer was measured while this page was written and is carried by nothing. The date: **nothing**; both sides were measured while this page was written. |
 | Under a lenient policy, an unsupported construct ahead of a malformed literal leaves the span as written; xacro refuses the expression | `native_syntax.an unsupported construct ahead of a malformed literal leaves the span as written under a lenient policy`, which pins the span kept under `skip` and `warn` for `${1j + 07}`, `${1j + 1_}` and `${a.b + 07}`, their refusal as `unsupported_expression` under `fail`, and the refusal of `${07 + 1j}` under every policy. xacro's refusal was measured when this entry was written and is carried by nothing. |
 | A value with no text form refuses where it is written into a document, under either evaluator | `xacro_text_form.a global namespace written as text has no text form`, `xacro_text_form.an include namespace written as text has no text form`, `xacro_text_form.a function named without a call has no text form`, `xacro_text_form.a mapping operation named without a call has no text form`, `xacro_text_form.a function the evaluation command binds, read without a call, has no text form`, `xacro_text_form.a bytes literal has no text form`, `xacro_arg_helper.xacro.arg named without a call has no text form`, `xacro_namespace.a namespace read as a value refuses under every policy, naming the dotted spelling` and `xacro_namespace.a namespace an expression stops at inside another refuses with its dotted spelling`; under `meios::eval-python` the cases of `tests/unit/eval_python_text_form_test.cpp`, registered under the `eval_python_container` stem, among them `eval_python_container.a refusal for a value with no text form writes no memory address`, and `eval_python_container.a frozenset is refused rather than emitted as a container it is not`. The truth of a namespace: `xacro_namespace_truth.a condition over a namespace is taken when the namespace binds a property`, `xacro_namespace_truth.the global namespaces are true unless a property shadows the name`, `xacro_namespace_truth.not reads a bare namespace by its truth` and `xacro_namespace_truth.a conditional expression reads a bare namespace by its truth`; through a dotted spelling, `xacro_namespace_truth_operand.a whole condition naming a nested namespace takes its truth` and `xacro_namespace_truth_operand.a conditional expression and not read a nested namespace by its truth`; under `and` and `or`, `xacro_namespace_truth_operand.the left operand of and and or takes a namespace's truth` and `xacro_namespace_truth_operand.a namespace that becomes the result of and or or still refuses`; under a comparison, `xacro_namespace_truth_operand.equality compares a namespace as xacro compares it`, `xacro_namespace_truth_operand.a namespace equal to another only by the names both bind is refused, not guessed` and `xacro_namespace_truth_operand.ordering a namespace refuses as an expression error`; under `meios::eval-python`, `eval_python_refusal.a whole condition over an include namespace takes its truth` and `eval_python_refusal.a whole condition over a nested include namespace takes its truth`; held against xacro by the `include_namespace_read_as_value` and `include_namespace_truth` agreement verdicts of `native_differential`. xacro's printed forms were measured while this page was written and are carried by nothing. |
 | A document load written inside a unit-tagged scalar refuses here; xacro reads it | `native_unit_expression.a tagged text loading a further document refuses as an error naming that no document loads there`, which pins the prefixed and the bare load, and, under `meios::eval-python`, `eval_python.a unit-tagged scalar reads no property and loads no further document under the python evaluator`. xacro's render was measured while this page was written and is carried by nothing. |
@@ -1484,8 +1593,7 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 
 | Claim | Carried by |
 |---|---|
-| Five vendors, twenty documents | `cmake/corpus_documents.cmake`, which names every one outright, and the sixteen rows of `tests/golden/oracle/compatibility_ledger.cases`, which the ledger test pairs against the listfile in both directions — a pinned document with no row fails, and a row naming no pinned document fails. |
-| Two of the pinned family's own entry points do not load | **Nothing drives them**, because they are deliberately not corpus documents. The measurement that put them outside is recorded in the listfile beside the six that are in. |
+| Seven vendors, twenty-five documents | `cmake/corpus_documents.cmake`, which names every one outright, and the twenty-one rows of `tests/golden/oracle/compatibility_ledger.cases`, which the ledger test pairs against the listfile in both directions — a pinned document with no row fails, and a row naming no pinned document fails. |
 | The corpus exercises two of the asset reference forms | The `file://` rows of `ur5e_abs_paths_facts.cases`, and `uri_cases.uri rows accepted` for the forms the corpus does not reach. |
 | The fresh-render comparison, and the corpus, are Linux gates | The three platform workflows, read against each other: one installs the pinned xacro tooling and registers the corpus tier, and the other two fetch the corpus only for the `clean-consumer` job. |
 | The KUKA LBR family is pinned as a description package | Its `PINS` row and its license determination in `cmake/corpus.cmake`. That the umbrella repository's other packages are unpinned is carried by their absence from the listfile. |
