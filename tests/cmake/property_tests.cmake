@@ -21,7 +21,7 @@ if(MEIOS_BUILD_PROPERTY_TESTS)
         catch_discover_tests(wide_integer_prop TEST_PREFIX "wide_integer_prop.")
     endif()
 
-    set(xacro_policy_prop_src${CMAKE_CURRENT_SOURCE_DIR}/property/xacro_policy_prop.cpp)
+    set(xacro_policy_prop_src ${CMAKE_CURRENT_SOURCE_DIR}/property/xacro_policy_prop.cpp)
     if(EXISTS ${xacro_policy_prop_src})
         add_executable(xacro_policy_prop ${xacro_policy_prop_src})
         target_link_libraries(xacro_policy_prop
