@@ -41,7 +41,6 @@ enum class diagnostic_code
     expression_error,
     unsupported_expression,
     unresolved_include,
-    unmatched_include_glob,
     xacro_parse_error,
     xacro_structural_error,
     expansion_budget_exceeded,
@@ -64,6 +63,7 @@ enum class diagnostic_code
     zero_axis,
     invalid_mass,
     invalid_inertia,
+    unmatched_include_glob,
 };
 
 constexpr std::string_view to_string(diagnostic_code code) noexcept
@@ -103,7 +103,6 @@ constexpr std::string_view to_string(diagnostic_code code) noexcept
         case diagnostic_code::expression_error:          return "expression_error";
         case diagnostic_code::unsupported_expression:    return "unsupported_expression";
         case diagnostic_code::unresolved_include:        return "unresolved_include";
-        case diagnostic_code::unmatched_include_glob:    return "unmatched_include_glob";
         case diagnostic_code::xacro_parse_error:         return "xacro_parse_error";
         case diagnostic_code::xacro_structural_error:    return "xacro_structural_error";
         case diagnostic_code::expansion_budget_exceeded: return "expansion_budget_exceeded";
@@ -126,6 +125,7 @@ constexpr std::string_view to_string(diagnostic_code code) noexcept
         case diagnostic_code::zero_axis:                 return "zero_axis";
         case diagnostic_code::invalid_mass:              return "invalid_mass";
         case diagnostic_code::invalid_inertia:           return "invalid_inertia";
+        case diagnostic_code::unmatched_include_glob:    return "unmatched_include_glob";
     }
     return "unknown";
 }
