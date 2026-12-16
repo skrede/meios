@@ -6,8 +6,8 @@
 #include "eval_numeric_ops.h"
 #include "eval_atom_message.h"
 #include "eval_loop_binding.h"
-#include "eval_truth_operand.h"
 #include "eval_comprehension.h"
+#include "eval_truth_operand.h"
 #include "eval_namespace_operand.h"
 
 #include "meios/xacro/value.h"

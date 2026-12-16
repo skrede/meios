@@ -1080,6 +1080,14 @@ left as written, `warn` noting it. xacro reads every token of an expression befo
 refuses each of these. Under `fail` the load refuses either way, naming the unsupported construct. A
 malformed literal ahead of the unsupported construct, `${07 + 1j}`, refuses under every policy.
 
+A property whose whole value is an unsupported expression keeps its source text under those policies,
+and an expression that reads the property computes on that text. With `p` written `${(1,2)}`,
+`${len(p)}` renders `8`, the number of characters in `${(1,2)}`, where xacro renders `2`;
+`<xacro:if value="${len(p) == 2}">` leaves its content out; and `len`, `list`, `.lower()`, `.replace()`,
+a comprehension, `in` and `==` read the text in the same way. `warn` names the property and not the
+expression that reads it, and `skip` names neither. Under `fail`, the default, the load refuses at the
+property. No test carries this.
+
 **A value with no text form refuses where it is written into a document, under either evaluator; xacro
 writes its Python representation.** A namespace, whether an include binds it or it is one of the global
 heads `math`, `python` and `xacro`; a function or a mapping operation named without a call, such as

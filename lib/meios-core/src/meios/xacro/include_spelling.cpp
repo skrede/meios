@@ -1,5 +1,5 @@
-#include "expand_context.h"
 #include "eval_equality.h"
+#include "expand_context.h"
 #include "include_target.h"
 #include "include_spelling.h"
 #include "structural_detail.h"

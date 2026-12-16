@@ -99,33 +99,34 @@ inline std::string document_key(const document &doc)
 
 // Each pairing is named outright, so a document the built-in evaluator handles without measured facts fails
 // here; a record name composed from the arguments would make an unmeasured variant look covered.
+inline const std::map<std::string, std::string> measured_records{
+    { "ur_type=ur5e", "ur5e_facts.cases" },
+    { "ur_type=ur3e", "ur3e_facts.cases" },
+    { "ur_type=ur7e", "ur7e_facts.cases" },
+    { "safety_limits=true ur_type=ur5e", "ur5e_safety_facts.cases" },
+    { "force_abs_paths=true ur_type=ur5e", "ur5e_abs_paths_facts.cases" },
+    { "kr6r900sixx.xacro", "kr6_facts.cases" },
+    { "lbr_med14_r820.urdf.xacro", "lbr_med14_r820_facts.cases" },
+    { "fer.urdf.xacro", "fer_facts.cases" },
+    { "fp3.urdf.xacro", "fp3_facts.cases" },
+    { "fr3.urdf.xacro", "fr3_facts.cases" },
+    { "fr3v2.urdf.xacro", "fr3v2_facts.cases" },
+    { "fr3v2_1.urdf.xacro", "fr3v2_1_facts.cases" },
+    { "tmrv0_2.urdf.xacro", "tmrv0_2_facts.cases" },
+    { "fr3_duo.urdf.xacro", "fr3_duo_facts.cases" },
+    { "mobile_fr3_duo_v0_2.urdf.xacro", "mobile_fr3_duo_v0_2_facts.cases" },
+    { "dof=7", "gen3_facts.cases" },
+    { "robot_type=Rizon4", "rizon4_facts.cases" },
+    { "robot_type=AICO1-4-V2", "aico1_facts.cases" },
+    { "openarm_v20.urdf.xacro", "openarm_v20_facts.cases" },
+    { "name=ur_mocked ur_type=ur5e", "ur_mocked_facts.cases" },
+    { "gantry.urdf.xacro", "gantry_facts.cases" }
+};
+
 inline std::string record_for(const document &doc)
 {
-    const std::map<std::string, std::string> measured{
-        { "ur_type=ur5e", "ur5e_facts.cases" },
-        { "ur_type=ur3e", "ur3e_facts.cases" },
-        { "ur_type=ur7e", "ur7e_facts.cases" },
-        { "safety_limits=true ur_type=ur5e", "ur5e_safety_facts.cases" },
-        { "force_abs_paths=true ur_type=ur5e", "ur5e_abs_paths_facts.cases" },
-        { "kr6r900sixx.xacro", "kr6_facts.cases" },
-        { "lbr_med14_r820.urdf.xacro", "lbr_med14_r820_facts.cases" },
-        { "fer.urdf.xacro", "fer_facts.cases" },
-        { "fp3.urdf.xacro", "fp3_facts.cases" },
-        { "fr3.urdf.xacro", "fr3_facts.cases" },
-        { "fr3v2.urdf.xacro", "fr3v2_facts.cases" },
-        { "fr3v2_1.urdf.xacro", "fr3v2_1_facts.cases" },
-        { "tmrv0_2.urdf.xacro", "tmrv0_2_facts.cases" },
-        { "fr3_duo.urdf.xacro", "fr3_duo_facts.cases" },
-        { "mobile_fr3_duo_v0_2.urdf.xacro", "mobile_fr3_duo_v0_2_facts.cases" },
-        { "dof=7", "gen3_facts.cases" },
-        { "robot_type=Rizon4", "rizon4_facts.cases" },
-        { "robot_type=AICO1-4-V2", "aico1_facts.cases" },
-        { "openarm_v20.urdf.xacro", "openarm_v20_facts.cases" },
-        { "name=ur_mocked ur_type=ur5e", "ur_mocked_facts.cases" },
-        { "gantry.urdf.xacro", "gantry_facts.cases" }
-    };
-    const std::map<std::string, std::string>::const_iterator found = measured.find(document_key(doc));
-    return found == measured.end() ? std::string{} : found->second;
+    const std::map<std::string, std::string>::const_iterator found = measured_records.find(document_key(doc));
+    return found == measured_records.end() ? std::string{} : found->second;
 }
 
 }
