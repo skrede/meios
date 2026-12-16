@@ -157,7 +157,7 @@ inline std::optional<std::string> substitute(std::string_view document, meios::e
     meios::detail::eval_session session(ceilings);
     meios::source_stack sources;
     meios::log_sink sink;
-    const meios::expected<meios::substitution, meios::expansion_error> out =
+    const meios::expected<meios::detail::refined_text, meios::expansion_error> out =
         meios::detail::substitute_refined("v ${xacro.load_yaml(params_file)['a']}", scope, sources, "inline.xacro", policy, {}, session, sink, {});
     return out.has_value() ? std::optional<std::string>(out.value().text) : std::nullopt;
 }

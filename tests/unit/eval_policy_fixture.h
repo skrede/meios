@@ -71,12 +71,12 @@ bool leaves(const outcome &result, std::string_view span)
 
 constexpr std::string_view header = "<robot xmlns:xacro=\"http://ros.org/wiki/xacro\">";
 
-std::string span_document(std::string_view inner)
+inline std::string span_document(std::string_view inner)
 {
     return std::string(header) + "<l>" + std::string(inner) + "</l></robot>";
 }
 
-std::string conditional_document(std::string_view test)
+inline std::string conditional_document(std::string_view test)
 {
     return std::string(header) + "<xacro:if value=\"" + std::string(test) + "\"><l/></xacro:if></robot>";
 }

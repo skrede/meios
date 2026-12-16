@@ -14,7 +14,8 @@ namespace meios::detail
 // a non-finite real keeps the text as written.
 value read_literal(std::string_view text);
 
-// A bound string is read as a literal; a value of any other kind keeps its type.
+// A bound string is read as a literal, kept source losing only its enclosing quotes; a value of any other kind keeps its
+// type.
 value read_literal(const value &bound);
 
 // An optional '-' and decimal digits: an integer when the number fits 64 bits, else a wide integer up to

@@ -82,7 +82,7 @@ inline run substitute(std::string_view document, const std::shared_ptr<const mei
     meios::source_stack sources;
     recorder heard;
     meios::log_sink_f sink{std::ref(heard)};
-    const meios::expected<meios::substitution, meios::expansion_error> out =
+    const meios::expected<meios::detail::refined_text, meios::expansion_error> out =
             meios::detail::substitute_refined("value " + std::string(reference), scope, sources, "inline.xacro", policy, {}, session, sink, {});
     return run{out.has_value(), out.has_value() ? out.value().text : std::string(), heard.messages};
 }

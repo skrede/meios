@@ -147,6 +147,17 @@ TEST_CASE("a namespace read as a value refuses under every policy, naming the do
         }
 }
 
+TEST_CASE("a member that is kept source is left as its dotted spelling", "[xacro][namespace]")
+{
+    const include_tree::tree held;
+    held.write("c.xacro", include_tree::robot(property("p", "${(1,2)}")));
+    const std::string spaced = include_as("c.xacro", "n");
+    for(const std::string_view read : { "${n.p}", "${len(n.p)}", "${n.p.x}" })
+        REQUIRE(include_tree::renders_link(expand_top(held, spaced + "<link name=\"" + std::string(read) + "\"/>", meios::eval_policy::skip), read));
+    const expansion_result out = expand_top(held, spaced + "<xacro:if value=\"${len(n.p) == 2}\"/>", meios::eval_policy::skip);
+    REQUIRE(refuses_with(out, meios::diagnostic_code::unsupported_expression, "'p' holds the source text"));
+}
+
 TEST_CASE("a namespace an expression stops at inside another refuses with its dotted spelling", "[xacro][namespace]")
 {
     const include_tree::tree held;

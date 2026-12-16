@@ -85,13 +85,13 @@ value classified(const subst_ctx &ctx, std::string_view text)
 // numeric- or boolean-looking text means. An injected backend keeps its text path and its container transport.
 value reclassified(const subst_ctx &ctx, const value &read)
 {
-    return read.kind() == value_kind::string ? classified(ctx, *read.text()) : read;
+    return read.kind() == value_kind::string && !read.is_kept_source() ? classified(ctx, *read.text()) : read;
 }
 
 std::optional<value> eval_scanned(subst_ctx &ctx, std::string_view expr, std::size_t base)
 {
     std::string resolved;
-    if(!scan_inner(ctx, expr, base, resolved))
+    if(!scan_inner(ctx, expr, base, resolved) || refuse_spliced_source(ctx))
         return std::nullopt;
     const std::string_view body = python_stripped(resolved);
     ctx.last_kind               = eval_failure_kind::none;
@@ -104,6 +104,14 @@ std::optional<value> eval_scanned(subst_ctx &ctx, std::string_view expr, std::si
     if(!read)
         return std::nullopt;
     return reclassified(ctx, *read);
+}
+
+value retained_span(std::string_view expr, eval_policy policy, log_sink &log, const source_location &at)
+{
+    const std::string span = "${" + std::string(expr) + '}';
+    if(policy == eval_policy::warn)
+        log.log(level::warn, diagnostic_code::unsupported_expression, at, "left an unsupported substitution verbatim: " + span);
+    return value::make_kept_source(span);
 }
 
 }
@@ -133,7 +141,7 @@ std::optional<value> eval_exact(subst_ctx &ctx, std::string_view expr, std::size
     return eval_scanned(ctx, expr, base);
 }
 
-expected<std::optional<value>, expansion_error> substitute_exact(
+expected<value, expansion_error> substitute_exact(
     std::string_view expr, std::size_t base, const eval_scope &scope, source_stack &sources,
     const std::filesystem::path &document, eval_policy policy,
     const std::shared_ptr<evaluator_handle> &backend, eval_session &session, log_sink &log,
@@ -145,11 +153,10 @@ expected<std::optional<value>, expansion_error> substitute_exact(
     std::optional<value> bound = eval_exact(ctx, expr, base);
     const bool retained = !bound && ctx.last_kind == eval_failure_kind::unsupported
                        && (policy == eval_policy::warn || policy == eval_policy::skip);
-    if(retained && policy == eval_policy::warn)
-        log.log(level::warn, diagnostic_code::unsupported_expression, at,
-                "left an unsupported substitution verbatim: ${" + std::string(expr) + '}');
-    if(bound || retained)
-        return bound;
+    if(retained)
+        return retained_span(expr, policy, log, at);
+    if(bound)
+        return *bound;
     if(ctx.terminal)
         return unexpected<expansion_error>(*ctx.terminal);
     return unexpected<expansion_error>(expansion_error{});

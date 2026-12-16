@@ -14,6 +14,7 @@
 #include <utility>
 #include <optional>
 #include <algorithm>
+#include <string_view>
 
 namespace meios::detail
 {
@@ -88,9 +89,21 @@ bool admits_search_of(parser &p, std::size_t text, std::size_t pattern)
     return admits_reading_of(p, text + starts * pattern);
 }
 
+bool refuses_kept_source(parser &p, std::string_view name, const value &one)
+{
+    if(one.is_kept_source())
+        p.fail_unsupported("'" + std::string(name) + "' holds the source text of an unsupported expression, which no expression computes on — use eval-python");
+    return one.is_kept_source();
+}
+
 value read_copy(parser &p, const value &one)
 {
     return admits_reading_of(p, stored_bytes(one)) ? one : value{};
+}
+
+value read_named(parser &p, std::string_view name, const value &one)
+{
+    return refuses_kept_source(p, name, one) ? value{} : read_copy(p, one);
 }
 
 // Only a finite real operand is bounded: an integer operand of a power computed as a real, like an infinity or a NaN,

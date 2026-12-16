@@ -172,7 +172,7 @@ value parse_name(parser &p)
     if(bound.failed()) return p.fail_reported(bound.failure);
     if(bound.space) return refuse_namespace_read(p, name);
     if(!bound.bound) return unbound_name(p, name);
-    return read_copy(p, *bound.bound);
+    return read_named(p, name, *bound.bound);
 }
 
 value call_math(parser &p, std::string_view name, const std::vector<value> &args)

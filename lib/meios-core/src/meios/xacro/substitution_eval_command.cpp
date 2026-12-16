@@ -57,6 +57,11 @@ bool bind_read(subst_ctx &ctx, eval_scope &over, std::string_view name)
         return refuse_terminal(ctx, diagnostic_code::expression_error, "the evaluation command binds no '" + std::string(name) + "' namespace");
     if(!bound || listed(command_functions, name) || listed(command_constants, name) || listed(mathematics_names, name))
         return true;
+    if(bound->is_kept_source())
+    {
+        over.set(name, *bound);
+        return true;
+    }
     const container_text written = python_text(ctx.session, *bound, ctx.log, ctx.at);
     if(written.failure == eval_failure_kind::exhausted)
         return refuse_recorded(ctx, *ctx.session.terminal);
@@ -86,6 +91,8 @@ std::optional<std::string> uncalled_function(const std::vector<token> &tokens, s
 // anything is evaluated.
 std::optional<std::string> eval_command(subst_ctx &ctx, std::string_view body)
 {
+    if(refuse_spliced_source(ctx))
+        return std::nullopt;
     if(body.find_first_not_of(" \t\n\v\f\r") == std::string_view::npos)
         return refuse(ctx, "the evaluation command has no expression");
     if(body.find("__") != std::string_view::npos)

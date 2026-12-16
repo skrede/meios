@@ -81,7 +81,7 @@ inline resolved substitute(std::string_view raw, meios::eval_policy policy, meio
     recorder heard;
     meios::log_sink_f sink{ std::ref(heard) };
     meios::source_stack sources;
-    const meios::expected<meios::substitution, meios::expansion_error> out =
+    const meios::expected<meios::detail::refined_text, meios::expansion_error> out =
         meios::detail::substitute_refined(raw, scope, sources, "inline.xacro", policy, {}, session,
                                           sink, {});
     return resolved{ out.has_value(), out ? out->text : std::string(), heard.messages };

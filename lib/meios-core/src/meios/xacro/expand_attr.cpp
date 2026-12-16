@@ -38,55 +38,42 @@ std::optional<std::size_t> attr_dom_index(pugi::xml_node in, std::string_view na
 namespace
 {
 
-std::string substituted_text(expand_ctx &ctx, pugi::xml_node in, std::string_view raw,
-                             const std::filesystem::path &document, eval_policy policy, bool &ok,
-                             std::optional<std::size_t> attr_index)
+value bound_or_recorded(expand_ctx &ctx, const expected<value, expansion_error> &result, bool &ok)
+{
+    ok = result.has_value();
+    if(ok)
+        return *result;
+    record_terminal(ctx, result.error());
+    ctx.ok = false;
+    return value{};
+}
+
+value substituted_text(expand_ctx &ctx, pugi::xml_node in, std::string_view raw,
+                       const std::filesystem::path &document, eval_policy policy, bool &ok,
+                       std::optional<std::size_t> attr_index)
 {
     const source_location at = locate(ctx, in);
     const std::string_view host_text =
         ctx.origins.empty() ? std::string_view{} : ctx.origins.back().text;
-    const expected<substitution, expansion_error> result =
+    const expected<refined_text, expansion_error> result =
         substitute_refined(raw, ctx.scope, ctx.sources, document, policy, ctx.backend,
                            ctx.session, ctx.log, at, in, host_text, attr_index);
-    ok = result.has_value();
-    if(!ok)
-    {
-        record_terminal(ctx, result.error());
-        ctx.ok = false;
-        return {};
-    }
-    return result->text;
-}
-
-value as_written(std::string_view text)
-{
-    return value{ std::string(text) };
+    if(!result)
+        return bound_or_recorded(ctx, unexpected<expansion_error>(result.error()), ok);
+    return bound_or_recorded(ctx, result->bound(), ok);
 }
 
 // `spelled` is the view of raw asked whether it is one span, so a nested refusal's offset counts from the start of raw.
-// An absent value with ok still set is a span a lenient policy retained, which binds as written.
 value substituted(expand_ctx &ctx, pugi::xml_node in, std::string_view raw, std::string_view spelled,
                   const std::filesystem::path &document, eval_policy policy, bool &ok,
-                  std::optional<std::size_t> attr_index, value (&bind_text)(std::string_view))
+                  std::optional<std::size_t> attr_index)
 {
     const std::optional<std::string_view> inner = exact_expression(spelled);
     if(!inner)
-    {
-        const std::string text = substituted_text(ctx, in, raw, document, policy, ok, attr_index);
-        return ok ? bind_text(text) : value{};
-    }
+        return substituted_text(ctx, in, raw, document, policy, ok, attr_index);
     const std::size_t base = static_cast<std::size_t>(inner->data() - raw.data());
-    const expected<std::optional<value>, expansion_error> bound =
-        substitute_exact(*inner, base, ctx.scope, ctx.sources, document, policy, ctx.backend,
-                         ctx.session, ctx.log, locate(ctx, in));
-    ok = bound.has_value();
-    if(!ok)
-    {
-        record_terminal(ctx, bound.error());
-        ctx.ok = false;
-        return value{};
-    }
-    return *bound ? **bound : bind_text(raw);
+    return bound_or_recorded(ctx, substitute_exact(*inner, base, ctx.scope, ctx.sources, document, policy, ctx.backend,
+                                                   ctx.session, ctx.log, locate(ctx, in)), ok);
 }
 
 }
@@ -95,14 +82,14 @@ std::string substitute_attr(expand_ctx &ctx, pugi::xml_node in, std::string_view
                             const std::filesystem::path &document, bool &ok,
                             std::optional<std::size_t> attr_index)
 {
-    return substituted_text(ctx, in, raw, document, ctx.mode, ok, attr_index);
+    return substituted_text(ctx, in, raw, document, ctx.mode, ok, attr_index).text().value_or(std::string{});
 }
 
 value substitute_attr_value(expand_ctx &ctx, pugi::xml_node in, std::string_view raw,
                             const std::filesystem::path &document, bool &ok,
                             std::optional<std::size_t> attr_index)
 {
-    return read_literal(substituted(ctx, in, raw, raw, document, ctx.mode, ok, attr_index, as_written));
+    return read_literal(substituted(ctx, in, raw, raw, document, ctx.mode, ok, attr_index));
 }
 
 // An argument stores what text evaluation returns, typed only when the whole attribute is one expression. Classifying
@@ -111,7 +98,7 @@ value substitute_arg_value(expand_ctx &ctx, pugi::xml_node in, std::string_view 
                            const std::filesystem::path &document, bool &ok,
                            std::optional<std::size_t> attr_index)
 {
-    return substituted(ctx, in, raw, raw, document, ctx.mode, ok, attr_index, as_written);
+    return substituted(ctx, in, raw, raw, document, ctx.mode, ok, attr_index);
 }
 
 // A condition reads a padded span by what it yields, so only its trimmed text is asked whether it is one span.
@@ -119,7 +106,7 @@ value substitute_condition_value(expand_ctx &ctx, pugi::xml_node in, std::string
                                  const std::filesystem::path &document, bool &ok,
                                  std::optional<std::size_t> attr_index)
 {
-    return substituted(ctx, in, raw, trim(raw), document, eval_policy::fail, ok, attr_index, as_written);
+    return substituted(ctx, in, raw, trim(raw), document, eval_policy::fail, ok, attr_index);
 }
 
 }

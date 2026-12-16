@@ -77,6 +77,7 @@ void note_env_read(subst_ctx &ctx, std::string_view name)
 
 std::optional<std::string> bound_arg(subst_ctx &ctx, std::string_view name, const value &bound)
 {
+    ctx.kept_source        = ctx.kept_source || bound.is_kept_source();
     container_text written = python_text(ctx.session, bound, ctx.log, ctx.at);
     if(written.failure == eval_failure_kind::unsupported)
         return fail(ctx, diagnostic_code::unresolved_arg, "$(arg " + std::string(name) + ") holds " + with_article(kind_name(bound.kind())) + ' ' + written.refusal);

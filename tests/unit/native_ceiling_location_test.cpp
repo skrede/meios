@@ -22,7 +22,7 @@ namespace
 using error_sink_test::error_sink;
 using error_sink_test::ends_on_one_record;
 using error_sink_test::every_record_names;
-using substituted = meios::expected<meios::substitution, meios::expansion_error>;
+using substituted = meios::expected<meios::detail::refined_text, meios::expansion_error>;
 
 const meios::source_location span_at{"robot.xacro", 7, 3};
 

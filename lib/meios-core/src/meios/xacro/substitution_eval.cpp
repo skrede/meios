@@ -98,7 +98,10 @@ std::optional<std::string> eval_expr(subst_ctx &ctx, std::string_view expression
     if(direct.failed())
         return std::nullopt;
     if(direct.bound)
+    {
+        ctx.kept_source = ctx.kept_source || direct.bound->is_kept_source();
         return direct.bound->text();
+    }
     latching_sink loud(ctx);
     if(ctx.mode == eval_policy::fail)
         return run_backend(ctx, names, expr, loud);
@@ -116,6 +119,8 @@ std::optional<std::string> eval_expr(subst_ctx &ctx, std::string_view expression
 
 std::optional<std::string> eval_stripped(subst_ctx &ctx, std::string_view expression)
 {
+    if(refuse_spliced_source(ctx))
+        return std::nullopt;
     return eval_expr(ctx, python_stripped(expression), ctx.scope);
 }
 

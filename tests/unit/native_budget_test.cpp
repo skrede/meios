@@ -55,7 +55,7 @@ run substitute(std::string_view raw, meios::eval_policy policy, meios::detail::e
     meios::source_stack sources;
     recorder heard;
     meios::log_sink_f sink{ std::ref(heard) };
-    const meios::expected<meios::substitution, meios::expansion_error> out =
+    const meios::expected<meios::detail::refined_text, meios::expansion_error> out =
         meios::detail::substitute_refined(raw, scope, sources, "inline.xacro", policy, {}, session,
                                           sink, {});
     return run{ out.has_value(), session.counters.steps, heard.messages };

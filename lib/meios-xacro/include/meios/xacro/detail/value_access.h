@@ -70,6 +70,13 @@ inline value value::make_keys_view(std::vector<value> keys)
     return view;
 }
 
+inline value value::make_kept_source(std::string text)
+{
+    value kept(std::move(text));
+    kept.m_kept_source = true;
+    return kept;
+}
+
 inline value value::with_yaml_origin() const
 {
     value marked(*this);

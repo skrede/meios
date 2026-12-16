@@ -157,7 +157,7 @@ value parse_dotted(parser &p, std::string_view head)
     if(bound.failed())
         return p.fail_reported(bound.failure);
     if(bound.bound)
-        return member_of(p, *bound.bound, member);
+        return refuses_kept_source(p, head, *bound.bound) ? value{} : member_of(p, *bound.bound, member);
     if(listed(global_heads, head))
         return global_head_member(p, head, member);
     if(head == "xacro" && xacro_helper_named(member))

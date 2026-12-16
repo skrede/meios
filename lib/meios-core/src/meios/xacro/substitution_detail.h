@@ -64,7 +64,7 @@ struct subst_ctx
               const source_location &anchor = {})
         : log(sink), sources(pkg_sources), scope(names), session(load), core(load), document(doc),
           at(anchor), node_anchor(anchor), mode(policy), backend(inject),
-          last_kind(eval_failure_kind::none), terminal(), include()
+          last_kind(eval_failure_kind::none), kept_source(false), spliced_source(false), terminal(), include()
     {
     }
 
@@ -80,6 +80,10 @@ struct subst_ctx
     eval_policy mode;
     std::shared_ptr<evaluator_handle> backend;
     eval_failure_kind last_kind;
+    // Set once the scanned text holds the source of an expression left unevaluated.
+    bool kept_source;
+    // The same of the nested text scanned last, which an expression asks before it reads that text.
+    bool spliced_source;
     // Only the first terminal failure is kept: a later refusal neither replaces it nor emits a second error.
     std::optional<expansion_error> terminal;
     // Forward-scan refinement inputs, empty on the public substitute() path.
@@ -107,19 +111,27 @@ bool refuse_recorded(subst_ctx &ctx, const expansion_error &cause);
 // headroom on a 512 KiB thread that the grammar's own nesting keeps.
 inline constexpr std::size_t nested_scan_cost = 4;
 
+// The level also keeps the enclosing text's mark apart from its own: a nested scan's frame holds nothing else for it.
 // A crossed ceiling is reported by the session against the real sink, so its cause is copied here for the caller.
 struct span_level
 {
     span_level(subst_ctx &owner, std::size_t weight)
-        : ctx(owner), cost(weight), entered(owner.session.enter_span(weight, owner.log, owner.at))
+        : ctx(owner), cost(weight), entered(owner.session.enter_span(weight, owner.log, owner.at)), around(owner.kept_source)
     {
+        ctx.kept_source = false;
         if(!entered && ctx.session.terminal)
             refuse_recorded(ctx, *ctx.session.terminal);
     }
 
     span_level(const span_level &) = delete;
 
-    ~span_level() { if(entered) ctx.session.leave_span(cost); }
+    ~span_level()
+    {
+        if(entered)
+            ctx.session.leave_span(cost);
+        ctx.spliced_source = ctx.kept_source;
+        ctx.kept_source    = around;
+    }
 
     bool admitted() const { return entered; }
 
@@ -127,7 +139,11 @@ private:
     subst_ctx &ctx;
     std::size_t cost;
     bool entered;
+    bool around;
 };
+
+// True once it has refused, as unsupported, an expression whose text took in source a nested span left unevaluated.
+bool refuse_spliced_source(subst_ctx &ctx);
 
 std::optional<std::string> eval_expr(subst_ctx &ctx, std::string_view expression, const eval_scope &names);
 
@@ -146,8 +162,8 @@ std::optional<std::string_view> exact_expression(std::string_view raw);
 // expression's offset into the whole value, so a nested refusal names its real column.
 std::optional<value> eval_exact(subst_ctx &ctx, std::string_view expr, std::size_t base);
 
-// An empty value arm is a span a lenient policy retained verbatim, which the caller binds as the text the author wrote.
-expected<std::optional<value>, expansion_error> substitute_exact(
+// A span a lenient policy retained answers its source text, marked as such.
+expected<value, expansion_error> substitute_exact(
     std::string_view expr, std::size_t base, const eval_scope &scope, source_stack &sources,
     const std::filesystem::path &document, eval_policy policy,
     const std::shared_ptr<evaluator_handle> &backend, eval_session &session, log_sink &log,
@@ -160,9 +176,17 @@ bool scan(subst_ctx &ctx, std::string_view raw, std::string &out, std::size_t ba
 bool expand_span(subst_ctx &ctx, std::string_view raw, std::size_t dollar, std::string &out,
                  std::size_t &cursor, std::size_t base);
 
+struct refined_text
+{
+    std::string text;
+    bool kept_source;
+
+    value bound() const { return kept_source ? value::make_kept_source(text) : value{ text }; }
+};
+
 // Charges the load's own session and lets an attribute-hosted failing token refine the node anchor's column; the public
 // substitute() keeps the node anchor and charges a session that lives only as long as the call.
-expected<substitution, expansion_error> substitute_refined(
+expected<refined_text, expansion_error> substitute_refined(
     std::string_view raw, const eval_scope &scope, source_stack &sources,
     const std::filesystem::path &document, eval_policy policy,
     const std::shared_ptr<evaluator_handle> &backend, eval_session &session, log_sink &log,

@@ -118,6 +118,8 @@ value argument_text(parser &p, const value &argument)
     if(!bound)
         return p.fail("the argument '" + *name + "' has no value here: no caller supplied it, and no declaration the expansion has reached gives it a default",
                       diagnostic_code::unresolved_arg);
+    if(refuses_kept_source(p, *name, *bound))
+        return value{};
     const std::optional<std::string> text = python_text(p, *bound, "the argument '" + *name + "' holds ");
     if(!text)
         return value{};

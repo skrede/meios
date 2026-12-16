@@ -25,12 +25,12 @@ namespace meios
 class value
 {
 public:
-    value() : m_from_yaml(false), m_keys_view(false), m_data() {}
-    explicit value(bool flag) : m_from_yaml(false), m_keys_view(false), m_data(flag) {}
-    explicit value(std::int64_t number) : m_from_yaml(false), m_keys_view(false), m_data(number) {}
-    explicit value(double number) : m_from_yaml(false), m_keys_view(false), m_data(number) {}
-    explicit value(std::string text) : m_from_yaml(false), m_keys_view(false), m_data(std::move(text)) {}
-    explicit value(detail::wide_integer number) : m_from_yaml(false), m_keys_view(false), m_data(std::move(number)) {}
+    value() : m_from_yaml(false), m_keys_view(false), m_kept_source(false), m_data() {}
+    explicit value(bool flag) : m_from_yaml(false), m_keys_view(false), m_kept_source(false), m_data(flag) {}
+    explicit value(std::int64_t number) : m_from_yaml(false), m_keys_view(false), m_kept_source(false), m_data(number) {}
+    explicit value(double number) : m_from_yaml(false), m_keys_view(false), m_kept_source(false), m_data(number) {}
+    explicit value(std::string text) : m_from_yaml(false), m_keys_view(false), m_kept_source(false), m_data(std::move(text)) {}
+    explicit value(detail::wide_integer number) : m_from_yaml(false), m_keys_view(false), m_kept_source(false), m_data(std::move(number)) {}
 
     // A character pointer would convert to bool ahead of std::string, turning an authored literal into a boolean.
     value(const char *) = delete;
@@ -43,11 +43,15 @@ public:
     static value make_mapping(std::vector<entry> entries);
     // The answer of a mapping's keys(): of the sequence kind, though Python neither indexes nor joins one.
     static value make_keys_view(std::vector<value> keys);
+    // The source text of an expression a lenient policy left unevaluated. It is written as any string is, but no
+    // expression computes on it.
+    static value make_kept_source(std::string text);
 
     value_kind kind() const { return static_cast<value_kind>(m_data.index()); }
 
     bool from_yaml() const { return m_from_yaml; }
     bool is_keys_view() const { return m_keys_view; }
+    bool is_kept_source() const { return m_kept_source; }
 
     value with_yaml_origin() const;
     // Clears the mark of this value alone, not of what it holds.
@@ -75,12 +79,13 @@ private:
 
     bool m_from_yaml;
     bool m_keys_view;
+    bool m_kept_source;
     std::variant<std::monostate, bool, std::int64_t, double, std::string, sequence_ref,
                  mapping_ref, detail::wide_integer>
         m_data;
 
-    explicit value(sequence_ref node) : m_from_yaml(false), m_keys_view(false), m_data(std::move(node)) {}
-    explicit value(mapping_ref node) : m_from_yaml(false), m_keys_view(false), m_data(std::move(node)) {}
+    explicit value(sequence_ref node) : m_from_yaml(false), m_keys_view(false), m_kept_source(false), m_data(std::move(node)) {}
+    explicit value(mapping_ref node) : m_from_yaml(false), m_keys_view(false), m_kept_source(false), m_data(std::move(node)) {}
 
     template <typename T>
     std::optional<T> held() const

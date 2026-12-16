@@ -261,9 +261,17 @@ changes onwards to a stable `v1.0.0` release.
   already. The corpus test loads each, and the live comparison holds each whole to what xacro renders.
 - `meios::value::depth`, the nesting depth of a value: zero for a scalar, and one more than its deepest
   element for a sequence or a mapping.
+- `meios::value::make_kept_source` and `is_kept_source`: a string that is the source text of an
+  expression a lenient policy left unevaluated.
 
 ### Changed
 
+- Under the `warn` and `skip` policies, no expression computes on the source text of an unsupported
+  one. With a property `p` written `${(1,2)}`, `${len(p)}` rendered `8` and
+  `<xacro:if value="${len(p) == 2}">` dropped its content. Now an expression reading `p` is unsupported
+  itself: it is left as written in text and attributes, and a condition refuses under
+  `unsupported_expression`. This holds through a copy, a macro parameter and an argument. `${p}`
+  and `$(arg a)` alone still write the text. `meios::eval-python` keeps no such text.
 - The built-in evaluator refuses to build a list or a `dict(...)` nested deeper than 128 levels, under
   `expansion_budget_exceeded`, where a `dict(...)` nested through properties could exhaust the stack. A
   string, and the digits of an integer past 64 bits, kept in either now count against the byte ceiling

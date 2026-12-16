@@ -56,6 +56,7 @@ bool leave_verbatim(subst_ctx &ctx, std::string_view span, std::size_t span_offs
             "left an unsupported substitution verbatim at offset " + std::to_string(span_offset)
                 + " in " + ctx.document.string());
     out.append(span);
+    ctx.kept_source = true;
     return true;
 }
 

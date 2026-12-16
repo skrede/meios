@@ -2,6 +2,7 @@
 #include "eval_parser.h"
 #include "eval_constants.h"
 #include "reference_names.h"
+#include "eval_numeric_ops.h"
 
 #include "meios/xacro/value.h"
 #include "meios/xacro/eval_scope.h"
@@ -77,7 +78,7 @@ value member_value(parser &p, const name_read &read, std::string_view name)
     if(read.failed())
         return p.fail_reported(read.failure);
     if(read.bound)
-        return *read.bound;
+        return refuses_kept_source(p, name, *read.bound) ? value{} : *read.bound;
     if(listed(global_heads, name) && p.accept(token_kind::dot))
         return global_head_through(p, name);
     if(!p.at(token_kind::lparen))

@@ -68,7 +68,12 @@ value read_literal(std::string_view text)
 
 value read_literal(const value &bound)
 {
-    return bound.kind() == value_kind::string ? read_literal(*bound.text()) : bound;
+    if(bound.kind() != value_kind::string)
+        return bound;
+    const std::string text = *bound.text();
+    if(bound.is_kept_source())
+        return quoted(text) ? value::make_kept_source(text.substr(1, text.size() - 2)) : bound;
+    return read_literal(text);
 }
 
 }

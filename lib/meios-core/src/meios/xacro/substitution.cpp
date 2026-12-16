@@ -7,6 +7,7 @@
 #include "meios/xacro/evaluator_limits.h"
 
 #include "meios/diagnostic/log_sink.h"
+#include "meios/diagnostic/diagnostic_code.h"
 #include "meios/diagnostic/expansion_error.h"
 #include "meios/diagnostic/source_location.h"
 
@@ -83,7 +84,17 @@ bool scan(subst_ctx &ctx, std::string_view raw, std::string &out, std::size_t ba
     return true;
 }
 
-expected<substitution, expansion_error> substitute_refined(
+bool refuse_spliced_source(subst_ctx &ctx)
+{
+    if(!ctx.spliced_source)
+        return false;
+    if(ctx.mode == eval_policy::fail)
+        refuse_terminal(ctx, diagnostic_code::unsupported_expression, "an expression reads the source text of one left unevaluated");
+    ctx.last_kind = eval_failure_kind::unsupported;
+    return true;
+}
+
+expected<refined_text, expansion_error> substitute_refined(
     std::string_view raw, const eval_scope &scope, source_stack &sources,
     const std::filesystem::path &document, eval_policy policy,
     const std::shared_ptr<evaluator_handle> &backend, eval_session &session, log_sink &log,
@@ -97,10 +108,10 @@ expected<substitution, expansion_error> substitute_refined(
     ctx.host = host;
     ctx.host_text = host_text;
     ctx.attr_index = attr_index;
-    std::string out;
-    if(!scan(ctx, raw, out, 0))
+    refined_text resolved{ std::string(), false };
+    if(!scan(ctx, raw, resolved.text, 0))
         return refuse(ctx);
-    const substitution resolved{ std::move(out) };
+    resolved.kept_source = ctx.kept_source;
     return resolved;
 }
 

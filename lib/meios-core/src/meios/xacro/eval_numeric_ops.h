@@ -43,8 +43,12 @@ bool admits_reading_of(parser &p, std::uint64_t bytes);
 // The same for a search, whose worst case reads the whole pattern at each place it can start.
 bool admits_search_of(parser &p, std::size_t text, std::size_t pattern);
 
+// True once it has refused a read of source text a lenient policy left unevaluated.
+bool refuses_kept_source(parser &p, std::string_view name, const value &one);
+
 // A value read by name or by key is a copy, which a comprehension can ask for once per item.
 value read_copy(parser &p, const value &one);
+value read_named(parser &p, std::string_view name, const value &one);
 
 // Asked before the exponentiation runs, since a check on its result cannot bound the work.
 bool admits_power(parser &p, const value &a, const value &b);

@@ -87,17 +87,15 @@ std::optional<value> substitute_level(expand_ctx &ctx, const deferred_origin &fr
     const std::optional<std::string_view> inner = exact_expression(text);
     if(!inner)
     {
-        const expected<substitution, expansion_error> mixed =
+        const expected<refined_text, expansion_error> mixed =
             substitute_refined(text, ctx.scope, ctx.sources, from.document, ctx.mode, ctx.backend, ctx.session, log,
                                at, from.host, from.origin.text, from.attr_index);
-        return mixed ? std::optional<value>(read_literal(mixed->text)) : std::nullopt;
+        return mixed ? std::optional<value>(read_literal(mixed->bound())) : std::nullopt;
     }
     const std::size_t base = static_cast<std::size_t>(inner->data() - text.data());
-    const expected<std::optional<value>, expansion_error> exact = substitute_exact(
+    const expected<value, expansion_error> exact = substitute_exact(
         *inner, base, ctx.scope, ctx.sources, from.document, ctx.mode, ctx.backend, ctx.session, log, at);
-    if(!exact)
-        return std::nullopt;
-    return *exact ? read_literal(**exact) : read_literal(text);
+    return exact ? std::optional<value>(read_literal(*exact)) : std::nullopt;
 }
 
 // A refusal is located inside the definition's own text, but the active document stays the file
