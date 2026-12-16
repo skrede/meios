@@ -1795,8 +1795,9 @@ which is a rule a real robot description reaches: one auxiliary document in the 
 a key twice. And a key need not be text — a document may write a number, a boolean or an empty key, and
 it loads. Two such keys are the same key by one rule: the numeric kinds compare by value across their
 whole range (`1` and `true` are one key), while text and a null compare only within their own kind
-(`'1'` and `1` are two). What a non-text key does *not* have is a way to be read: every subscript key
-is text, so such an entry loads, counts and can collide, and no expression reaches it. A value written
+(`'1'` and `1` are two). A non-text key is given back by `list`, by `keys()`, by a comprehension over the
+mapping and by the mapping's own text, but a subscript and a membership test in the mapping itself take
+text alone, so neither `d[1]` nor `1 in d` reads such an entry. A value written
 with no key at all is not an empty key: a `:` that opens an entry with nothing before it, the line
 `: x` after `b: 1`, `{b: 1, : x}` in flow form, or the same nested under a key, refuses under
 `expression_error`, naming the line and column of that `:`, while the explicit empty key, `? ` then

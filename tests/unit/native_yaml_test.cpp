@@ -129,6 +129,26 @@ TEST_CASE("a key is read in any of the scalar kinds a document can write", "[nat
     }
 }
 
+TEST_CASE("a key that is not text is listed and found, and no look-up in the mapping takes it", "[native][yaml]")
+{
+    const std::pair<std::string_view, std::string_view> rows[] = {
+            {"${list(xacro.load_yaml(params_file))}", "value [1, False, 2.5, None]"},
+            {"${list(xacro.load_yaml(params_file).keys())}", "value [1, False, 2.5, None]"},
+            {"${[k for k in xacro.load_yaml(params_file)]}", "value [1, False, 2.5, None]"},
+            {"${1 in xacro.load_yaml(params_file).keys()}", "value True"},
+            {"${None in xacro.load_yaml(params_file).keys()}", "value True"},
+            {"${xacro.load_yaml(params_file)}", "value {1: 'i', False: 'b', 2.5: 'r', None: 'n'}"},
+            {"${xacro.load_yaml(params_file)[1]}", ""},
+            {"${xacro.load_yaml(params_file)[None]}", ""},
+            {"${1 in xacro.load_yaml(params_file)}", ""},
+    };
+    for(const std::pair<std::string_view, std::string_view> &row : rows)
+    {
+        INFO(row.first);
+        CHECK(substitute("1: i\nfalse: b\n2.5: r\n~: n\n", meios::evaluator_limits{}, meios::eval_policy::fail, row.first).text == row.second);
+    }
+}
+
 TEST_CASE("every value a document produces reports its origin at every depth", "[native][yaml]")
 {
     const probe out = read("a:\n  b:\n    c: 1\n  d:\n    - 2\n");

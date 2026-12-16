@@ -109,7 +109,7 @@ What closed the other seven:
 | `sequence-subscript`, `string-membership`, `named-split` | already inside the pinned Franka description, and reached once a block argument's contents were evaluated where the caller wrote them rather than where a macro inserts them. No acquisition. Seven pinned Franka rows carry all three, and the gantry and the openarm rows carry the first as well. |
 | `mapping-literal` | pinned first in the Kinova arm and in a second top-level document of the already-pinned Universal Robots package. Both of these reach it through a macro-parameter default the caller overrides, which is only evaluated at all because a default is now evaluated whether or not the caller supplied the parameter. The openarm description, pinned since, carries it too. |
 | `merge-key`, `document-sequence`, `negative-index` | witnessed together by a gantry description written in this repository, exactly as the finding below recommends: its joint-limit table factors a repeated block behind an anchor, and a table like that writes each axis's range and vector as a short sequence and reads the ends of a range by index. The openarm description, pinned since, carries the last two as well. |
-| `non-string-key` | **still unwitnessed, and deliberately so.** The key is admitted and takes its place in the mapping, but every subscript spelling here is text, so a load exercising it would exercise a dead end rather than a construct. Its evidence is a unit case and a divergence-manifest row instead of a pinned row. |
+| `non-string-key` | **still unwitnessed.** No surveyed description writes such a key. It is admitted, and `list`, `keys()` and a comprehension give it back, but a subscript takes text alone, so the value under it cannot be read by itself. Its evidence is unit cases and a divergence-manifest row instead of a pinned row. |
 
 The eight the survey set out to find carriers for were:
 
@@ -223,11 +223,12 @@ and the shapes that produce a numeric or boolean key in YAML — an index table,
 `off`, `yes` or `no` — do not arise in that vocabulary. Evidence for this construct will have to be
 authored rather than found, and this survey's recommendation is to stop looking for it.
 
-**And authoring one was declined, on a measurement rather than on effort.** Such a key is admitted by
-the reader and takes its place in the mapping, but every subscript spelling this evaluator has is
-text, so no expression reaches the entry: a description written to exercise the construct would
-exercise a dead end. It is recorded as supported and unwitnessed instead, and what carries it is a
-unit case and a row in the reviewed divergence manifest.
+**And authoring one was declined, on a measurement rather than on effort.** When the survey
+ran, such a key was admitted by the reader and no expression reached it, so a description written to
+exercise the construct would have exercised a dead end. The list constructs added since give the key
+back, through `list`, `keys()` and a comprehension, while a subscript still takes text alone. The
+construct stays recorded as supported and unwitnessed, and what carries it is unit cases and a row in
+the reviewed divergence manifest.
 
 ## Candidates considered and not selected
 

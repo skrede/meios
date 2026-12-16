@@ -108,9 +108,9 @@ inline constexpr coverage form_coverage[] = {
       "selected by the document's bytes and never by an expression, as the sequence-rooted "
       "document is; asserted at the reader's own tier by the native_yaml stem" },
     { form::non_string_key, "", "",
-      "admitted by the reader and reachable by no subscript, every subscript key here being "
-      "text, so no expression spelling drives it; held by the reviewed divergence "
-      "non_text_mapping_key" },
+      "selected by the document's bytes and never by an expression, as the sequence-rooted "
+      "document is; asserted at the reader's own tier by the native_yaml stem, and the subscript "
+      "that refuses it held by the reviewed divergence non_text_mapping_key" },
     { form::global_constant, "expressions", "n76 n77 n78 n79 n80 n81 n82 n83 n84", "" },
     { form::math_head, "expressions", "n85 n86 n87 n88 n89 n90 n91 n92 n93", "" },
     { form::python_head, "expressions", "n94 n95 n96 n97", "" },
