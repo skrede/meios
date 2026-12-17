@@ -3,6 +3,7 @@
 
 #include "python_eval_helpers.h"
 #include "python_eval_namespace.h"
+#include "python_eval_yaml_depth.h"
 
 #include "meios/xacro/eval_failure_kind.h"
 
@@ -12,6 +13,7 @@
 #include <pybind11/embed.h>
 
 #include <string>
+#include <cstddef>
 #include <cstdint>
 #include <algorithm>
 
@@ -60,51 +62,69 @@ inline pybind11::object tagged_real(const pybind11::dict &priv, yaml_context &ct
     throw refused_helper(ctx, diagnostic_code::expression_error, "the unit-tagged YAML scalar \"" + text + "\" does not evaluate to a number: " + message);
 }
 
-inline pybind11::object resolved(const pybind11::object &leaf, pybind11::dict &seen, const pybind11::handle &node);
+inline std::uintptr_t identity(const pybind11::handle &node)
+{
+    return reinterpret_cast<std::uintptr_t>(node.ptr());
+}
 
-inline pybind11::list resolved_items(const pybind11::object &leaf, pybind11::dict &seen, const pybind11::handle &node, const pybind11::int_ &key)
+inline pybind11::object resolved(const pybind11::object &leaf, pybind11::dict &seen, yaml_depths &depths, const pybind11::handle &node, std::size_t around);
+
+inline pybind11::list resolved_items(const pybind11::object &leaf, pybind11::dict &seen, yaml_depths &depths, const pybind11::handle &node, std::size_t around)
 {
     pybind11::list out;
-    seen[key] = out;
+    seen[pybind11::int_(identity(node))] = out;
+    depths.open(identity(node), around);
     for(const pybind11::handle item : node)
-        out.append(resolved(leaf, seen, item));
+    {
+        out.append(resolved(leaf, seen, depths, item, around + 1));
+        depths.nest(identity(node), identity(item));
+    }
     return out;
 }
 
-inline pybind11::dict resolved_entries(const pybind11::object &leaf, pybind11::dict &seen, const pybind11::handle &node, const pybind11::int_ &key)
+inline pybind11::dict resolved_entries(const pybind11::object &leaf, pybind11::dict &seen, yaml_depths &depths, const pybind11::handle &node, std::size_t around)
 {
     pybind11::dict out;
-    seen[key] = out;
+    seen[pybind11::int_(identity(node))] = out;
+    depths.open(identity(node), around);
     for(const auto &[name, item] : pybind11::reinterpret_borrow<pybind11::dict>(node))
-        out[resolved(leaf, seen, name)] = resolved(leaf, seen, item);
+    {
+        out[resolved(leaf, seen, depths, name, around + 1)] = resolved(leaf, seen, depths, item, around + 1);
+        depths.nest(identity(node), identity(name));
+        depths.nest(identity(node), identity(item));
+    }
     return out;
 }
 
-inline pybind11::object fresh(const pybind11::object &leaf, pybind11::dict &seen, const pybind11::handle &node, const pybind11::int_ &key)
+inline pybind11::object fresh(const pybind11::object &leaf, pybind11::dict &seen, yaml_depths &depths, const pybind11::handle &node, std::size_t around)
 {
     if(pybind11::isinstance<pybind11::dict>(node))
-        return resolved_entries(leaf, seen, node, key);
+        return resolved_entries(leaf, seen, depths, node, around);
     if(pybind11::isinstance<pybind11::list>(node))
-        return resolved_items(leaf, seen, node, key);
+        return resolved_items(leaf, seen, depths, node, around);
     if(pybind11::isinstance<pybind11::tuple>(node))
-        return pybind11::tuple(resolved_items(leaf, seen, node, key));
+        return pybind11::tuple(resolved_items(leaf, seen, depths, node, around));
     if(pybind11::isinstance<pybind11::set>(node))
-        return pybind11::set(resolved_items(leaf, seen, node, key));
+        return pybind11::set(resolved_items(leaf, seen, depths, node, around));
     return leaf(node);
 }
 
 // Every node is resolved once, keyed by identity, so an alias costs one visit and a recursive document terminates.
-inline pybind11::object resolved(const pybind11::object &leaf, pybind11::dict &seen, const pybind11::handle &node)
+// The walk recurses on the native stack, which the depth bound keeps it from exhausting.
+inline pybind11::object resolved(const pybind11::object &leaf, pybind11::dict &seen, yaml_depths &depths, const pybind11::handle &node, std::size_t around)
 {
-    const pybind11::int_ key(reinterpret_cast<std::uintptr_t>(node.ptr()));
+    const pybind11::int_ key(identity(node));
     if(seen.contains(key))
+    {
+        depths.admit(identity(node), around);
         return seen[key];
-    pybind11::object out = fresh(leaf, seen, node, key);
+    }
+    pybind11::object out = fresh(leaf, seen, depths, node, around);
     seen[key]            = out;
     return out;
 }
 
-inline pybind11::object without_tags(const pybind11::dict &priv, yaml_context &ctx, const pybind11::object &parsed)
+inline pybind11::object without_tags(const pybind11::dict &priv, yaml_context &ctx, const std::string &spec, const pybind11::object &parsed)
 {
     const pybind11::dict names     = global_table(priv, xacro_helpers(priv, ctx));
     const pybind11::object tagged  = priv["_Tagged"];
@@ -112,7 +132,8 @@ inline pybind11::object without_tags(const pybind11::dict &priv, yaml_context &c
             [priv, &ctx, names, tagged](const pybind11::object &node)
             { return pybind11::isinstance(node, tagged) ? tagged_real(priv, ctx, names, node) : node; });
     pybind11::dict seen;
-    return resolved(leaf, seen, parsed);
+    yaml_depths depths(ctx, spec);
+    return resolved(leaf, seen, depths, parsed, 0);
 }
 
 }

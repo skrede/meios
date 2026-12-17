@@ -64,7 +64,8 @@ if(TARGET meios_eval-python)
 
     set(eval_python_yaml_src ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_yaml_test.cpp)
     if(EXISTS ${eval_python_yaml_src})
-        add_executable(eval_python_yaml_test ${eval_python_yaml_src})
+        add_executable(eval_python_yaml_test ${eval_python_yaml_src}
+            ${CMAKE_CURRENT_SOURCE_DIR}/unit/eval_python_yaml_depth_test.cpp)
         target_link_libraries(eval_python_yaml_test
             PRIVATE meios::core meios::model meios::io meios::xacro meios::eval-python
                 Catch2::Catch2WithMain)

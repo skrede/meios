@@ -16,8 +16,8 @@ namespace detail
 {
 
 // A container is destroyed recursively, where nothing can refuse, and this many levels of it leave more than half of a
-// 512 KiB stack in an unoptimized build. No node enforces it: the built-in evaluator and the YAML module each refuse a
-// container past it.
+// 512 KiB stack in an unoptimized build. No node enforces it: the built-in evaluator and each reader of an auxiliary
+// document refuse a container past it.
 inline constexpr std::size_t container_depth_bound = 128;
 
 // Elements are a vector of the incomplete value, with mapping keys in a vector beside it, as only the container itself

@@ -447,6 +447,10 @@ changes onwards to a stable `v1.0.0` release.
 
 ### Fixed
 
+- `meios::eval-python` refuses an auxiliary document that nests a list or a mapping deeper than 128
+  levels, under `expansion_budget_exceeded` at every policy, as the built-in evaluator does. A chain of
+  YAML anchors, each wrapping an alias to the one before, could end the process with a stack overflow.
+  A shorter chain past the bound loaded before and refuses now.
 - `meios validate` reads the auxiliary documents a description loads with `xacro.load_yaml`. Before, it
   reported every such description as `unsupported-feature` and exited with 4, though `flatten` and
   `info` read it.

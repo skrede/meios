@@ -38,7 +38,7 @@ inline pybind11::object fetch_and_parse(const pybind11::dict &priv, const pybind
 {
     const text_resource_result text = ctx.scope.load_text(spec);
     if(text)
-        return wrap_yaml(priv, without_tags(priv, ctx, parse(pybind11::str(*text))));
+        return wrap_yaml(priv, without_tags(priv, ctx, spec, parse(pybind11::str(*text))));
     if(text.error() == text_resource_failure::uncontained)
         ctx.rule = std::string(uncontained_rule);
     else

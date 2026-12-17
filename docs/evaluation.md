@@ -573,10 +573,12 @@ nesting depth (64) and alias expansion (1 000 000); the bytes produced (8 000 00
 in bytes of a string it produces (1 000 000). Six of them accumulate across every expression in one
 load rather than resetting per expression, so a document cannot spend a bounded budget an unbounded
 number of times; the other five are high-water marks instead, because what they bound is the most any
-one expression reaches and not how often it is reached. A ceiling requested as zero is refused and
-takes its default, so there is no spelling that means unbounded. Crossing one is terminal and stops the
-load at the position that crossed it: a load continuing past its own ceiling would report a partial
-answer as a whole one. Beside the eleven, an integer under the built-in evaluator holds at most 4300
+one expression reaches and not how often it is reached. The defaults for an expression's token count,
+the length of a string and the elements built were chosen, not measured. A ceiling requested as zero is
+refused and takes its default, so there is no spelling that means unbounded. Crossing one is terminal
+and stops the load at the position that crossed it: a load continuing past its own ceiling would report
+a partial answer as a whole one.
+Beside the eleven, an integer under the built-in evaluator holds at most 4300
 digits, a fixed bound that cannot be configured and is crossed as the others are: an integer of more
 digits arising anywhere in an expression halts the load under `expansion_budget_exceeded`, and an
 integer raised to a non-negative integer exponent is bounded by it instead of by the magnitude ceiling,
