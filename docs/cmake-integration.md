@@ -245,8 +245,8 @@ With `MEIOS_INSTALL` on, the build installs its export set under the `meios::` n
 modules are installed on purpose: they are consumer-facing API, so a `find_package` consumer must
 reach them the same way an in-tree consumer does.
 
-The version file declares **`SameMinorVersion`** compatibility. A `find_package(meios 0.2 CONFIG)`
-is satisfied by 0.2.x and refused by 0.3.0 — while the library's surface is still moving, a minor
+The version file declares **`SameMinorVersion`** compatibility. A `find_package(meios 0.3 CONFIG)`
+is satisfied by 0.3.x and refused by 0.4.0 — while the library's surface is still moving, a minor
 bump is treated as a break rather than as an upgrade.
 
 ### The install default, and overriding it
