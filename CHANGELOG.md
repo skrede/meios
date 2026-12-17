@@ -8,6 +8,19 @@ changes onwards to a stable `v1.0.0` release.
 
 ### Added
 
+- An include takes `ns=`, so `<xacro:include filename="arm.xacro" ns="arm"/>` keeps that file's properties and macros
+  apart: `${arm.width}` reads a property and `<xacro:arm.link/>` calls a macro.
+- `xacro:call` calls the macro its `macro` attribute names, `xacro:element` writes an element whose name is evaluated, and
+  `xacro:attribute` sets an attribute on the element it stands in.
+- A property written without a value holds the elements inside it, and `xacro:insert_block` writes them out.
+- A property's `lazy_eval="false"` evaluates it where it is written.
+- `optional="true"` on an include skips a file that cannot be found or read, with a note. The attribute may be an expression.
+- The built-in evaluator computes with integers of any size up to 4300 digits, so `${2**70}` renders
+  `1180591620717411303424`. An integer past 64 bits used to refuse as an overflow, or to render as a real.
+- The built-in evaluator reads hexadecimal, octal and binary integer literals, and digits grouped with underscores, so
+  `${0x10}` renders `16` and `${1_000}` renders `1000`.
+- `$(eval ...)` reads a numeric argument as a number, so `$(eval n*2)` over an argument `2` renders `4`.
+- `$(cwd)` renders the working directory. `$()` is kept as text.
 - `operation_kind::contain`, named `"contain"`: the typed refusal a source answers from `try_locate`
   for a file it finds outside every directory it admits, carrying `std::errc::permission_denied` as
   its native code. A source stack ends a lookup at it, so no lower layer's copy of that file is read.
@@ -266,6 +279,30 @@ changes onwards to a stable `v1.0.0` release.
 
 ### Changed
 
+- `${name}` no longer reads an argument: it refuses under `undefined_property` and names the `$(arg name)` spelling.
+  Arguments and properties are two tables now, as in xacro. A property no longer changes what `$(arg name)` answers, and a
+  property's `default=` binds when an argument has the same name.
+- `$(arg name)` above the argument's declaration refuses under `unresolved_arg` unless the caller supplied a value. It used
+  to read the default written further down.
+- A property is evaluated when it is first read, so it may name one defined later, and one that is never read cannot fail
+  the load. A property whose value depends on itself refuses with each step named.
+- A relative include is looked for beside the file that writes it. Inside a macro that is the file calling the macro.
+- `and` and `or` yield the operand that decides them, so `${0 or 5}` renders `5` where it rendered `True`.
+- A macro call that sets an undeclared parameter, or passes an element no block parameter takes, refuses. Both were ignored.
+- A macro defined inside another macro is gone once the call returns.
+- Reading a property after `remove="true"` refuses instead of rendering nothing.
+- A property name must be one an expression can read and may not open with two underscores. Any other name refuses where it
+  is written.
+- A property written over a built-in name such as `pi` now takes effect, with a warning. It was ignored.
+- A quoted property value binds the text inside the quotes, so `value="'a b'"` binds `a b`.
+- `$(arg a b)` refuses; the second word was ignored. A run of `$` before anything but `{` or `(`, as in `a$$$b`, refuses,
+  and `$${b}` writes `${b}`.
+- An integer literal other than zero refuses when it opens with a zero, as in `${010}`.
+- `meios info` prints `total_dof` and `independent_dof` in place of `dof`, counted from each joint's motion, the second with
+  the joints that mimic another taken off.
+- The command line drops an argument override with an empty name or value and says so. `:=3` used to be an error.
+- `meios::eval-python` needs Python 3.11 or later. It starts the interpreter without the working directory on its module
+  path and without its signal handlers, and uses an interpreter the program already runs.
 - Under the `warn` and `skip` policies, no expression computes on the source text of an unsupported
   one. With a property `p` written `${(1,2)}`, `${len(p)}` rendered `8` and
   `<xacro:if value="${len(p) == 2}">` dropped its content. Now an expression reading `p` is unsupported
@@ -447,6 +484,11 @@ changes onwards to a stable `v1.0.0` release.
 
 ### Fixed
 
+- The archive writer refuses an entry name that holds a backslash, begins with a drive, has a root, or names a directory or
+  the archive itself, in a write and in a dry run.
+- The text log writes a control character or a line separator in a message visibly, so a quoted value cannot start a further
+  record.
+- A URDF number may follow white space and one plus sign.
 - `meios::eval-python` refuses an auxiliary document that nests a list or a mapping deeper than 128
   levels, under `expansion_budget_exceeded` at every policy, as the built-in evaluator does. A chain of
   YAML anchors, each wrapping an alias to the one before, could end the process with a stack overflow.
