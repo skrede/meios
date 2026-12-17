@@ -447,6 +447,9 @@ changes onwards to a stable `v1.0.0` release.
 
 ### Fixed
 
+- `meios validate` reads the auxiliary documents a description loads with `xacro.load_yaml`. Before, it
+  reported every such description as `unsupported-feature` and exited with 4, though `flatten` and
+  `info` read it.
 - A character reference XML 1.0 forbids (for example `&#x1F;`, `&#0;`, a surrogate, `&#xFFFE;` or a
   value past U+10FFFF, including a decimal too large for 32 bits) now refuses where it is written, with
   its `file:line`, in a xacro document, an included document, the argument scan and a plain URDF.

@@ -601,9 +601,12 @@ before either volume count accrues — so its number is set from the depth at wh
 measured to give out rather than chosen. All three report under the same
 `expansion_budget_exceeded` code — so a crossed ceiling naming a work, output-node or
 expansion-depth limit is one of these three rather than one of the eleven. These three do not take
-the zero rule the eleven do: a zero there is a ceiling already crossed, not an absent one. None of
-the fourteen is reachable through `load()`; that entry point always runs them at their defaults,
-and only the `meios::xacro` seam takes different ones.
+the zero rule the eleven do: a zero there is a ceiling already crossed, not an absent one.
+
+None of the fourteen can be set through `load()`, which always runs them at their defaults.
+`meios::expand()` takes the three expansion limits and no others, so an expansion runs the evaluator's
+eleven at their defaults too. Only a caller that hands a document to a `yaml_parser_handle` itself passes
+an `evaluator_limits` of its own, and it bounds that one read.
 
 ## What this costs
 

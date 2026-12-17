@@ -3,6 +3,8 @@
 #include "verbs/verbs.h"
 #include "verbs/validate.h"
 
+#include "meios/urdf/load.h"
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
@@ -103,7 +105,17 @@ TEST_CASE("cli_validate: a failed expansion reports its class with the messages 
     REQUIRE(report.findings.front().code == 4);
     REQUIRE(report.findings.front().klass == "unsupported-feature");
     REQUIRE_FALSE(report.findings.front().messages.empty());
+    REQUIRE(report.findings.front().messages.front().find("lambda") != std::string::npos);
 }
+
+#ifdef MEIOS_HAS_YAML
+TEST_CASE("cli_validate: a description that loads an auxiliary document validates as it loads")
+{
+    std::string printed;
+    REQUIRE(run_validate_on(fixture("yaml_arm/arm.urdf.xacro"), "", printed) == 0);
+    REQUIRE(printed.find("OK") != std::string::npos);
+}
+#endif
 
 // The class rule is a property of the report, not of a document: no document produces two classes.
 TEST_CASE("cli_validate: the most-severe class wins and the report lists the rest")

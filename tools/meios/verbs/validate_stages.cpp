@@ -2,6 +2,7 @@
 #include "validate.h"
 
 #include "meios/urdf/load.h"
+#include "meios/urdf/yaml_resource.h"
 
 #include "meios/model/topology.h"
 
@@ -12,6 +13,7 @@
 #include "meios/xacro/structural.h"
 #include "meios/xacro/eval_policy.h"
 #include "meios/xacro/include_options.h"
+#include "meios/xacro/evaluator_limits.h"
 
 #include "meios/io/source_stack.h"
 #include "meios/io/text_reader.h"
@@ -75,10 +77,13 @@ load_options probe_options(const std::vector<std::filesystem::path> &roots)
 bool xacro_expands(std::string_view bytes, const std::filesystem::path &path,
                    const std::vector<std::filesystem::path> &roots, recording_sink &sink)
 {
-    eval_scope scope;
+    const include_options includes;
     source_stack sources = build_sources(roots, sink);
+    eval_scope scope;
+    scope.install_text_loader(detail::make_yaml_text_loader(sources, roots, sink, evaluator_limits{}.bytes, includes, path));
+    scope.install_yaml_parser(probe_options(roots).yaml);
     const expected<expansion, expansion_error> expanded =
-        expand(bytes, scope, sources, path, expansion_limits{}, eval_policy::fail, {}, sink, include_options(), roots);
+        expand(bytes, scope, sources, path, expansion_limits{}, eval_policy::fail, {}, sink, includes, roots);
     return expanded.has_value();
 }
 
