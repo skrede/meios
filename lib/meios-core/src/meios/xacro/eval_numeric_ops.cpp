@@ -5,6 +5,7 @@
 #include "eval_keys_view.h"
 #include "eval_math_result.h"
 #include "eval_numeric_ops.h"
+#include "eval_timestamp_use.h"
 
 #include "meios/xacro/value.h"
 
@@ -21,12 +22,12 @@ namespace meios::detail
 namespace
 {
 
-// Concatenation and repetition are a string's only arithmetic meanings here, and a date or time has none, so either
-// reaching an operator refuses as unsupported, which a lenient policy may retain. Any other kind is a genuine fault.
+// Concatenation and repetition are a string's only arithmetic meanings here, so any other operator on one refuses as
+// unsupported, which a lenient policy may retain. Any other kind, a date or time among them, is a fault Python raises on.
 value refuse_kind(parser &p, const value &v)
 {
     const std::string message = named_kind(v) + " operand has no arithmetic meaning here";
-    if(v.kind() == value_kind::string || v.kind() == value_kind::timestamp)
+    if(v.kind() == value_kind::string)
         return p.fail_unsupported(message + " — use eval-python");
     return p.fail(message);
 }
@@ -124,6 +125,8 @@ value unary_pos(parser &p, const value &v)
 
 value add_sub_mul(parser &p, const value &a, const value &b, token_kind op)
 {
+    if(op == token_kind::minus && same_timestamp_sort(a, b))
+        return refuse_timestamp_use(p, "subtraction of");
     if(op == token_kind::plus
        && (a.kind() == value_kind::string || b.kind() == value_kind::string))
         return concatenate(p, a, b);

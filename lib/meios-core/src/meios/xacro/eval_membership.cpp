@@ -5,6 +5,7 @@
 #include "eval_keys_view.h"
 #include "eval_membership.h"
 #include "eval_numeric_ops.h"
+#include "eval_timestamp_use.h"
 
 #include "meios/xacro/value.h"
 #include "meios/xacro/value_render.h"
@@ -87,6 +88,8 @@ value contained_in(parser &p, const value &needle, const value &haystack)
         return substring_of(p, needle, *haystack.text());
     if(haystack.kind() == value_kind::sequence)
         return element_of(p, needle, haystack);
+    if(haystack.kind() == value_kind::timestamp)
+        return refuse_timestamp_misuse(p, "membership in");
     if(haystack.kind() != value_kind::mapping)
         return p.fail_unsupported("membership against " + with_article(kind_name(haystack.kind())) + " — use eval-python");
     const std::optional<std::string> name = needle.text();

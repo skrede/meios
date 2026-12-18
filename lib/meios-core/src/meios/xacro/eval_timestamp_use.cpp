@@ -100,6 +100,13 @@ bool compare_timestamps(parser &p, token_kind op, const value &a, const value &b
     return comparison_holds(op, microseconds_of(*left) <=> microseconds_of(*right));
 }
 
+bool same_timestamp_sort(const value &a, const value &b)
+{
+    const std::optional<timestamp> left  = a.timestamp_value();
+    const std::optional<timestamp> right = b.timestamp_value();
+    return left && right && class_of(*left) == class_of(*right);
+}
+
 bool holds_timestamp(const std::vector<value> &args)
 {
     return std::ranges::any_of(args, is_stamp);
@@ -109,7 +116,7 @@ bool holds_timestamp(const std::vector<value> &args)
 value timestamp_extreme(parser &p, std::string_view name, const std::vector<value> &args)
 {
     if(args.size() == 1)
-        return refuse_timestamp_use(p, std::string(name) + "() over");
+        return refuse_timestamp_misuse(p, std::string(name) + "() over");
     const token_kind wanted = name == "max" ? token_kind::greater : token_kind::less;
     value best              = args[0];
     for(std::size_t i = 1; p.ok && i < args.size(); ++i)
@@ -121,6 +128,11 @@ value timestamp_extreme(parser &p, std::string_view name, const std::vector<valu
 value refuse_timestamp_use(parser &p, std::string_view what)
 {
     return p.fail_unsupported(std::string(what) + " a date or time is not computed by the built-in evaluator — use eval-python");
+}
+
+value refuse_timestamp_misuse(parser &p, std::string_view what)
+{
+    return p.fail(std::string(what) + " a date or time is a type error, as Python defines no such operation on one");
 }
 
 }

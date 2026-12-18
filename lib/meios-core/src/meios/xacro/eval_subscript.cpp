@@ -61,7 +61,7 @@ value index_into(parser &p, const value &container, const value &key)
     if(container.kind() == value_kind::sequence && !container.is_keys_view())
         return position_into(p, container, key);
     if(container.kind() == value_kind::timestamp)
-        return refuse_timestamp_use(p, "a subscript of");
+        return refuse_timestamp_misuse(p, "a subscript of");
     return p.fail(named_kind(container) + " cannot be subscripted here");
 }
 

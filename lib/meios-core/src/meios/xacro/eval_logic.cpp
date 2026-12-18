@@ -106,6 +106,7 @@ value call_unary(parser &p, std::string_view name, const value &arg)
     if(name == "degrees") return real_result(p, need_double(p, arg) * (180.0 / 3.141592653589793));
     const math_fn fn = unary_math_fn(name);
     if(fn != nullptr) return math_result(p, fn, need_double(p, arg));
+    if((name == "int" || name == "float") && arg.kind() == value_kind::timestamp) return refuse_timestamp_misuse(p, std::string(name) + "() of");
     return p.fail_unsupported("unsupported function '" + std::string(name) + "' — use eval-python");
 }
 

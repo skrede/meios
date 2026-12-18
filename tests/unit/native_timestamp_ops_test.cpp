@@ -47,6 +47,19 @@ void require_renders(std::initializer_list<std::string_view> expressions, std::s
     }
 }
 
+void require_errors(std::initializer_list<std::string_view> expressions)
+{
+    for(std::string_view expression : expressions)
+        for(const meios::eval_policy policy : policies)
+        {
+            INFO("expression [" << expression << ']');
+            const native_yaml_test::run out = evaluated(expression, policy);
+            CHECK_FALSE(out.survived);
+            REQUIRE(out.messages.size() == 1);
+            CHECK(out.messages.front().find("eval-python") == std::string::npos);
+        }
+}
+
 }
 
 TEST_CASE("two dates are equal when their fields are, and a date equals no text", "[native][yaml][timestamp]")
@@ -71,16 +84,7 @@ TEST_CASE("dates order among dates, naive datetimes among naive ones and aware d
 
 TEST_CASE("a timestamp ordered against another kind refuses as an error under every policy", "[native][yaml][timestamp]")
 {
-    for(std::string_view expression :
-        {"c['d'] < c['n']", "c['a'] < c['n']", "c['n'] > c['a']", "c['d'] < '3'", "c['d'] < 1", "1 < c['d']", "c['d'] < None", "max(c['d'], c['n'])", "max(1, c['d'])"})
-        for(const meios::eval_policy policy : policies)
-        {
-            INFO("expression [" << expression << ']');
-            const native_yaml_test::run out = evaluated(expression, policy);
-            CHECK_FALSE(out.survived);
-            REQUIRE(out.messages.size() == 1);
-            CHECK(out.messages.front().find("eval-python") == std::string::npos);
-        }
+    require_errors({"c['d'] < c['n']", "c['a'] < c['n']", "c['n'] > c['a']", "c['d'] < '3'", "c['d'] < 1", "1 < c['d']", "c['d'] < None", "max(c['d'], c['n'])", "max(1, c['d'])"});
 }
 
 TEST_CASE("a timestamp writes its str form wherever text is asked for", "[native][yaml][timestamp]")
@@ -91,10 +95,16 @@ TEST_CASE("a timestamp writes its str form wherever text is asked for", "[native
     require_renders({"'%r' % c['d']"}, "datetime.date(2020, 1, 2)");
 }
 
-TEST_CASE("every other use of a timestamp refuses as unsupported, naming eval-python", "[native][yaml][timestamp]")
+TEST_CASE("a use Python refuses with a type error refuses as an error under every policy", "[native][yaml][timestamp]")
 {
-    for(std::string_view expression : {"c['d'].year", "c['d'].strftime('%Y')", "c['d'] + 1", "-c['d']", "+c['d']", "c['d'] * 2", "c['d'] ** 2", "len(c['d'])", "int(c['d'])",
-                                       "float(c['d'])", "abs(c['d'])", "c['d'][0]", "[x for x in c['d']]", "list(c['d'])", "1 in c['d']", "max(c['d'])", "'{}'.format(c['d'])"})
+    require_errors({"len(c['d'])", "list(c['d'])", "c['d'][0]", "[x for x in c['d']]", "max(c['d'])", "min(c['d'])", "-c['d']", "+c['d']", "abs(c['d'])"});
+    require_errors({"int(c['d'])", "float(c['d'])", "math.floor(c['d'])", "c['d'] * 2", "2 * c['d']", "c['d'] ** 2", "c['d'] / 2", "c['d'] // 2", "c['d'] % 2"});
+    require_errors({"c['d'] + 1", "1 + c['d']", "c['d'] - 1", "c['d'] + c['e']", "c['d'] - c['n']", "c['n'] - c['a']", "1 in c['d']", "c['d'] in c['d']"});
+}
+
+TEST_CASE("a member, a method and the difference of two of one sort refuse as unsupported, naming eval-python", "[native][yaml][timestamp]")
+{
+    for(std::string_view expression : {"c['d'].year", "c['d'].strftime('%Y')", "c['d'] - c['e']", "c['n'] - c['m']", "c['a'] - c['b']", "'{}'.format(c['d'])"})
     {
         INFO("expression [" << expression << ']');
         const native_yaml_test::run refused = evaluated(expression, meios::eval_policy::fail);

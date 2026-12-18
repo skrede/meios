@@ -49,7 +49,7 @@ value visited(parser &p, const value &iterable)
     if(iterable.kind() == value_kind::mapping || iterable.kind() == value_kind::string)
         return list_of(p, iterable);
     if(iterable.kind() == value_kind::timestamp)
-        return refuse_timestamp_use(p, "iteration over");
+        return refuse_timestamp_misuse(p, "iteration over");
     return p.fail("a comprehension runs over the characters of text or the elements of a collection, not " + named_kind(iterable));
 }
 

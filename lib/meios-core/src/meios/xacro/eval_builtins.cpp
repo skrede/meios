@@ -38,7 +38,7 @@ value length_of(parser &p, const value &one)
     if(holds_container(one))
         return value{static_cast<std::int64_t>(one.size())};
     if(one.kind() == value_kind::timestamp)
-        return refuse_timestamp_use(p, "len() of");
+        return refuse_timestamp_misuse(p, "len() of");
     return p.fail("len counts the characters of text or the elements of a collection, not " + named_kind(one));
 }
 
@@ -117,7 +117,7 @@ value list_of(parser &p, const value &one)
     if(one.kind() == value_kind::sequence)
         return elements_of(p, one);
     if(one.kind() == value_kind::timestamp)
-        return refuse_timestamp_use(p, "list() of");
+        return refuse_timestamp_misuse(p, "list() of");
     if(one.kind() != value_kind::mapping)
         return p.fail("list takes the characters of text or the elements of a collection, not " + named_kind(one));
     std::optional<std::vector<value>> keys = keys_of(p, one);
