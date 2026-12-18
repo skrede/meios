@@ -1,7 +1,7 @@
 # CMake integration
 
 This is the build reference. Every option meios declares and what it defaults to, the two ways to
-acquire the library, what an installed package carries and what it deliberately withholds, and the
+acquire the library, what an installed package carries and what it needs from your machine, and the
 CMake functions that put a robot description where your program will look for it.
 
 If you are wiring meios into a build for the first time, [Getting started](getting-started.md) is
@@ -295,24 +295,35 @@ endif()
 
 That is what makes an installed package answer honestly about what it holds.
 
-### Modules that build but are not installed
+### Every module that builds is installed
 
-A module can be perfectly good in-tree and still be withheld from the installed package. That is a
-declared property of the module, not an accident:
+An installing build either carries every module it builds or stops. A module the installed export
+could not carry is a declared property of that module, and it is a configure error while
+`MEIOS_INSTALL` is on:
 
-- The withholding must carry a **stated reason**. A module marked as not exportable with no reason
-  is a hard configure error, so the mechanism cannot be used to make a module quietly disappear.
-- The reason is printed as a configure status line, in the form
-  `meios: <target> builds but is not installed, because <reason>`.
-- **The archive and the headers are withheld together.** Installing the headers alone would hand you
-  a translation unit that compiles and then fails to link, with nothing in the package explaining
-  why. Making the absence total means the component mechanism above is the single source of truth
-  about it.
+```
+meios: <target> cannot join the installed export, because <reason>. Configure with MEIOS_INSTALL=OFF, or leave the module out.
+```
 
-One module is withheld today: **`meios::eval-python`**, because its embedded-interpreter link edge
-cannot be re-resolved from an installed tree. Build it and link it in-tree and it works; neither its
-archive nor its headers arrive in your install prefix, and `meios_eval-python_FOUND` is false in
-every package you install from this project.
+- The declaration must carry a **stated reason**. A module marked as not exportable with no reason
+  is a hard configure error whether or not the build installs.
+- With `MEIOS_INSTALL` off, such a module builds and links in-tree as any other does.
+- **The archive and the headers travel together.** An installed header with no importable target
+  behind it would hand you a translation unit that compiles and then fails to link, so the
+  component mechanism above stays the single source of truth about what a package holds.
+
+No module carries the declaration today. **`meios::eval-python`** installs with its archive and its
+headers, and the package declares the interpreter that archive links. That dependency is resolved
+only when you request the component:
+
+```cmake
+find_package(meios CONFIG REQUIRED COMPONENTS eval-python)
+```
+
+The request needs a CPython with its embeddable library, `Development.Embed`, discoverable on your
+machine. A request naming no component, or only other components, never asks for Python, so the
+same package configures on a machine without an interpreter. pybind11 is a dependency of meios's
+own build only, and no consumer needs it.
 
 ## Descriptions your program needs at runtime
 

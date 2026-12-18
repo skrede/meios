@@ -16,15 +16,9 @@ elseif(FX_WITHOUT_REASON STREQUAL "absent")
     meios_add_module(probe TYPE INTERFACE NOT_EXPORTABLE)
 endif()
 
-# Two withheld modules and two kept ones, one of each on either side of the export install call.
-# The kept pair is what makes the withheld pair's absence mean anything: if declaration position
-# decided membership, kept-late would be missing from the installed export too.
-if(FX_EXPORT_ORDER)
-    set(MEIOS_INSTALL ON)
-    meios_add_module(withheld-early TYPE INTERFACE NOT_EXPORTABLE "the early probe states a reason")
-    meios_add_module(kept-early TYPE INTERFACE)
-    install(EXPORT meiosTargets NAMESPACE meios:: FILE meiosTargets.cmake
-            DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/meios)
-    meios_add_module(withheld-late TYPE INTERFACE NOT_EXPORTABLE "the late probe states a reason")
-    meios_add_module(kept-late TYPE INTERFACE)
+# A module stating why the export cannot carry it, declared under either value of the install
+# toggle: the toggle alone decides whether the declaration is an error.
+if(DEFINED FX_UNEXPORTABLE_INSTALL)
+    set(MEIOS_INSTALL ${FX_UNEXPORTABLE_INSTALL})
+    meios_add_module(unexportable TYPE INTERFACE NOT_EXPORTABLE "the probe states a reason")
 endif()

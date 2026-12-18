@@ -1,6 +1,6 @@
 # Two claims about the module wiring were proven only by hand probes that were reverted: that a
-# module can be withheld from the installed export only with a recorded reason, and that a withheld
-# module stays out of the export wherever it is declared relative to the export install call.
+# module can be declared unexportable only with a recorded reason, and that such a module stops a
+# configure that installs, naming itself and the reason, rather than leaving the package quietly.
 #
 # Every pattern here spells its inter-word spaces as a whitespace character class for the reason
 # given at the head of cases-refusal.cmake.
@@ -20,14 +20,17 @@ meios_cmake_case(cmake_module_withheld_reason_absent
     EXTRA   ${_module_wiring} -DFX_WITHOUT_REASON=absent
     REFUSES "${_module_refusal}")
 
-# The export set is assembled at generate time, so where a module is declared relative to the
-# install(EXPORT) call decides nothing -- which is a claim about CMake that only an installed export
-# can settle. The kept module declared after that call is the control: it must be present, or the
-# withheld pair's absence would be explained by position rather than by the marker.
-meios_cmake_case(cmake_module_withheld_regardless_of_order
+# The refusal and its control differ only in the install toggle, so the refusal is the toggle's doing
+# and not the declaration's alone: the same module configures in-tree when nothing installs.
+set(_module_unexportable
+    "meios_unexportable[ \t\r\n]+cannot[ \t\r\n]+join[ \t\r\n]+the[ \t\r\n]+installed[ \t\r\n]+export,")
+string(APPEND _module_unexportable "[ \t\r\n]+because[ \t\r\n]+the[ \t\r\n]+probe[ \t\r\n]+states")
+
+meios_cmake_case(cmake_module_unexportable_refuses_install
     FIXTURE module-export
-    DRIVER  meios_subproject_case.cmake
-    EXTRA   ${_module_wiring} -DFX_EXPORT_ORDER=ON
-    INSTALL ON
-    REQUIRE_CONTAINS "${CMAKE_INSTALL_LIBDIR}/cmake/meios/meiosTargets.cmake,meios::kept-late"
-    REQUIRE_PREFIX_LACKS "${CMAKE_INSTALL_LIBDIR}/cmake/meios/meiosTargets.cmake,meios::withheld-")
+    EXTRA   ${_module_wiring} -DFX_UNEXPORTABLE_INSTALL=ON
+    REFUSES "${_module_unexportable}")
+
+meios_cmake_case(cmake_module_unexportable_without_install
+    FIXTURE module-export
+    EXTRA   ${_module_wiring} -DFX_UNEXPORTABLE_INSTALL=OFF)

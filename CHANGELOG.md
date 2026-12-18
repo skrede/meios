@@ -11,6 +11,10 @@ changes onwards to a stable `v1.0.0` release.
 - `load_into` takes a source stack the caller owns, by reference, with a `capturing_log_sink`, so layers such as a ROS
   package source serve the whole load and their errors refuse it, leaving the sink untouched. A temporary stack does not
   compile.
+- The Python evaluator installs, and an installed package finds it as the `eval-python` component. The package declares
+  the interpreter it links, so a project requesting the component needs a CPython with its embeddable library, and one
+  that does not request it never asks for Python. A project that exports a target linking `meios::eval-python` now
+  generates.
 
 ### Changed
 
@@ -21,6 +25,8 @@ changes onwards to a stable `v1.0.0` release.
   date bound into the scope refuses at the expression that reads it.
 - A date or a datetime used as a key of an auxiliary document's mapping refuses as unsupported, where it used to be read
   as text.
+- A module the installed export cannot carry stops a configure that installs, naming the module and the reason, where it
+  used to be left out of the package with a status line.
 
 ### Fixed
 

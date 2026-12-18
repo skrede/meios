@@ -52,3 +52,14 @@ endif()
 
 add_executable(meios_subproject_consumer consumer.cpp)
 target_link_libraries(meios_subproject_consumer PRIVATE meios::urdf)
+
+# A consumer library that installs an export of its own around a public link to the Python
+# evaluator, which generates only when the evaluator belongs to an export set as well.
+if(FX_EXPORT_CONSUMER)
+    include(GNUInstallDirs)
+    add_library(fx_exported_consumer STATIC exported_consumer.cpp)
+    target_link_libraries(fx_exported_consumer PUBLIC meios::eval-python)
+    install(TARGETS fx_exported_consumer EXPORT fxConsumerTargets
+            ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+    install(EXPORT fxConsumerTargets NAMESPACE fx:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/fx)
+endif()

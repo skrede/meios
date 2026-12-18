@@ -2146,10 +2146,10 @@ binary built here does not run on a machine carrying a different one. There is n
 startup and no fallback to the built-in evaluator: the failure is at load, before any description is
 read. Build against the interpreter you have.
 
-Neither class reaches an installed package. The module's embedded-interpreter link edge cannot be
-re-resolved from an install tree, so its archive and its headers are withheld together and
-`meios_eval-python_FOUND` is false in every package installed from this project; build it and link it
-in-tree and it works.
+Both classes reach an installed package. The module's archive and its headers are installed as the
+`eval-python` component, built against the one interpreter the configure found, and a project that
+requests the component resolves that interpreter as a declared dependency of the package; see
+[CMake integration](cmake-integration.md#every-module-that-builds-is-installed).
 
 ## Explicit non-goals
 

@@ -23,10 +23,11 @@ string(APPEND _export_installed ",${_export_cmakedir}/MeiosResourcePaths.cmake")
 string(APPEND _export_installed
     ",${CMAKE_INSTALL_LIBDIR}/${CMAKE_STATIC_LIBRARY_PREFIX}meios_core${CMAKE_STATIC_LIBRARY_SUFFIX}")
 
-# The withheld module's own archive and its own header directory, which no other module installs.
-set(_export_withheld
+# The backend's own archive and header directory, which no other module installs, and the tool.
+set(_export_backend
     "${CMAKE_INSTALL_LIBDIR}/${CMAKE_STATIC_LIBRARY_PREFIX}meios_eval-python${CMAKE_STATIC_LIBRARY_SUFFIX}")
-string(APPEND _export_withheld ",${CMAKE_INSTALL_INCLUDEDIR}/meios/eval")
+string(APPEND _export_backend ",${CMAKE_INSTALL_INCLUDEDIR}/meios/eval/python_evaluator.h")
+string(APPEND _export_backend ",${CMAKE_INSTALL_BINDIR}/meios${CMAKE_EXECUTABLE_SUFFIX}")
 
 # A required component the installed export does not carry is refused by the package config setting
 # its own found flag false, which is the mechanism the config already runs for every component and
@@ -52,11 +53,12 @@ foreach(_export_name IN ITEMS Python3_EXECUTABLE Python_EXECUTABLE)
     endif()
 endforeach()
 
-# Built and withheld. The command-line tool links the backend privately onto a support library
-# that is in no export set, so the tool still installs and carries the capability the config
-# records; the backend's own archive and headers are absent together.
+# Built and exported. The prefix carries the backend beside the tool, the export names it without
+# the build-only pybind11 edge, and a consumer that requests and links it resolves the interpreter
+# the config declares. The componentless control runs with Python hidden, so it fails unless that
+# request is the only one that asks for an interpreter.
 if(TARGET meios_eval-python)
-    meios_cmake_case(cmake_install_withholds_backend
+    meios_cmake_case(cmake_install_exports_backend
         FIXTURE subproject
         DRIVER  meios_subproject_case.cmake
         EXTRA   ${_export_build} -DMEIOS_BUILD_TOOLS=ON -DMEIOS_EVAL_PYTHON_SUPPORT=ON
@@ -64,13 +66,12 @@ if(TARGET meios_eval-python)
         BUILD_TARGET meios
         INSTALL ON
         TIMEOUT 1800
-        REQUIRE_INSTALLED ${_export_installed},${CMAKE_INSTALL_BINDIR}/meios${CMAKE_EXECUTABLE_SUFFIX}
-        REQUIRE_PREFIX_ABSENT ${_export_withheld}
+        REQUIRE_INSTALLED ${_export_installed},${_export_backend}
         REQUIRE_CONTAINS "${_export_cmakedir}/meiosConfig.cmake,MEIOS_CLI_HAS_EVAL_PYTHON[ \t\r\n]+TRUE"
+        REQUIRE_PREFIX_LACKS "${_export_cmakedir}/meiosTargets.cmake,pybind11"
         CONSUMER module
-        CONSUMER_EXTRA ${_export_component_request}
-        CONSUMER_CONTROL ${_export_control}
-        REFUSES "${_export_refusal}")
+        CONSUMER_EXTRA ${_export_component_request} -DFX_LINK_COMPONENT=eval-python ${_export_python}
+        CONSUMER_CONTROL ${_export_control} -DCMAKE_DISABLE_FIND_PACKAGE_Python3=TRUE)
 endif()
 
 # Never built. The two absences have to be indistinguishable to a consumer and both loud, so this

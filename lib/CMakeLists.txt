@@ -106,30 +106,19 @@ if(MEIOS_ARCHIVE_ZIP_SUPPORT)
     endif()
 endif()
 
-# eval-python drives a found (never fetched) interpreter; if Python3's embed
-# component is absent the target is skipped rather than failing the configure.
+# eval-python drives a found (never fetched) interpreter, searched for in dependencies.cmake; if
+# Python3's embed component is absent the target is skipped rather than failing the configure.
 if(MEIOS_EVAL_PYTHON_SUPPORT)
-    if(MEIOS_REQUIRE_EVAL_PYTHON)
-        find_package(Python3 3.11 QUIET COMPONENTS Interpreter Development.Embed)
-        if(NOT Python3_FOUND)
-            message(FATAL_ERROR
-                "meios: MEIOS_REQUIRE_EVAL_PYTHON is ON but Python3 3.11 or later with Development.Embed was not found, "
-                "so meios::eval-python would have been skipped.")
-        endif()
-    else()
-        find_package(Python3 3.11 COMPONENTS Interpreter Development.Embed)
-    endif()
     if(Python3_FOUND)
         meios_add_enrichment(eval-python
             LINK_PUBLIC meios::xacro
-            LINK_PRIVATE meios::io pybind11::embed
-            NOT_EXPORTABLE
-                "its embedded-interpreter link edge cannot be re-resolved from an installed tree")
+            LINK_PRIVATE meios::io $<BUILD_INTERFACE:pybind11::embed> Python3::Python)
         # The evaluator words its refusals with the core's own private text helpers, which are not
         # installed API, so it reads them through the core's source root the way the CLI does.
         if(TARGET meios_eval-python)
             target_include_directories(meios_eval-python PRIVATE
                 ${CMAKE_CURRENT_SOURCE_DIR}/meios-core/src)
+            set(MEIOS_EVAL_PYTHON_INSTALLED TRUE PARENT_SCOPE)
         endif()
     else()
         message(STATUS
@@ -139,7 +128,7 @@ if(MEIOS_EVAL_PYTHON_SUPPORT)
     # back empty, which a found interpreter says nothing about; a required build has to
     # check the target rather than the discovery result. This asks whether the target
     # exists, never whether it installs: the module is built and linkable in-tree
-    # whether or not it joins the installed export, and those are two different absences.
+    # whether or not this tree installs anything, and those are two different absences.
     if(MEIOS_REQUIRE_EVAL_PYTHON AND NOT TARGET meios_eval-python)
         message(FATAL_ERROR
             "meios: MEIOS_REQUIRE_EVAL_PYTHON is ON but meios::eval-python did not materialize.")

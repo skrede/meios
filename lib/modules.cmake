@@ -47,14 +47,14 @@ function(_meios_module_publish target export_name fallback aliases)
     endforeach()
 endfunction()
 
-# The archive and the headers travel together, or neither travels: an installed header with no
-# importable target behind it hands a consumer a translation unit that compiles and then fails to
-# link, with nothing in the package explaining why. Withholding both makes the absence total, so
-# the package's component mechanism is the single source of truth about it.
+# A module the export cannot carry stops an installing configure rather than leaving the package:
+# a package that silently lacks a component it was built with is found by a consumer that then
+# fails somewhere else, and an installed header with no importable target behind it compiles and
+# then fails to link.
 function(_meios_module_install target include_root reason)
     if(reason)
-        message(STATUS "meios: ${target} builds but is not installed, because ${reason}")
-        return()
+        message(FATAL_ERROR "meios: ${target} cannot join the installed export, because ${reason}. "
+            "Configure with MEIOS_INSTALL=OFF, or leave the module out.")
     endif()
     install(TARGETS ${target}
         EXPORT meiosTargets
@@ -71,9 +71,8 @@ function(meios_add_module name)
         "SOURCES;LINK_PUBLIC;LINK_PRIVATE;ALIASES" ${ARGN})
     set(target meios_${name})
     set(module_dir ${CMAKE_CURRENT_SOURCE_DIR}/meios-${name})
-    # A reason rather than a flag, and an unrecorded reason is refused rather than merely noticed:
-    # what the status line prints is why the module cannot be exported, and a future change
-    # replaces that reason with a real dependency declaration.
+    # A reason rather than a flag, and an unrecorded reason is refused even when nothing installs:
+    # the reason is what the configure error names when an installing build reaches the module.
     if("NOT_EXPORTABLE" IN_LIST ARGN AND NOT ARG_NOT_EXPORTABLE)
         message(FATAL_ERROR
             "meios: ${target} is marked NOT_EXPORTABLE with no reason. State why the module "

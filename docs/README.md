@@ -48,7 +48,7 @@ were trying to do.
 - [Engine guide](engine-guide.md) — receive the resolved robot into your own types via `model_sink`.
 - [CMake integration](cmake-integration.md) — the build reference: the target you link, both
   acquisition paths, every option and its default, and what an installed package carries and what it
-  withholds.
+  needs from your machine.
 - [Resource guide](resources-guide.md) — acquire a description package in CMake, deploy it where
   your program looks for it, and flatten one description to a file when something downstream needs
   a plain URDF, instead of vendoring the tree into your repository.

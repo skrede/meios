@@ -18,6 +18,11 @@ endif()
 if(@MEIOS_YAML_INSTALLED@)
     find_dependency(yaml-cpp 0.9)
 endif()
+# Gated on the request as well as on the build: a consumer that does not ask for the component never
+# links its archive, so it must not need an interpreter to find the rest of the package.
+if(@MEIOS_EVAL_PYTHON_INSTALLED@ AND "eval-python" IN_LIST meios_FIND_COMPONENTS)
+    find_dependency(Python3 COMPONENTS Development.Embed)
+endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/meiosTargets.cmake")
 

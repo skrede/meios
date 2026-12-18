@@ -110,11 +110,24 @@ if(MEIOS_YAML_SUPPORT)
     endif()
     _meios_record_dependency_install(yaml-cpp YAML_CPP_INSTALL "${yaml-cpp_SOURCE_DIR}")
 endif()
-# No install fact is recorded for the interpreter binding: the module that links it withholds
-# itself from the export, so nothing in the export set reaches it and recording it would degrade
-# every other module's install because of one module's link edge.
+# The interpreter is searched before pybind11 is made available, because pybind11 links the Python3
+# targets when they are already found and runs its own, independent search otherwise; one search
+# then feeds both the link and the dependency the installed package declares. pybind11 is a
+# build-time edge only, so no install fact is recorded for it.
 if(MEIOS_EVAL_PYTHON_SUPPORT)
-    FetchContent_MakeAvailable(pybind11)
+    if(MEIOS_REQUIRE_EVAL_PYTHON)
+        find_package(Python3 3.11 QUIET COMPONENTS Interpreter Development.Embed)
+        if(NOT Python3_FOUND)
+            message(FATAL_ERROR
+                "meios: MEIOS_REQUIRE_EVAL_PYTHON is ON but Python3 3.11 or later with Development.Embed was not found, "
+                "so meios::eval-python would have been skipped.")
+        endif()
+    else()
+        find_package(Python3 3.11 COMPONENTS Interpreter Development.Embed)
+    endif()
+    if(Python3_FOUND)
+        FetchContent_MakeAvailable(pybind11)
+    endif()
 endif()
 
 # Read once here, the last point at which the decision can still reach the module helper. A fetched

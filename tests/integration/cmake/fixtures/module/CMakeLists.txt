@@ -23,6 +23,13 @@ else()
     include(MeiosDeclareResource)
 endif()
 
+# Generation resolves a component's link interface only for a target that links it, so a case that
+# names the component gets a consumer that must resolve it.
+if(FX_LINK_COMPONENT)
+    add_executable(fx_component_consumer component_consumer.cpp)
+    target_link_libraries(fx_component_consumer PRIVATE meios::${FX_LINK_COMPONENT})
+endif()
+
 set(_args NAME "${FX_NAME}")
 foreach(_keyword IN ITEMS URL HASH GIT_REPOSITORY GIT_TAG SOURCE_DIR SUBDIR)
     if(FX_${_keyword})
