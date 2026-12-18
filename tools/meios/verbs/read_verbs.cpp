@@ -18,7 +18,6 @@
 
 #include <string>
 #include <vector>
-#include <iostream>
 #include <optional>
 #include <filesystem>
 
@@ -48,57 +47,54 @@ parse_context resolution_context(source_stack &sources, core_evaluator &eval, lo
 
 }
 
-int run_resolve(const verb_context &ctx)
+int run_resolve(const verb_context &ctx, verb_io &io)
 {
-    log_sink_s log(std::cerr);
     // Nothing marks a position required, so a single argument binds to the model and leaves
     // the reference empty; saying so beats resolving "" and reporting it as an absent asset.
     if(positional(ctx, 1).empty())
     {
-        log.log(level::error, "resolve takes a model document and an asset reference");
+        io.log.log(level::error, "resolve takes a model document and an asset reference");
         return 1;
     }
     const std::vector<std::filesystem::path> roots = to_paths(ctx.package_paths);
-    source_stack sources = build_sources(roots, log);
+    source_stack sources = build_sources(roots, io.log);
     core_evaluator eval;
-    parse_context resolution = resolution_context(sources, eval, log, ctx, roots);
+    parse_context resolution = resolution_context(sources, eval, io.log, ctx, roots);
     const std::optional<std::string> path =
         detail::resolve_asset_uri(positional(ctx, 1), resolution, source_location{});
     if(!path)
         return 1;
-    std::cout << *path << '\n';
+    io.out << *path << '\n';
     return 0;
 }
 
-int run_args(const verb_context &ctx)
+int run_args(const verb_context &ctx, verb_io &io)
 {
-    log_sink_s log(std::cerr);
     const std::vector<arg_declaration> declared =
-        scan_args(std::filesystem::path(positional(ctx, 0)), log);
+        scan_args(std::filesystem::path(positional(ctx, 0)), io.log);
     for(const arg_declaration &arg : declared)
     {
-        std::cout << arg.name;
+        io.out << arg.name;
         if(arg.default_value)
-            std::cout << " = " << *arg.default_value;
-        std::cout << '\n';
+            io.out << " = " << *arg.default_value;
+        io.out << '\n';
     }
     return 0;
 }
 
-int run_completion(const verb_context &ctx)
+int run_completion(const verb_context &ctx, verb_io &io)
 {
     const completion_model surface = lower(cli_table());
     const std::string &shell = positional(ctx, 0);
     if(shell == "bash")
-        std::cout << emit_bash(surface);
+        io.out << emit_bash(surface);
     else if(shell == "zsh")
-        std::cout << emit_zsh(surface);
+        io.out << emit_zsh(surface);
     else if(shell == "fish")
-        std::cout << emit_fish(surface);
+        io.out << emit_fish(surface);
     else
     {
-        log_sink_s log(std::cerr);
-        log.log(level::error, "unknown shell: " + shell + " (expected bash|zsh|fish)");
+        io.log.log(level::error, "unknown shell: " + shell + " (expected bash|zsh|fish)");
         return 1;
     }
     return 0;

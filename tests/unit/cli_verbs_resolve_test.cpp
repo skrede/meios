@@ -1,6 +1,7 @@
 #include "cli_verbs_fixture.h"
 
 #include "verbs/verbs.h"
+#include "verbs/verb_frontend.h"
 
 #include <meios/diagnostic/diagnostic_code.h>
 
@@ -79,7 +80,7 @@ TEST_CASE("cli_verbs: resolve answers for every form the asset matrix accepts")
         ctx.positionals   = {(root / "doc.urdf").string(), target};
         ctx.package_paths = {root.string()};
         cout_capture out;
-        const int code            = cli::run_resolve(ctx);
+        const int code            = cli::run_verb(ctx);
         const std::string printed = out.str();
         INFO("target " << target);
         REQUIRE(code == 0);
@@ -116,7 +117,7 @@ TEST_CASE("cli_verbs: resolve refuses every form the asset matrix refuses, under
         ctx.package_paths = {root.string()};
         cout_capture out;
         cerr_capture err;
-        const int code             = cli::run_resolve(ctx);
+        const int code             = cli::run_verb(ctx);
         const std::string printed  = out.str();
         const std::string reported = err.str();
         INFO("target " << r.target);
@@ -134,7 +135,7 @@ TEST_CASE("cli_verbs: resolve names the argument it is missing rather than resol
     ctx.positionals = {"package://somepkg/meshes/x.stl"};
     cout_capture out;
     cerr_capture err;
-    const int code             = cli::run_resolve(ctx);
+    const int code             = cli::run_verb(ctx);
     const std::string printed  = out.str();
     const std::string reported = err.str();
 
@@ -159,7 +160,7 @@ TEST_CASE("cli_verbs: resolve measures a relative target against the model docum
     ctx.id          = "resolve";
     ctx.positionals = {(root / "doc.urdf").string(), "somepkg/meshes/x.stl"};
     cout_capture out;
-    const int code            = cli::run_resolve(ctx);
+    const int code            = cli::run_verb(ctx);
     const std::string printed = out.str();
 
     REQUIRE(code == 0);

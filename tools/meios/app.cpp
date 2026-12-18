@@ -1,11 +1,9 @@
 #include "app.h"
 #include "complete.h"
 #include "verbs/verbs.h"
+#include "verbs/verb_frontend.h"
 
 #include "meios/completion/command_table.h"
-
-#include "meios/diagnostic/level.h"
-#include "meios/diagnostic/log_sink.h"
 
 #include <CLI/CLI.hpp>
 
@@ -14,7 +12,6 @@
 #include <vector>
 #include <cstddef>
 #include <utility>
-#include <iostream>
 #include <string_view>
 
 namespace meios::cli
@@ -22,22 +19,6 @@ namespace meios::cli
 
 namespace
 {
-
-int run_verb(const verb_context &ctx)
-{
-    if(ctx.id == "flatten")    return run_flatten(ctx);
-    if(ctx.id == "bundle")     return run_bundle(ctx);
-    if(ctx.id == "deps")       return run_deps(ctx);
-    if(ctx.id == "info")       return run_info(ctx);
-    if(ctx.id == "resolve")    return run_resolve(ctx);
-    if(ctx.id == "validate")   return run_validate(ctx);
-    if(ctx.id == "tree")       return run_tree(ctx);
-    if(ctx.id == "args")       return run_args(ctx);
-    if(ctx.id == "completion") return run_completion(ctx);
-    log_sink_s log(std::cerr);
-    log.log(level::error, "verb not yet implemented: " + ctx.id);
-    return 2;
-}
 
 void add_flags(CLI::App &sub, const command_spec &spec, verb_context &ctx)
 {

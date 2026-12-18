@@ -1,6 +1,7 @@
 #include "cli_verbs_fixture.h"
 
 #include "verbs/verbs.h"
+#include "verbs/verb_frontend.h"
 
 #include <meios/diagnostic/diagnostic_code.h>
 
@@ -98,7 +99,7 @@ TEST_CASE("cli_verbs: args exits zero over a document")
     ctx.id          = "args";
     ctx.positionals = {fixture("branched_all_joints.urdf")};
     cout_capture out;
-    REQUIRE(cli::run_args(ctx) == 0);
+    REQUIRE(cli::run_verb(ctx) == 0);
 }
 
 TEST_CASE("cli_verbs: completion bash equals the golden and calls __complete")
@@ -107,7 +108,7 @@ TEST_CASE("cli_verbs: completion bash equals the golden and calls __complete")
     ctx.id          = "completion";
     ctx.positionals = {"bash"};
     cout_capture out;
-    REQUIRE(cli::run_completion(ctx) == 0);
+    REQUIRE(cli::run_verb(ctx) == 0);
     const std::string script = out.str();
     REQUIRE(script.find("meios __complete") != std::string::npos);
     REQUIRE(script == read_golden("completion/meios.bash"));
@@ -119,5 +120,5 @@ TEST_CASE("cli_verbs: completion rejects an unknown shell")
     ctx.id          = "completion";
     ctx.positionals = {"powershell"};
     cout_capture out;
-    REQUIRE(cli::run_completion(ctx) == 1);
+    REQUIRE(cli::run_verb(ctx) == 1);
 }

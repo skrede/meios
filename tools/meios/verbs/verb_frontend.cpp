@@ -1,0 +1,55 @@
+#include "verb_frontend.h"
+
+#include "meios/diagnostic/level.h"
+
+#include <string>
+#include <iostream>
+
+namespace meios::cli
+{
+
+verb_frontend::verb_frontend(log_sink &console, std::ostream &result)
+        : m_errors(0)
+        , m_log(console, m_errors)
+        , m_result(result)
+        , m_buffer()
+        , m_io{m_log, m_errors, m_buffer}
+{
+}
+
+verb_io &verb_frontend::io()
+{
+    return m_io;
+}
+
+int verb_frontend::finish(int code)
+{
+    if(m_errors > 0)
+        return code == 0 ? 1 : code;
+    m_result << m_buffer.str();
+    return code;
+}
+
+int dispatch(const verb_context &ctx, verb_io &io)
+{
+    if(ctx.id == "flatten")    return run_flatten(ctx);
+    if(ctx.id == "bundle")     return run_bundle(ctx);
+    if(ctx.id == "deps")       return run_deps(ctx);
+    if(ctx.id == "info")       return run_info(ctx);
+    if(ctx.id == "resolve")    return run_resolve(ctx, io);
+    if(ctx.id == "validate")   return run_validate(ctx);
+    if(ctx.id == "tree")       return run_tree(ctx);
+    if(ctx.id == "args")       return run_args(ctx, io);
+    if(ctx.id == "completion") return run_completion(ctx, io);
+    io.log.log(level::error, "verb not yet implemented: " + ctx.id);
+    return 2;
+}
+
+int run_verb(const verb_context &ctx)
+{
+    log_sink_s console(std::cerr);
+    verb_frontend front(console, std::cout);
+    return front.finish(dispatch(ctx, front.io()));
+}
+
+}

@@ -121,7 +121,7 @@ endforeach()
 # configure green even once these sources land.
 if(TARGET meios_cli)
     foreach(stem IN ITEMS cli_verbs cli_arguments cli_info cli_package_path cli_validate cli_tree cli_complete cli_table_drift
-            cli_eval_backend cmake_eval_vocabulary)
+            cli_eval_backend cli_exit_rule cmake_eval_vocabulary)
         set(cli_test_src ${CMAKE_CURRENT_SOURCE_DIR}/unit/${stem}_test.cpp)
         if(EXISTS ${cli_test_src})
             add_executable(${stem}_test ${cli_test_src})
@@ -142,6 +142,10 @@ if(TARGET meios_cli)
             ${CMAKE_CURRENT_SOURCE_DIR}/unit/cli_verbs_closure_test.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/unit/cli_verbs_describe_test.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/unit/cli_verbs_resolve_test.cpp)
+    endif()
+
+    if(TARGET cli_exit_rule_test)
+        target_sources(cli_exit_rule_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/cli_exit_frontend_test.cpp)
     endif()
 
     if(TARGET cli_package_path_test)

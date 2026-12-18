@@ -1,6 +1,8 @@
 #ifndef HPP_GUARD_MEIOS_CLI_VERBS_H
 #define HPP_GUARD_MEIOS_CLI_VERBS_H
 
+#include "verb_io.h"
+
 #include "meios/io/source_stack.h"
 #include "meios/io/source_handle.h"
 #include "meios/io/directory_source.h"
@@ -70,15 +72,15 @@ int run_deps(const verb_context &ctx);
 
 int run_info(const verb_context &ctx);
 
-int run_resolve(const verb_context &ctx);
+int run_resolve(const verb_context &ctx, verb_io &io);
 
 int run_validate(const verb_context &ctx);
 
 int run_tree(const verb_context &ctx);
 
-int run_args(const verb_context &ctx);
+int run_args(const verb_context &ctx, verb_io &io);
 
-int run_completion(const verb_context &ctx);
+int run_completion(const verb_context &ctx, verb_io &io);
 
 }
 
