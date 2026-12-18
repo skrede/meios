@@ -328,9 +328,20 @@ own build only, and no consumer needs it.
 The package records the CPython minor version the archive was built against, and the tool too when
 it embeds the evaluator. A request for `eval-python`, or for `cli` with such a tool, from a project
 whose interpreter is another minor version, or that finds none, is refused at configure: the package
-is not found, and the reason names both versions. So is a `meios_target_flatten_resource(... EVAL
-python)` call, whatever components you requested. Configure with the recorded interpreter, or
-rebuild meios against yours.
+is not found, and the reason names both versions. That holds for a component requested under
+`COMPONENTS`. One named under `OPTIONAL_COMPONENTS` is marked not found instead, with
+`meios_eval-python_FOUND` or `meios_cli_FOUND` FALSE, the reason is given as a status line, and the
+package is found, so check the variable before linking the target:
+
+```cmake
+find_package(meios CONFIG REQUIRED COMPONENTS core OPTIONAL_COMPONENTS eval-python)
+if(meios_eval-python_FOUND)
+    target_link_libraries(app PRIVATE meios::eval-python)
+endif()
+```
+
+A `meios_target_flatten_resource(... EVAL python)` call is refused on the same terms, whatever
+components you requested. Configure with the recorded interpreter, or rebuild meios against yours.
 
 ## Descriptions your program needs at runtime
 

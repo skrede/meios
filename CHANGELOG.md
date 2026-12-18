@@ -18,7 +18,8 @@ changes onwards to a stable `v1.0.0` release.
 - An installed package refuses a request for the `eval-python` component, or for the `cli` component when the tool embeds
   the Python evaluator, from a project whose CPython minor version differs from the one meios was built against, or
   that finds none; `meios_target_flatten_resource(... EVAL python)` refuses the same project. Each refusal is at
-  configure and names both versions.
+  configure and names both versions. A component requested as optional is marked not found instead, with the same
+  reason given as a status line, and the package is still found.
 
 ### Changed
 

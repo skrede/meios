@@ -55,6 +55,25 @@ if(TARGET meios_eval-python AND Python3_FOUND)
         REFUSES "${_python_export_mismatch}")
 endif()
 
+# Asked for as optional, the same component is marked not found and the package is still found.
+string(JOIN "[ \t\r\n]+" _python_export_optional
+    eval-python component was built "${_python_export_mismatch}.*meios-fixture:" found
+    meios=TRUE core=TRUE eval-python=FALSE)
+if(TARGET meios_eval-python AND Python3_FOUND)
+    meios_cmake_case(cmake_install_python_version_mismatch_optional
+        FIXTURE subproject
+        DRIVER  meios_subproject_case.cmake
+        EXTRA   ${_python_export_build} -DMEIOS_BUILD_TOOLS=ON
+        BUILD_TARGET meios
+        INSTALL ON
+        TIMEOUT 1800
+        PREFIX_REWRITE "${_python_export_config},(_meios_python_version[ ]+.)[0-9.]+,\\13.1"
+        CONSUMER module
+        CONSUMER_EXTRA ${_python_export_request} -DFX_COMPONENTS=core
+                       -DFX_OPTIONAL_COMPONENTS=eval-python ${_python_export_pin}
+        MATCHES "${_python_export_optional}")
+endif()
+
 # The tool embeds the interpreter too, so a request for it is refused on the same terms, here with no
 # CPython to be found at all. The control is hidden from Python as well, so it holds only while the
 # request for the tool is what asks for one.
@@ -75,4 +94,20 @@ if(TARGET meios_eval-python)
                        -DCMAKE_DISABLE_FIND_PACKAGE_Python3=TRUE
         CONSUMER_CONTROL ${_python_export_request} -DCMAKE_DISABLE_FIND_PACKAGE_Python3=TRUE
         REFUSES "${_python_export_absent}")
+endif()
+
+string(JOIN "[ \t\r\n]+" _python_export_absent_optional
+    "${_python_export_absent}.*meios-fixture:" found meios=TRUE cli=FALSE)
+if(TARGET meios_eval-python)
+    meios_cmake_case(cmake_install_python_absent_optional_cli
+        FIXTURE subproject
+        DRIVER  meios_subproject_case.cmake
+        EXTRA   ${_python_export_build} -DMEIOS_BUILD_TOOLS=ON
+        BUILD_TARGET meios
+        INSTALL ON
+        TIMEOUT 1800
+        CONSUMER module
+        CONSUMER_EXTRA ${_python_export_request} -DFX_OPTIONAL_COMPONENTS=cli
+                       -DCMAKE_DISABLE_FIND_PACKAGE_Python3=TRUE
+        MATCHES "${_python_export_absent_optional}")
 endif()
