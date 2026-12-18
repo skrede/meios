@@ -35,10 +35,10 @@ int dispatch(const verb_context &ctx, verb_io &io)
     if(ctx.id == "flatten")    return run_flatten(ctx, io);
     if(ctx.id == "bundle")     return run_bundle(ctx, io);
     if(ctx.id == "deps")       return run_deps(ctx, io);
-    if(ctx.id == "info")       return run_info(ctx);
+    if(ctx.id == "info")       return run_info(ctx, io);
     if(ctx.id == "resolve")    return run_resolve(ctx, io);
-    if(ctx.id == "validate")   return run_validate(ctx);
-    if(ctx.id == "tree")       return run_tree(ctx);
+    if(ctx.id == "validate")   return run_validate(ctx, io);
+    if(ctx.id == "tree")       return run_tree(ctx, io);
     if(ctx.id == "args")       return run_args(ctx, io);
     if(ctx.id == "completion") return run_completion(ctx, io);
     io.log.log(level::error, "verb not yet implemented: " + ctx.id);

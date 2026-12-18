@@ -1,6 +1,7 @@
 #include "cli_verbs_fixture.h"
 
 #include "verbs/verbs.h"
+#include "verbs/verb_frontend.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -22,7 +23,7 @@ std::string run_info(const std::string &document, const std::string &format)
     if(!format.empty())
         ctx.value_flags["--format"] = format;
     cout_capture out;
-    REQUIRE(cli::run_info(ctx) == 0);
+    REQUIRE(cli::run_verb(ctx) == 0);
     return out.str();
 }
 

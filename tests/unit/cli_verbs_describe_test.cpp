@@ -35,7 +35,7 @@ TEST_CASE("cli_verbs: info summarizes links, joints, and both degree-of-freedom 
     ctx.id          = "info";
     ctx.positionals = {fixture("branched_all_joints.urdf")};
     cout_capture out;
-    REQUIRE(cli::run_info(ctx) == 0);
+    REQUIRE(cli::run_verb(ctx) == 0);
     REQUIRE(out.str().find("total_dof:") != std::string::npos);
     REQUIRE(out.str().find("independent_dof:") != std::string::npos);
 }
@@ -47,7 +47,7 @@ TEST_CASE("cli_verbs: info --format json emits a machine-readable summary")
     ctx.positionals             = {fixture("branched_all_joints.urdf")};
     ctx.value_flags["--format"] = "json";
     cout_capture out;
-    REQUIRE(cli::run_info(ctx) == 0);
+    REQUIRE(cli::run_verb(ctx) == 0);
     const std::string printed = out.str();
     REQUIRE(printed.find("\"name\":\"branched_all_joints\"") != std::string::npos);
     REQUIRE(printed.find("\"joints_by_kind\":") != std::string::npos);
@@ -75,7 +75,7 @@ TEST_CASE("cli_verbs: info exits nonzero and prints each failure's typed code ex
         ctx.id          = "info";
         ctx.positionals = {r.file};
         cerr_capture err;
-        const int code          = cli::run_info(ctx);
+        const int code          = cli::run_verb(ctx);
         const std::string token = "(" + std::string(to_string(r.code)) + ")";
         REQUIRE(code != 0);
         REQUIRE(occurrences(err.str(), token) == 1);
@@ -89,7 +89,7 @@ TEST_CASE("cli_verbs: info rejects an unknown --format value")
     ctx.positionals             = {fixture("branched_all_joints.urdf")};
     ctx.value_flags["--format"] = "yaml";
     cout_capture out;
-    REQUIRE(cli::run_info(ctx) != 0);
+    REQUIRE(cli::run_verb(ctx) != 0);
     REQUIRE(out.str().empty());
 }
 

@@ -81,13 +81,13 @@ int run_bundle(const verb_context &ctx, verb_io &io);
 
 int run_deps(const verb_context &ctx, verb_io &io);
 
-int run_info(const verb_context &ctx);
+int run_info(const verb_context &ctx, verb_io &io);
 
 int run_resolve(const verb_context &ctx, verb_io &io);
 
-int run_validate(const verb_context &ctx);
+int run_validate(const verb_context &ctx, verb_io &io);
 
-int run_tree(const verb_context &ctx);
+int run_tree(const verb_context &ctx, verb_io &io);
 
 int run_args(const verb_context &ctx, verb_io &io);
 

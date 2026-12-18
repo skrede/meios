@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 #include <cstddef>
-#include <iostream>
+#include <ostream>
 #include <string_view>
 
 namespace meios::cli
@@ -62,29 +62,29 @@ child_map build_children(const model<double> &robot, const std::vector<int> &par
 }
 
 int render_rooted(const model<double> &robot, const std::vector<int> &parent_of,
-                  const std::string &root_name, bool dot, log_sink &log)
+                  const std::string &root_name, bool dot, verb_io &io)
 {
     if(dot)
     {
-        log.log(level::error, "--root is not supported together with --dot");
+        io.log.log(level::error, "--root is not supported together with --dot");
         return 1;
     }
     const auto entry = robot.link_index.find(root_name);
     if(entry == robot.link_index.end())
     {
-        log.log(level::error, "unknown link: " + root_name);
+        io.log.log(level::error, "unknown link: " + root_name);
         return 1;
     }
-    std::cout << render_ascii(robot, build_children(robot, parent_of),
-                              { static_cast<std::size_t>(entry->second) });
+    io.out << render_ascii(robot, build_children(robot, parent_of),
+                           { static_cast<std::size_t>(entry->second) });
     return 0;
 }
 
-int run_tree(const verb_context &ctx)
+int run_tree(const verb_context &ctx, verb_io &io)
 {
-    log_sink_s log(std::cerr);
-    deferred_error_sink sink(log);
-    capturing_log_sink capture(sink);
+    deferred_error_sink sink(io.log);
+    counting_sink arriving(sink, io.errors);
+    capturing_log_sink capture(arriving);
     load_options opts;
     opts.topology = topology_policy::warn;
     // The tree draws kinematics, never an asset, so an unresolved mesh must not withhold it as the library
@@ -96,12 +96,12 @@ int run_tree(const verb_context &ctx)
         load(positional(ctx, 0), opts, sources, capture);
     if(!loaded)
     {
-        log.log(level::error, loaded.error().code, loaded.error().loc, loaded.error().message);
+        io.log.log(level::error, loaded.error().code, loaded.error().loc, loaded.error().message);
         return 1;
     }
     if(sink.errors() != 0)
     {
-        sink.replay_first(log);
+        sink.replay_first(io.log);
         return 1;
     }
     const model<double> &robot = loaded->robot;
@@ -113,12 +113,12 @@ int run_tree(const verb_context &ctx)
     const bool dot = ctx.bool_flags.count("--dot") != 0 && ctx.bool_flags.at("--dot");
     const auto root = ctx.value_flags.find("--root");
     if(root != ctx.value_flags.end() && !root->second.empty())
-        return render_rooted(robot, topo.topo.parent_of, root->second, dot, log);
+        return render_rooted(robot, topo.topo.parent_of, root->second, dot, io);
 
     if(dot)
-        std::cout << render_dot(robot);
+        io.out << render_dot(robot);
     else
-        std::cout << render_ascii(robot, build_children(robot, topo.topo.parent_of), roots_of(topo.topo.parent_of));
+        io.out << render_ascii(robot, build_children(robot, topo.topo.parent_of), roots_of(topo.topo.parent_of));
     return 0;
 }
 

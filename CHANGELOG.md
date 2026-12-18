@@ -12,6 +12,14 @@ changes onwards to a stable `v1.0.0` release.
   package source serve the whole load and their errors refuse it, leaving the sink untouched. A temporary stack does not
   compile.
 
+### Fixed
+
+- Every `meios` verb exits non-zero whenever it reported an error, and then writes nothing to standard output, so a
+  failed run never looks like a result. `meios args` used to exit 0 after reporting an error, and `meios deps` used to
+  print the dependencies it had resolved before it failed. Warnings leave the exit status alone, including a refusal
+  that a lowered policy reports as a warning, such as an unresolved mesh under `info` or `tree`. `validate` keeps its
+  graded exit codes and prints its full report for each of them.
+
 ## v0.3.0
 
 ### Added

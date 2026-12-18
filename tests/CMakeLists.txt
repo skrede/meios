@@ -147,7 +147,8 @@ if(TARGET meios_cli)
     if(TARGET cli_exit_rule_test)
         target_sources(cli_exit_rule_test PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/unit/cli_exit_frontend_test.cpp
-            ${CMAKE_CURRENT_SOURCE_DIR}/unit/cli_exit_emit_test.cpp)
+            ${CMAKE_CURRENT_SOURCE_DIR}/unit/cli_exit_emit_test.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/unit/cli_exit_report_test.cpp)
     endif()
 
     if(TARGET cli_package_path_test)

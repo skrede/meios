@@ -2,6 +2,7 @@
 
 #include "verbs/verbs.h"
 #include "verbs/validate.h"
+#include "verbs/verb_frontend.h"
 
 #include "meios/urdf/load.h"
 
@@ -34,7 +35,7 @@ int run_validate_on(const std::string &file, const std::string &format, std::str
     if(!format.empty())
         ctx.value_flags["--format"] = format;
     cout_capture out;
-    const int code = cli::run_validate(ctx);
+    const int code = cli::run_verb(ctx);
     printed        = out.str();
     return code;
 }

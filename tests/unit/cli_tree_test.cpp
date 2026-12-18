@@ -2,6 +2,7 @@
 
 #include "verbs/verbs.h"
 #include "verbs/tree.h"
+#include "verbs/verb_frontend.h"
 
 #include "meios/model/model.h"
 
@@ -41,7 +42,7 @@ std::string run_tree_on(const std::string &file, bool dot)
     ctx.positionals         = {file};
     ctx.bool_flags["--dot"] = dot;
     cout_capture out;
-    REQUIRE(cli::run_tree(ctx) == 0);
+    REQUIRE(cli::run_verb(ctx) == 0);
     return out.str();
 }
 
@@ -58,7 +59,7 @@ tree_run run_tree_root(const std::string &file, const std::string &root)
     ctx.positionals           = {file};
     ctx.value_flags["--root"] = root;
     cout_capture out;
-    const int code = cli::run_tree(ctx);
+    const int code = cli::run_verb(ctx);
     return {code, out.str()};
 }
 
@@ -154,7 +155,7 @@ TEST_CASE("cli_tree: tree exits nonzero and prints each failure's typed code exa
         ctx.id          = "tree";
         ctx.positionals = {r.file};
         cerr_capture err;
-        const int code          = cli::run_tree(ctx);
+        const int code          = cli::run_verb(ctx);
         const std::string token = "(" + std::string(to_string(r.code)) + ")";
         REQUIRE(code != 0);
         REQUIRE(occurrences(err.str(), token) == 1);

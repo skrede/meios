@@ -19,7 +19,6 @@
 #include <cstddef>
 #include <ostream>
 #include <variant>
-#include <iostream>
 #include <string_view>
 
 namespace meios::cli
@@ -145,11 +144,11 @@ void print_info_json(const model<double> &robot, std::ostream &out)
 
 }
 
-int run_info(const verb_context &ctx)
+int run_info(const verb_context &ctx, verb_io &io)
 {
-    log_sink_s log(std::cerr);
-    deferred_error_sink sink(log);
-    capturing_log_sink capture(sink);
+    deferred_error_sink sink(io.log);
+    counting_sink arriving(sink, io.errors);
+    capturing_log_sink capture(arriving);
     load_options opts;
     // Which meshes failed to resolve is part of this verb's report; refusing would withhold it.
     opts.on_missing = missing_asset::warn;
@@ -159,12 +158,12 @@ int run_info(const verb_context &ctx)
         load(positional(ctx, 0), opts, sources, capture);
     if(!loaded)
     {
-        log.log(level::error, loaded.error().code, loaded.error().loc, loaded.error().message);
+        io.log.log(level::error, loaded.error().code, loaded.error().loc, loaded.error().message);
         return 1;
     }
     if(sink.errors() != 0)
     {
-        sink.replay_first(log);
+        sink.replay_first(io.log);
         return 1;
     }
     const model<double> &robot = loaded->robot;
@@ -172,15 +171,15 @@ int run_info(const verb_context &ctx)
     const auto format = ctx.value_flags.find("--format");
     if(format == ctx.value_flags.end() || format->second.empty())
     {
-        print_info(robot, std::cout);
+        print_info(robot, io.out);
         return 0;
     }
     if(format->second != "json")
     {
-        log.log(level::error, "unknown --format value: " + format->second);
+        io.log.log(level::error, "unknown --format value: " + format->second);
         return 2;
     }
-    print_info_json(robot, std::cout);
+    print_info_json(robot, io.out);
     return 0;
 }
 
