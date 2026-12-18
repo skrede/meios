@@ -92,33 +92,6 @@ bool misplaced(clauses &here, const std::vector<token> &tokens, std::size_t at)
     return here.looped && here.broken;
 }
 
-}
-
-comprehension_forms::comprehension_forms()
-    : m_groups()
-{
-}
-
-std::optional<std::string_view> comprehension_forms::read(const std::vector<token> &tokens, std::size_t at)
-{
-    const token_kind kind = tokens[at].kind;
-    if(opens_group(kind))
-        m_groups.push_back(group{kind, false});
-    else if(closes_group(kind) && !m_groups.empty())
-        m_groups.pop_back();
-    return kind == token_kind::kw_for ? opened(tokens, at + 1) : std::nullopt;
-}
-
-std::optional<std::string_view> comprehension_forms::opened(const std::vector<token> &tokens, std::size_t target)
-{
-    if(m_groups.empty() || m_groups.back().opener != token_kind::lbracket)
-        return generator;
-    if(m_groups.back().looped)
-        return nested;
-    m_groups.back().looped = true;
-    return unpacks(tokens, target) ? std::optional<std::string_view>(unpacking) : std::nullopt;
-}
-
 std::optional<std::string_view> braced_comprehension(std::string_view after)
 {
     const std::vector<token> tokens = tokenize(after, past_unread_literal::read_on);
@@ -137,6 +110,41 @@ std::optional<std::string_view> braced_comprehension(std::string_view after)
             --depth;
     }
     return std::nullopt;
+}
+
+}
+
+comprehension_forms::comprehension_forms()
+    : m_paired(true), m_groups()
+{
+}
+
+std::optional<std::string_view> comprehension_forms::read(const std::vector<token> &tokens, std::size_t at)
+{
+    const token_kind kind = tokens[at].kind;
+    if(closes_group(kind))
+        m_paired = m_paired && !m_groups.empty() && pairs(m_groups.back().opener, kind);
+    if(opens_group(kind))
+        m_groups.push_back(group{kind, false});
+    else if(closes_group(kind) && m_paired)
+        m_groups.pop_back();
+    return kind == token_kind::kw_for && m_paired ? opened(tokens, at + 1) : std::nullopt;
+}
+
+std::optional<std::string_view> comprehension_forms::opened(const std::vector<token> &tokens, std::size_t target)
+{
+    if(m_groups.empty() || m_groups.back().opener != token_kind::lbracket)
+        return generator;
+    if(m_groups.back().looped)
+        return nested;
+    m_groups.back().looped = true;
+    return unpacks(tokens, target) ? std::optional<std::string_view>(unpacking) : std::nullopt;
+}
+
+std::optional<std::string_view> unread_brace(const token &one, std::string_view source)
+{
+    if(one.kind != token_kind::unsupported || one.text != "{") return std::nullopt;
+    return braced_comprehension(source.substr(static_cast<std::size_t>(one.text.data() - source.data()) + 1));
 }
 
 std::optional<std::size_t> malformed_comprehension(const std::vector<token> &tokens)

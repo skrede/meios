@@ -12,8 +12,16 @@ changes onwards to a stable `v1.0.0` release.
   package source serve the whole load and their errors refuse it, leaving the sink untouched. A temporary stack does not
   compile.
 
+### Changed
+
+- `${[0 for for d in [1]]}` refuses as an error under `skip` and `warn` too, where the span used to be kept as
+  unsupported. A comprehension whose loop binds no name is malformed, not a form only Python reads.
+
 ### Fixed
 
+- Malformed expression text in a branch that is never taken, behind a short circuit, or in a loop that never runs now
+  refuses at its location under every evaluation policy, as under xacro: `${2 if True else (1]}` and
+  `${[1 < not 2 for x in []]}` used to render. An undefined name there still renders.
 - Every `meios` verb exits non-zero whenever it reported an error, and then writes nothing to standard output, so a
   failed run never looks like a result. `meios args` used to exit 0 after reporting an error, and `meios deps` used to
   print the dependencies it had resolved before it failed. Warnings leave the exit status alone, including a refusal

@@ -502,9 +502,14 @@ stream alternates operands and operators, so `1 +` is reported as an expression 
 operand is expected and `f(1 + )` as an unexpected `)`. A closing bracket is the one token whose
 legality turns on what stands before it, which is why an empty argument list is accepted and a
 truncated argument is not. A `:` may stand only where a slice holds one, so `${1 if True else 2: 3}`
-refuses although its tail is never evaluated. The walk checks what stands beside what, not the whole
-grammar, so a fault it does not see passes in a part nothing evaluates: `${[1 < not 2 for x in []]}`
-renders `[]`, where xacro refuses it.
+refuses although its tail is never evaluated. Brackets must balance and each must close the kind that
+opened it, a conditional needs its `else`, and `not`, `.`, `=` and a comprehension's loop target stand
+only where an expression admits them. Malformed text therefore refuses in an arm nothing takes, behind a
+short circuit nothing reaches and in a loop that never runs, under every policy, as under xacro:
+`${2 if True else (1]}` and `${[1 < not 2 for x in []]}` both refuse. An undefined name there still
+renders, because only evaluating it would fail: `${undefined_x if False else 2}` renders `2`. A few
+faults still pass where nothing evaluates them: a malformed number such as `07`, a keyword argument out
+of place (`f(a=1, 2)`) and a `.` before a bracket (`x.(1)`).
 
 **A dotted spelling reads a namespace's names or a loaded mapping's keys, and nothing else.** An include
 written with `ns="n"` reads its file into a namespace of its own, and `${n.w}` reads the name `w` that

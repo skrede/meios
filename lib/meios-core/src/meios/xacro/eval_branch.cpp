@@ -6,6 +6,7 @@
 
 #include "meios/xacro/value.h"
 
+#include <string>
 #include <cstddef>
 #include <optional>
 
@@ -88,7 +89,7 @@ value parse_ternary(parser &p)
     p.pos = conditional + 1;
     const std::optional<bool> bare = condition_operand(p);
     const value condition = bare ? value{ *bare } : parse_or(p);
-    if(!p.accept(token_kind::kw_else)) return p.fail("expected 'else' in conditional");
+    if(!p.accept(token_kind::kw_else)) return p.fail(std::string(missing_else));
     if(!p.ok) return value{};
     const bool taken = need_truth(p, condition);
     if(!p.ok) return value{};

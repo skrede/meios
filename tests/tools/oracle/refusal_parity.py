@@ -7,6 +7,9 @@ Writes no record under tests/golden/oracle and is never invoked from a test.
 """
 import argparse
 import sys
+import warnings
+
+from refusal_arms import ARM_CARRIERS, ARM_MALFORMED, ARM_WELLFORMED
 
 CARRIERS = [
     ("1 if True else 2 ", ""),
@@ -30,17 +33,21 @@ ASSUMPTION = ("Upstream's accept-or-refuse boundary for an expression body is as
               "// CPython's own; that equivalence is assumed here, not measured.")
 
 
+# `1 is not 2` compiles with a warning about comparing a literal by identity, which says nothing
+# about whether it compiles.
 def compiles(text):
-    try:
-        compile(text, "<expression>", "eval")
-        return True
-    except SyntaxError:
-        return False
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", SyntaxWarning)
+        try:
+            compile(text, "<expression>", "eval")
+            return True
+        except SyntaxError:
+            return False
 
 
-def spliced(fragments):
+def spliced(fragments, carriers=CARRIERS):
     return [(before + fragment + after, before, fragment)
-            for before, after in CARRIERS for fragment in fragments]
+            for before, after in carriers for fragment in fragments]
 
 
 def wellformed_enumeration():
@@ -74,11 +81,13 @@ def refuse(reason, offenders):
 
 
 def gate():
-    accepted = [text for text, _, _ in spliced(MALFORMED_FRAGMENTS) if compiles(text)]
+    accepted = [text for text, _, _ in spliced(MALFORMED_FRAGMENTS) + spliced(ARM_MALFORMED, ARM_CARRIERS)
+                if compiles(text)]
     if accepted:
         refuse("a member of the malformed product compiles under CPython and is therefore not "
                "malformed; nothing written", accepted)
-    rejected = [text for text, _, _ in spliced(WELLFORMED_FRAGMENTS) if not compiles(text)]
+    rejected = [text for text, _, _ in spliced(WELLFORMED_FRAGMENTS) + spliced(ARM_WELLFORMED, ARM_CARRIERS)
+                if not compiles(text)]
     if rejected:
         refuse("a member of the well-formed product does not compile under CPython; the fragment "
                "does not splice into every carrier, nothing written", rejected)
@@ -121,9 +130,11 @@ def array(name, values):
     return (f"inline constexpr std::string_view {name}[] = {{\n    {body},\n}};\n")
 
 
+def carrier_rows(carriers):
+    return ",\n    ".join(f"carrier{{ {quoted(before)}, {quoted(after)} }}" for before, after in carriers)
+
+
 def table_text():
-    rows = ",\n    ".join(f"carrier{{ {quoted(before)}, {quoted(after)} }}"
-                          for before, after in CARRIERS)
     return f"""#ifndef HPP_GUARD_MEIOS_UNIT_SYNTAX_TABLE_H
 #define HPP_GUARD_MEIOS_UNIT_SYNTAX_TABLE_H
 
@@ -144,11 +155,17 @@ struct carrier
 }};
 
 inline constexpr carrier carriers[] = {{
-    {rows},
+    {carrier_rows(CARRIERS)},
 }};
 
 {array("malformed_fragments", MALFORMED_FRAGMENTS)}
 {array("wellformed_fragments", WELLFORMED_FRAGMENTS)}
+inline constexpr carrier arm_carriers[] = {{
+    {carrier_rows(ARM_CARRIERS)},
+}};
+
+{array("arm_malformed_fragments", ARM_MALFORMED)}
+{array("arm_wellformed_fragments", ARM_WELLFORMED)}
 inline std::string formed(const carrier &around, std::string_view fragment)
 {{
     return std::string(around.before) + std::string(fragment) + std::string(around.after);
@@ -172,7 +189,8 @@ def main():
     with open(args.cases, "w", encoding="utf-8", newline="\n") as out:
         out.write("\n".join(enumeration) + "\n")
     print(f"refusal-parity: {len(CARRIERS)} carriers, {len(MALFORMED_FRAGMENTS)} malformed and "
-          f"{len(WELLFORMED_FRAGMENTS)} well-formed fragments, "
+          f"{len(WELLFORMED_FRAGMENTS)} well-formed fragments, {len(ARM_CARRIERS)} arm carriers, "
+          f"{len(ARM_MALFORMED)} malformed and {len(ARM_WELLFORMED)} well-formed arm fragments, "
           f"{len(enumeration)} enumerated forms")
 
 

@@ -83,6 +83,7 @@ foreach(stem IN ITEMS native_value native_value_key native_value_scope native_re
                       native_member native_member_collision native_session native_session_isolation
                       native_budget native_branch native_arith native_string native_split
                       native_syntax native_syntax_bracket native_syntax_scan native_syntax_table
+                      native_syntax_untaken
                       native_branch_logic native_limits native_ceilings
                       native_depth_guard native_step_growth
                       native_ceiling_location native_elements native_scope_chain

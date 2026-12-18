@@ -30,6 +30,9 @@ namespace meios::detail
 
 struct loop_binding;
 
+// Shared with the walk ahead of the parser, which refuses the same conditional where its arm is never taken.
+inline constexpr std::string_view missing_else = "expected 'else' in conditional";
+
 struct parser
 {
     parser(const std::vector<token> &token_stream, const eval_scope &names, log_sink &sink,

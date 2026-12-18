@@ -53,11 +53,9 @@ TEST_CASE("a bare load_yaml of an argument that is not text refuses naming its k
 
 TEST_CASE("a bare load_yaml takes exactly one argument", "[native][yaml][load_yaml]")
 {
-    for(std::string_view spelling : {"load_yaml('catalogue.yaml'", "load_yaml('catalogue.yaml', 'arm.yaml')"})
-    {
-        INFO(spelling);
-        CHECK(names(evaluate(spelling), "load_yaml takes one argument"));
-    }
+    // The syntax walk ahead of evaluation refuses the unclosed call before the helper reads its argument.
+    CHECK(names(evaluate("load_yaml('catalogue.yaml'"), "expected ')' after arguments"));
+    CHECK(names(evaluate("load_yaml('catalogue.yaml', 'arm.yaml')"), "load_yaml takes one argument"));
 }
 
 #ifdef MEIOS_TEST_HAS_YAML

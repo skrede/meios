@@ -87,14 +87,14 @@ TEST_CASE("an undefined name in the argument refuses as any undefined name does"
 TEST_CASE("a missing closing parenthesis and a second argument each refuse",
           "[native][yaml][load_yaml]")
 {
-    for(std::string_view spelling :
-        { "xacro.load_yaml('catalogue.yaml'", "xacro.load_yaml('catalogue.yaml', 'arm.yaml')" })
-    {
-        INFO(spelling);
-        const reading got = evaluate(spelling);
-        CHECK(got.failed);
-        CHECK(names(got, "xacro.load_yaml takes one argument"));
-    }
+    const reading unclosed = evaluate("xacro.load_yaml('catalogue.yaml'");
+    const reading second   = evaluate("xacro.load_yaml('catalogue.yaml', 'arm.yaml')");
+
+    // The syntax walk ahead of evaluation refuses the unclosed call before the helper reads its argument.
+    CHECK(unclosed.failed);
+    CHECK(names(unclosed, "expected ')' after arguments"));
+    CHECK(second.failed);
+    CHECK(names(second, "xacro.load_yaml takes one argument"));
 }
 
 
