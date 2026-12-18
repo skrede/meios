@@ -3,6 +3,7 @@
 #include "lexer_string.h"
 #include "token_groups.h"
 #include "token_placement.h"
+#include "eval_syntax_tail.h"
 #include "eval_atom_message.h"
 #include "eval_comprehension_scan.h"
 
@@ -166,8 +167,13 @@ bool refuse_malformed_syntax(parser &p, std::string_view source)
     const bool worded = !offender || !offender->message.empty();
     if(const std::optional<std::size_t> loop = worded ? malformed_comprehension(p.tokens) : std::nullopt)
         offender = syntax_fault{ *loop, {} };
-    if(offender) refuse_malformed(p, *offender);
-    return offender.has_value();
+    if(offender)
+    {
+        refuse_malformed(p, *offender);
+        return true;
+    }
+    const bool cut = p.tokens.size() > 1 && p.tokens[p.tokens.size() - 2].kind == token_kind::unsupported;
+    return refuse_lexical_fault(p) || (cut && refuse_unread_tail(p, source));
 }
 
 }

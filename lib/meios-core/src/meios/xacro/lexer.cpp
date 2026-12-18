@@ -121,11 +121,22 @@ std::size_t push_next(std::string_view src, std::size_t i, std::vector<token> &o
     return src.size();
 }
 
-std::size_t next_depth(std::size_t depth, token_kind kind)
+// A brace is an unread character, which ends the stream unless it is read through.
+std::size_t next_depth(std::size_t depth, const token &one)
 {
-    if(kind == token_kind::lparen || kind == token_kind::lbracket) return depth + 1;
-    if((kind == token_kind::rparen || kind == token_kind::rbracket) && depth > 0) return depth - 1;
-    return depth;
+    const bool unread = one.kind == token_kind::unsupported;
+    if(one.kind == token_kind::lparen || one.kind == token_kind::lbracket || (unread && one.text == "{")) return depth + 1;
+    const bool closes = one.kind == token_kind::rparen || one.kind == token_kind::rbracket || (unread && one.text == "}");
+    return closes && depth > 0 ? depth - 1 : depth;
+}
+
+std::size_t resume(std::string_view src, std::size_t start, std::size_t i, past_unread_literal past, std::vector<token> &out)
+{
+    if(const std::optional<std::size_t> literal = closed_literal_end(src, start)) return *literal;
+    if(past != past_unread_literal::read_through || out.back().text.size() != 1) return i;
+    if(out.back().text != "\\" || start + 1 == src.size() || !line_break(src[start + 1])) return start + 1;
+    out.pop_back();
+    return start + (src.substr(start + 1, 2) == "\r\n" ? 3 : 2);
 }
 
 }
@@ -156,9 +167,9 @@ std::vector<token> tokenize(std::string_view source, past_unread_literal past)
         if(line_end != std::string_view::npos) { push_fault(source, source.substr(line_end, 1), tokens); break; }
         const std::size_t start = i;
         i                       = push_next(source, i, tokens);
-        depth                   = next_depth(depth, tokens.back().kind);
-        if(past == past_unread_literal::read_on && tokens.back().kind == token_kind::unsupported)
-            i = closed_literal_end(source, start).value_or(i);
+        depth                   = next_depth(depth, tokens.back());
+        if(past != past_unread_literal::stop && tokens.back().kind == token_kind::unsupported)
+            i = resume(source, start, i, past, tokens);
     }
     tokens.push_back(token{ token_kind::end, {} });
     return tokens;

@@ -121,7 +121,7 @@ TEST_CASE("a lexical refusal the reader already gave keeps its code and message"
     REQUIRE(quoted.refused);
     REQUIRE(quoted.code == meios::diagnostic_code::unterminated_substitution);
     REQUIRE(quoted.message == "unterminated ${ substitution span at offset 1");
-    REQUIRE(evaluation_refuses_holding("1 'x", "unexpected trailing tokens in expression"));
+    REQUIRE(evaluation_refuses_holding("1 'x", "unterminated string in expression: 'x"));
     REQUIRE(evaluation_refuses_holding("'x", "unterminated string in expression: 'x"));
     REQUIRE(evaluation_refuses_holding("07 + €", "an integer literal other than zero is written without a leading zero: '07'"));
     REQUIRE(evaluation_refuses_holding("07abc + €", "an integer literal other than zero is written without a leading zero: '07abc'"));

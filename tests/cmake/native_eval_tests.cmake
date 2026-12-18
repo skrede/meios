@@ -117,6 +117,11 @@ if(TARGET native_span_depth_test)
     target_sources(native_span_depth_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_yaml_headroom_test.cpp)
 endif()
 
+# The text past a character the evaluator does not read is judged with the untaken parts, so its cases join that stem.
+if(TARGET native_syntax_untaken_test)
+    target_sources(native_syntax_untaken_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_syntax_unread_test.cpp)
+endif()
+
 if(TARGET native_collection_text_test)
     target_sources(native_collection_text_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_collection_seams_test.cpp)
 endif()

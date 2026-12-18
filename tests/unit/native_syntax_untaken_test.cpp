@@ -39,6 +39,29 @@ TEST_CASE("malformed text in a part nothing evaluates refuses at its line under 
         }
 }
 
+TEST_CASE("an unclosed bracket past a character the evaluator does not read refuses at its line under every policy", "[native][syntax]")
+{
+    for(meios::eval_policy policy : policies)
+    {
+        INFO("policy " << static_cast<int>(policy));
+        const auto expanded = syntax_probe::load_under(on_third_line("2 if True else (a @ b"), policy);
+        REQUIRE_FALSE(expanded.has_value());
+        CHECK(expanded.error().code == meios::diagnostic_code::expression_error);
+        CHECK(expanded.error().loc.line == 3);
+    }
+}
+
+TEST_CASE("an operator the evaluator does not read in a part nothing evaluates still renders", "[native][syntax]")
+{
+    for(meios::eval_policy policy : policies)
+    {
+        INFO("policy " << static_cast<int>(policy));
+        const auto expanded = syntax_probe::load_under(on_third_line("2 if True else a @ b"), policy);
+        REQUIRE(expanded.has_value());
+        CHECK(expanded->document.find("v=\"2\"") != std::string::npos);
+    }
+}
+
 TEST_CASE("an undefined name in a part nothing evaluates still renders", "[native][syntax]")
 {
     for(meios::eval_policy policy : policies)
