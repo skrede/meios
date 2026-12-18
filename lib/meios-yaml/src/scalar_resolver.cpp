@@ -1,5 +1,6 @@
 #include "scalar_shapes.h"
 #include "scalar_resolver.h"
+#include "timestamp_shape.h"
 
 #include "meios/xacro/value.h"
 #include "meios/xacro/detail/numeric.h"
@@ -112,7 +113,7 @@ scalar_result integer_from(std::string_view text, const integer_shape &shape)
 }
 
 // The classes and their order reproduce PyYAML's implicit resolver, through which xacro loads auxiliary
-// documents: the float class precedes the integer one, and both precede text.
+// documents: the float class precedes the integer one, and both precede the timestamp and text.
 scalar_result resolve_plain(std::string_view text)
 {
     if(const std::optional<bool> flag = boolean_shape(text))
@@ -127,6 +128,8 @@ scalar_result resolve_plain(std::string_view text)
         return integer_from(text, *shape);
     if(null_shape(text))
         return yields(value{});
+    if(const std::optional<timestamp_parse> shape = timestamp_shape(text))
+        return shape->stamp ? yields(value{ *shape->stamp }) : rejects("a date or time that does not exist, '" + std::string(text) + '\'');
     return yields(value{ std::string(text) });
 }
 
@@ -136,7 +139,7 @@ scalar_result resolve_scalar(std::string_view text, std::string_view tag, const 
 {
     // A quoted, literal or folded scalar never resolves implicitly, and the
     // non-specific tag is the only place that distinction survives into the node stream.
-    if(tag == "!")
+    if(tag == "!" || tag == str_tag)
         return yields(value{ std::string(text) });
     if(tag != "?")
         return resolve_unit_tag(text, tag, operands);

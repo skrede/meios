@@ -16,7 +16,7 @@
 namespace meios::detail
 {
 
-// The scalar resolver yields no collection, so text is the only kind left once the five
+// The scalar resolver yields no collection, so text is the only kind left once the six
 // others are ruled out.
 scalar_key value_builder::key_of(const value &one, const YAML::Mark &mark)
 {
@@ -27,6 +27,7 @@ scalar_key value_builder::key_of(const value &one, const YAML::Mark &mark)
         case value_kind::integer:      return scalar_key{ *one.integer() };
         case value_kind::real:         return scalar_key{ *one.real() };
         case value_kind::wide_integer: throw stopped("an integer outside 64 bits as a mapping key", mark, yaml_failure::unsupported);
+        case value_kind::timestamp:    throw stopped("a date or time as a mapping key", mark, yaml_failure::unsupported);
         default:                       return scalar_key{ *one.text() };
     }
 }

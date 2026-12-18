@@ -12,6 +12,9 @@
 namespace meios::detail
 {
 
+// YAML's !!str, which PyYAML constructs as text whatever the scalar's shape.
+inline constexpr std::string_view str_tag = "tag:yaml.org,2002:str";
+
 // A refusal carries no position or diagnostic: the reader owns those, which keeps the resolver a pure
 // function of a scalar and its tag.
 struct scalar_result

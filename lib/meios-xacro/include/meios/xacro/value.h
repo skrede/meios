@@ -3,6 +3,7 @@
 
 #include "meios/xacro/value_kind.h"
 
+#include "meios/xacro/detail/timestamp.h"
 #include "meios/xacro/detail/value_key.h"
 #include "meios/xacro/detail/value_node.h"
 #include "meios/xacro/detail/wide_integer.h"
@@ -31,6 +32,7 @@ public:
     explicit value(double number) : m_from_yaml(false), m_keys_view(false), m_kept_source(false), m_data(number) {}
     explicit value(std::string text) : m_from_yaml(false), m_keys_view(false), m_kept_source(false), m_data(std::move(text)) {}
     explicit value(detail::wide_integer number) : m_from_yaml(false), m_keys_view(false), m_kept_source(false), m_data(std::move(number)) {}
+    explicit value(detail::timestamp stamp) : m_from_yaml(false), m_keys_view(false), m_kept_source(false), m_data(stamp) {}
 
     // A character pointer would convert to bool ahead of std::string, turning an authored literal into a boolean.
     value(const char *) = delete;
@@ -62,6 +64,7 @@ public:
     std::optional<std::int64_t> integer() const { return held<std::int64_t>(); }
     std::optional<std::string> text() const { return held<std::string>(); }
     std::optional<detail::wide_integer> wide() const { return held<detail::wide_integer>(); }
+    std::optional<detail::timestamp> timestamp_value() const { return held<detail::timestamp>(); }
 
     std::size_t size() const;
     // Zero for a scalar, and one more than its deepest element for a container.
@@ -81,7 +84,7 @@ private:
     bool m_keys_view;
     bool m_kept_source;
     std::variant<std::monostate, bool, std::int64_t, double, std::string, sequence_ref,
-                 mapping_ref, detail::wide_integer>
+                 mapping_ref, detail::wide_integer, detail::timestamp>
         m_data;
 
     explicit value(sequence_ref node) : m_from_yaml(false), m_keys_view(false), m_kept_source(false), m_data(std::move(node)) {}

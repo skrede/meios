@@ -49,7 +49,8 @@ std::optional<bool> get_boolean_value(const value &v)
         case value_kind::string:       return text_boolean(*v.text());
         case value_kind::sequence:
         case value_kind::mapping:      return v.size() != 0;
-        case value_kind::wide_integer: return true;
+        case value_kind::wide_integer:
+        case value_kind::timestamp:    return true;
     }
     return std::nullopt;
 }

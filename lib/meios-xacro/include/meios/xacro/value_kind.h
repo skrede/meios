@@ -14,6 +14,7 @@ enum class value_kind
     sequence,
     mapping,
     wide_integer,
+    timestamp,
 };
 
 }

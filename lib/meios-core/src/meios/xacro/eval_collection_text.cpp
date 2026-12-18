@@ -157,6 +157,8 @@ private:
     {
         if(one.is_keys_view())
             return refuse(view_within);
+        if(const std::optional<timestamp> stamp = one.timestamp_value())
+            return visit(0) && append(repr_text(*stamp));
         return holds_container(one) ? write_items(one) : write_scalar(one);
     }
 };

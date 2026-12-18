@@ -128,9 +128,9 @@ value value_builder::resolved(const std::string &text, const std::string &tag,
         throw parse_stopped{ made.failure };
     if(!made.resolved)
         throw stopped(made.refusal, mark, made.failure);
-    // A scalar without a tag carries one of the two non-specific tags, so any other tag here is a
-    // unit tag the closed table converted.
-    if(tag != "?" && tag != "!")
+    // A scalar without a tag carries one of the two non-specific tags and a text tag converts nothing, so any other
+    // tag here is a unit tag the closed table converted.
+    if(tag != "?" && tag != "!" && tag != str_tag)
         exercised(evaluator_construct::unit_tag);
     return *made.resolved;
 }

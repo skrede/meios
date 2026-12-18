@@ -5,6 +5,7 @@
 
 #include "meios/xacro/detail/numeric.h"
 #include "meios/xacro/detail/value_key.h"
+#include "meios/xacro/detail/timestamp_text.h"
 
 #include <string>
 #include <optional>
@@ -24,6 +25,7 @@ inline std::optional<std::string> render_scalar(const value &subject)
         case value_kind::real:         return detail::print_double(*subject.real());
         case value_kind::string:       return *subject.text();
         case value_kind::wide_integer: return subject.wide()->spelling();
+        case value_kind::timestamp:    return detail::str_text(*subject.timestamp_value());
         default:                       return std::nullopt;
     }
 }
@@ -51,6 +53,7 @@ inline std::string_view kind_name(value_kind kind)
         case value_kind::string:       return "string";
         case value_kind::sequence:     return "sequence";
         case value_kind::wide_integer: return "integer";
+        case value_kind::timestamp:    return "timestamp";
         default:                       return "mapping";
     }
 }
