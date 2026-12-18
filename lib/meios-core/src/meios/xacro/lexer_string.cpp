@@ -89,8 +89,9 @@ std::size_t push_string(std::string_view src, std::size_t i, std::vector<token> 
 
 std::size_t push_bytes(std::string_view src, std::size_t i, std::size_t quote, std::vector<token> &out)
 {
-    const std::size_t close = src.find(src[quote], quote + 1);
-    const std::size_t end   = close == std::string_view::npos ? src.size() : close + 1;
+    // Unlike Python, a raw line break does not end the literal, so a fault after its closing quote is still read.
+    const std::size_t close = literal_end(src, quote + 1, src.substr(quote, 1), true);
+    const std::size_t end   = close < src.size() ? close + 1 : src.size();
     out.push_back(token{ token_kind::error, src.substr(i, end - i) });
     return end;
 }

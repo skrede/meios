@@ -91,6 +91,25 @@ TEST_CASE("a literal Python reads in a part nothing evaluates still renders", "[
     renders_two("2 if True else 0x" + std::string(4000, 'f'));
 }
 
+TEST_CASE("a bytes literal ends at its own closing quote, past an escaped one, wherever it stands", "[native][syntax]")
+{
+    for(std::string_view expression : { R"(2 if True else b'\'')", R"(2 if True else (a @ b'\''))",
+                                        R"(2 if True else [b'a\'b', 1])", R"(2 if True else rb'\'')",
+                                        R"(2 if True else a @ rb'\'')", R"(2 if True else b"it\"s")",
+                                        R"(2 if True else br'a\'b')", R"(2 if True else b'a\\')" })
+        renders_two(expression);
+    for(std::string_view expression : { R"(b'x\'y')", R"(rb'\'')", R"(2 if True else b'a\'b' (1])",
+                                        R"(2 if True else [b'a\'b', (1])" })
+        refuses_on_third_line(expression);
+    for(std::string_view literal : { R"(b'x\'y')", R"(rb'\'')" })
+    {
+        const probe::outcome ran = probe::evaluate(literal);
+        REQUIRE(ran.messages.size() == 1);
+        CHECK(ran.messages.front().find("the bytes literal " + std::string(literal) + " has no text form")
+              != std::string::npos);
+    }
+}
+
 TEST_CASE("a line break or a continuation past an unread character reads as Python reads it", "[native][syntax]")
 {
     for(std::string_view expression : { "2 if True else a @\n b", "2 if True else a @ \\ b" })

@@ -516,9 +516,11 @@ policy, and so does `${(a @ b}`, where the expression is evaluated. Two faults s
 evaluates them: a keyword argument out of place (`f(a=1, 2)`) and a `.` before a bracket (`x.(1)`).
 Three more pass where xacro refuses. Malformed text after a construct only Python reads is not reached,
 because the construct is reported first, so `${lambda: (1]}` keeps its span under a lenient policy. Past
-an unread character an operator out of place is not judged, so `${2 if True else a @ @ b}` renders `2`,
-and the check stops at a formatted string, whose quotes may nest, so `${2 if True else (a @ f'x'}`
-renders `2`.
+an unread character, where each token stands is not judged: an operator out of place, a stray comma or
+colon, a generator without its parentheses, a comprehension missing its iterable or its element, and an
+operator with nothing after it all pass, so `${2 if True else a @ @ b}`, `${2 if True else a @ ,b}` and
+`${2 if True else a @ [x for x in]}` each render `2`. And the check stops at a formatted string, whose
+quotes may nest, so `${2 if True else (a @ f'x'}` renders `2`.
 
 **A dotted spelling reads a namespace's names or a loaded mapping's keys, and nothing else.** An include
 written with `ns="n"` reads its file into a namespace of its own, and `${n.w}` reads the name `w` that

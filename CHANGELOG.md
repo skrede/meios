@@ -40,7 +40,8 @@ changes onwards to a stable `v1.0.0` release.
   `${[1 < not 2 for x in []]}` used to render. Malformed text after a character the built-in evaluator does not read,
   such as `${2 if True else (a @ b}`, now refuses too, and so does a malformed number, `07` for one, wherever it
   stands, under every policy, where `${1j + 07}` used to keep its span under `skip`. An undefined name in an untaken
-  branch still renders.
+  branch still renders. A bytes literal holding an escaped copy of its own quote now ends at its closing quote, as in
+  Python, so `${2 if True else b'x\'y'}` renders `2`, where it used to refuse with "unexpected 'y'".
 - Every `meios` verb exits non-zero whenever it reported an error, and then writes nothing to standard output, so a
   failed run never looks like a result. `meios args` used to exit 0 after reporting an error, and `meios deps` used to
   print the dependencies it had resolved before it failed. Warnings leave the exit status alone, including a refusal
