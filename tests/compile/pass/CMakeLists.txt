@@ -34,3 +34,9 @@ if(TARGET eval_session_named_limits)
     target_include_directories(eval_session_named_limits PRIVATE
         ${meios_SOURCE_DIR}/lib/meios-core/src)
 endif()
+
+# A ROS layer is a separate module, so the control holds one only in a tree that builds it.
+if(TARGET load_into_named_stack AND TARGET meios_ros-package)
+    target_link_libraries(load_into_named_stack PRIVATE meios::ros-package)
+    target_compile_definitions(load_into_named_stack PRIVATE MEIOS_TEST_HAS_ROS_PACKAGE=1)
+endif()

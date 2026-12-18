@@ -44,6 +44,15 @@ foreach(stem IN ITEMS urdf_vocabulary urdf_identity urdf_fields urdf_joint_rules
     endif()
 endforeach()
 
+if(TARGET load_into_test)
+    target_sources(load_into_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_into_stack_test.cpp)
+endif()
+# A ROS layer is a separate module, so the case pushing one is compiled only in a tree that builds it.
+if(TARGET load_into_test AND TARGET meios_ros-package)
+    target_link_libraries(load_into_test PRIVATE meios::ros-package)
+    target_compile_definitions(load_into_test PRIVATE MEIOS_TEST_HAS_ROS_PACKAGE=1)
+endif()
+
 # The inertia predicate is a compiled core-private symbol reached through the module-private
 # header, so this stem alone reaches into meios-core/src and links the XML library that
 # header takes its node handles from.

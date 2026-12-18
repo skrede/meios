@@ -108,6 +108,54 @@ int main()
 The `log_sink` argument is optional: `load_into(path, opts, scene)` runs the same pipeline and only
 withholds the live diagnostic stream, because the summary carries every diagnostic anyway.
 
+Assets served by layers you build yourself, such as a directory of your own or a ROS package source,
+reach `load_into` through a `source_stack` you hold and pass by reference, together with a
+`capturing_log_sink`. Build every layer on that same capture, as with `load()`: a layer reports
+through the sink it was constructed with, so its error refuses the load only when it lands there,
+and a refused load leaves your sink untouched. The stack stays yours after the call; a temporary
+`source_stack` is refused at compile time.
+
+<!-- meios:snippet name=stack-sink tu needs=ros-package -->
+```cpp
+#include <meios/urdf.h>
+
+#include <meios/io/source_stack.h>
+#include <meios/io/directory_source.h>
+
+#include <meios/ros/ros_package_source.h>
+
+#include <meios/diagnostic/log_sink.h>
+#include <meios/diagnostic/capturing_log_sink.h>
+
+#include <string>
+#include <vector>
+#include <iostream>
+
+struct body_list
+{
+    void on_robot(const meios::robot_info &) {}
+    void on_material(const meios::material<double> &) {}
+    void on_link(const meios::link<double> &node) { bodies.push_back(node.name); }
+    void on_joint(const meios::joint<double> &) {}
+    void finish() {}
+
+    std::vector<std::string> bodies;
+};
+
+int main()
+{
+    meios::log_sink silent;
+    meios::capturing_log_sink capture{silent};
+    meios::source_stack sources{meios::directory_source{"assets", capture},
+                                meios::ros_package_source::from_environment(capture)};
+
+    body_list scene;
+    const meios::load_summary summary =
+        meios::load_into("robot.urdf.xacro", meios::load_options{}, sources, scene, capture);
+    std::cout << scene.bodies.size() << " bodies, " << summary.diagnostics.size() << " diagnostics\n";
+}
+```
+
 ## Your sink is untouched unless the load succeeded
 
 `load_into` builds the model internally first and drives your sink only once that has succeeded. A

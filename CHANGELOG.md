@@ -4,6 +4,14 @@ All notable, user-facing changes to meios are recorded here. The format follows 
 [Keep a Changelog](https://keepachangelog.com/). meios is in public preview: expect breaking
 changes onwards to a stable `v1.0.0` release.
 
+## Unreleased
+
+### Added
+
+- `load_into` takes a source stack the caller owns, by reference, with a `capturing_log_sink`, so layers such as a ROS
+  package source serve the whole load and their errors refuse it, leaving the sink untouched. A temporary stack does not
+  compile.
+
 ## v0.3.0
 
 ### Added

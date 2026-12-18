@@ -16,6 +16,7 @@
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/load_error.h"
 #include "meios/diagnostic/completeness.h"
+#include "meios/diagnostic/capturing_log_sink.h"
 
 #include "meios/expected.h"
 
@@ -65,6 +66,21 @@ load_summary load_into(const std::filesystem::path &path, const load_options &op
 {
     return detail::emit_on_success(load(path, opts, log), sink);
 }
+
+// The stack is the caller's, built against this same capture and kept past the call, as load() takes it; the deleted
+// twin names that intent and keeps refusing a temporary should the parameter ever be relaxed to const.
+template <typename Sink>
+    requires model_sink<Sink>
+load_summary load_into(const std::filesystem::path &path, const load_options &opts, source_stack &sources, Sink &sink,
+                       capturing_log_sink &log)
+{
+    return detail::emit_on_success(load(path, opts, sources, log), sink);
+}
+
+template <typename Sink>
+    requires model_sink<Sink>
+load_summary load_into(const std::filesystem::path &path, const load_options &opts, source_stack &&sources, Sink &sink,
+                       capturing_log_sink &log) = delete;
 
 template <typename Sink>
     requires model_sink<Sink>
