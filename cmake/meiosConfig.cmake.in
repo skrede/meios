@@ -18,8 +18,42 @@ endif()
 if(@MEIOS_YAML_INSTALLED@)
     find_dependency(yaml-cpp 0.9)
 endif()
+
+# A binary that embeds CPython loads only the minor version it was built against, so a request the
+# consumer's interpreter cannot serve is refused here rather than at its link or its first run.
+set(_meios_python_version "@MEIOS_PYTHON_VERSION@")
+function(_meios_python_refusal component components out)
+    find_package(Python3 QUIET COMPONENTS ${components})
+    set(_found "${Python3_VERSION_MAJOR}.${Python3_VERSION_MINOR}")
+    set(${out} "" PARENT_SCOPE)
+    if(Python3_FOUND AND _found VERSION_EQUAL _meios_python_version)
+        return()
+    endif()
+    if(Python3_FOUND)
+        set(_found "found CPython ${_found}")
+    else()
+        set(_found "found no CPython")
+    endif()
+    string(CONCAT _reason "the ${component} component was built against CPython "
+        "${_meios_python_version}, and this project ${_found}; configure with that interpreter "
+        "or rebuild meios against this one")
+    set(${out} "${_reason}" PARENT_SCOPE)
+endfunction()
+
 # Gated on the request as well as on the build: a consumer that does not ask for the component never
-# links its archive, so it must not need an interpreter to find the rest of the package.
+# links its archive or runs the tool, so it must not need an interpreter to find the rest.
+set(_meios_refusal "")
+if(@MEIOS_EVAL_PYTHON_INSTALLED@ AND "eval-python" IN_LIST meios_FIND_COMPONENTS)
+    _meios_python_refusal(eval-python Development.Embed _meios_refusal)
+endif()
+if(@MEIOS_CLI_HAS_EVAL_PYTHON@ AND "cli" IN_LIST meios_FIND_COMPONENTS AND NOT _meios_refusal)
+    _meios_python_refusal(cli Interpreter _meios_refusal)
+endif()
+if(_meios_refusal)
+    set(meios_FOUND FALSE)
+    set(meios_NOT_FOUND_MESSAGE "${_meios_refusal}")
+    return()
+endif()
 if(@MEIOS_EVAL_PYTHON_INSTALLED@ AND "eval-python" IN_LIST meios_FIND_COMPONENTS)
     find_dependency(Python3 COMPONENTS Development.Embed)
 endif()
@@ -31,6 +65,9 @@ include("${CMAKE_CURRENT_LIST_DIR}/meiosTargets.cmake")
 # meios_target_flatten_resource reads it at configure time. A global property rather than a variable, because a variable set here
 # would reach only the directory that called find_package.
 set_property(GLOBAL PROPERTY MEIOS_CLI_HAS_EVAL_PYTHON @MEIOS_CLI_HAS_EVAL_PYTHON@)
+if(@MEIOS_CLI_HAS_EVAL_PYTHON@)
+    set_property(GLOBAL PROPERTY MEIOS_CLI_PYTHON_VERSION "${_meios_python_version}")
+endif()
 
 # The resource functions are consumer-facing API, not build-internal helpers, so they must reach
 # find_package() consumers too — the top-level CMakeLists only includes the module for the
@@ -46,5 +83,7 @@ foreach(_meios_component core model io urdf xacro bundle completion scan-obj sca
     endif()
 endforeach()
 unset(_meios_component)
+unset(_meios_refusal)
+unset(_meios_python_version)
 
 check_required_components(meios)

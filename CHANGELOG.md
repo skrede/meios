@@ -15,6 +15,10 @@ changes onwards to a stable `v1.0.0` release.
   the interpreter it links, so a project requesting the component needs a CPython with its embeddable library, and one
   that does not request it never asks for Python. A project that exports a target linking `meios::eval-python` now
   generates.
+- An installed package refuses a request for the `eval-python` component, or for the `cli` component when the tool embeds
+  the Python evaluator, from a project whose CPython minor version differs from the one meios was built against, or
+  that finds none; `meios_target_flatten_resource(... EVAL python)` refuses the same project. Each refusal is at
+  configure and names both versions.
 
 ### Changed
 

@@ -2148,7 +2148,9 @@ read. Build against the interpreter you have.
 
 Both classes reach an installed package. The module's archive and its headers are installed as the
 `eval-python` component, built against the one interpreter the configure found, and a project that
-requests the component resolves that interpreter as a declared dependency of the package; see
+requests the component resolves that interpreter as a declared dependency of the package. The
+package records the interpreter's minor version, so a project on another one is refused at configure,
+naming both versions, and never reaches the load; see
 [CMake integration](cmake-integration.md#every-module-that-builds-is-installed).
 
 ## Explicit non-goals

@@ -54,6 +54,7 @@ set(MEIOS_SCAN_GLTF_INSTALLED FALSE)
 set(MEIOS_ARCHIVE_ZIP_INSTALLED FALSE)
 set(MEIOS_YAML_INSTALLED FALSE)
 set(MEIOS_EVAL_PYTHON_INSTALLED FALSE)
+set(MEIOS_PYTHON_VERSION "")
 set(MEIOS_CLI_HAS_EVAL_PYTHON FALSE)
 
 # Set before the subdirectories so lib/ and tests/ share one acquisition policy.

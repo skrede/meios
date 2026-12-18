@@ -325,6 +325,13 @@ machine. A request naming no component, or only other components, never asks for
 same package configures on a machine without an interpreter. pybind11 is a dependency of meios's
 own build only, and no consumer needs it.
 
+The package records the CPython minor version the archive was built against, and the tool too when
+it embeds the evaluator. A request for `eval-python`, or for `cli` with such a tool, from a project
+whose interpreter is another minor version, or that finds none, is refused at configure: the package
+is not found, and the reason names both versions. So is a `meios_target_flatten_resource(... EVAL
+python)` call, whatever components you requested. Configure with the recorded interpreter, or
+rebuild meios against yours.
+
 ## Descriptions your program needs at runtime
 
 A robot description is data, and getting it beside your program is build wiring, so the functions

@@ -71,19 +71,36 @@ function(_meios_flatten_check_args target args)
     endforeach()
 endfunction()
 
-# Precedence, and the reason it is written this way: a cache entry of this name is a caller stating
-# the fact deliberately, which is how both the refusal and the accepting path stay reachable on a
-# machine that cannot build the enrichment. The property carries the answer otherwise, written by
-# the binary's own listfile in-tree and by the substituted package config once installed. Only the
-# CACHE test tells the injection apart from the plain variable the top-level build sets to feed
-# that substitution.
-function(_meios_flatten_eval_python_linked out)
-    if(DEFINED CACHE{MEIOS_CLI_HAS_EVAL_PYTHON})
-        set(${out} "$CACHE{MEIOS_CLI_HAS_EVAL_PYTHON}" PARENT_SCOPE)
+# A cache entry of this name is a caller stating the fact deliberately, which keeps the refusal and
+# the accepting path reachable on a machine that cannot build the enrichment; only the CACHE test
+# tells it apart from the plain variable the top-level build sets to feed the package config.
+function(_meios_flatten_cli_fact name out)
+    if(DEFINED CACHE{${name}})
+        set(${out} "$CACHE{${name}}" PARENT_SCOPE)
         return()
     endif()
-    get_property(_linked GLOBAL PROPERTY MEIOS_CLI_HAS_EVAL_PYTHON)
-    set(${out} "${_linked}" PARENT_SCOPE)
+    get_property(_fact GLOBAL PROPERTY ${name})
+    set(${out} "${_fact}" PARENT_SCOPE)
+endfunction()
+
+function(_meios_flatten_python_version target)
+    _meios_flatten_cli_fact(MEIOS_CLI_PYTHON_VERSION _recorded)
+    find_package(Python3 QUIET COMPONENTS Interpreter)
+    set(_found "no CPython")
+    if(Python3_FOUND)
+        set(_found "CPython ${Python3_VERSION_MAJOR}.${Python3_VERSION_MINOR}")
+        if(_recorded VERSION_EQUAL "${Python3_VERSION_MAJOR}.${Python3_VERSION_MINOR}")
+            return()
+        endif()
+    endif()
+    set(_built "an unrecorded CPython")
+    if(_recorded)
+        set(_built "CPython ${_recorded}")
+    endif()
+    message(FATAL_ERROR
+        "meios_target_flatten_resource(${target}): EVAL python runs a meios binary built against "
+        "${_built}, and this project found ${_found}. Configure with that interpreter, or "
+        "rebuild meios against this one.")
 endfunction()
 
 function(_meios_flatten_eval target eval out)
@@ -99,13 +116,14 @@ function(_meios_flatten_eval target eval out)
             "backend. Pass one of: ${_list}.")
     endif()
     if(eval STREQUAL "python")
-        _meios_flatten_eval_python_linked(_linked)
+        _meios_flatten_cli_fact(MEIOS_CLI_HAS_EVAL_PYTHON _linked)
         if(NOT _linked)
             message(FATAL_ERROR
                 "meios_target_flatten_resource(${target}): EVAL python needs a meios binary "
                 "built with the python evaluator, and this one is not. Configure with "
                 "MEIOS_EVAL_PYTHON_SUPPORT=ON, or pass EVAL ${_default}.")
         endif()
+        _meios_flatten_python_version(${target})
     endif()
     set(${out} "${eval}" PARENT_SCOPE)
 endfunction()

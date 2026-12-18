@@ -119,6 +119,8 @@ if(MEIOS_EVAL_PYTHON_SUPPORT)
             target_include_directories(meios_eval-python PRIVATE
                 ${CMAKE_CURRENT_SOURCE_DIR}/meios-core/src)
             set(MEIOS_EVAL_PYTHON_INSTALLED TRUE PARENT_SCOPE)
+            set(MEIOS_PYTHON_VERSION "${Python3_VERSION_MAJOR}.${Python3_VERSION_MINOR}"
+                PARENT_SCOPE)
         endif()
     else()
         message(STATUS

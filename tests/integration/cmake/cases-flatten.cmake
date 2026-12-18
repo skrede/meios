@@ -120,7 +120,10 @@ endif()
 # refuses by name, so the expected document is one only the python backend can have produced and a
 # silent downgrade could not pass this case.
 get_property(_cli_has_python GLOBAL PROPERTY MEIOS_CLI_HAS_EVAL_PYTHON)
+get_property(_cli_python_version GLOBAL PROPERTY MEIOS_CLI_PYTHON_VERSION)
 if(_cli_has_python)
+    find_package(Python3 QUIET COMPONENTS Interpreter)
+    file(TO_CMAKE_PATH "${Python3_EXECUTABLE}" _cli_python_path)
     meios_cmake_case(cmake_flatten_eval_python_live
         FIXTURE flatten
         DRIVER  meios_build_case.cmake
@@ -128,6 +131,8 @@ if(_cli_has_python)
         EXTRA   "${_cli}" -DFX_INPUT=pkg_a/urdf/python.urdf.xacro -DFX_OUTPUT=urdf/python.urdf
                 -DFX_EVAL=python -DFX_ARGS=prefix:=py_
                 "-DMEIOS_CLI_HAS_EVAL_PYTHON=${_cli_has_python}"
+                "-DMEIOS_CLI_PYTHON_VERSION=${_cli_python_version}"
+                "-DPython3_EXECUTABLE=${_cli_python_path}"
         REQUIRE_CONTAINS urdf/python.urdf,py_upper)
 endif()
 

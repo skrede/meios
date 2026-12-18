@@ -6,6 +6,23 @@ if(TARGET meios)
 set(_cli "-DMEIOS_CLI_EXECUTABLE=$<TARGET_FILE:meios>")
 set(_declare -DFX_INPUT=pkg_a/urdf/robot.urdf.xacro -DFX_OUTPUT=urdf/robot.urdf)
 
+# The version a python flatten is checked against: the binary's own where it embeds an interpreter,
+# and otherwise the one found here, which a tree without the enrichment has no record of. The
+# sub-configure is pinned to the same interpreter, so it finds the version injected.
+find_package(Python3 QUIET COMPONENTS Interpreter)
+get_property(_flatten_python_version GLOBAL PROPERTY MEIOS_CLI_PYTHON_VERSION)
+if(NOT _flatten_python_version AND Python3_FOUND)
+    set(_flatten_python_version "${Python3_VERSION_MAJOR}.${Python3_VERSION_MINOR}")
+endif()
+set(_flatten_python_pin "")
+set(_flatten_python_found "no[ \t\r\n]+CPython")
+if(Python3_FOUND)
+    file(TO_CMAKE_PATH "${Python3_EXECUTABLE}" _flatten_python_path)
+    set(_flatten_python_pin "-DPython3_EXECUTABLE=${_flatten_python_path}")
+    set(_flatten_python_found
+        "CPython[ \t\r\n]+${Python3_VERSION_MAJOR}[.]${Python3_VERSION_MINOR}[.]")
+endif()
+
 # The fragment binds to the accepted values being listed, not merely to the value being rejected:
 # a pass regex is one alternation, so it has to be the half that only appears when the list prints.
 meios_cmake_case(cmake_flatten_eval_unknown_refusal
@@ -14,7 +31,7 @@ meios_cmake_case(cmake_flatten_eval_unknown_refusal
     EXTRA   "${_cli}" ${_declare} -DFX_EVAL=pyhton
     REFUSES "Pass[ \t\r\n]+one[ \t\r\n]+of:[ \t\r\n]+core,[ \t\r\n]+python[.]")
 
-# The capability is injected rather than read for the next two cases, because the logic has to be
+# The capability is injected rather than read for the cases below, because the logic has to be
 # exercised in every job while the behavior can only be exercised where the enrichment was actually
 # built, which is one job on one of the three platforms. Neither case builds, so a claim that does
 # not match the binary can never become an execution attempt.
@@ -24,11 +41,22 @@ meios_cmake_case(cmake_flatten_eval_python_refusal
     EXTRA   "${_cli}" ${_declare} -DFX_EVAL=python -DMEIOS_CLI_HAS_EVAL_PYTHON=FALSE
     REFUSES "Configure[ \t\r\n]+with[ \t\r\n]+MEIOS_EVAL_PYTHON_SUPPORT=ON")
 
-meios_cmake_case(cmake_flatten_eval_python_statement
+if(Python3_FOUND)
+    meios_cmake_case(cmake_flatten_eval_python_statement
+        FIXTURE flatten
+        ORIGIN  tarball
+        EXTRA   "${_cli}" ${_declare} -DFX_EVAL=python -DMEIOS_CLI_HAS_EVAL_PYTHON=TRUE
+                "-DMEIOS_CLI_PYTHON_VERSION=${_flatten_python_version}" ${_flatten_python_pin}
+        MATCHES "with[ \t\r\n]+the[ \t\r\n]+python[ \t\r\n]+evaluator,[ \t\r\n]+which[ \t\r\n]+executes[ \t\r\n]+Python[ \t\r\n]+during[ \t\r\n]+the[ \t\r\n]+build")
+endif()
+
+# 3.1 is a text prefix of any 3.1x found here, so a comparison by text would accept it.
+meios_cmake_case(cmake_flatten_eval_python_version_refusal
     FIXTURE flatten
     ORIGIN  tarball
     EXTRA   "${_cli}" ${_declare} -DFX_EVAL=python -DMEIOS_CLI_HAS_EVAL_PYTHON=TRUE
-    MATCHES "with[ \t\r\n]+the[ \t\r\n]+python[ \t\r\n]+evaluator,[ \t\r\n]+which[ \t\r\n]+executes[ \t\r\n]+Python[ \t\r\n]+during[ \t\r\n]+the[ \t\r\n]+build")
+            -DMEIOS_CLI_PYTHON_VERSION=3.1 ${_flatten_python_pin}
+    REFUSES "against[ \t\r\n]+CPython[ \t\r\n]+3[.]1,[ \t\r\n]+and[ \t\r\n]+this[ \t\r\n]+project[ \t\r\n]+found[ \t\r\n]+${_flatten_python_found}")
 
 # Nothing is injected: the sub-configure reaches the modules through the module path and so has no
 # meios binary of any kind, which is the situation this refusal was written for.

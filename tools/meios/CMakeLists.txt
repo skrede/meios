@@ -52,6 +52,7 @@ if(TARGET meios_eval-python)
     # parent directory, while the flatten call that reads it may be written in any
     # directory of a consumer's tree.
     set_property(GLOBAL PROPERTY MEIOS_CLI_HAS_EVAL_PYTHON TRUE)
+    set_property(GLOBAL PROPERTY MEIOS_CLI_PYTHON_VERSION "${MEIOS_PYTHON_VERSION}")
 endif()
 
 add_executable(meios main.cpp)

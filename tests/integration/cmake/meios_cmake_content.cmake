@@ -31,6 +31,22 @@ function(meios_harness_require_lacks root pair)
     endif()
 endfunction()
 
+# A rewrite that matched nothing would leave the case judging the file as it was installed, so the
+# miss is a failed assertion rather than a no-op.
+function(meios_harness_rewrite root triple)
+    string(REPLACE "," ";" _parts "${triple}")
+    list(GET _parts 0 _rel)
+    list(GET _parts 1 _regex)
+    list(GET _parts 2 _replacement)
+    meios_harness_require_file("${root}/${_rel}")
+    file(READ "${root}/${_rel}" _text)
+    if(NOT _text MATCHES "${_regex}")
+        meios_harness_failed_assertion("the rewrite '${_regex}' matched nothing in ${root}/${_rel}")
+    endif()
+    string(REGEX REPLACE "${_regex}" "${_replacement}" _text "${_text}")
+    file(WRITE "${root}/${_rel}" "${_text}")
+endfunction()
+
 function(_meios_harness_first_difference left right out)
     list(LENGTH left _count)
     foreach(_at RANGE 1 ${_count})

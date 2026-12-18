@@ -54,6 +54,12 @@ if(_rc EQUAL 0 AND REQUIRE_PREFIX_LACKS)
     meios_harness_require_lacks("${_prefix}" "${REQUIRE_PREFIX_LACKS}")
 endif()
 
+# What a package recorded about the machine it was built on can disagree with the consumer's only
+# on two machines; editing the installed record is how one host stands in for the other.
+if(_rc EQUAL 0 AND PREFIX_REWRITE)
+    meios_harness_rewrite("${_prefix}" "${PREFIX_REWRITE}")
+endif()
+
 # A refusal the package config prints for any unresolvable dependency says nothing about
 # components. The control asks the same prefix for no component at all and must succeed, so a
 # prefix a consumer cannot find at all reddens the case rather than satisfying its refusal.
