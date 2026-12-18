@@ -37,7 +37,10 @@ changes onwards to a stable `v1.0.0` release.
 
 - Malformed expression text in a branch that is never taken, behind a short circuit, or in a loop that never runs now
   refuses at its location under every evaluation policy, as under xacro: `${2 if True else (1]}` and
-  `${[1 < not 2 for x in []]}` used to render. An undefined name there still renders.
+  `${[1 < not 2 for x in []]}` used to render. Malformed text after a character the built-in evaluator does not read,
+  such as `${2 if True else (a @ b}`, now refuses too, and so does a malformed number, `07` for one, wherever it
+  stands, under every policy, where `${1j + 07}` used to keep its span under `skip`. An undefined name in an untaken
+  branch still renders.
 - Every `meios` verb exits non-zero whenever it reported an error, and then writes nothing to standard output, so a
   failed run never looks like a result. `meios args` used to exit 0 after reporting an error, and `meios deps` used to
   print the dependencies it had resolved before it failed. Warnings leave the exit status alone, including a refusal

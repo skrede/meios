@@ -507,9 +507,18 @@ opened it, a conditional needs its `else`, and `not`, `.`, `=` and a comprehensi
 only where an expression admits them. Malformed text therefore refuses in an arm nothing takes, behind a
 short circuit nothing reaches and in a loop that never runs, under every policy, as under xacro:
 `${2 if True else (1]}` and `${[1 < not 2 for x in []]}` both refuse. An undefined name there still
-renders, because only evaluating it would fail: `${undefined_x if False else 2}` renders `2`. A few
-faults still pass where nothing evaluates them: a malformed number such as `07`, a keyword argument out
-of place (`f(a=1, 2)`) and a `.` before a bracket (`x.(1)`).
+renders, because only evaluating it would fail: `${undefined_x if False else 2}` renders `2`. A
+malformed number refuses wherever it stands, `${2 if True else 07}` included. Past a character the
+built-in evaluator does not read, such as the `@` of `${2 if True else a @ b}`, which renders `2`, the
+rest is still checked: brackets balance, each conditional has its `else`, no character appears that no
+Python expression holds, and no literal is malformed. So `${2 if True else (a @ b}` refuses under every
+policy, and so does `${(a @ b}`, where the expression is evaluated. Two faults still pass where nothing
+evaluates them: a keyword argument out of place (`f(a=1, 2)`) and a `.` before a bracket (`x.(1)`).
+Three more pass where xacro refuses. Malformed text after a construct only Python reads is not reached,
+because the construct is reported first, so `${lambda: (1]}` keeps its span under a lenient policy. Past
+an unread character an operator out of place is not judged, so `${2 if True else a @ @ b}` renders `2`,
+and the check stops at a formatted string, whose quotes may nest, so `${2 if True else (a @ f'x'}`
+renders `2`.
 
 **A dotted spelling reads a namespace's names or a loaded mapping's keys, and nothing else.** An include
 written with `ns="n"` reads its file into a namespace of its own, and `${n.w}` reads the name `w` that
