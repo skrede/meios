@@ -484,8 +484,8 @@ decided by the failure's kind, and there are exactly four:
 
 | Kind | What produces it | Terminal |
 |------|------------------|----------|
-| `unsupported` | a construct outside the grammar that `meios::eval-python` evaluates — a function or a constructor the grammar does not call, a string member other than `split`, `lower` and `replace`, a slice of a string, a comprehension with a second `for` or an unpacking variable, a generator expression, a `lambda`, a tuple, a raw, triple-quoted or side-by-side string literal, a dotted read of anything but a namespace's name or a loaded mapping's key, a list or a mapping holding a non-ASCII string written as text, the order of two lists, and the rest of what [known limitations](known-limitations.md#expression-evaluation) lists as left to that backend | no: a lenient policy may leave the span verbatim |
-| `error` | a genuine fault — an undefined name, a missing key, division by zero, an integer literal of more than 4300 digits, an integer or a quotient too large for a real, a mathematics function outside its domain, a value with no text form, a string added to another kind, repeated by a count that is not an integer or ordered against another kind, a list added to another kind or repeated by anything but a whole number, an index into a string, a malformed slice, `xacro.fatal`, and malformed syntax, an f-string and a line break outside brackets among it | yes, under every policy |
+| `unsupported` | a construct outside the grammar that `meios::eval-python` evaluates — a function or a constructor the grammar does not call, a string member other than `split`, `lower` and `replace`, a slice of a string, a comprehension with a second `for` or an unpacking variable, a generator expression, a `lambda`, a tuple, a raw, triple-quoted or side-by-side string literal, a dotted read of anything but a namespace's name or a loaded mapping's key, a list or a mapping holding a non-ASCII string written as text, the order of two lists, a date or a time computed on (a member, arithmetic, a conversion), and the rest of what [known limitations](known-limitations.md#expression-evaluation) lists as left to that backend | no: a lenient policy may leave the span verbatim |
+| `error` | a genuine fault — an undefined name, a missing key, division by zero, an integer literal of more than 4300 digits, an integer or a quotient too large for a real, a mathematics function outside its domain, a value with no text form, a string added to another kind, repeated by a count that is not an integer or ordered against another kind, a date or a time ordered against another kind, a list added to another kind or repeated by anything but a whole number, an index into a string, a malformed slice, `xacro.fatal`, and malformed syntax, an f-string and a line break outside brackets among it | yes, under every policy |
 | `exhausted` | a crossed resource ceiling, the built-in evaluator's 4300-digit integer ceiling among them | yes, and it halts the load rather than the expression |
 | `refused` | a rule of the opt-in Python backend; the built-in evaluator never produces one | yes, under every policy |
 
@@ -1877,6 +1877,14 @@ not narrow is read as UTF-8, so a zero byte in it refuses, while genuine unmarke
 documents read`, `native_yaml_empty_key.ill-formed UTF-8 reads as U+FFFD for each maximal subpart, as
 the same text in UTF-16 reads` and `native_yaml_empty_key.a final UTF-16 or UTF-32 unit cut short reads as
 U+FFFD, as a truncated UTF-8 sequence reads, marked or unmarked`.
+
+**A date or a time reads as one.** An unquoted scalar of YAML's timestamp shape, `2020-01-02` or
+`2020-01-02 03:04:05+01:00`, reads as a date or a datetime at every depth of the document. It is written
+in Python's `str` form alone and in its `repr` form inside a list or a mapping, is equal to a date or a
+datetime of its own sort and to no text, and orders against its own sort, an aware datetime by its
+instant; [known limitations](known-limitations.md#expression-evaluation) gives the whole reading, and
+what it leaves to `meios::eval-python`. A quoted or `!!str`-tagged one stays text, and one whose date or
+time does not exist, `2020-02-30`, refuses the load.
 
 **What crosses a property boundary.** An attribute that is exactly one `${…}` binds the value that
 span evaluated to, with its kind and its origin intact, so a mapping or a sequence crosses a

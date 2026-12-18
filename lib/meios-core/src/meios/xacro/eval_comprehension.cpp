@@ -7,6 +7,7 @@
 #include "eval_atom_message.h"
 #include "eval_loop_binding.h"
 #include "eval_comprehension.h"
+#include "eval_timestamp_use.h"
 #include "eval_truth_operand.h"
 #include "eval_namespace_operand.h"
 
@@ -47,6 +48,8 @@ value visited(parser &p, const value &iterable)
         return iterable;
     if(iterable.kind() == value_kind::mapping || iterable.kind() == value_kind::string)
         return list_of(p, iterable);
+    if(iterable.kind() == value_kind::timestamp)
+        return refuse_timestamp_use(p, "iteration over");
     return p.fail("a comprehension runs over the characters of text or the elements of a collection, not " + named_kind(iterable));
 }
 

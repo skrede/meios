@@ -38,6 +38,8 @@ inline std::optional<pybind11::object> scope_answer(const pybind11::dict &priv, 
         ctx.reported = read.failure;
         throw raised(priv["_ScopeReadFailed"], "a property this expression reads refused");
     }
+    if(read.bound && read.bound->kind() == value_kind::timestamp)
+        throw refused_helper(ctx, diagnostic_code::expression_error, "a property this expression reads holds a date or time, which does not cross into Python");
     if(read.bound)
         return to_py_object(priv, *read.bound);
     return std::nullopt;

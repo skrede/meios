@@ -21,12 +21,12 @@ namespace meios::detail
 namespace
 {
 
-// Concatenation and repetition are a string's only arithmetic meanings here, so a string reaching another operator
-// refuses as unsupported, which a lenient policy may retain. Any other kind is a genuine fault.
+// Concatenation and repetition are a string's only arithmetic meanings here, and a date or time has none, so either
+// reaching an operator refuses as unsupported, which a lenient policy may retain. Any other kind is a genuine fault.
 value refuse_kind(parser &p, const value &v)
 {
     const std::string message = named_kind(v) + " operand has no arithmetic meaning here";
-    if(v.kind() == value_kind::string)
+    if(v.kind() == value_kind::string || v.kind() == value_kind::timestamp)
         return p.fail_unsupported(message + " — use eval-python");
     return p.fail(message);
 }

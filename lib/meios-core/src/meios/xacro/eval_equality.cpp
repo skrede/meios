@@ -2,6 +2,7 @@
 #include "eval_session.h"
 #include "eval_equality.h"
 #include "numeric_order.h"
+#include "eval_timestamp_use.h"
 
 #include "meios/xacro/value.h"
 
@@ -95,6 +96,8 @@ bool python_equal(parser &p, const value &a, const value &b)
         return false;
     if(a.kind() == value_kind::string)
         return same_text(a, b);
+    if(a.kind() == value_kind::timestamp)
+        return same_timestamp(*a.timestamp_value(), *b.timestamp_value());
     if(a.kind() == value_kind::sequence)
         return same_elements(p, a, b);
     return a.kind() == value_kind::null || (a.kind() == value_kind::mapping && same_entries(p, a, b));

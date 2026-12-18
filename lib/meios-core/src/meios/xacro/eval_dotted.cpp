@@ -7,6 +7,7 @@
 #include "eval_numeric_ops.h"
 #include "eval_loop_binding.h"
 #include "eval_text_members.h"
+#include "eval_timestamp_use.h"
 #include "eval_xacro_helpers.h"
 
 #include "meios/xacro/value.h"
@@ -70,6 +71,8 @@ value refuse_string_member(parser &p, std::string_view member)
 
 value refuse_base(parser &p, const value &base, std::string_view member)
 {
+    if(base.kind() == value_kind::timestamp)
+        return refuse_timestamp_use(p, "the member '" + std::string(member) + "' of");
     if(!base.from_yaml())
         return p.fail_unsupported("dotted access '." + std::string(member) + "' on a value that is not an auxiliary document — use eval-python");
     return p.fail(with_article(kind_name(base.kind())) + " has no member '" + std::string(member) + '\'');

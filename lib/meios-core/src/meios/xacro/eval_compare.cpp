@@ -6,6 +6,7 @@
 #include "eval_membership.h"
 #include "eval_string_ops.h"
 #include "eval_numeric_ops.h"
+#include "eval_timestamp_use.h"
 #include "eval_namespace_operand.h"
 
 #include "meios/xacro/value.h"
@@ -17,10 +18,8 @@
 
 namespace meios::detail
 {
-namespace
-{
 
-bool holds(token_kind op, std::partial_ordering order)
+bool comparison_holds(token_kind op, std::partial_ordering order)
 {
     switch(op)
     {
@@ -34,6 +33,9 @@ bool holds(token_kind op, std::partial_ordering order)
     }
 }
 
+namespace
+{
+
 bool compare_numbers(parser &p, token_kind op, const value &a, const value &b)
 {
     const std::optional<std::partial_ordering> order = numeric_order(a, b);
@@ -42,7 +44,7 @@ bool compare_numbers(parser &p, token_kind op, const value &a, const value &b)
         need_double(p, is_number(a) ? b : a);
         return false;
     }
-    return holds(op, *order);
+    return comparison_holds(op, *order);
 }
 
 // A string is equal only to another string's text and orders only against another string:
@@ -60,7 +62,7 @@ bool compare_text(parser &p, token_kind op, const value &a, const value &b)
         p.fail("ordering comparison against a string");
         return false;
     }
-    return holds(op, *order);
+    return comparison_holds(op, *order);
 }
 
 // Python orders two lists element by element and two keys views as sets, and raises a type error for every other pair that
@@ -90,6 +92,8 @@ bool compare_containers(parser &p, token_kind op, const value &a, const value &b
 
 bool compare_pair(parser &p, token_kind op, const value &a, const value &b)
 {
+    if(a.kind() == value_kind::timestamp || b.kind() == value_kind::timestamp)
+        return compare_timestamps(p, op, a, b);
     if(a.is_keys_view() || b.is_keys_view())
         return compare_containers(p, op, a, b);
     if(a.kind() == value_kind::null || b.kind() == value_kind::null)

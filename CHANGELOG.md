@@ -16,6 +16,11 @@ changes onwards to a stable `v1.0.0` release.
 
 - `${[0 for for d in [1]]}` refuses as an error under `skip` and `warn` too, where the span used to be kept as
   unsupported. A comprehension whose loop binds no name is malformed, not a form only Python reads.
+- `meios::value_kind` gains `timestamp` as its last enumerator, the kind of a date or a datetime read from an auxiliary
+  document, so a consumer's exhaustive `switch` over the enumeration needs an arm for it. Under `meios::eval-python` a
+  date bound into the scope refuses at the expression that reads it.
+- A date or a datetime used as a key of an auxiliary document's mapping refuses as unsupported, where it used to be read
+  as text.
 
 ### Fixed
 
@@ -27,6 +32,12 @@ changes onwards to a stable `v1.0.0` release.
   print the dependencies it had resolved before it failed. Warnings leave the exit status alone, including a refusal
   that a lowered policy reports as a warning, such as an unresolved mesh under `info` or `tree`. `validate` keeps its
   graded exit codes and prints its full report for each of them.
+- An auxiliary document's unquoted date or datetime, `2020-01-02` or `2020-01-02T03:04:05Z`, reads as one at the top
+  level and inside lists and mappings alike, as under xacro. It is written in Python's form, `2020-01-02 03:04:05+00:00`
+  alone and `[datetime.date(2020, 1, 2)]` in a list, it compares and orders as Python compares it, and it equals no
+  text: `${c['d'] == '2020-01-02'}` used to render `True`. Every other use refuses as left to `meios::eval-python`. A
+  date or a time that does not exist, `2020-02-30`, refuses the load instead of reading as text, and a `!!str`-tagged
+  scalar reads as text instead of refusing as an unsupported tag.
 
 ## v0.3.0
 

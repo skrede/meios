@@ -10,6 +10,7 @@
 #include "eval_math_result.h"
 #include "eval_numeric_ops.h"
 #include "eval_loop_binding.h"
+#include "eval_timestamp_use.h"
 #include "eval_truth_operand.h"
 #include "eval_xacro_helpers.h"
 
@@ -80,6 +81,7 @@ value math_reduce(parser &p, std::string_view name, const std::vector<value> &ar
 {
     if(args.empty()) return p.fail(std::string(name) + "() needs an argument");
     if(args.size() == 1 && reduces_elements(args[0])) return refuse_elements(p, name, args[0]);
+    if(holds_timestamp(args)) return timestamp_extreme(p, name, args);
     const std::partial_ordering wanted = name == "max" ? std::partial_ordering::greater : std::partial_ordering::less;
     value best = args[0];
     for(std::size_t i = 1; i < args.size(); ++i)

@@ -6,6 +6,7 @@
 #include <string>
 #include <utility>
 #include <optional>
+#include <functional>
 #include <string_view>
 
 namespace
@@ -158,4 +159,21 @@ TEST_CASE("a yaml mapping holding an infinity keeps it across a property", "[eva
 TEST_CASE("an authored property spelling a list of infinities stays a string", "[eval_python]")
 {
     CHECK(renders_after(R"(<xacro:property name="x" value="[inf]"/>)", "${x[0]}", "["));
+}
+
+TEST_CASE("a date bound natively refuses at its expression rather than cross into Python as None", "[eval_python]")
+{
+    meios::eval_scope scope;
+    scope.set("d", meios::value{ meios::detail::timestamp{ 2020, 1, 2, false, 0, 0, 0, 0, false, 0 } });
+    tally counts;
+    meios::log_sink_f sink{ std::ref(counts) };
+    meios::source_stack sources;
+    const auto handle = std::make_shared<meios::evaluator_handle>(meios::python_evaluator{});
+    const expansion_result out = meios::expand(span_document("${d is None}"), scope, sources, "robot.xacro", meios::expansion_limits{},
+                                               meios::eval_policy::skip, handle, sink);
+    REQUIRE_FALSE(out.has_value());
+    CHECK(counts.errors == 1);
+    CHECK(counts.last.find("robot.xacro:1:") == 0);
+    CHECK(counts.last.find("(expression_error)") != std::string::npos);
+    CHECK(counts.last.find("a date or time") != std::string::npos);
 }

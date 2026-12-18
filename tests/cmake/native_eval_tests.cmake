@@ -106,7 +106,7 @@ foreach(stem IN ITEMS native_yaml native_yaml_ceiling native_yaml_resolver nativ
                       native_yaml_alias native_yaml_merge native_yaml_empty_key native_yaml_depth native_load_yaml
                       native_load_yaml_bare native_sequence native_sequence_edge native_constructs native_yaml_nonfinite
                       native_unit_operand native_unit_expression native_span_depth native_yaml_timestamp
-                      native_timestamp_text)
+                      native_timestamp_text native_timestamp_ops)
     meios_add_native_test(${stem} yaml)
 endforeach()
 

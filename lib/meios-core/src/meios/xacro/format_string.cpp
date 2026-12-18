@@ -7,6 +7,8 @@
 
 #include "meios/xacro/value.h"
 
+#include "meios/xacro/detail/timestamp_text.h"
+
 #include "meios/detail/utf8.h"
 
 #include <string>
@@ -34,6 +36,8 @@ std::size_t leading_bytes(std::string_view text, std::size_t points)
 
 std::optional<std::string> string_text(parser &p, char conversion, const value &operand)
 {
+    if(conversion != 's' && operand.kind() == value_kind::timestamp)
+        return repr_text(*operand.timestamp_value());
     const std::string letter = std::string("'") + conversion + "'";
     if(conversion != 's' && operand.kind() == value_kind::string)
     {

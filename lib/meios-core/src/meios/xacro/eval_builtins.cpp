@@ -5,6 +5,7 @@
 #include "weighted_level.h"
 #include "reference_names.h"
 #include "eval_numeric_ops.h"
+#include "eval_timestamp_use.h"
 #include "eval_call_arguments.h"
 #include "eval_collection_text.h"
 
@@ -36,6 +37,8 @@ value length_of(parser &p, const value &one)
         return admits_reading_of(p, text->size()) ? value{static_cast<std::int64_t>(code_points(*text))} : value{};
     if(holds_container(one))
         return value{static_cast<std::int64_t>(one.size())};
+    if(one.kind() == value_kind::timestamp)
+        return refuse_timestamp_use(p, "len() of");
     return p.fail("len counts the characters of text or the elements of a collection, not " + named_kind(one));
 }
 
@@ -113,6 +116,8 @@ value list_of(parser &p, const value &one)
         return characters_of(p, *one.text());
     if(one.kind() == value_kind::sequence)
         return elements_of(p, one);
+    if(one.kind() == value_kind::timestamp)
+        return refuse_timestamp_use(p, "list() of");
     if(one.kind() != value_kind::mapping)
         return p.fail("list takes the characters of text or the elements of a collection, not " + named_kind(one));
     std::optional<std::vector<value>> keys = keys_of(p, one);
