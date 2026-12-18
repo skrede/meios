@@ -42,6 +42,8 @@ changes onwards to a stable `v1.0.0` release.
   print the dependencies it had resolved before it failed. Warnings leave the exit status alone, including a refusal
   that a lowered policy reports as a warning, such as an unresolved mesh under `info` or `tree`. `validate` keeps its
   graded exit codes and prints its full report for each of them.
+- A `meios` verb whose result cannot be written to standard output, such as one redirected to a full device or a
+  closed descriptor, now exits non-zero and says so on standard error, where it used to exit 0 with nothing written.
 - An auxiliary document's unquoted date or datetime, `2020-01-02` or `2020-01-02T03:04:05Z`, reads as one at the top
   level and inside lists and mappings alike, as under xacro. It is written in Python's form, `2020-01-02 03:04:05+00:00`
   alone and `[datetime.date(2020, 1, 2)]` in a list, it compares and orders as Python compares it, and it equals no

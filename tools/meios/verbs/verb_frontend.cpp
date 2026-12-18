@@ -27,6 +27,12 @@ int verb_frontend::finish(int code)
     if(m_errors > 0)
         return code == 0 ? 1 : code;
     m_result << m_buffer.str();
+    m_result.flush();
+    if(!m_result)
+    {
+        m_log.log(level::error, "could not write the result to standard output");
+        return code == 0 ? 1 : code;
+    }
     return code;
 }
 
