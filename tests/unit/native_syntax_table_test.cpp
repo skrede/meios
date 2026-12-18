@@ -78,6 +78,19 @@ TEST_CASE("every well-formed member of the arm table evaluates", "[native][synta
         }
 }
 
+TEST_CASE("every well-formed member of the unread table evaluates where the taken part leads", "[native][syntax]")
+{
+    for(const syntax::carrier &around : syntax::arm_unread_carriers)
+        for(std::string_view fragment : syntax::arm_unread_fragments)
+        {
+            const std::string text = syntax::formed(around, fragment);
+            INFO("expression: " << text);
+            const probe::outcome ran = probe::evaluate(text);
+            CHECK_FALSE(ran.failed);
+            CHECK(ran.messages.empty());
+        }
+}
+
 // A pair's two carriers differ only in which way the decision goes, so a verdict that differs between them is taken at
 // run time. The refusal category is compared too because an evaluation policy reads it; brace and bracket literals are
 // measured in the syntax stem.

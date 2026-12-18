@@ -31,21 +31,11 @@ inline constexpr carrier carriers[] = {
 };
 
 inline constexpr std::string_view malformed_fragments[] = {
-    "3",
-    "+",
-    ") )",
-    "3 4",
-    "* * 2",
-    "if",
-    "'x'",
+    "3", "+", ") )", "3 4", "* * 2", "if", "'x'",
 };
 
 inline constexpr std::string_view wellformed_fragments[] = {
-    "",
-    "+ 1",
-    "* 2",
-    "< 3",
-    "and True",
+    "", "+ 1", "* 2", "< 3", "and True",
 };
 
 inline constexpr carrier arm_carriers[] = {
@@ -57,43 +47,33 @@ inline constexpr carrier arm_carriers[] = {
 };
 
 inline constexpr std::string_view arm_malformed_fragments[] = {
-    ".l",
-    "(1]",
-    "[1",
-    "1)",
-    "1 < not 2",
-    "-not 1",
-    "1 + not 2",
-    "1 if 0",
-    "1 else 2",
-    "x[]",
-    "0 for for d in [1]",
-    "*",
-    "x = 1",
+    ".l", "(1]", "[1", "1)", "1 < not 2", "-not 1", "1 + not 2", "1 if 0", "1 else 2", "x[]", "0 for for d in [1]", "*",
+    "x = 1", "(a @ b}", "a | (b", "$", "?", "`", "`a`", "a $ b", "a ? b : c", "~(1", "{1: (2}", "a @ {b", "a @ [b}",
+    "a @ b)", "a @ b]", "a @ b}", "a @ b;", "a @ \\ b", "a @ !b", "a @ b if c", "a @ b else c", "a @ (b if c)",
+    "{a @ b if c: d}", "a @ b if c else d else e", "a @ (b if c, d)", "07", "0_7", "1__0", "0b2", "1e", "0x", "1_",
+    "1e+", "a @ 1e", "a | 07", "~0x", "{1: 0b2}",
 };
 
 inline constexpr std::string_view arm_wellformed_fragments[] = {
-    "x.y",
-    "not 1",
-    "not not 1",
-    "1 is not 2",
-    "1 not in []",
-    "1 and not 2",
-    "1 if not 2 else not 3",
-    "x[::]",
-    "x[1:2,]",
-    "x[not 1:]",
-    "f(a=1)",
-    "f(a=not 1)",
-    "f(1, a=2)",
-    "f()",
-    "f(1,)",
-    "()",
-    "(1,)",
-    "[]",
-    "[1,]",
-    "[a for a in b if c]",
-    "undefined_x",
+    "x.y", "not 1", "not not 1", "1 is not 2", "1 not in []", "1 and not 2", "1 if not 2 else not 3", "x[::]",
+    "x[1:2,]", "x[not 1:]", "f(a=1)", "f(a=not 1)", "f(1, a=2)", "f()", "f(1,)", "()", "(1,)", "[]", "[1,]",
+    "[a for a in b if c]", "undefined_x", "00", "0e0", "09.5", "1.", ".5", "1e5", "1E+5", "1_000", "0x1F", "0X1f",
+    "0o17", "0b1", "1j", "1.5j", "1e999", "b'x'",
+};
+
+inline constexpr carrier arm_unread_carriers[] = {
+    carrier{ "2 if True else (", ")" },
+    carrier{ "False and (", ")" },
+    carrier{ "True or (", ")" },
+};
+
+inline constexpr std::string_view arm_unread_fragments[] = {
+    "a @ b", "a | b", "a & b ^ c", "~a", "a @ b << 1 >> 2", "{1: 2}", "{1: (2)}", "a @ {}", "a @ {1, 2}", "a @ {**b}",
+    "a @ {k: v for k, v in b}", "a @ {x for x in b if x}", "a @ {1 if b else 2: 3}", "a @ (lambda: 1)",
+    "a @ (lambda x, y=1: x if y else 2)", "a @ ('x' 'y')", "a @ f(*b, **c)", "a @ (x for x in b if x)", "a @ (y := 1)",
+    "a @ ...", "a @ b[1:2]", "a @ b[c if d else e:]", "a @ b if c else d", "a @ (b if c else d @ e)", "a @ {'$': '?'}",
+    "a @ '`'", "a @ f'{b!r}'", "a @ b'x'", "a @ 0x1F", "a @ 1j", "a @ [x for x in b if x if c]", "a @ -b", "not a @ b",
+    "a @ b is not c", "a @ b not in c", "{a: b}[a] @ c",
 };
 
 inline std::string formed(const carrier &around, std::string_view fragment)
