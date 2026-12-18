@@ -42,7 +42,7 @@ def degree_operands(share):
 
 
 KINDS = {"NoneType": "null", "str": "string", "bool": "boolean", "int": "integer",
-         "float": "float"}
+         "float": "float", "date": "date", "datetime": "datetime"}
 
 
 def scalar_rows(tmp, share):

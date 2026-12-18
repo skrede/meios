@@ -17,4 +17,11 @@ EXPRESSION_AGREEMENT_PROBES = (("string_literal_double_quoted", "string_literal_
                                ("property_chain_deeper_than_depth_ceiling", "property_chain_deeper_than_depth_ceiling", None),
                                ("property_chain_arithmetic_deep", "property_chain_arithmetic_deep", None),
                                ("include_namespace_not_text", "include_namespace_not_text", None),
-                               ("container_text_seams", "container_text_seams", None))
+                               ("container_text_seams", "container_text_seams", None),
+                               ("yaml_dates_read_as_dates", "yaml_dates_read_as_dates", None),
+                               ("yaml_dates_compared", "yaml_dates_compared", None),
+                               ("yaml_date_impossible", "yaml_date_impossible", None),
+                               ("yaml_date_ordered_against_text", "yaml_date_ordered_against_text", None),
+                               ("untaken_arm_malformed", "untaken_arm_malformed", None),
+                               ("untaken_loop_body_malformed", "untaken_loop_body_malformed", None),
+                               ("untaken_arm_undefined_name", "untaken_arm_undefined_name", None))

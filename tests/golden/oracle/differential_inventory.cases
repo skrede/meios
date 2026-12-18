@@ -1242,3 +1242,10 @@ property_chain_deeper_than_depth_ceiling	agreement
 property_chain_arithmetic_deep	agreement
 include_namespace_not_text	agreement
 container_text_seams	agreement
+yaml_dates_read_as_dates	agreement
+yaml_dates_compared	agreement
+yaml_date_impossible	agreement
+yaml_date_ordered_against_text	agreement
+untaken_arm_malformed	agreement
+untaken_loop_body_malformed	agreement
+untaken_arm_undefined_name	agreement

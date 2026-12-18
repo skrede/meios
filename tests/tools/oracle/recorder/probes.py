@@ -6,7 +6,9 @@ SCALARS = ("true", "false", "yes", "no", "y", "n", "'true'", '"1"', "1e5", "1.5e
            "010", "1_000", "42", "3.5", "", "~", "null", "hello",
            ".inf", "+.inf", "-.inf", ".nan", ".NaN", "1e400",
            "99999999999999999999", "-99999999999999999999", "0x1ffffffffffffffffff",
-           "1_0000_0000_0000_0000_0000")
+           "1_0000_0000_0000_0000_0000", "2020-01-02", "2020-01-02T03:04:05Z",
+           "2020-01-02 03:04:05.5 +01:00", "2020-01-02t03:04:05-00:00", "2020-1-2T3:04:05", "2020-1-2",
+           "'2020-01-02'", "!!str 2020-01-02")
 SEED_YAML = ("mesh_files:\n  base:\n    visual:\n      mesh:\n        package: ur_description\n"
              "        path: meshes/base.dae\njoint_limits:\n  shoulder_pan:\n    min: -6.28\n")
 # A second document, kept apart from the seed above so adding a sequence does not change what the

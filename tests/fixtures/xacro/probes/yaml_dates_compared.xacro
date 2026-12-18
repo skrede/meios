@@ -1,0 +1,4 @@
+<robot name="probe" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="c" value="${xacro.load_yaml('yaml_dates_compared.d/values.yaml')}"/>
+  <link name="l${c['d'] == c['e']} ; ${c['d'] == '2020-01-02'} ; ${c['a'] == c['b']} ; ${c['d'] &lt; c['f']} ; ${str(c['l'])} ; ${max(c['d'], c['f'])}"/>
+</robot>

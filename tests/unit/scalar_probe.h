@@ -63,11 +63,13 @@ inline outcome resolve(const std::string &source)
     return outcome{ out.parsed->at("probe"), out.failure, heard.messages };
 }
 
-// The record spells a floating-point result the way the upstream loader's own type is named;
-// the value model calls the same kind real.
-inline std::string kind_column(meios::value_kind kind)
+// The record spells a result the way the upstream loader's own type is named: the value model's real is a float,
+// and its one timestamp kind is a date or a datetime by whether it holds a time of day.
+inline std::string kind_column(const meios::value &read)
 {
-    return kind == meios::value_kind::real ? "float" : std::string(meios::kind_name(kind));
+    if(const std::optional<meios::detail::timestamp> stamp = read.timestamp_value())
+        return stamp->has_time ? "datetime" : "date";
+    return read.kind() == meios::value_kind::real ? "float" : std::string(meios::kind_name(read.kind()));
 }
 
 }

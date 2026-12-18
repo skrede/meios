@@ -1,0 +1,4 @@
+<robot name="probe" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="c" value="${xacro.load_yaml('yaml_dates_read_as_dates.d/values.yaml')}"/>
+  <link name="l${c['d']} ; ${c['z']} ; ${c['o']} ; ${c['n']} ; ${c['q']} ; ${c['s']} ; ${c['l']} ; ${c['m']} ; ${c['l'][0]} ; ${c['l'][2]} ; ${c['m']['n']} ; ${c['m']['s']}"/>
+</robot>

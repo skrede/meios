@@ -44,7 +44,7 @@ TEST_CASE("every recorded scalar resolves to the kind and text upstream produced
         INFO("source [" << one.fields[0] << ']');
         const scalar_probe::outcome read = scalar_probe::resolve(one.fields[0]);
         REQUIRE(read.resolved.has_value());
-        CHECK(scalar_probe::kind_column(read.resolved->kind()) == one.fields[1]);
+        CHECK(scalar_probe::kind_column(*read.resolved) == one.fields[1]);
         CHECK(meios::render_scalar(*read.resolved).value_or("<no scalar spelling>")
               == one.fields[2]);
         ++exercised;

@@ -29,6 +29,13 @@ inline const std::vector<agreement_probe> expression_agreement_probes{
         agreement_probe{"property_chain_arithmetic_deep", "property_chain_arithmetic_deep", {}},
         agreement_probe{"include_namespace_not_text", "include_namespace_not_text", {}, meios::diagnostic_code::xacro_structural_error},
         agreement_probe{"container_text_seams", "container_text_seams", {}},
+        agreement_probe{"yaml_dates_read_as_dates", "yaml_dates_read_as_dates", {}},
+        agreement_probe{"yaml_dates_compared", "yaml_dates_compared", {}},
+        agreement_probe{"yaml_date_impossible", "yaml_date_impossible", {}, meios::diagnostic_code::expression_error},
+        agreement_probe{"yaml_date_ordered_against_text", "yaml_date_ordered_against_text", {}, meios::diagnostic_code::expression_error},
+        agreement_probe{"untaken_arm_malformed", "untaken_arm_malformed", {}, meios::diagnostic_code::expression_error},
+        agreement_probe{"untaken_loop_body_malformed", "untaken_loop_body_malformed", {}, meios::diagnostic_code::expression_error},
+        agreement_probe{"untaken_arm_undefined_name", "untaken_arm_undefined_name", {}},
 };
 
 }

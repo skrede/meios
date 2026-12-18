@@ -1,0 +1,4 @@
+<robot name="probe" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="c" value="${xacro.load_yaml('yaml_date_ordered_against_text.d/values.yaml')}"/>
+  <link name="l${c['d'] &lt; '2020-01-03'}"/>
+</robot>

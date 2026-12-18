@@ -61,6 +61,7 @@ inline constexpr refusal_cause refusal_causes[]{
         {"XacroException", "ArgException", "Undefined substitution argument", meios::diagnostic_code::unresolved_arg},
         {"XacroException", "NameError", "", meios::diagnostic_code::undefined_property},
         {"XacroException", "SyntaxError", "", meios::diagnostic_code::expression_error},
+        {"XacroException", "TypeError", "", meios::diagnostic_code::expression_error},
         {"XacroException", "ValueError", "", meios::diagnostic_code::expression_error},
         {"XacroException", "ParserError", "", meios::diagnostic_code::expression_error},
         {"XacroException", "PackageNotFoundError", "", meios::diagnostic_code::unresolved_find},
