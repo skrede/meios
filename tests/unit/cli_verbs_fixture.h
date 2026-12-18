@@ -3,9 +3,12 @@
 
 #include <string>
 #include <cstddef>
+#include <fstream>
 #include <sstream>
 #include <iostream>
 #include <filesystem>
+#include <string_view>
+#include <system_error>
 
 namespace
 {
@@ -78,6 +81,48 @@ inline std::size_t occurrences(const std::string &haystack, const std::string &n
         ++count;
     return count;
 }
+
+// Each case names its own tree, as ctest runs them in parallel; the tree is also the working directory a bundle writes
+// into, restored and removed even when a REQUIRE aborts.
+class scratch_tree
+{
+public:
+    explicit scratch_tree(const std::string &name)
+            : m_root(std::filesystem::temp_directory_path() / name)
+            , m_saved(std::filesystem::current_path())
+    {
+        std::filesystem::remove_all(m_root);
+        std::filesystem::create_directories(m_root);
+        std::filesystem::current_path(m_root);
+    }
+
+    ~scratch_tree()
+    {
+        std::error_code ec;
+        std::filesystem::current_path(m_saved, ec);
+        std::filesystem::remove_all(m_root, ec);
+    }
+
+    scratch_tree(const scratch_tree &)            = delete;
+    scratch_tree &operator=(const scratch_tree &) = delete;
+
+    std::string write(const std::string &relative, std::string_view body) const
+    {
+        const std::filesystem::path path = m_root / relative;
+        std::filesystem::create_directories(path.parent_path());
+        std::ofstream(path, std::ios::binary) << body;
+        return path.string();
+    }
+
+    std::string path(const std::string &relative) const
+    {
+        return (m_root / relative).string();
+    }
+
+private:
+    std::filesystem::path m_root;
+    std::filesystem::path m_saved;
+};
 
 }
 

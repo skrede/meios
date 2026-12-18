@@ -32,9 +32,9 @@ int verb_frontend::finish(int code)
 
 int dispatch(const verb_context &ctx, verb_io &io)
 {
-    if(ctx.id == "flatten")    return run_flatten(ctx);
-    if(ctx.id == "bundle")     return run_bundle(ctx);
-    if(ctx.id == "deps")       return run_deps(ctx);
+    if(ctx.id == "flatten")    return run_flatten(ctx, io);
+    if(ctx.id == "bundle")     return run_bundle(ctx, io);
+    if(ctx.id == "deps")       return run_deps(ctx, io);
     if(ctx.id == "info")       return run_info(ctx);
     if(ctx.id == "resolve")    return run_resolve(ctx, io);
     if(ctx.id == "validate")   return run_validate(ctx);

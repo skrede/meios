@@ -5,12 +5,6 @@
 
 #include "meios/urdf/load.h"
 
-#include "meios/xacro/evaluator_handle.h"
-
-#ifdef MEIOS_CLI_HAS_EVAL_PYTHON
-    #include "meios/eval/python_evaluator.h"
-#endif
-
 #include "meios/bundle/flatten.h"
 #include "meios/bundle/manifest.h"
 #include "meios/bundle/package_writer.h"
@@ -19,63 +13,11 @@
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
 
-#include <memory>
 #include <string>
-#include <iostream>
 #include <filesystem>
 
 namespace meios::cli
 {
-
-bool ros_linked()
-{
-#ifdef MEIOS_CLI_HAS_ROS
-    return true;
-#else
-    return false;
-#endif
-}
-
-bool eval_python_linked()
-{
-#ifdef MEIOS_CLI_HAS_EVAL_PYTHON
-    return true;
-#else
-    return false;
-#endif
-}
-
-eval_policy eval_policy_of(const verb_context &ctx)
-{
-    const auto policy = ctx.value_flags.find("--eval-policy");
-    if(policy == ctx.value_flags.end())
-        return eval_policy::fail;
-    if(policy->second == "warn")
-        return eval_policy::warn;
-    if(policy->second == "skip")
-        return eval_policy::skip;
-    return eval_policy::fail;
-}
-
-// A --eval python request with the backend unlinked fails loudly rather than downgrading to the core evaluator.
-bool select_backend(const verb_context &ctx, load_options &opts, log_sink &log)
-{
-    const auto eval = ctx.value_flags.find("--eval");
-    if(eval == ctx.value_flags.end() || eval->second != "python")
-        return true;
-    if(!eval_python_linked())
-    {
-        log.log(level::error,
-                "the python evaluator backend is not built into this binary; "
-                "rebuild with the eval-python enrichment to use --eval python");
-        return false;
-    }
-    (void)opts;
-#ifdef MEIOS_CLI_HAS_EVAL_PYTHON
-    opts.backend = std::make_shared<evaluator_handle>(python_evaluator{});
-#endif
-    return true;
-}
 
 bool reported(const expected<load_result, load_error> &loaded, const deferred_error_sink &sink, log_sink &out)
 {
@@ -90,71 +32,100 @@ bool reported(const expected<load_result, load_error> &loaded, const deferred_er
     return true;
 }
 
-int run_flatten(const verb_context &ctx)
+namespace
 {
-    log_sink_s log(std::cerr);
-    deferred_error_sink sink(log);
-    capturing_log_sink capture(sink);
+
+// A non-zero answer with no error counted would fail without saying why, so it names its cause.
+int refused(verb_io &io, const std::string &cause)
+{
+    if(io.errors == 0)
+        io.log.log(level::error, cause);
+    return 1;
+}
+
+// The sources log into the deferral, so an error one of them reports while bundling is withheld until here; the load
+// returned already on any error before it, so the first one withheld is this step's.
+asset_manifest bundled(const load_result &loaded, source_stack &sources, const folder_request &request, emit_result &out, const deferred_error_sink &sink, verb_io &io)
+{
+    scanner_registry registry;
+    register_scanners(registry);
+    asset_manifest manifest = bundle_to_folder(loaded.robot, sources, registry, request, out, io.log);
+    sink.replay_first(io.log);
+    return manifest;
+}
+
+int verdict(const emit_result &out, const asset_manifest &manifest, verb_io &io)
+{
+    if(out.status != emit_status::ok)
+        return refused(io, "could not close over the assets the model references: " + std::string(to_string(out.status)));
+    if(!manifest.unresolved.empty())
+        return refused(io, "could not resolve " + std::to_string(manifest.unresolved.size()) + " of the assets the model references");
+    return 0;
+}
+
+}
+
+int run_flatten(const verb_context &ctx, verb_io &io)
+{
+    deferred_error_sink sink(io.log);
+    counting_sink arriving(sink, io.errors);
+    capturing_log_sink capture(arriving);
     load_options opts;
     opts.package_roots = to_paths(ctx.package_paths);
     opts.eval          = eval_policy_of(ctx);
-    if(!collect_arg_overrides(ctx.arg_overrides, opts.args, log) || !select_backend(ctx, opts, log))
+    if(!collect_arg_overrides(ctx.arg_overrides, opts.args, io.log) || !select_backend(ctx, opts, io.log))
         return 1;
     source_stack sources                           = build_sources(opts.package_roots, capture);
     const expected<load_result, load_error> loaded = load(positional(ctx, 0), opts, sources, capture);
-    if(reported(loaded, sink, log))
+    if(reported(loaded, sink, io.log))
         return 1;
-    const emit_result result = flatten(loaded->robot, std::cout, log);
-    return result.status == emit_status::ok ? 0 : 1;
+    const emit_result result = flatten(loaded->robot, io.out, io.log);
+    return result.status == emit_status::ok ? 0 : refused(io, "could not write the flattened document: " + std::string(to_string(result.status)));
 }
 
-int run_bundle(const verb_context &ctx)
+int run_bundle(const verb_context &ctx, verb_io &io)
 {
-    log_sink_s log(std::cerr);
-    deferred_error_sink sink(log);
-    capturing_log_sink capture(sink);
+    deferred_error_sink sink(io.log);
+    counting_sink arriving(sink, io.errors);
+    capturing_log_sink capture(arriving);
     const auto name = ctx.value_flags.find("--name");
     if(name == ctx.value_flags.end() || name->second.empty())
     {
-        log.log(level::error, "bundle requires --name");
+        io.log.log(level::error, "bundle requires --name");
         return 1;
     }
     load_options opts;
     opts.package_roots                             = to_paths(ctx.package_paths);
     source_stack sources                           = build_sources(opts.package_roots, capture);
     const expected<load_result, load_error> loaded = load(positional(ctx, 0), opts, sources, capture);
-    if(reported(loaded, sink, log))
+    if(reported(loaded, sink, io.log))
         return 1;
-    scanner_registry registry;
-    register_scanners(registry);
     emit_result out{};
     const folder_request request{std::filesystem::current_path() / name->second, name->second, collision_options{false}, false};
-    const asset_manifest manifest = bundle_to_folder(loaded->robot, sources, registry, request, out, log);
-    return (out.status == emit_status::ok && manifest.unresolved.empty()) ? 0 : 1;
+    const asset_manifest manifest = bundled(*loaded, sources, request, out, sink, io);
+    return verdict(out, manifest, io);
 }
 
-int run_deps(const verb_context &ctx)
+int run_deps(const verb_context &ctx, verb_io &io)
 {
-    log_sink_s log(std::cerr);
-    deferred_error_sink sink(log);
-    capturing_log_sink capture(sink);
+    deferred_error_sink sink(io.log);
+    counting_sink arriving(sink, io.errors);
+    capturing_log_sink capture(arriving);
     load_options opts;
     opts.package_roots = to_paths(ctx.package_paths);
     opts.eval          = eval_policy_of(ctx);
-    if(!collect_arg_overrides(ctx.arg_overrides, opts.args, log) || !select_backend(ctx, opts, log))
+    if(!collect_arg_overrides(ctx.arg_overrides, opts.args, io.log) || !select_backend(ctx, opts, io.log))
         return 1;
     source_stack sources                           = build_sources(opts.package_roots, capture);
     const expected<load_result, load_error> loaded = load(positional(ctx, 0), opts, sources, capture);
-    if(reported(loaded, sink, log))
+    if(reported(loaded, sink, io.log))
         return 1;
-    scanner_registry registry;
-    register_scanners(registry);
     emit_result out{};
     const folder_request request{std::filesystem::current_path(), std::filesystem::path(positional(ctx, 0)).stem().string(), collision_options{false}, true};
-    const asset_manifest manifest = bundle_to_folder(loaded->robot, sources, registry, request, out, log);
+    const asset_manifest manifest = bundled(*loaded, sources, request, out, sink, io);
     for(const bundle_entry &entry : manifest.entries)
-        std::cout << entry.copy_source.string() << '\n';
-    return manifest.unresolved.empty() ? 0 : 1;
+        io.out << entry.copy_source.string() << '\n';
+    return verdict(out, manifest, io);
 }
 
 }

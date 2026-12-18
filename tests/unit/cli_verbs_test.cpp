@@ -2,6 +2,7 @@
 
 #include "app.h"
 #include "verbs/verbs.h"
+#include "verbs/verb_frontend.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -49,7 +50,7 @@ TEST_CASE("cli_verbs: flatten prints a resolved robot document")
     ctx.id          = "flatten";
     ctx.positionals = {fixture("branched_all_joints.urdf")};
     cout_capture out;
-    REQUIRE(cli::run_flatten(ctx) == 0);
+    REQUIRE(cli::run_verb(ctx) == 0);
     REQUIRE(out.str().find("<robot") != std::string::npos);
 }
 
@@ -59,7 +60,7 @@ TEST_CASE("cli_verbs: flatten fails loudly on an unopenable path and emits no st
     ctx.id          = "flatten";
     ctx.positionals = {fixture("this_file_does_not_exist.urdf")};
     cout_capture out;
-    REQUIRE(cli::run_flatten(ctx) != 0);
+    REQUIRE(cli::run_verb(ctx) != 0);
     REQUIRE(out.str().find("<robot") == std::string::npos);
 }
 
@@ -70,7 +71,7 @@ TEST_CASE("cli_verbs: flatten fails loudly on a malformed argument override and 
     ctx.positionals   = {fixture("args_doc.xacro")};
     ctx.arg_overrides = {"prefix=front"};
     cout_capture out;
-    REQUIRE(cli::run_flatten(ctx) != 0);
+    REQUIRE(cli::run_verb(ctx) != 0);
     REQUIRE(out.str().find("<robot") == std::string::npos);
 }
 
@@ -101,7 +102,7 @@ TEST_CASE("cli_verbs: flatten resolves a nested folder!=name package through the
     ctx.package_paths = {root.string()};
 
     cout_capture out;
-    const int code            = cli::run_flatten(ctx);
+    const int code            = cli::run_verb(ctx);
     const std::string printed = out.str();
     std::filesystem::remove_all(root);
 

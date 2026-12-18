@@ -1,6 +1,7 @@
 #include "source_lookup_fixture.h"
 
 #include "verbs/verbs.h"
+#include "verbs/verb_frontend.h"
 #include "verbs/deferred_error_sink.h"
 
 #include <meios/urdf/load.h>
@@ -87,13 +88,7 @@ private:
     std::filesystem::path m_root;
 };
 
-struct verb_row
-{
-    std::string name;
-    int (*run)(const verb_context &);
-};
-
-const std::vector<verb_row> emitting_verbs = {{"flatten", &meios::cli::run_flatten}, {"bundle", &meios::cli::run_bundle}, {"deps", &meios::cli::run_deps}};
+const std::vector<std::string> emitting_verbs = {"flatten", "bundle", "deps"};
 
 std::size_t occurrences(const std::string &haystack, const std::string &needle)
 {
@@ -103,20 +98,20 @@ std::size_t occurrences(const std::string &haystack, const std::string &needle)
     return count;
 }
 
-void require_single_refusal(const verb_row &verb, const std::filesystem::path &input)
+void require_single_refusal(const std::string &verb, const std::filesystem::path &input)
 {
     verb_context ctx;
-    ctx.id                    = verb.name;
+    ctx.id                    = verb;
     ctx.positionals           = {input.string()};
     ctx.value_flags["--name"] = "acquisition-bundle";
 
     stream_capture out{std::cout};
     stream_capture err{std::cerr};
-    const int code             = verb.run(ctx);
+    const int code             = meios::cli::run_verb(ctx);
     const std::string printed  = out.str();
     const std::string reported = err.str();
 
-    INFO(verb.name << " over " << input.string());
+    INFO(verb << " over " << input.string());
     REQUIRE(code != 0);
     REQUIRE(printed.empty());
     REQUIRE(occurrences(reported, "(cannot_open)") == 1);
@@ -129,7 +124,7 @@ void require_single_refusal(const verb_row &verb, const std::filesystem::path &i
 TEST_CASE("a missing top-level input refuses once through every emitting verb", "[cli_acquisition]")
 {
     const scoped_tree tree{std::filesystem::temp_directory_path() / "meios_cli_acquisition_absent"};
-    for(const verb_row &verb : emitting_verbs)
+    for(const std::string &verb : emitting_verbs)
         require_single_refusal(verb, tree.path() / "absent.urdf");
 }
 
@@ -138,7 +133,7 @@ TEST_CASE("a non-regular top-level input refuses once through every emitting ver
     const scoped_tree tree{std::filesystem::temp_directory_path() / "meios_cli_acquisition_folder"};
     const std::filesystem::path folder = tree.path() / "model.urdf";
     std::filesystem::create_directories(folder);
-    for(const verb_row &verb : emitting_verbs)
+    for(const std::string &verb : emitting_verbs)
         require_single_refusal(verb, folder);
 }
 

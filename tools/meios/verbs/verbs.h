@@ -11,12 +11,19 @@
 #include "meios/ros/ros_package_source.h"
 #endif
 
+#include "meios/xacro/eval_policy.h"
+
 #include "meios/diagnostic/log_sink.h"
 
 #include <map>
 #include <string>
 #include <vector>
 #include <filesystem>
+
+namespace meios
+{
+struct load_options;
+}
 
 namespace meios::cli
 {
@@ -64,11 +71,15 @@ inline const std::string &positional(const verb_context &ctx, std::size_t index)
     return index < ctx.positionals.size() ? ctx.positionals[index] : empty;
 }
 
-int run_flatten(const verb_context &ctx);
+eval_policy eval_policy_of(const verb_context &ctx);
 
-int run_bundle(const verb_context &ctx);
+bool select_backend(const verb_context &ctx, load_options &opts, log_sink &log);
 
-int run_deps(const verb_context &ctx);
+int run_flatten(const verb_context &ctx, verb_io &io);
+
+int run_bundle(const verb_context &ctx, verb_io &io);
+
+int run_deps(const verb_context &ctx, verb_io &io);
 
 int run_info(const verb_context &ctx);
 

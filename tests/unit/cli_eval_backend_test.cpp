@@ -1,6 +1,7 @@
 #include "cli_verbs_fixture.h"
 
 #include "verbs/verbs.h"
+#include "verbs/verb_frontend.h"
 
 #include "meios/completion/command_table.h"
 
@@ -67,7 +68,7 @@ TEST_CASE("cli_eval_backend: --eval-policy skip makes a python-only span non-fat
     verb_context strict = flatten_over(doc);
     {
         cout_capture out;
-        REQUIRE(cli::run_flatten(strict) != 0);
+        REQUIRE(cli::run_verb(strict) != 0);
         REQUIRE(out.str().find("<robot") == std::string::npos);
     }
 
@@ -75,7 +76,7 @@ TEST_CASE("cli_eval_backend: --eval-policy skip makes a python-only span non-fat
     lenient.value_flags["--eval-policy"] = "skip";
     {
         cout_capture out;
-        REQUIRE(cli::run_flatten(lenient) == 0);
+        REQUIRE(cli::run_verb(lenient) == 0);
         REQUIRE(out.str().find("<robot") != std::string::npos);
     }
     std::filesystem::remove(doc);
@@ -93,7 +94,7 @@ TEST_CASE("cli_eval_backend: --eval python resolves a python-only span when the 
     ctx.value_flags["--eval"]       = "python";
 
     cout_capture out;
-    const int code = cli::run_flatten(ctx);
+    const int code = cli::run_verb(ctx);
     std::filesystem::remove(doc);
 
     REQUIRE(code == 0);
@@ -112,7 +113,7 @@ TEST_CASE("cli_eval_backend: --eval python binds the restricted evaluator and re
     ctx.value_flags["--eval"]       = "python";
 
     cout_capture out;
-    const int code = cli::run_flatten(ctx);
+    const int code = cli::run_verb(ctx);
     std::filesystem::remove(doc);
 
     REQUIRE(code != 0);
@@ -135,7 +136,7 @@ TEST_CASE("cli_eval_backend: no spelling of an unrestricted opt-out reaches an u
         ctx.value_flags[spelling.first] = spelling.second;
 
         cout_capture out;
-        const int code = cli::run_flatten(ctx);
+        const int code = cli::run_verb(ctx);
 
         REQUIRE(code != 0);
         REQUIRE(out.str().find("<robot") == std::string::npos);
@@ -171,7 +172,7 @@ TEST_CASE("cli_eval_backend: --eval python fails loudly when the backend is not 
     ctx.value_flags["--eval"]       = "python";
 
     cout_capture out;
-    const int code = cli::run_flatten(ctx);
+    const int code = cli::run_verb(ctx);
     std::filesystem::remove(doc);
 
     REQUIRE(code != 0);

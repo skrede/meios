@@ -1,4 +1,5 @@
 #include "verbs/verbs.h"
+#include "verbs/verb_frontend.h"
 
 #include "xacro_include_tree.h"
 #include "ros_package_fixture.h"
@@ -64,7 +65,7 @@ outcome flatten(const std::filesystem::path &document, const std::vector<std::st
     ros_test::portable_setenv("AMENT_PREFIX_PATH", "");
     stream_capture out(std::cout);
     stream_capture err(std::cerr);
-    const outcome ran{meios::cli::run_flatten(ctx), out.str(), err.str()};
+    const outcome ran{meios::cli::run_verb(ctx), out.str(), err.str()};
     ros_test::portable_setenv("ROS_PACKAGE_PATH", "");
     return ran;
 }
