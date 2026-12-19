@@ -111,3 +111,63 @@ if(TARGET meios_eval-python)
                        -DCMAKE_DISABLE_FIND_PACKAGE_Python3=TRUE
         MATCHES "${_python_export_absent_optional}")
 endif()
+
+# A required component refuses the package even beside an optional one that is only marked, whichever
+# of the two is the required one. The refusal is bound to CMake's reason line, since the optional
+# component's marking line carries the same wording.
+foreach(_python_export_pair IN ITEMS "cli;eval-python" "eval-python;cli")
+    list(GET _python_export_pair 0 _python_export_required)
+    list(GET _python_export_pair 1 _python_export_optional_name)
+    set(_python_export_case cmake_install_python_version_mismatch_mixed)
+    string(JOIN "[ \t\r\n]+" _python_export_reason Reason given by package:
+        the ${_python_export_required} component was built "${_python_export_mismatch}")
+    if(_python_export_required STREQUAL "eval-python")
+        set(_python_export_case cmake_install_python_version_mismatch_mixed_inverse)
+    endif()
+    if(TARGET meios_eval-python AND Python3_FOUND)
+        meios_cmake_case(${_python_export_case}
+            FIXTURE subproject
+            DRIVER  meios_subproject_case.cmake
+            EXTRA   ${_python_export_build} -DMEIOS_BUILD_TOOLS=ON
+            BUILD_TARGET meios
+            INSTALL ON
+            TIMEOUT 1800
+            PREFIX_REWRITE "${_python_export_config},(_meios_python_version[ ]+.)[0-9.]+,\\13.1"
+            CONSUMER module
+            CONSUMER_EXTRA ${_python_export_request} -DFX_COMPONENTS=${_python_export_required}
+                           -DFX_OPTIONAL_COMPONENTS=${_python_export_optional_name} ${_python_export_pin}
+            CONSUMER_CONTROL ${_python_export_request}
+            REFUSES "${_python_export_reason}")
+    endif()
+endforeach()
+
+# Both optional: each is marked with its own line and the package is still found. Under QUIET the
+# fixture itself fails the configure if a marking line is printed, since a pass regex cannot say so.
+string(JOIN "[ \t\r\n]+" _python_export_both
+    "marking eval-python not found: the eval-python component was built ${_python_export_mismatch}.*"
+    "marking cli not found: the cli component was built ${_python_export_mismatch}.*meios-fixture:"
+    found meios=TRUE eval-python=FALSE cli=FALSE)
+string(JOIN "[ \t\r\n]+" _python_export_quiet meios-fixture: found meios=TRUE core=TRUE eval-python=FALSE)
+foreach(_python_export_quietly IN ITEMS OFF ON)
+    set(_python_export_case cmake_install_python_version_mismatch_both_optional)
+    set(_python_export_ask -DFX_OPTIONAL_COMPONENTS=eval-python,cli)
+    set(_python_export_expect "${_python_export_both}")
+    if(_python_export_quietly)
+        set(_python_export_case cmake_install_python_version_mismatch_optional_quiet)
+        set(_python_export_ask -DFX_COMPONENTS=core -DFX_OPTIONAL_COMPONENTS=eval-python -DFX_QUIET=ON)
+        set(_python_export_expect "${_python_export_quiet}")
+    endif()
+    if(TARGET meios_eval-python AND Python3_FOUND)
+        meios_cmake_case(${_python_export_case}
+            FIXTURE subproject
+            DRIVER  meios_subproject_case.cmake
+            EXTRA   ${_python_export_build} -DMEIOS_BUILD_TOOLS=ON
+            BUILD_TARGET meios
+            INSTALL ON
+            TIMEOUT 1800
+            PREFIX_REWRITE "${_python_export_config},(_meios_python_version[ ]+.)[0-9.]+,\\13.1"
+            CONSUMER module
+            CONSUMER_EXTRA ${_python_export_request} ${_python_export_ask} ${_python_export_pin}
+            MATCHES "${_python_export_expect}")
+    endif()
+endforeach()
