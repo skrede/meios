@@ -484,6 +484,42 @@ jobs:
             "${{ github.workspace }}/install" \
             build-consumer-installed build-consumer-fetched
 
+  # Proves a sink written against the previous release still compiles under the strict flags, failing only at an announced enumerator.
+  frozen-consumer:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: gcc-14
+            cc: gcc-14
+            cxx: g++-14
+          - compiler: clang-18
+            cc: clang-18
+            cxx: clang++-18
+
+    runs-on: ubuntu-24.04
+    name: frozen consumer (${{ matrix.compiler }})
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          ref: v0.3.0
+          path: frozen-v030
+
+      - name: Build against the previous release
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: sh .github/scripts/check_frozen_consumer.sh "$GITHUB_WORKSPACE/frozen-v030" build-frozen-v030 release
+
+      - name: Build against the working tree
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: sh .github/scripts/check_frozen_consumer.sh "$GITHUB_WORKSPACE" build-frozen-head head
+
   # The live differential: renders every minimized and every authored expression case, every
   # minimized binding document and every corpus document the built-in evaluator expands fresh
   # through the pinned upstream, expands/loads the same inputs through meios, and compares the two.
