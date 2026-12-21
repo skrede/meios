@@ -37,6 +37,7 @@ std::string_view joint_kind_name(joint_kind kind)
         case joint_kind::prismatic:  return "prismatic";
         case joint_kind::floating:   return "floating";
         case joint_kind::planar:     return "planar";
+        case joint_kind::ball:       return "ball";
     }
     return "unknown";
 }

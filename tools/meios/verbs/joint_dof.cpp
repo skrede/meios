@@ -19,6 +19,7 @@ std::size_t motion_dimension(joint_kind kind)
         case joint_kind::prismatic:  return 1;
         case joint_kind::planar:     return 3;
         case joint_kind::floating:   return 6;
+        case joint_kind::ball:       return 3;
     }
     return 0;
 }

@@ -23,7 +23,8 @@ enum class joint_kind
     continuous,
     prismatic,
     floating,
-    planar
+    planar,
+    ball
 };
 
 template <typename Scalar = double>

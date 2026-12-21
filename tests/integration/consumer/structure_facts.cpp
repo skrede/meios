@@ -22,6 +22,7 @@ std::string kind_text(meios::joint_kind kind)
         case meios::joint_kind::floating:   return "floating";
         case meios::joint_kind::planar:     return "planar";
         case meios::joint_kind::fixed:      return "fixed";
+        case meios::joint_kind::ball:       return "ball";
     }
     return "unrecognized";
 }

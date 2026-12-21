@@ -26,6 +26,8 @@ std::string kind_to_string(joint_kind kind)
         case joint_kind::floating:   return "floating";
         case joint_kind::planar:     return "planar";
         case joint_kind::fixed:      return "fixed";
+        // The writer refuses a ball joint first; a direct caller gets a type a reader refuses, never another joint.
+        case joint_kind::ball:       return "ball";
     }
     return "fixed";
 }

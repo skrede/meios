@@ -3,6 +3,8 @@
 #include <meios/model.h>
 #include <meios/bundle.h>
 
+#include <meios/diagnostic/capturing_log_sink.h>
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
@@ -11,7 +13,7 @@
 namespace
 {
 
-meios::tree<double> sample_tree()
+meios::tree<double> sample_tree(meios::joint_kind kind = meios::joint_kind::continuous)
 {
     meios::tree<double> robot;
     robot.name = "gen";
@@ -35,7 +37,7 @@ meios::tree<double> sample_tree()
 
     meios::joint<double> edge{};
     edge.name   = "j1";
-    edge.kind   = meios::joint_kind::continuous;
+    edge.kind   = kind;
     edge.parent = "base";
     edge.child  = "tool";
     edge.axis   = meios::vector3<double>{0.0, 0.0, 1.0};
@@ -51,6 +53,7 @@ TEST_CASE("emit_status stringifies for the diagnostic channel", "[bundle][writer
     REQUIRE(meios::to_string(meios::emit_status::ok) == "ok");
     REQUIRE(meios::to_string(meios::emit_status::xml_unencodable) == "xml_unencodable");
     REQUIRE(meios::to_string(meios::emit_status::io_error) == "io_error");
+    REQUIRE(meios::to_string(meios::emit_status::unwritable) == "unwritable");
 }
 
 TEST_CASE("a resolved tree replays to a single well-formed flat urdf", "[bundle][writer]")
@@ -92,4 +95,33 @@ TEST_CASE("an inline visual material survives read->flatten with its color verba
 
     REQUIRE(writer.status().status == meios::emit_status::ok);
     REQUIRE(out.str().find("color rgba") != std::string::npos);
+}
+
+TEST_CASE("a ball joint is refused with a typed error naming it, and nothing is written", "[bundle][writer]")
+{
+    meios::log_sink silent;
+    meios::capturing_log_sink log{silent};
+    std::ostringstream out;
+    meios::urdf_writer writer(out, log);
+    meios::replay(sample_tree(meios::joint_kind::ball), writer);
+
+    REQUIRE(writer.status().status == meios::emit_status::unwritable);
+    REQUIRE(out.str().empty());
+    REQUIRE(log.errors() == 1);
+    const meios::captured_diagnostic refusal = *log.first();
+    REQUIRE(refusal.code == meios::diagnostic_code::unwritable_joint_kind);
+    REQUIRE(refusal.message.find("'j1'") != std::string::npos);
+}
+
+TEST_CASE("the same model with a revolute joint in place of the ball joint writes and reports ok", "[bundle][writer]")
+{
+    meios::log_sink silent;
+    meios::capturing_log_sink log{silent};
+    std::ostringstream out;
+    meios::urdf_writer writer(out, log);
+    meios::replay(sample_tree(meios::joint_kind::revolute), writer);
+
+    REQUIRE(writer.status().status == meios::emit_status::ok);
+    REQUIRE(log.errors() == 0);
+    REQUIRE(out.str().find("type=\"revolute\"") != std::string::npos);
 }

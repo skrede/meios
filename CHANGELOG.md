@@ -46,6 +46,12 @@ changes onwards to a stable `v1.0.0` release.
   - `unwritable_joint_kind`: a joint kind URDF cannot express.
   - `undelivered_data`: data a sink has no callback for, reported at info level.
   - `unexpected_root`: a root element of another format.
+- **Breaking.** `meios::joint_kind::ball` is appended after `planar`: a joint rotating freely about a point, with three
+  degrees of freedom. The URDF reader never produces it. A consumer's exhaustive `switch` over the enumeration needs an
+  arm for it.
+- **Breaking.** `meios::emit_status::unwritable` is appended after `io_error`, the status of a model holding what URDF
+  cannot express, so an exhaustive `switch` over it needs an arm too. `flatten` and `bundle` refuse a model holding a ball
+  joint with `unwritable_joint_kind`, naming the joint, and write nothing.
 - `${[0 for for d in [1]]}` refuses as an error under `skip` and `warn` too, where the span used to be kept as
   unsupported. A comprehension whose loop binds no name is malformed, not a form only Python reads.
 - `meios::value_kind` gains `timestamp` as its last enumerator, the kind of a date or a datetime read from an auxiliary

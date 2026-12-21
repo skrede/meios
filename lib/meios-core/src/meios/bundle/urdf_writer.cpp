@@ -4,6 +4,7 @@
 
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
+#include "meios/diagnostic/diagnostic_code.h"
 #include "meios/diagnostic/source_location.h"
 
 #include <pugixml.hpp>
@@ -97,6 +98,14 @@ void urdf_writer::on_link(const link<double> &node)
 void urdf_writer::on_joint(const joint<double> &edge)
 {
     warn_empty(edge.name);
+    if(edge.kind == joint_kind::ball)
+    {
+        m_log.log(level::error, diagnostic_code::unwritable_joint_kind,
+                  edge.origin_loc.value_or(source_location{ m_bundle_name, 0, 0 }),
+                  "joint '" + edge.name + "' is a ball joint, and URDF has no ball joint");
+        m_result.status = emit_status::unwritable;
+        return;
+    }
     detail::append_joint(m_doc->root, edge);
 }
 
@@ -110,6 +119,8 @@ void urdf_writer::apply_rewrite()
 
 void urdf_writer::finish()
 {
+    if(m_result.status == emit_status::unwritable)
+        return;
     apply_rewrite();
     m_result.assets_seen = m_refs.size();
     std::string offender;
