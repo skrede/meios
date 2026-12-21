@@ -14,6 +14,11 @@ struct joint_limits
     Scalar upper;
     Scalar effort;
     Scalar velocity;
+    // A flag is true only where the reader filled the bound in, so a value-initialized record reads as written.
+    bool lower_defaulted;
+    bool upper_defaulted;
+    bool effort_defaulted;
+    bool velocity_defaulted;
 };
 
 struct mimic

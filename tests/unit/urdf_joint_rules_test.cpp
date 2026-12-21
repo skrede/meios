@@ -18,6 +18,20 @@ meios::expected<meios::load_result, meios::load_error> load_profile(const std::s
     return meios::load(fixture(name));
 }
 
+std::string joint_with(const std::string &kind, const std::string &limit)
+{
+    return "  <link name=\"base\"/>\n  <link name=\"tip\"/>\n  <joint name=\"j\" type=\"" + kind
+         + "\">\n    <parent link=\"base\"/>\n    <child link=\"tip\"/>\n" + limit + "  </joint>\n";
+}
+
+meios::joint_limits<double> limits_from(const std::string &limit, meios::strictness setting)
+{
+    const outcome out = walk(joint_with("revolute", limit), setting);
+    REQUIRE(out.robot.joints.size() == 1);
+    REQUIRE(out.robot.joints.at(0).limits);
+    return *out.robot.joints.at(0).limits;
+}
+
 }
 
 TEST_CASE("an absent joint type and an unrecognized one are two different refusals",
@@ -84,4 +98,50 @@ TEST_CASE("the defaults the wiki states survive the enforcement", "[urdf][joint-
     const meios::mimic &couple = *mimicking->robot.joints.at(1).couple;
     REQUIRE(couple.multiplier == 1.0);
     REQUIRE(couple.offset == 0.0);
+}
+
+TEST_CASE("a limit without bounds marks both bounds as filled in, under every strictness",
+          "[urdf][joint-rules]")
+{
+    for(const meios::strictness setting :
+        { meios::strictness::fail, meios::strictness::warn, meios::strictness::skip })
+    {
+        const meios::joint_limits<double> lim =
+            limits_from("    <limit effort=\"1\" velocity=\"1\"/>\n", setting);
+        REQUIRE(lim.lower_defaulted);
+        REQUIRE(lim.upper_defaulted);
+        REQUIRE(lim.lower == 0.0);
+        REQUIRE(lim.upper == 0.0);
+        REQUIRE_FALSE(lim.effort_defaulted);
+        REQUIRE_FALSE(lim.velocity_defaulted);
+    }
+}
+
+TEST_CASE("a written bound equal to the default reads as written", "[urdf][joint-rules]")
+{
+    const meios::joint_limits<double> lim = limits_from(
+        "    <limit lower=\"0\" upper=\"0\" effort=\"1\" velocity=\"1\"/>\n", meios::strictness::fail);
+    REQUIRE_FALSE(lim.lower_defaulted);
+    REQUIRE_FALSE(lim.upper_defaulted);
+    REQUIRE_FALSE(lim.effort_defaulted);
+    REQUIRE_FALSE(lim.velocity_defaulted);
+}
+
+TEST_CASE("the order of the limit attributes changes no flag", "[urdf][joint-rules]")
+{
+    for(const std::string &limit : { std::string("    <limit lower=\"-1\" effort=\"1\" velocity=\"1\"/>\n"),
+                                     std::string("    <limit velocity=\"1\" effort=\"1\" lower=\"-1\"/>\n") })
+    {
+        const meios::joint_limits<double> lim = limits_from(limit, meios::strictness::fail);
+        REQUIRE_FALSE(lim.lower_defaulted);
+        REQUIRE(lim.upper_defaulted);
+        REQUIRE(lim.lower == -1.0);
+    }
+}
+
+TEST_CASE("a continuous joint without a limit carries no limits record", "[urdf][joint-rules]")
+{
+    const outcome out = walk(joint_with("continuous", ""), meios::strictness::fail);
+    REQUIRE(out.robot.joints.size() == 1);
+    REQUIRE_FALSE(out.robot.joints.at(0).limits);
 }

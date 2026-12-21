@@ -20,6 +20,11 @@ changes onwards to a stable `v1.0.0` release.
   that finds none; `meios_target_flatten_resource(... EVAL python)` refuses the same project. Each refusal is at
   configure and names both versions. A component requested as optional is marked not found instead, with the same
   reason given as a status line, and the package is still found.
+- `meios::joint_limits` carries `lower_defaulted`, `upper_defaulted`, `effort_defaulted` and `velocity_defaulted`. Each is
+  true when the reader filled its bound in and false when the bound is as written, which is also the value of a
+  value-initialized record. The URDF reader sets `lower_defaulted` and `upper_defaulted` from whether the `<limit>` writes
+  the attribute, whatever its value; `effort` and `velocity` are required in URDF, so their flags stay false. The URDF
+  writer still writes all four bounds.
 
 ### Changed
 
@@ -52,6 +57,9 @@ changes onwards to a stable `v1.0.0` release.
 - **Breaking.** `meios::emit_status::unwritable` is appended after `io_error`, the status of a model holding what URDF
   cannot express, so an exhaustive `switch` over it needs an arm too. `flatten` and `bundle` refuse a model holding a ball
   joint with `unwritable_joint_kind`, naming the joint, and write nothing.
+- **Breaking.** `meios::joint_limits` gains four members after `velocity`, so a brace initializer listing only the four
+  bounds warns under `-Wextra` (`-Wmissing-field-initializers`). Value-initialize the record and assign its members, or
+  name the new members too.
 - `${[0 for for d in [1]]}` refuses as an error under `skip` and `warn` too, where the span used to be kept as
   unsupported. A comprehension whose loop binds no name is malformed, not a form only Python reads.
 - `meios::value_kind` gains `timestamp` as its last enumerator, the kind of a date or a datetime read from an auxiliary

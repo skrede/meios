@@ -127,6 +127,22 @@ TEST_CASE("all seven joint kinds are distinct with absent optionals by default",
     REQUIRE(j.extensions.empty());
 }
 
+TEST_CASE("a value-initialized joint limit reads every bound as written", "[model][records]")
+{
+    const meios::joint_limits<double> lim{};
+    REQUIRE_FALSE(lim.lower_defaulted);
+    REQUIRE_FALSE(lim.upper_defaulted);
+    REQUIRE_FALSE(lim.effort_defaulted);
+    REQUIRE_FALSE(lim.velocity_defaulted);
+
+    const meios::joint_limits<double> named{ .lower = -1.0, .upper = 1.0, .effort = 10.0, .velocity = 2.0,
+                                             .lower_defaulted = false, .upper_defaulted = true,
+                                             .effort_defaulted = false, .velocity_defaulted = false };
+    REQUIRE(named.velocity == 2.0);
+    REQUIRE(named.upper_defaulted);
+    REQUIRE_FALSE(named.velocity_defaulted);
+}
+
 TEST_CASE("robot_info, link and joint start with an empty extensions slot", "[model][records]")
 {
     const meios::robot_info info{};

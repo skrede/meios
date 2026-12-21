@@ -90,9 +90,9 @@ std::optional<joint_limits<double>> read_limits(pugi::xml_node node, parse_conte
     ok = read_optional(limit, "upper", out.upper, ctx, loc) && ok;
     ok = read_bound(limit, "effort", out.effort, ctx, loc) && ok;
     ok = read_bound(limit, "velocity", out.velocity, ctx, loc) && ok;
-    if(!ok)
-        return std::nullopt;
-    return out;
+    out.lower_defaulted = !limit.attribute("lower");
+    out.upper_defaulted = !limit.attribute("upper");
+    return ok ? std::optional{ out } : std::nullopt;
 }
 
 bool uses_axis(joint_kind kind)

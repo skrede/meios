@@ -428,7 +428,8 @@ There is no containing element to drop without changing the robot's topology, wh
 enforced by the library on every load rather than by a command-line pass a consumer may never run.
 `continuous`, `fixed`, `floating` and `planar` are unbounded and need none. Within a `<limit>`,
 `effort` and `velocity` are required and `lower` and `upper` are optional with a stated default of
-zero. Until this rule moved into the library, a bounded joint with no limit loaded clean through every
+zero. A bound filled in that way is marked on the record by `lower_defaulted` or `upper_defaulted`, while
+`effort_defaulted` and `velocity_defaulted` stay false from URDF because both are required. Until this rule moved into the library, a bounded joint with no limit loaded clean through every
 entry point and was reported only by `meios validate`.
 
 **Identity and reference integrity are refused at every policy setting.** The rules in the eleven rows
