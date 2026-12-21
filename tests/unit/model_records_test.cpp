@@ -10,6 +10,8 @@
 #include <meios/records/joint_extras.h>
 #include <meios/records/loop_constraint.h>
 
+#include <meios/model/model.h>
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
@@ -44,6 +46,14 @@ static_assert(
     std::is_same_v<decltype(meios::inertial<double>{}.origin), meios::transform<double>>);
 static_assert(
     std::is_same_v<decltype(meios::inertial<double>{}.tensor), meios::inertia<double>>);
+
+namespace
+{
+
+template <typename Record>
+concept holds_extensions = requires(const Record &record) { record.extensions; };
+
+}
 
 TEST_CASE("geometry value-inits to a default-constructible first alternative", "[model][records]")
 {
@@ -88,7 +98,6 @@ TEST_CASE("a link aggregate-inits with one visual and one collision", "[model][r
     REQUIRE_FALSE(arm.body.has_value());
     REQUIRE(arm.visuals.size() == 1);
     REQUIRE(arm.collisions.size() == 1);
-    REQUIRE(arm.extensions.empty());
     REQUIRE(arm.visuals.front().material_ref == "steel");
     REQUIRE(std::holds_alternative<meios::box<double>>(arm.visuals.front().geom.shape));
 }
@@ -124,7 +133,6 @@ TEST_CASE("all seven joint kinds are distinct with absent optionals by default",
     REQUIRE_FALSE(j.safety.has_value());
     REQUIRE_FALSE(j.calib.has_value());
     REQUIRE_FALSE(j.closes_loop);
-    REQUIRE(j.extensions.empty());
 }
 
 TEST_CASE("a value-initialized joint limit reads every bound as written", "[model][records]")
@@ -143,14 +151,15 @@ TEST_CASE("a value-initialized joint limit reads every bound as written", "[mode
     REQUIRE_FALSE(named.velocity_defaulted);
 }
 
-TEST_CASE("robot_info, link and joint start with an empty extensions slot", "[model][records]")
+TEST_CASE("only the model holds extensions, empty when value-initialized", "[model][records]")
 {
-    const meios::robot_info info{};
-    const meios::link<double> lk{};
-    const meios::joint<double> jt{};
-    REQUIRE(info.extensions.empty());
-    REQUIRE(lk.extensions.empty());
-    REQUIRE(jt.extensions.empty());
+    STATIC_REQUIRE_FALSE(holds_extensions<meios::robot_info>);
+    STATIC_REQUIRE_FALSE(holds_extensions<meios::link<double>>);
+    STATIC_REQUIRE_FALSE(holds_extensions<meios::joint<double>>);
+    STATIC_REQUIRE(holds_extensions<meios::model<double>>);
+
+    const meios::model<double> robot{};
+    REQUIRE(robot.extensions.empty());
 }
 
 TEST_CASE("an extension keys its element and attributes by namespace and local name", "[model][records]")

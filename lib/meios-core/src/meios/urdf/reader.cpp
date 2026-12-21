@@ -121,8 +121,7 @@ void basic_parser<urdf_reader>::parse_erased(std::string_view source, erased_sin
     const pugi::xml_node robot = robot_root(doc);
     if(!detail::check_identity(robot, source, file, m_context))
         return;
-    sink.on_robot(
-        robot_info{ std::string(robot.attribute("name").value()), {}, declared_version(robot) });
+    sink.on_robot(robot_info{ std::string(robot.attribute("name").value()), declared_version(robot) });
     detail::material_table table;
     emit_materials(robot, source, file, m_context, table, sink);
     emit_links(robot, source, file, m_context, table, sink);

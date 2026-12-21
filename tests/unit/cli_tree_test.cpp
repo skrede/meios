@@ -119,8 +119,8 @@ TEST_CASE("cli_tree: a loop-closure edge is styled distinctly")
     model<double> robot;
     // Qualified: under `using namespace meios;` an unqualified `link` is ambiguous with POSIX ::link (unistd.h)
     // on gcc/Linux.
-    robot.links.push_back(meios::link<double>{"a", {}, {}, {}, {}, {}});
-    robot.links.push_back(meios::link<double>{"b", {}, {}, {}, {}, {}});
+    robot.links.push_back(meios::link<double>{ .name = "a" });
+    robot.links.push_back(meios::link<double>{ .name = "b" });
     joint<double> loop{};
     loop.name        = "belt";
     loop.kind        = joint_kind::fixed;

@@ -31,6 +31,8 @@ changes onwards to a stable `v1.0.0` release.
   owning element by kind and name, with an index among a link's visuals or collisions and the element path below the
   owner. No reader fills the tree yet.
 - `meios::loop_kind` (`fixed`, `hinge`, `slider`, `ball`), the kind of joint that closes a loop.
+- `model<>::extensions`, the one list of a model's extensions, kept in document order. Each entry names its owner
+  through its anchor, so a consumer finds a link's or a joint's extensions by filtering the list. No reader fills it yet.
 
 ### Changed
 
@@ -74,6 +76,13 @@ changes onwards to a stable `v1.0.0` release.
 - **Breaking.** `meios::loop_constraint` gains `joint` (the closing joint's name), `kind` (a `loop_kind`), `axis` and
   `child_offset`, and its `origin` is renamed `parent_offset`. `parent` and `child` stay first, so a designated
   initializer naming them still compiles, and a value-initialized constraint is still a weld (`loop_kind::fixed`).
+- **Breaking.** `meios::link`, `meios::joint` and `meios::robot_info` lose their `extensions` members, which no reader
+  ever filled; a model's extensions are carried in `model<>::extensions` alone. `meios::robot_info` is now
+  `{ name, version }`, so a positional initializer of it changes, as does a positional initializer of `link` or `joint`
+  that listed the removed member. Name the members you set instead.
+- **Breaking.** `meios::model` gains `extensions` after `topo`, so a brace initializer listing every earlier member warns
+  under `-Wextra` (`-Wmissing-field-initializers`). Value-initialize the model and assign its members, or name
+  `extensions` too.
 - `${[0 for for d in [1]]}` refuses as an error under `skip` and `warn` too, where the span used to be kept as
   unsupported. A comprehension whose loop binds no name is malformed, not a form only Python reads.
 - `meios::value_kind` gains `timestamp` as its last enumerator, the kind of a date or a datetime read from an auxiliary

@@ -435,11 +435,12 @@ raised.
 
 **Extension fragments are dropped, not carried through.** Robot-level `<gazebo>`,
 `<ros2_control>`, `<transmission>`, and `<sensor>` fragments are recognized, reported at the `warn`
-tier naming the element, and then discarded. The `extension` record type exists but nothing
-populates it, and the model's extension collections are always empty. A consumer that needs
-simulator, controller, transmission, or sensor configuration cannot recover it from a loaded model
-and must read the source document itself. Preserving these losslessly is planned; until it lands,
-treat a meios load as lossy for everything outside the URDF kinematic and visual surface.
+tier naming the element, and then discarded. The `extension` record, a located element tree keyed
+by namespace URI, and the model's `extensions` list exist, but no reader fills them yet. A consumer
+that needs simulator, controller, transmission, or sensor configuration cannot recover it from a
+loaded model and must read the source document itself. Preserving these losslessly is planned;
+until it lands, treat a meios load as lossy for everything outside the URDF kinematic and visual
+surface.
 
 **An unreadable `<axis>` on a `fixed` or `floating` joint leaves a zero vector in a field nothing
 reads.** The wiki states those two kinds do not use the axis, so this profile applies no rule to it
@@ -485,7 +486,7 @@ succeeded. That is what makes the atomicity guarantee free — a failed load nev
 but it means peak memory holds both representations at once, and a description large enough for that
 to matter is better served by loading and walking in two explicit steps you control. The staged
 `model` also carries only the robot's name, so a sink driven through the facade receives a
-`robot_info` whose version and extension collections are empty whatever the document declared.
+`robot_info` whose version is empty whatever the document declared.
 
 **The Python evaluator runs a restricted subset, and the restriction has false refusals.**
 `meios::eval-python` refuses an expression that reaches past arithmetic, comprehensions, the

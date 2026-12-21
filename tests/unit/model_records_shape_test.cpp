@@ -1,6 +1,8 @@
 #include <meios/records/extension.h>
 #include <meios/records/loop_constraint.h>
 
+#include <meios/model/model.h>
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
@@ -65,6 +67,23 @@ void require_tree(const meios::extension &ext)
     REQUIRE(gear.loc.column == 9);
 }
 
+void require_drive(const meios::extension &ext)
+{
+    REQUIRE(ext.kind == meios::extension_kind::element);
+    REQUIRE(ext.ns == bb8);
+    REQUIRE(ext.local == "drive");
+    REQUIRE(ext.text.empty());
+    REQUIRE(ext.loc.file == "bb8.urdf");
+    REQUIRE(ext.loc.line == 12);
+    REQUIRE(ext.loc.column == 5);
+    REQUIRE(ext.anchor.owner == meios::extension_owner::link);
+    REQUIRE(ext.anchor.name == "wheel");
+    REQUIRE(ext.anchor.index == 0);
+    REQUIRE(ext.anchor.path == "drive");
+    require_attribute(ext);
+    require_tree(ext);
+}
+
 }
 
 TEST_CASE("an extension three levels deep builds, copies and reads back", "[model][records]")
@@ -72,20 +91,35 @@ TEST_CASE("an extension three levels deep builds, copies and reads back", "[mode
     const meios::extension original = bb8_drive();
     const meios::extension copy = original;
 
-    REQUIRE(copy.kind == meios::extension_kind::element);
-    REQUIRE(copy.ns == bb8);
-    REQUIRE(copy.local == "drive");
-    REQUIRE(copy.text.empty());
-    REQUIRE(copy.loc.file == "bb8.urdf");
-    REQUIRE(copy.loc.line == 12);
-    REQUIRE(copy.loc.column == 5);
-    REQUIRE(copy.anchor.owner == meios::extension_owner::link);
-    REQUIRE(copy.anchor.name == "wheel");
-    REQUIRE(copy.anchor.index == 0);
-    REQUIRE(copy.anchor.path == "drive");
-    require_attribute(copy);
-    require_tree(copy);
+    require_drive(copy);
     require_tree(original);
+}
+
+TEST_CASE("the model carries an anchored extension tree through a copy", "[model][records]")
+{
+    meios::model<double> robot{};
+    robot.extensions.push_back(bb8_drive());
+    const meios::model<double> copy = robot;
+
+    REQUIRE(copy.extensions.size() == 1);
+    require_drive(copy.extensions.front());
+    require_drive(robot.extensions.front());
+}
+
+TEST_CASE("the model keeps its extensions in the order they were added", "[model][records]")
+{
+    meios::model<double> robot{};
+    robot.extensions.push_back({ .local = "paint", .anchor = { .owner = meios::extension_owner::robot } });
+    robot.extensions.push_back({ .local = "drive", .anchor = { .owner = meios::extension_owner::link, .name = "wheel" } });
+    robot.extensions.push_back({ .local = "servo", .anchor = { .owner = meios::extension_owner::joint, .name = "axle" } });
+
+    REQUIRE(robot.extensions.size() == 3);
+    REQUIRE(robot.extensions[0].local == "paint");
+    REQUIRE(robot.extensions[0].anchor.owner == meios::extension_owner::robot);
+    REQUIRE(robot.extensions[1].anchor.owner == meios::extension_owner::link);
+    REQUIRE(robot.extensions[1].anchor.name == "wheel");
+    REQUIRE(robot.extensions[2].anchor.owner == meios::extension_owner::joint);
+    REQUIRE(robot.extensions[2].anchor.name == "axle");
 }
 
 TEST_CASE("a foreign attribute on a standard element is an extension of kind attribute", "[model][records]")

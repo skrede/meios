@@ -7,6 +7,7 @@
 #include "meios/records/link.h"
 #include "meios/records/joint.h"
 #include "meios/records/material.h"
+#include "meios/records/extension.h"
 #include "meios/records/loop_constraint.h"
 
 #include "meios/math/rotations.h"
@@ -32,6 +33,7 @@ struct model
     std::unordered_map<std::string, int> link_index;
     std::unordered_map<std::string, int> joint_index;
     robot_topology topo;
+    std::vector<extension> extensions;
 };
 
 }

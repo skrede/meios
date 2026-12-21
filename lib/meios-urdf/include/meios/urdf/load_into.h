@@ -26,7 +26,7 @@
 namespace meios::detail
 {
 
-// A robot's extensions and version do not survive staging: the model keeps only its name.
+// A robot's version does not survive staging: the model keeps only its name.
 template <typename Sink>
     requires model_sink<Sink>
 void emit_model(const model<double> &staged, Sink &sink)

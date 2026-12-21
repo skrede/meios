@@ -3,7 +3,6 @@
 
 #include "meios/records/visual.h"
 #include "meios/records/collision.h"
-#include "meios/records/extension.h"
 #include "meios/records/inertial.h"
 
 #include "meios/diagnostic/source_location.h"
@@ -22,7 +21,6 @@ struct link
     std::optional<inertial<Scalar>> body;
     std::vector<visual<Scalar>> visuals;
     std::vector<collision<Scalar>> collisions;
-    std::vector<extension> extensions;
     std::optional<source_location> origin_loc;
 };
 

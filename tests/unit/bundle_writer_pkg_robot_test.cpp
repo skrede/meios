@@ -34,7 +34,7 @@ meios::tree<double> mesh_robot(std::string filename, std::optional<std::string> 
 {
     meios::mesh<double> shape{std::move(filename), {1.0, 1.0, 1.0}, std::move(resolved)};
     meios::visual<double> vis{{}, meios::geometry<double>{std::move(shape)}, std::nullopt};
-    meios::link<double> body{"base", std::nullopt, {std::move(vis)}, {}, {}, std::nullopt};
+    meios::link<double> body{ .name = "base", .visuals = { std::move(vis) } };
     meios::tree<double> robot;
     robot.name = "rob";
     robot.links.push_back(std::move(body));

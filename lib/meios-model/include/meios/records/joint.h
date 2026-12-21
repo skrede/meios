@@ -1,7 +1,6 @@
 #ifndef HPP_GUARD_MEIOS_MODEL_RECORDS_JOINT_H
 #define HPP_GUARD_MEIOS_MODEL_RECORDS_JOINT_H
 
-#include "meios/records/extension.h"
 #include "meios/records/joint_extras.h"
 
 #include "meios/diagnostic/source_location.h"
@@ -10,7 +9,6 @@
 #include "meios/math/transform.h"
 
 #include <string>
-#include <vector>
 #include <optional>
 
 namespace meios
@@ -42,7 +40,6 @@ struct joint
     std::optional<safety_controller<Scalar>> safety;
     std::optional<calibration<Scalar>> calib;
     bool closes_loop;
-    std::vector<extension> extensions;
     std::optional<source_location> origin_loc;
 };
 
