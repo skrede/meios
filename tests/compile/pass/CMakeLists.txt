@@ -40,6 +40,12 @@ if(TARGET eval_session_named_limits)
         ${meios_SOURCE_DIR}/lib/meios-core/src)
 endif()
 
+# The project turns this warning off for its own designated-initializer idiom, but a consumer including meios
+# non-SYSTEM has it on, so the public headers added since are held to it here.
+if(TARGET new_headers_strict)
+    target_compile_options(new_headers_strict PRIVATE $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wmissing-field-initializers>)
+endif()
+
 # A ROS layer is a separate module, so the control holds one only in a tree that builds it.
 if(TARGET load_into_named_stack AND TARGET meios_ros-package)
     target_link_libraries(load_into_named_stack PRIVATE meios::ros-package)

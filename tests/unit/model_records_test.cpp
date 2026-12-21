@@ -153,19 +153,23 @@ TEST_CASE("robot_info, link and joint start with an empty extensions slot", "[mo
     REQUIRE(jt.extensions.empty());
 }
 
-TEST_CASE("a pushed extension captures element name and attributes as data", "[model][records]")
+TEST_CASE("an extension keys its element and attributes by namespace and local name", "[model][records]")
 {
-    meios::link<double> sensor_link{ .name = "camera_link" };
-    sensor_link.extensions.push_back(
-        meios::extension{ .element = "gazebo",
-                          .content = "",
-                          .attributes = { { "reference", "camera_link" } } });
+    const meios::extension camera{
+        .ns = "https://example.org/sensors",
+        .local = "camera",
+        .attributes = { { .ns = "https://example.org/sensors", .local = "rate", .value = "30" } },
+        .anchor = { .owner = meios::extension_owner::link, .name = "camera_link", .index = 0, .path = "camera" },
+    };
 
-    REQUIRE(sensor_link.extensions.size() == 1);
-    REQUIRE(sensor_link.extensions.front().element == "gazebo");
-    REQUIRE(sensor_link.extensions.front().attributes.size() == 1);
-    REQUIRE(sensor_link.extensions.front().attributes.front().first == "reference");
-    REQUIRE(sensor_link.extensions.front().attributes.front().second == "camera_link");
+    REQUIRE(camera.ns == "https://example.org/sensors");
+    REQUIRE(camera.local == "camera");
+    REQUIRE(camera.attributes.size() == 1);
+    REQUIRE(camera.attributes.front().ns == "https://example.org/sensors");
+    REQUIRE(camera.attributes.front().local == "rate");
+    REQUIRE(camera.attributes.front().value == "30");
+    REQUIRE(camera.anchor.owner == meios::extension_owner::link);
+    REQUIRE(camera.anchor.name == "camera_link");
 }
 
 TEST_CASE("an inertial carries an un-baked transform origin and a named tensor", "[model][records]")

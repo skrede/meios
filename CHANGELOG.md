@@ -25,6 +25,12 @@ changes onwards to a stable `v1.0.0` release.
   value-initialized record. The URDF reader sets `lower_defaulted` and `upper_defaulted` from whether the `<limit>` writes
   the attribute, whatever its value; `effort` and `velocity` are required in URDF, so their flags stay false. The URDF
   writer still writes all four bounds.
+- `meios::extension_owner` (`robot`, `material`, `link`, `joint`, `visual`, `collision`, `inertial`, `frame`),
+  `meios::extension_kind` (`element`, `attribute`), and the records `meios::extension_attribute`,
+  `meios::extension_node` and `meios::extension_anchor`, which make up the located extension tree. An anchor names the
+  owning element by kind and name, with an index among a link's visuals or collisions and the element path below the
+  owner. No reader fills the tree yet.
+- `meios::loop_kind` (`fixed`, `hinge`, `slider`, `ball`), the kind of joint that closes a loop.
 
 ### Changed
 
@@ -60,6 +66,14 @@ changes onwards to a stable `v1.0.0` release.
 - **Breaking.** `meios::joint_limits` gains four members after `velocity`, so a brace initializer listing only the four
   bounds warns under `-Wextra` (`-Wmissing-field-initializers`). Value-initialize the record and assign its members, or
   name the new members too.
+- **Breaking.** `meios::extension` is redefined in place as a located element tree keyed by namespace URI and local
+  name: `kind`, `ns`, `local`, `attributes` (each an `extension_attribute` with its own namespace, local name, value and
+  location), `children` (`extension_node`, nested to any depth), `text`, `loc` and `anchor` (an `extension_anchor`).
+  Its `element`, `content` and pair-list `attributes` members are gone. A foreign attribute on a standard element is an
+  extension of kind `attribute` whose `ns`, `local` and `text` hold the attribute, anchored to the element carrying it.
+- **Breaking.** `meios::loop_constraint` gains `joint` (the closing joint's name), `kind` (a `loop_kind`), `axis` and
+  `child_offset`, and its `origin` is renamed `parent_offset`. `parent` and `child` stay first, so a designated
+  initializer naming them still compiles, and a value-initialized constraint is still a weld (`loop_kind::fixed`).
 - `${[0 for for d in [1]]}` refuses as an error under `skip` and `warn` too, where the span used to be kept as
   unsupported. A comprehension whose loop binds no name is malformed, not a form only Python reads.
 - `meios::value_kind` gains `timestamp` as its last enumerator, the kind of a date or a datetime read from an auxiliary
