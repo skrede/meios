@@ -1,6 +1,8 @@
 #include "cli_verbs_fixture.h"
 
+#include "verbs/tree.h"
 #include "verbs/verbs.h"
+#include "verbs/joint_dof.h"
 #include "verbs/verb_frontend.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -68,4 +70,10 @@ TEST_CASE("cli_info: a floating, a planar and two revolute joints, one mimicking
 TEST_CASE("cli_info: a mimic removes one coordinate from a planar joint and none from a fixed one")
 {
     require_counts("mimic_on_fixed_and_planar.urdf", 4, 3);
+}
+
+TEST_CASE("cli_info: a ball joint counts three degrees of freedom and is labeled ball")
+{
+    REQUIRE(cli::motion_dimension(joint_kind::ball) == 3);
+    REQUIRE(cli::joint_kind_label(joint_kind::ball) == "ball");
 }

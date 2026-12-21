@@ -27,6 +27,11 @@ if(TARGET bundle_reader_call_is_qualified)
         ${meios_SOURCE_DIR}/lib/meios-core/src)
 endif()
 
+# The writer status pins need the bundle headers, which meios::urdf does not carry.
+if(TARGET vocabulary_ordinals)
+    target_link_libraries(vocabulary_ordinals PRIVATE meios::bundle)
+endif()
+
 # The control for the deleted-rvalue assertion next door compiles the same core-private header, so
 # it needs the same reach; that it is built in ALL is what makes the negative case's failure
 # attributable to the deletion rather than to a missing header.

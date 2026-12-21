@@ -1,6 +1,14 @@
 #include <meios/model.h>
 
+#include <meios/bundle/result.h>
+
 #include <cstdint>
+
+static_assert(static_cast<std::int32_t>(meios::joint_kind::planar) == 5);
+static_assert(static_cast<std::int32_t>(meios::joint_kind::ball) == 6);
+
+static_assert(static_cast<std::int32_t>(meios::emit_status::io_error) == 4);
+static_assert(static_cast<std::int32_t>(meios::emit_status::unwritable) == 5);
 
 static_assert(static_cast<std::int32_t>(meios::diagnostic_code::unmatched_include_glob) == 55);
 static_assert(static_cast<std::int32_t>(meios::diagnostic_code::unsupported_element) == 56);

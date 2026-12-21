@@ -93,12 +93,13 @@ TEST_CASE("a link aggregate-inits with one visual and one collision", "[model][r
     REQUIRE(std::holds_alternative<meios::box<double>>(arm.visuals.front().geom.shape));
 }
 
-TEST_CASE("all six joint kinds are distinct with absent optionals by default", "[model][records]")
+TEST_CASE("all seven joint kinds are distinct with absent optionals by default", "[model][records]")
 {
     const meios::joint_kind kinds[] = {
         meios::joint_kind::fixed,      meios::joint_kind::revolute,
         meios::joint_kind::continuous, meios::joint_kind::prismatic,
         meios::joint_kind::floating,   meios::joint_kind::planar,
+        meios::joint_kind::ball,
     };
 
     for (std::size_t i = 0; i < std::size(kinds); ++i)
