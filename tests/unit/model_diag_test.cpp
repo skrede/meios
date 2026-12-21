@@ -1,19 +1,50 @@
 #include <meios/diagnostic/level.h>
 #include <meios/diagnostic/log_sink.h>
+#include <meios/diagnostic/diagnostic_code.h>
 #include <meios/diagnostic/source_location.h>
 #include <meios/diagnostic/capturing_log_sink.h>
 #include <meios/diagnostic/captured_diagnostic.h>
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
 #include <string>
 #include <vector>
 #include <cstddef>
 #include <sstream>
 #include <optional>
+#include <string_view>
 
 namespace
 {
+
+struct named_code
+{
+    meios::diagnostic_code code;
+    std::string_view text;
+};
+
+constexpr std::array<named_code, 19> appended_codes{{
+    {meios::diagnostic_code::unsupported_element, "unsupported_element"},
+    {meios::diagnostic_code::foreign_element_dropped, "foreign_element_dropped"},
+    {meios::diagnostic_code::unsupported_construct, "unsupported_construct"},
+    {meios::diagnostic_code::plugin_refused, "plugin_refused"},
+    {meios::diagnostic_code::plugin_dropped, "plugin_dropped"},
+    {meios::diagnostic_code::malformed_pose, "malformed_pose"},
+    {meios::diagnostic_code::frame_cycle, "frame_cycle"},
+    {meios::diagnostic_code::unknown_frame, "unknown_frame"},
+    {meios::diagnostic_code::reserved_frame_name, "reserved_frame_name"},
+    {meios::diagnostic_code::missing_axis, "missing_axis"},
+    {meios::diagnostic_code::unbound_prefix, "unbound_prefix"},
+    {meios::diagnostic_code::duplicate_expanded_attribute, "duplicate_expanded_attribute"},
+    {meios::diagnostic_code::archive_entry_refused, "archive_entry_refused"},
+    {meios::diagnostic_code::archive_limit_exceeded, "archive_limit_exceeded"},
+    {meios::diagnostic_code::unreadable_archive, "unreadable_archive"},
+    {meios::diagnostic_code::unwritable_model, "unwritable_model"},
+    {meios::diagnostic_code::unwritable_joint_kind, "unwritable_joint_kind"},
+    {meios::diagnostic_code::undelivered_data, "undelivered_data"},
+    {meios::diagnostic_code::unexpected_root, "unexpected_root"},
+}};
 
 struct capture
 {
@@ -52,6 +83,12 @@ TEST_CASE("to_string renders level and document position", "[model][diag]")
     REQUIRE(meios::to_string(meios::level::warn) == "warn");
     REQUIRE(meios::to_string(meios::level::info) == "info");
     REQUIRE(meios::to_string(meios::source_location{"robot.urdf", 12, 4}) == "robot.urdf:12:4");
+}
+
+TEST_CASE("every code added for the coming readers and sources renders its own name", "[model][diag]")
+{
+    for(const named_code &entry : appended_codes)
+        REQUIRE(meios::to_string(entry.code) == entry.text);
 }
 
 TEST_CASE("default log_sink is a silent no-op on both overloads", "[model][diag]")

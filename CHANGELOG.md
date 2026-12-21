@@ -23,6 +23,29 @@ changes onwards to a stable `v1.0.0` release.
 
 ### Changed
 
+- **Breaking.** `meios::diagnostic_code` gains nineteen enumerators after `unmatched_include_glob`, so no earlier value
+  moves, and a consumer's exhaustive `switch` over the enumeration needs an arm for each. The readers and sources that
+  raise most of them are still to come; the codes arrive together so the enumeration breaks once:
+  - `unsupported_element`: an element the format defines that meios does not read.
+  - `foreign_element_dropped`: an element in a foreign namespace, dropped with a disclosure.
+  - `unsupported_construct`: a construct outside the supported subset, such as an include, a nested model, a world, an
+    automatic inertial or an unsupported joint type.
+  - `plugin_refused`: a plugin, refused by default.
+  - `plugin_dropped`: a plugin dropped under the policy that lowers that refusal.
+  - `malformed_pose`: a pose that cannot be read, including a quaternion not of unit length.
+  - `frame_cycle`: a frame whose placement refers back to itself, directly or through other frames.
+  - `unknown_frame`: a reference to a frame that does not exist.
+  - `reserved_frame_name`: a reserved frame name, including a joint whose child is the world.
+  - `missing_axis`: a joint kind that needs an axis, given none.
+  - `unbound_prefix`: a namespace prefix with no declaration in scope.
+  - `duplicate_expanded_attribute`: two attributes with the same namespace and local name.
+  - `archive_entry_refused`: an archive entry refused for its name or its kind.
+  - `archive_limit_exceeded`: an archive entry over the stated size ceiling.
+  - `unreadable_archive`: an archive that cannot be read.
+  - `unwritable_model`: a model the URDF writer cannot express.
+  - `unwritable_joint_kind`: a joint kind URDF cannot express.
+  - `undelivered_data`: data a sink has no callback for, reported at info level.
+  - `unexpected_root`: a root element of another format.
 - `${[0 for for d in [1]]}` refuses as an error under `skip` and `warn` too, where the span used to be kept as
   unsupported. A comprehension whose loop binds no name is malformed, not a form only Python reads.
 - `meios::value_kind` gains `timestamp` as its last enumerator, the kind of a date or a datetime read from an auxiliary
