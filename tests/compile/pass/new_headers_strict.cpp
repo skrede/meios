@@ -1,4 +1,5 @@
 #include <meios/records/extension.h>
+#include <meios/records/authored_pose.h>
 #include <meios/records/loop_constraint.h>
 
 meios::extension strict_extension()
@@ -28,4 +29,18 @@ meios::loop_constraint<double> strict_hinge()
     hinge.axis.z = 1.0;
     hinge.child_offset.translation.x = 0.5;
     return hinge;
+}
+
+meios::authored_pose<double> strict_authored_pose()
+{
+    meios::quaternion<double> turn{};
+    turn.w = 1.0;
+
+    meios::authored_pose<double> pose{};
+    pose.relative_to = "base";
+    pose.translation.z = 0.25;
+    pose.rotation = turn;
+    pose.degrees = false;
+    pose.loc.line = 7;
+    return pose;
 }

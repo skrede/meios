@@ -4,6 +4,7 @@
 #include "meios/records/visual.h"
 #include "meios/records/collision.h"
 #include "meios/records/inertial.h"
+#include "meios/records/authored_pose.h"
 
 #include "meios/diagnostic/source_location.h"
 
@@ -22,6 +23,7 @@ struct link
     std::vector<visual<Scalar>> visuals;
     std::vector<collision<Scalar>> collisions;
     std::optional<source_location> origin_loc;
+    std::optional<authored_pose<Scalar>> authored;
 };
 
 }

@@ -1,6 +1,7 @@
 #ifndef HPP_GUARD_MEIOS_MODEL_RECORDS_JOINT_H
 #define HPP_GUARD_MEIOS_MODEL_RECORDS_JOINT_H
 
+#include "meios/records/authored_pose.h"
 #include "meios/records/joint_extras.h"
 
 #include "meios/diagnostic/source_location.h"
@@ -41,6 +42,7 @@ struct joint
     std::optional<calibration<Scalar>> calib;
     bool closes_loop;
     std::optional<source_location> origin_loc;
+    std::optional<authored_pose<Scalar>> authored;
 };
 
 }

@@ -33,6 +33,12 @@ changes onwards to a stable `v1.0.0` release.
 - `meios::loop_kind` (`fixed`, `hinge`, `slider`, `ball`), the kind of joint that closes a loop.
 - `model<>::extensions`, the one list of a model's extensions, kept in document order. Each entry names its owner
   through its anchor, so a consumer finds a link's or a joint's extensions by filtering the list. No reader fills it yet.
+- `meios::authored_pose`, a placement as the document wrote it: the frame it is relative to (empty where the format's
+  default applies), the translation, the rotation as an `rpy` or a `quaternion` (`w` first, so name the members when
+  filling one from a document that writes `x` first), whether an `rpy` is in degrees, and its location. `meios::link`,
+  `meios::joint`, `meios::visual`, `meios::collision` and `meios::inertial` carry one as their last member, `authored`,
+  beside the resolved origin. The URDF reader leaves every `authored` empty, also where the document writes an
+  `<origin>`.
 
 ### Changed
 
@@ -83,6 +89,9 @@ changes onwards to a stable `v1.0.0` release.
 - **Breaking.** `meios::model` gains `extensions` after `topo`, so a brace initializer listing every earlier member warns
   under `-Wextra` (`-Wmissing-field-initializers`). Value-initialize the model and assign its members, or name
   `extensions` too.
+- **Breaking.** `meios::link`, `meios::joint`, `meios::visual`, `meios::collision` and `meios::inertial` gain a trailing
+  `authored` member, so a brace initializer listing every earlier member warns under `-Wextra`
+  (`-Wmissing-field-initializers`). Value-initialize the record and assign its members, or name `authored` too.
 - `${[0 for for d in [1]]}` refuses as an error under `skip` and `warn` too, where the span used to be kept as
   unsupported. A comprehension whose loop binds no name is malformed, not a form only Python reads.
 - `meios::value_kind` gains `timestamp` as its last enumerator, the kind of a date or a datetime read from an auxiliary

@@ -44,6 +44,9 @@ foreach(stem IN ITEMS urdf_vocabulary urdf_identity urdf_fields urdf_joint_rules
     endif()
 endforeach()
 
+if(TARGET urdf_fields_test)
+    target_sources(urdf_fields_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/urdf_unfilled_fields_test.cpp)
+endif()
 if(TARGET load_into_test)
     target_sources(load_into_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_into_stack_test.cpp)
 endif()

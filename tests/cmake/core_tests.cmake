@@ -13,7 +13,8 @@ if(TARGET model_diag_test)
     target_sources(model_diag_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/model_diag_claims_test.cpp)
 endif()
 if(TARGET model_records_test)
-    target_sources(model_records_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/model_records_shape_test.cpp)
+    target_sources(model_records_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/model_records_shape_test.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/unit/model_records_pose_test.cpp)
 endif()
 
 foreach(stem IN ITEMS world_recorder)

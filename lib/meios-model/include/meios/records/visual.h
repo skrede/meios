@@ -3,6 +3,7 @@
 
 #include "meios/records/geometry.h"
 #include "meios/records/material.h"
+#include "meios/records/authored_pose.h"
 
 #include "meios/math/transform.h"
 
@@ -19,6 +20,7 @@ struct visual
     geometry<Scalar> geom;
     std::optional<std::string> material_ref;
     std::optional<material<Scalar>> material_inline;
+    std::optional<authored_pose<Scalar>> authored;
 };
 
 }

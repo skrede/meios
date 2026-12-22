@@ -1,0 +1,70 @@
+#include "field_probe.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <string>
+
+using probe::errors;
+using probe::outcome;
+using probe::walk;
+
+namespace
+{
+
+const std::string placed_link_and_joint =
+    "  <link name=\"base\">\n"
+    "    <visual><origin xyz=\"1 2 3\" rpy=\"0 0 1\"/><geometry><box size=\"1 1 1\"/></geometry></visual>\n"
+    "  </link>\n"
+    "  <link name=\"tip\"/>\n"
+    "  <joint name=\"j\" type=\"revolute\">\n"
+    "    <origin xyz=\"0 0 1\"/>\n"
+    "    <parent link=\"base\"/>\n    <child link=\"tip\"/>\n"
+    "    <axis xyz=\"0 0 1\"/>\n"
+    "    <limit lower=\"-1\" upper=\"1\" effort=\"1\" velocity=\"1\"/>\n"
+    "  </joint>\n";
+
+const std::string placed_parts =
+    "  <link name=\"base\">\n"
+    "    <inertial><origin xyz=\"0 0 0.5\"/><mass value=\"2\"/>"
+    "<inertia ixx=\"1\" ixy=\"0\" ixz=\"0\" iyy=\"1\" iyz=\"0\" izz=\"1\"/></inertial>\n"
+    "    <visual><origin xyz=\"1 0 0\"/><geometry><sphere radius=\"1\"/></geometry></visual>\n"
+    "    <collision><origin rpy=\"0 1 0\"/><geometry><sphere radius=\"1\"/></geometry></collision>\n"
+    "  </link>\n";
+
+constexpr meios::strictness every_strictness[] = { meios::strictness::fail, meios::strictness::warn,
+                                                   meios::strictness::skip };
+
+}
+
+TEST_CASE("the reader leaves the authored pose of a link and a joint empty", "[urdf][fields]")
+{
+    for(const meios::strictness strict : every_strictness)
+    {
+        const outcome out = walk(placed_link_and_joint, strict);
+        REQUIRE(errors(out) == 0);
+        REQUIRE(out.robot.links.size() == 2);
+        REQUIRE(out.robot.joints.size() == 1);
+        REQUIRE_FALSE(out.robot.links.at(0).authored.has_value());
+        REQUIRE_FALSE(out.robot.joints.at(0).authored.has_value());
+        REQUIRE(out.robot.joints.at(0).origin.translation.z == 1.0);
+        REQUIRE(out.robot.joints.at(0).origin.translation.x == 0.0);
+    }
+}
+
+TEST_CASE("the reader leaves the authored pose of a visual, a collision and an inertial empty", "[urdf][fields]")
+{
+    for(const meios::strictness strict : every_strictness)
+    {
+        const outcome out = walk(placed_parts, strict);
+        REQUIRE(errors(out) == 0);
+        REQUIRE(out.robot.links.size() == 1);
+        const meios::link<double> &base = out.robot.links.at(0);
+        REQUIRE(base.body.has_value());
+        REQUIRE(base.visuals.size() == 1);
+        REQUIRE(base.collisions.size() == 1);
+        REQUIRE_FALSE(base.body->authored.has_value());
+        REQUIRE_FALSE(base.visuals.at(0).authored.has_value());
+        REQUIRE_FALSE(base.collisions.at(0).authored.has_value());
+        REQUIRE(base.visuals.at(0).origin.translation.x == 1.0);
+    }
+}

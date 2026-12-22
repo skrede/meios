@@ -1,4 +1,5 @@
 #include <meios/records/extension.h>
+#include <meios/records/authored_pose.h>
 #include <meios/records/loop_constraint.h>
 
 #include <meios/model/model.h>
@@ -12,6 +13,7 @@ static_assert(std::is_aggregate_v<meios::extension_attribute>);
 static_assert(std::is_aggregate_v<meios::extension_node>);
 static_assert(std::is_aggregate_v<meios::extension_anchor>);
 static_assert(std::is_aggregate_v<meios::extension>);
+static_assert(std::is_aggregate_v<meios::authored_pose<double>>);
 
 namespace
 {

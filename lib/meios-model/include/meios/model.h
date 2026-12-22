@@ -17,6 +17,7 @@
 #include "meios/records/collision.h"
 #include "meios/records/extension.h"
 #include "meios/records/robot_info.h"
+#include "meios/records/authored_pose.h"
 #include "meios/records/joint_extras.h"
 #include "meios/records/loop_constraint.h"
 
