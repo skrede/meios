@@ -1,3 +1,8 @@
+#include <meios/sink/erased_sink.h>
+#include <meios/sink/sink_capabilities.h>
+
+#include <meios/sink/detail/undelivered.h>
+
 #include <meios/records/frame.h>
 #include <meios/records/surface.h>
 #include <meios/records/extension.h>
@@ -79,4 +84,11 @@ meios::floating_root<double> strict_floating_root()
     root.link = "chassis";
     root.initial.translation.z = 0.5;
     return root;
+}
+
+meios::detail::undelivered_count strict_undelivered_count()
+{
+    meios::detail::undelivered_count count{};
+    count.loops = 3;
+    return count;
 }

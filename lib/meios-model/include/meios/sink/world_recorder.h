@@ -1,10 +1,16 @@
 #ifndef HPP_GUARD_MEIOS_MODEL_SINK_WORLD_RECORDER_H
 #define HPP_GUARD_MEIOS_MODEL_SINK_WORLD_RECORDER_H
 
+#include "meios/sink/detail/first_error_capture.h"
+
 #include "meios/records/link.h"
+#include "meios/records/frame.h"
 #include "meios/records/joint.h"
 #include "meios/records/material.h"
+#include "meios/records/extension.h"
 #include "meios/records/robot_info.h"
+#include "meios/records/floating_root.h"
+#include "meios/records/loop_constraint.h"
 
 #include "meios/model/model.h"
 #include "meios/model/topology.h"
@@ -15,7 +21,6 @@
 #include "meios/diagnostic/diagnostic_code.h"
 #include "meios/diagnostic/source_location.h"
 #include "meios/diagnostic/topology_policy.h"
-#include "meios/diagnostic/operation_failure.h"
 
 #include <utility>
 #include <optional>
@@ -58,9 +63,29 @@ public:
         m_model.joints.push_back(edge);
     }
 
+    void on_frame(const frame<double> &item)
+    {
+        m_model.frames.push_back(item);
+    }
+
+    void on_extension(const extension &item)
+    {
+        m_model.extensions.push_back(item);
+    }
+
+    void on_floating_root(const floating_root<double> &item)
+    {
+        m_model.floating_roots.push_back(item);
+    }
+
+    void on_loop(const loop_constraint<double> &item)
+    {
+        m_model.loops.push_back(item);
+    }
+
     void finish()
     {
-        first_error_capture capture(m_log, m_first_failure);
+        detail::first_error_capture capture(m_log, m_first_failure);
         const topology_result topo = reconstruct_topology(m_model.links, m_model.joints, capture, m_policy);
         const bool indexed         = indexes_agree(capture);
         m_model.topo               = topo.topo;
@@ -89,49 +114,6 @@ public:
     }
 
 private:
-    // Keeps the location of the first located error, so load() can report where a topology failure originated.
-    class first_error_capture final : public log_sink
-    {
-    public:
-        using log_sink::log;
-
-        first_error_capture(log_sink &target, std::optional<source_location> &first)
-                : m_target(target)
-                , m_first(first)
-        {
-        }
-
-        void log(level lvl, const std::string &message) override
-        {
-            m_target.log(lvl, message);
-        }
-
-        void log(level lvl, const source_location &location, const std::string &message) override
-        {
-            if(lvl == level::error && !m_first)
-                m_first = location;
-            m_target.log(lvl, location, message);
-        }
-
-        void log(level lvl, diagnostic_code code, const source_location &location, const std::string &message) override
-        {
-            if(lvl == level::error && !m_first)
-                m_first = location;
-            m_target.log(lvl, code, location, message);
-        }
-
-        void log(level lvl, diagnostic_code code, const source_location &location, const operation_failure &cause, const std::string &message) override
-        {
-            if(lvl == level::error && !m_first)
-                m_first = location;
-            m_target.log(lvl, code, location, cause, message);
-        }
-
-    private:
-        log_sink &m_target;
-        std::optional<source_location> &m_first;
-    };
-
     log_sink &m_log;
     topology_policy m_policy;
     model<double> m_model;

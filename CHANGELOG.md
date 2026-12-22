@@ -51,6 +51,17 @@ changes onwards to a stable `v1.0.0` release.
 - `meios::floating_root`, the initial placement of a link that floats freely in its model: the `link`, its `initial`
   pose relative to the model, the `authored` pose and its location. The link itself still arrives as a link.
   `model<>::floating_roots` lists them. No reader fills it yet; a URDF load leaves it empty.
+- Optional sink callbacks `on_frame`, `on_extension`, `on_floating_root` and `on_loop`, detected at compile time through
+  the public concepts `meios::takes_frames`, `meios::takes_extensions`, `meios::takes_floating_roots` and
+  `meios::takes_loops` in `meios/sink/sink_capabilities.h`. Each refines `model_sink`, so a sink with only the five
+  `model_sink` members compiles unchanged and satisfies none of them. A callback with another name, such as `on_loops`,
+  or one taking another scalar type is not detected; `static_assert(meios::takes_frames<my_sink>)` turns that into a
+  compile error.
+- Data handed to a sink that has no callback for it is counted rather than dropped unnoticed: before the sink's
+  `finish`, one info record with `undelivered_data` per stream gives the count and the missing callback, such as
+  "2 frames not delivered: the sink has no on_frame", in the order frames, extensions, floating roots, loop constraints.
+- `meios::world_recorder` takes all four streams and keeps each in arrival order in its model; a recorded loop
+  constraint makes the model's `kind` `structure::closed_chain`.
 
 ### Changed
 
@@ -107,6 +118,10 @@ changes onwards to a stable `v1.0.0` release.
 - **Breaking.** `meios::collision` gains `surf` after `authored`, and `meios::model` gains `frames` and
   `floating_roots` after `extensions`, so a brace initializer listing every earlier member warns under `-Wextra`
   (`-Wmissing-field-initializers`). Value-initialize the record and assign its members, or name the new members too.
+- **Breaking.** `meios::erased_sink` and `meios::sink_adapter` moved from `meios/urdf/urdf_reader.h` to
+  `meios/sink/erased_sink.h`, which `urdf_reader.h` still includes. `erased_sink` gains the pure virtuals `on_frame`,
+  `on_extension`, `on_floating_root` and `on_loop`, which a class deriving from it must implement, and `sink_adapter`
+  takes a `log_sink` beside the sink, which receives the undelivered-data records.
 - `${[0 for for d in [1]]}` refuses as an error under `skip` and `warn` too, where the span used to be kept as
   unsupported. A comprehension whose loop binds no name is malformed, not a form only Python reads.
 - `meios::value_kind` gains `timestamp` as its last enumerator, the kind of a date or a datetime read from an auxiliary
