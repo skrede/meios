@@ -91,6 +91,7 @@ if(TARGET bundle_scanner_test)
 endif()
 if(TARGET bundle_extension_test)
     target_sources(bundle_extension_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/bundle_extension_refusal_test.cpp)
+    target_sources(bundle_extension_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/bundle_extension_roundtrip_test.cpp)
 endif()
 
 foreach(stem IN ITEMS urdf_load_sources)

@@ -128,6 +128,19 @@ TEST_CASE("a URDF loaded through either logging overload reports nothing undeliv
     CHECK_FALSE(reports_undelivered(capture.records()));
 }
 
+TEST_CASE("a URDF whose blocks the sink cannot take delivers its links and reports the blocks once", "[urdf][load_into]")
+{
+    journal recorded;
+    meios::log_sink_f log{ std::ref(recorded) };
+    five_member_sink sink;
+    const meios::load_summary summary = meios::load_into(fixture("robot_control_child.urdf"), meios::load_options{}, sink, log);
+
+    CHECK(sink.events == std::vector<std::string>{ "robot", "link base_link", "finish" });
+    CHECK(recorded.records == std::vector<std::string>{ "info undelivered_data: 3 extensions not delivered: the sink has no on_extension" });
+    CHECK(reports_undelivered(summary.diagnostics));
+    CHECK(meios::has(summary.claims, meios::completeness::parsed));
+}
+
 TEST_CASE("a failed load touches no sink and reports nothing undelivered", "[urdf][load_into]")
 {
     journal recorded;

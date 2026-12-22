@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<robot name="foreign_element" xmlns:sim="urn:example:simulator">
+  <link name="base_link">
+    <sim:plugin name="contact"/>
+  </link>
+</robot>

@@ -371,6 +371,8 @@ this page would stand without it.
 | any | a child element the profile does not describe | drop | `unknown_element` | `rule:unknown-element` |
 | any | an attribute the profile does not describe | drop | `unknown_attribute` | `rule:unknown-attribute` |
 | any | a `<gazebo>`, `<ros2_control>`, `<transmission>` or `<sensor>` block | deliver as an extension | — | `rule:extension-delivered` |
+| any | a child element in another namespace | deliver as an extension | — | `rule:foreign-element-delivered` |
+| any | a child element whose prefix no declaration binds | drop | `unbound_prefix` | `rule:unbound-prefix` |
 | `<robot>` | the `version` attribute | accept `1.0`, refuse anything else | `unsupported_version` | `rule:robot-version` |
 | `<link>` | the `name` attribute | refuse when absent, empty or blank | `empty_name` | `rule:link-name-required` |
 | `<joint>` | the `name` attribute | refuse when absent, empty or blank | `empty_name` | `rule:joint-name-required` |
@@ -461,14 +463,16 @@ false refusal waiting for the first description that carries something nobody th
 **The four recognized extension blocks are delivered as extensions and keep the parse claim
 standing.** `<gazebo>`, `<ros2_control>`, `<transmission>` and `<sensor>` reach the sink through
 `on_extension` as located element trees, with an empty namespace and the element's own name, each
-anchored to the element that holds it. An element in a foreign namespace is delivered the same way, keyed
-by its namespace URI rather than by its prefix. Neither logs anything. A sink without `on_extension` is
+anchored to the element that holds it, and nothing is logged for them. A sink without `on_extension` is
 told how many it did not get by one `undelivered_data` info record. The wiki leaves room for such
 content: of custom elements inside a `<link>` it says "A URDF will **ignore** these custom
 elements … and your particular program can parse the XML itself to get this information." Here the
 program does not have to. The four names are matched exactly, so `<Gazebo>` is an unrecognized element
-like any other, and an element whose prefix no declaration binds is dropped with an `unbound_prefix`
-warning, since nothing says which namespace it belongs to.
+like any other.
+
+**A foreign element is delivered the same way, keyed by its namespace URI and never by its prefix.** Two
+documents that bind different prefixes to one URI deliver the same extension. An element whose prefix no
+declaration binds has no URI to be keyed by, so it is dropped with a located `unbound_prefix` warning.
 
 **What the parse-completeness claim means.** A successful load reports `parsed` when meios read
 everything the document contained. It is cleared by exactly the outcomes above that drop or refuse

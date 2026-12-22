@@ -1,0 +1,39 @@
+#include "xacro_include_tree.h"
+#include "urdf_extension_probe.h"
+
+#include <meios/urdf.h>
+
+#include <meios/diagnostic/log_sink.h>
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <string>
+#include <vector>
+#include <algorithm>
+#include <filesystem>
+
+// The included block's two-line text is what puts the link on the second line of the expanded text.
+TEST_CASE("an extension of a xacro document is located in the expanded text of the top-level file", "[urdf][extension][xacro]")
+{
+    const include_tree::tree held;
+    held.write("inc.xacro", include_tree::robot("\n\n\n<gazebo>one\ntwo</gazebo>"));
+    const std::filesystem::path top = held.write("top.xacro",
+                                                 "<robot name=\"r\" xmlns:sim=\"urn:sim\" xmlns:xacro=\"http://www.ros.org/wiki/xacro\">\n\n\n" + include_tree::include("inc.xacro") +
+                                                         "\n<link name=\"base_link\">\n<sim:plugin/>\n<mystery/>\n</link>\n</robot>");
+    meios::log_sink silent;
+    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load(top, meios::load_options{}, silent);
+
+    REQUIRE(loaded.has_value());
+    const reading result{loaded->robot, loaded->diagnostics};
+    REQUIRE(placed(result) == std::vector<std::string>{"gazebo @ robot::0:", "plugin @ link:base_link:0:"});
+    const auto unknown = std::ranges::find(result.records, meios::diagnostic_code::unknown_element, &meios::captured_diagnostic::code);
+    REQUIRE(unknown != result.records.end());
+    CHECK(unknown->loc.line == 2);
+
+    const meios::extension &included = result.robot.extensions[0];
+    const meios::extension &written  = result.robot.extensions[1];
+    CHECK(included.loc.file == top);
+    CHECK(included.loc.line == 1);
+    CHECK(written.loc.file == top);
+    CHECK(written.loc.line == unknown->loc.line);
+}

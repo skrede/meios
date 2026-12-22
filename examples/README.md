@@ -29,7 +29,8 @@ content that provokes them is content shipped descriptions genuinely carry.
 - **`capture_diagnostics`** — load a description naming a package that is deliberately absent, and
   catch what the default missing-asset policy refuses through a `capturing_log_sink`.
 - **`diagnostic_codes`** — branch on typed `diagnostic_code` values instead of matching message
-  text, over a vendor extension block and a material the document never declares.
+  text, over a material the document never declares. The vendor block beside it is delivered as an
+  extension and reported nowhere.
 - **`completeness_claims`** — read the three claims a successful load carries, which is how you tell
   a load that produced a model from a load that produced a clean one.
 

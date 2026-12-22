@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<robot name="unbound_prefix_element">
+  <link name="base_link">
+    <p:x/>
+  </link>
+</robot>
