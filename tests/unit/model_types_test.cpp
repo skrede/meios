@@ -79,6 +79,7 @@ TEST_CASE("a dynamic model pins its full aggregate field order including topo", 
 {
     const meios::model<double> pinned{
         .name = "pin",
+        .version = "1.0",
         .kind = meios::structure::tree,
         .rotation = meios::rpy<double>{},
         .links = { { .name = "base" } },
@@ -97,6 +98,7 @@ TEST_CASE("a dynamic model pins its full aggregate field order including topo", 
     };
 
     REQUIRE(pinned.name == "pin");
+    REQUIRE(pinned.version.value_or("") == "1.0");
     REQUIRE(pinned.link_index.at("base") == 0);
     REQUIRE(pinned.topo.parent_of == std::vector<int>{ -1 });
     REQUIRE(pinned.topo.order == std::vector<int>{ 0 });

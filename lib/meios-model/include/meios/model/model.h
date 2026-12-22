@@ -17,6 +17,7 @@
 #include <string>
 #include <vector>
 #include <variant>
+#include <optional>
 #include <unordered_map>
 
 namespace meios
@@ -26,6 +27,7 @@ template <typename Scalar = double>
 struct model
 {
     std::string name;
+    std::optional<std::string> version;
     structure kind;
     std::variant<rpy<Scalar>, quaternion<Scalar>, axis_angle<Scalar>> rotation;
     std::vector<link<Scalar>> links;

@@ -240,10 +240,6 @@ once. The staged model is built for the plain `load()` path regardless, so the i
 path is your own representation. If you cannot afford it, drive `parse` from a buffer instead — it
 streams, and it is the same sink either way.
 
-One record does not survive staging: `robot_info` reaches your sink carrying only the robot's name,
-because the staged model does not keep the `<robot>` element's version attribute.
-`parse` hands you the full record.
-
 ## Diagnostics arrive through the summary, not through the sink
 
 There is no `on_diagnostic` hook on `model_sink`, and there will not be one. The concept describes

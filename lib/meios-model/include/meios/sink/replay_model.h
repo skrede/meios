@@ -35,9 +35,7 @@ void replay_joints(const std::vector<joint<double>> &joints, bool closing, Sink 
 template <typename Sink>
 void replay_structure(const model<double> &robot, Sink &sink)
 {
-    robot_info info{};
-    info.name = robot.name;
-    sink.on_robot(info);
+    sink.on_robot(robot_info{ .name = robot.name, .version = robot.version });
     for(const material<double> &mat : robot.materials)
         sink.on_material(mat);
     for(const link<double> &node : robot.links)

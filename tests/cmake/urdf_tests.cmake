@@ -16,6 +16,7 @@ endforeach()
 # This stem alone drives a record read off a document back out through the bundle writer.
 if(TARGET urdf_walk_test)
     target_link_libraries(urdf_walk_test PRIVATE meios::bundle)
+    target_sources(urdf_walk_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/urdf_walk_version_test.cpp)
 endif()
 
 # One stem and one test prefix, compiled from two sources.

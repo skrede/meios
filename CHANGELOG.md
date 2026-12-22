@@ -127,6 +127,10 @@ changes onwards to a stable `v1.0.0` release.
 - **Breaking.** `meios::collision` gains `surf` after `authored`, and `meios::model` gains `frames` and
   `floating_roots` after `extensions`, so a brace initializer listing every earlier member warns under `-Wextra`
   (`-Wmissing-field-initializers`). Value-initialize the record and assign its members, or name the new members too.
+- **Breaking.** `meios::model` gains `version` after `name`: the version the `<robot>` element declares, absent where it
+  declares none. `meios::world_recorder` records it and `replay_model` hands it to `on_robot`. A positional initializer
+  that gives `kind` second no longer compiles; a designated initializer still does, and one naming every member names
+  `version` too.
 - **Breaking.** `meios::erased_sink` and `meios::sink_adapter` moved from `meios/urdf/urdf_reader.h` to
   `meios/sink/erased_sink.h`, which `urdf_reader.h` still includes. `erased_sink` gains the pure virtuals `on_frame`,
   `on_extension`, `on_floating_root` and `on_loop`, which a class deriving from it must implement, and `sink_adapter`
@@ -172,6 +176,9 @@ changes onwards to a stable `v1.0.0` release.
   left to `meios::eval-python`, and a use Python refuses, such as `len` or arithmetic with a number, refuses as an
   error under every policy. A date or a time that does not exist, `2020-02-30`, refuses the load instead of reading as
   text, and a `!!str`-tagged scalar reads as text instead of refusing as an unsupported tag.
+- `load_into` now hands a sink the version the `<robot>` element declares, and `flatten` and `bundle` of a loaded model
+  write it back on the `<robot>` element. The staged model used to drop it, so a sink driven through `load_into`
+  received a `robot_info` with no version whatever the document declared, and a flattened copy lost the attribute.
 
 ## v0.3.0
 

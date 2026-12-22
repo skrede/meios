@@ -484,9 +484,7 @@ indistinguishable from a real one.
 a path loads into meios's `model` first and walks that into your sink only once the load has
 succeeded. That is what makes the atomicity guarantee free — a failed load never touches your sink —
 but it means peak memory holds both representations at once, and a description large enough for that
-to matter is better served by loading and walking in two explicit steps you control. The staged
-`model` also carries only the robot's name, so a sink driven through the facade receives a
-`robot_info` whose version is empty whatever the document declared.
+to matter is better served by loading and walking in two explicit steps you control.
 
 **The Python evaluator runs a restricted subset, and the restriction has false refusals.**
 `meios::eval-python` refuses an expression that reaches past arithmetic, comprehensions, the

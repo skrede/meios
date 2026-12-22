@@ -43,6 +43,7 @@ public:
     void on_robot(const robot_info &robot)
     {
         m_model.name = robot.name;
+        m_model.version = robot.version;
     }
 
     void on_material(const material<double> &mat)
