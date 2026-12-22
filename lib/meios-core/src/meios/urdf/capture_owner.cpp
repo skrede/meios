@@ -6,8 +6,14 @@
 
 #include "meios/detail/foreign_capture.h"
 
+#include "meios/diagnostic/level.h"
+#include "meios/diagnostic/log_sink.h"
+#include "meios/diagnostic/diagnostic_code.h"
+#include "meios/diagnostic/source_location.h"
+
 #include <pugixml.hpp>
 
+#include <array>
 #include <string>
 #include <vector>
 #include <cstddef>
@@ -63,6 +69,7 @@ extension_collector::extension_collector(std::string_view text, const std::files
         , m_scopes()
         , m_input{text, m_lines, file, log}
         , m_found()
+        , m_on_materials()
 {
 }
 
@@ -100,6 +107,7 @@ void extension_collector::walk(pugi::xml_node owner_element, const extension_anc
     {
         const host at = std::move(open.back());
         open.pop_back();
+        deliver_attributes(at.element, {owner.owner, owner.name, owner.index, at.path});
         for(pugi::xml_node child : at.element.children())
         {
             if(child.type() != pugi::node_element)
@@ -123,6 +131,40 @@ void extension_collector::deliver(pugi::xml_node element, child_class kind, exte
     m_found.push_back({element.offset_debug(),
                        {extension_kind::element, std::move(tree->ns), std::move(tree->local), std::move(tree->attributes), std::move(tree->children), std::move(tree->text),
                         std::move(tree->loc), std::move(anchor)}});
+}
+
+// Of an attribute written twice by one name, a permissive load reads the first, as it does for a URDF attribute.
+void extension_collector::deliver_attributes(pugi::xml_node element, const extension_anchor &anchor)
+{
+    std::vector<source_location> places;
+    std::size_t index = 0;
+    for(pugi::xml_attribute attr : element.attributes())
+    {
+        const std::size_t position = index++;
+        if(classify_attribute(element, attr, m_scopes) != attribute_class::foreign || element.attribute(attr.name()) != attr)
+            continue;
+        if(places.empty())
+            places = attribute_locations(m_input, element);
+        expanded_name name;
+        m_scopes.at(element).attribute_name(attr.name(), name);
+        extension item{extension_kind::attribute, std::move(name.ns), std::move(name.local), {}, {}, attr.value(), places[position], anchor};
+        if(!already_on_material(item))
+            m_found.push_back({element.offset_debug(), std::move(item)});
+    }
+}
+
+// Several visuals may define one material inline, and the model keeps the first definition; an element holds an
+// attribute once, so the material keeps the first value too.
+bool extension_collector::already_on_material(const extension &item)
+{
+    if(item.anchor.owner != extension_owner::material)
+        return false;
+    const auto [first, added] = m_on_materials.emplace(std::array{item.anchor.name, item.anchor.path, item.ns, item.local}, item.text);
+    if(!added && first->second != item.text)
+        m_input.log.log(level::warn, diagnostic_code::foreign_element_dropped, item.loc,
+                        "dropping attribute '" + item.local + "' in '" + item.ns + "' of material '" + item.anchor.name +
+                                "': an earlier definition of the material gives it another value");
+    return !added;
 }
 
 // An inline material the reader refused is walked under no owner: its content went with it.

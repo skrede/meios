@@ -84,9 +84,20 @@ changes onwards to a stable `v1.0.0` release.
   anchor names an element the written file does not have is skipped with an `unwritable_model` warning, and the rest is
   written. A character XML 1.0 cannot encode in extension text now ends the write with `xml_unencodable`, as it does in
   an attribute value.
+- The URDF reader delivers an attribute in a foreign namespace on a URDF element, such as `bb8:source` on `<mass>`, as an
+  extension of kind `attribute`: `ns` is the namespace URI, `local` the local name, `text` the value, and the anchor's
+  path names the element that carries it. An `xml:` attribute arrives in the XML namespace. Such an attribute was dropped
+  with `unknown_attribute` before; `flatten` and `bundle` now write it back. Where several visuals define one material
+  inline, the material keeps the first value of each attribute, and another value is dropped with
+  `foreign_element_dropped`.
 
 ### Changed
 
+- **Breaking.** A document in which one element carries two attributes with one namespace and local name under different
+  prefixes is refused with a located `duplicate_expanded_attribute` error at every document-validity setting. A default
+  namespace on a URDF element is still ignored, and is now disclosed with `extension_ignored`, which clears no claim. An
+  attribute on a URDF element whose prefix is unbound or whose name is malformed is dropped with `unbound_prefix`, which
+  was `unknown_attribute` before, and an illegal namespace declaration there warns with the same code.
 - **Breaking.** The URDF reader delivers `<gazebo>`, `<ros2_control>`, `<transmission>` and `<sensor>` blocks, and
   elements in a foreign namespace, through `on_extension` instead of dropping them with a warning. Each is a located
   tree anchored to the robot, material, link, joint, visual, collision or inertial that holds it, pushed in document

@@ -97,25 +97,6 @@ const entry *lookup(std::string_view element)
     return nullptr;
 }
 
-std::string named(pugi::xml_node element)
-{
-    std::string out = element.name();
-    if(pugi::xml_attribute name = element.attribute("name"))
-        out += " name='" + std::string(name.value()) + '\'';
-    return out;
-}
-
-std::string drop_message(pugi::xml_node parent, pugi::xml_node child, child_class kind)
-{
-    const std::string what = kind == child_class::xacro ? "unexpanded xacro " : kind == child_class::unknown ? "unrecognized " : "";
-    const std::string base = "dropping " + what + "element <" + named(child) + "> under <" + parent.name() + '>';
-    if(kind == child_class::unbound)
-        return base + ": its prefix is not bound to a namespace";
-    if(kind == child_class::malformed)
-        return base + ": it is not a well-formed qualified name";
-    return base;
-}
-
 void check_children(pugi::xml_node element, std::string_view text, const std::filesystem::path &file, parse_context &ctx, scope_cursor &scopes)
 {
     for(pugi::xml_node child : element.children())
@@ -131,22 +112,17 @@ void check_children(pugi::xml_node element, std::string_view text, const std::fi
     }
 }
 
-// An xmlns declaration is XML infrastructure rather than description vocabulary, and a
-// document reaching the reader unexpanded still carries the xacro one the emitter strips.
-bool is_namespace_declaration(std::string_view attribute)
-{
-    return attribute.substr(0, 5) == "xmlns";
-}
-
-void check_attributes(pugi::xml_node element, const entry &known, std::string_view text,
-                      const std::filesystem::path &file, parse_context &ctx)
+void check_attributes(pugi::xml_node element, std::string_view text, const std::filesystem::path &file, parse_context &ctx, scope_cursor &scopes)
 {
     for(pugi::xml_attribute attr : element.attributes())
-        if(!contains(known.attributes, attr.name()) && !is_namespace_declaration(attr.name()))
-            ctx.log.log(level::warn, diagnostic_code::unknown_attribute,
-                        node_location(element, text, file),
-                        "dropping unrecognized attribute '" + std::string(attr.name()) + "' on <"
-                            + element.name() + '>');
+    {
+        const attribute_class kind = classify_attribute(element, attr, scopes);
+        if(kind == attribute_class::standard || kind == attribute_class::declaration || kind == attribute_class::foreign)
+            continue;
+        const bool unnamed = kind == attribute_class::unbound || kind == attribute_class::malformed;
+        ctx.log.log(level::warn, unnamed ? diagnostic_code::unbound_prefix : diagnostic_code::unknown_attribute,
+                    node_location(element, text, file), drop_message(element, attr, kind));
+    }
 }
 
 bool check_version(pugi::xml_node robot, std::string_view text, const std::filesystem::path &file,
@@ -172,13 +148,19 @@ bool vocabulary_governs(std::string_view parent, std::string_view element)
     return known != nullptr && contains(known->children, element);
 }
 
+bool vocabulary_names(std::string_view element, std::string_view attribute)
+{
+    const entry *known = lookup(element);
+    return known != nullptr && contains(known->attributes, attribute);
+}
+
 bool check_vocabulary(pugi::xml_node element, std::string_view text,
                       const std::filesystem::path &file, parse_context &ctx, scope_cursor &scopes)
 {
-    const entry *known = lookup(element.name());
-    if(known == nullptr)
+    if(lookup(element.name()) == nullptr)
         return true;
-    check_attributes(element, *known, text, file, ctx);
+    check_declarations(element, text, file, ctx);
+    check_attributes(element, text, file, ctx, scopes);
     check_children(element, text, file, ctx, scopes);
     if(element.name() != std::string_view("robot"))
         return true;

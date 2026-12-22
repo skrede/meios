@@ -18,12 +18,6 @@ bool is_xml_space(char c)
     return c == ' ' || c == '\t' || c == '\r' || c == '\n';
 }
 
-struct value_span
-{
-    std::size_t start;
-    std::size_t stop;
-};
-
 std::size_t skip_space(std::string_view t, std::size_t pos)
 {
     while(pos < t.size() && is_xml_space(t[pos]))
@@ -61,19 +55,6 @@ std::optional<value_span> next_attr_value(std::string_view t, std::size_t pos)
     if(stop >= n)
         return std::nullopt;
     return value_span{start, stop};
-}
-
-std::optional<value_span> locate_attr_value(std::string_view t, std::size_t pos, std::size_t target)
-{
-    pos = skip_element_name(t, pos);
-    for(std::size_t index = 0; pos < t.size(); ++index)
-    {
-        const std::optional<value_span> span = next_attr_value(t, pos);
-        if(!span || index == target)
-            return span;
-        pos = span->stop + 1;
-    }
-    return std::nullopt;
 }
 
 void encode_utf8(std::uint32_t cp, std::string &out)
@@ -180,16 +161,29 @@ std::size_t replay_step(std::string_view t, std::size_t i, std::size_t stop, rep
 
 }
 
+std::vector<value_span> attr_value_spans(std::string_view text, std::size_t tag_offset)
+{
+    std::vector<value_span> spans;
+    std::size_t pos = skip_element_name(text, tag_offset);
+    while(const std::optional<value_span> span = next_attr_value(text, pos))
+    {
+        spans.push_back(*span);
+        pos = span->stop + 1;
+    }
+    return spans;
+}
+
 std::optional<replayed_value> replay_attr_value(std::string_view text, std::size_t tag_offset, std::size_t attr_index)
 {
-    const std::optional<value_span> span = locate_attr_value(text, tag_offset, attr_index);
-    if(!span)
+    const std::vector<value_span> spans = attr_value_spans(text, tag_offset);
+    if(attr_index >= spans.size())
         return std::nullopt;
-    replayed_value out{span->start, {}, {}};
-    out.decoded.reserve(span->stop - span->start);
-    out.raw_at.reserve(span->stop - span->start);
-    for(std::size_t i = span->start; i < span->stop;)
-        i += replay_step(text, i, span->stop, out);
+    const value_span span = spans[attr_index];
+    replayed_value out{span.start, {}, {}};
+    out.decoded.reserve(span.stop - span.start);
+    out.raw_at.reserve(span.stop - span.start);
+    for(std::size_t i = span.start; i < span.stop;)
+        i += replay_step(text, i, span.stop, out);
     return out;
 }
 

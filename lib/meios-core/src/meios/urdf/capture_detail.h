@@ -14,6 +14,8 @@
 
 #include <pugixml.hpp>
 
+#include <map>
+#include <array>
 #include <string>
 #include <vector>
 #include <cstddef>
@@ -54,11 +56,31 @@ private:
     namespace_scope m_scope;
 };
 
+enum class attribute_class
+{
+    standard,
+    declaration,
+    foreign,
+    xacro,
+    unbound,
+    malformed,
+    unknown
+};
+
 bool is_extension_block(std::string_view name);
 
 // The one decision both the vocabulary warnings and the capture follow, so an element is delivered or warned about,
 // never neither.
 child_class classify_child(pugi::xml_node parent, pugi::xml_node child, scope_cursor &scopes);
+
+attribute_class classify_attribute(pugi::xml_node element, pugi::xml_attribute attr, scope_cursor &scopes);
+
+std::string drop_message(pugi::xml_node parent, pugi::xml_node child, child_class kind);
+
+std::string drop_message(pugi::xml_node element, pugi::xml_attribute attr, attribute_class kind);
+
+// Names a default declaration, which no URDF element takes, and each declaration the namespace rules forbid.
+void check_declarations(pugi::xml_node element, std::string_view text, const std::filesystem::path &file, parse_context &ctx);
 
 // The text, the file and the log are borrowed for the one parse the collector is built for.
 class extension_collector
@@ -88,10 +110,15 @@ private:
     scope_cursor m_scopes;
     capture_input m_input;
     std::vector<located> m_found;
+    std::map<std::array<std::string, 4>, std::string> m_on_materials;
 
     void walk(pugi::xml_node owner_element, const extension_anchor &owner, pugi::xml_node apart);
 
     void deliver(pugi::xml_node element, child_class kind, extension_anchor anchor);
+
+    void deliver_attributes(pugi::xml_node element, const extension_anchor &anchor);
+
+    bool already_on_material(const extension &item);
 
     void collect_visual(pugi::xml_node node, const visual<double> &built, const std::string &link_name, std::uint32_t index);
 };

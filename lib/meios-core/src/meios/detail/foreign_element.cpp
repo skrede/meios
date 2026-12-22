@@ -28,15 +28,6 @@ enum class part
     attribute
 };
 
-source_location attribute_at(const capture_input &in, pugi::xml_node host, std::size_t index)
-{
-    const std::ptrdiff_t tag = host.offset_debug();
-    if(tag < 0 || static_cast<std::size_t>(tag) >= in.text.size())
-        return in.lines.locate(tag, in.file);
-    const std::optional<replayed_value> value = replay_attr_value(in.text, static_cast<std::size_t>(tag), index);
-    return in.lines.locate(value ? static_cast<std::ptrdiff_t>(value->start) : tag, in.file);
-}
-
 // The literal xacro prefix is tested before any binding lookup, so an unbound one is xacro content, not an unbound name.
 std::optional<expanded_name> resolved(const namespace_scope &scope, const capture_input &in, std::string_view qname, part what, const std::string &subject, const source_location &loc)
 {
@@ -55,13 +46,14 @@ std::optional<expanded_name> resolved(const namespace_scope &scope, const captur
 
 void copy_attributes(const namespace_scope &scope, const capture_input &in, pugi::xml_node element, extension_node &out)
 {
-    std::size_t index = 0;
+    const std::vector<source_location> places = attribute_locations(in, element);
+    std::size_t index                         = 0;
     for(pugi::xml_attribute attr : element.attributes())
     {
         const std::string_view qname = attr.name();
         if(!is_declaration(qname))
         {
-            const source_location loc          = attribute_at(in, element, index);
+            const source_location &loc         = places[index];
             const std::string subject          = "attribute '" + std::string(qname) + "' on <" + element.name() + '>';
             std::optional<expanded_name> named = resolved(scope, in, qname, part::attribute, subject, loc);
             if(named)
@@ -87,6 +79,18 @@ void report_declarations(const capture_input &in, pugi::xml_node element, const 
                    "ignoring declaration '" + std::string(fault.declaration.name()) + "' on <" + element.name() + ">: " + std::string(declaration_rule(fault.fault)));
 }
 
+}
+
+std::vector<source_location> attribute_locations(const capture_input &in, pugi::xml_node host)
+{
+    const std::ptrdiff_t tag = host.offset_debug();
+    std::vector<value_span> values;
+    if(tag >= 0 && static_cast<std::size_t>(tag) < in.text.size())
+        values = attr_value_spans(in.text, static_cast<std::size_t>(tag));
+    std::vector<source_location> out;
+    for(pugi::xml_attribute attr = host.first_attribute(); attr; attr = attr.next_attribute())
+        out.push_back(in.lines.locate(out.size() < values.size() ? static_cast<std::ptrdiff_t>(values[out.size()].start) : tag, in.file));
+    return out;
 }
 
 std::optional<std::size_t> capture_element(pugi::xml_node element, namespace_scope &scope, const capture_input &in, extension_node &out)

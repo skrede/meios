@@ -10,6 +10,7 @@
 
 #include <pugixml.hpp>
 
+#include <vector>
 #include <cstddef>
 #include <optional>
 #include <filesystem>
@@ -27,6 +28,9 @@ struct capture_input
     const std::filesystem::path &file;
     log_sink &log;
 };
+
+// Where the value of each of the host's attributes starts, or the host itself where the raw tag cannot place one.
+std::vector<source_location> attribute_locations(const capture_input &in, pugi::xml_node host);
 
 // Enters the element's declarations and fills out without its children. When the element is dropped the scope is left
 // as found and the result is absent; otherwise the caller leaves the returned mark once the subtree is done.

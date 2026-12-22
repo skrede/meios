@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<robot name="default_namespace_root" xmlns="urn:example:robot">
+  <link name="base_link"/>
+</robot>

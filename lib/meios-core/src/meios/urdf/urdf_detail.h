@@ -121,10 +121,17 @@ bool run_strictness(pugi::xml_node document, std::string_view text,
 // them.
 bool vocabulary_governs(std::string_view parent, std::string_view element);
 
+bool vocabulary_names(std::string_view element, std::string_view attribute);
+
 // The returned flag is cleared only by a structural refusal, never by a disclosure: dropping unrecognized content is
 // legal at every document-validity setting.
 bool check_vocabulary(pugi::xml_node element, std::string_view text,
                       const std::filesystem::path &file, parse_context &ctx, scope_cursor &scopes);
+
+// False when an element anywhere carries two attributes with one namespace and local name under different prefixes,
+// which https://www.w3.org/TR/xml-names/#uniqAttrs forbids and no document-validity setting admits.
+bool check_expanded_names(pugi::xml_node document, std::string_view text,
+                          const std::filesystem::path &file, parse_context &ctx);
 
 // Also refuses joints naming a link or mimic target the document never declared. Every rule is structural, so the flag
 // is false at every document-validity setting; it reads the pugi node because a record carries no file and line.

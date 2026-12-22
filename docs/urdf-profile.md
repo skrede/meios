@@ -373,6 +373,9 @@ this page would stand without it.
 | any | a `<gazebo>`, `<ros2_control>`, `<transmission>` or `<sensor>` block | deliver as an extension | — | `rule:extension-delivered` |
 | any | a child element in another namespace | deliver as an extension | — | `rule:foreign-element-delivered` |
 | any | a child element whose prefix no declaration binds | drop | `unbound_prefix` | `rule:unbound-prefix` |
+| any | an attribute in another namespace | deliver as an extension | — | `rule:foreign-attribute-delivered` |
+| any | two attributes with one namespace and local name under different prefixes | refuse at every setting | `duplicate_expanded_attribute` | `rule:duplicate-expanded-attribute` |
+| any | a default namespace, `xmlns="..."` | ignore and warn; clears no claim | `extension_ignored` | `rule:default-namespace-ignored` |
 | `<robot>` | the `version` attribute | accept `1.0`, refuse anything else | `unsupported_version` | `rule:robot-version` |
 | `<link>` | the `name` attribute | refuse when absent, empty or blank | `empty_name` | `rule:link-name-required` |
 | `<joint>` | the `name` attribute | refuse when absent, empty or blank | `empty_name` | `rule:joint-name-required` |
@@ -474,10 +477,20 @@ like any other.
 documents that bind different prefixes to one URI deliver the same extension. An element whose prefix no
 declaration binds has no URI to be keyed by, so it is dropped with a located `unbound_prefix` warning.
 
+**A namespaced attribute on a URDF element is delivered as an attribute extension.** It is anchored to the
+element that carries it, and one whose prefix no declaration binds is dropped as such an element is. A
+default namespace on a URDF element, `xmlns="..."`, is ignored with an `extension_ignored` warning, since
+URDF elements carry no namespace: the element and its unprefixed children read as they would without it.
+Two attributes of one element with one namespace and local name, such as `a:part` and `b:part` with both
+prefixes bound to one URI, make the document malformed in the sense of
+[Namespaces in XML](https://www.w3.org/TR/xml-names/#uniqAttrs). Nothing says which value was meant, so
+the document is refused at every setting, as an unsupported version is, also where the element sits inside
+an extension.
+
 **What the parse-completeness claim means.** A successful load reports `parsed` when meios read
 everything the document contained. It is cleared by exactly the outcomes above that drop or refuse
-authored content: an unrecognized element, an unrecognized attribute, an element with an unbound prefix,
-an unsupported version, a refused fixed-length numeric attribute, and the XML-hygiene classes. A
+authored content: an unrecognized element, an unrecognized attribute, an element or an attribute with an
+unbound prefix, an illegal namespace declaration, two attributes with one expanded name, an unsupported version, a refused fixed-length numeric attribute, and the XML-hygiene classes. A
 delivered extension clears no claim, and the claim is not a statement about the robot: a document may
 be parsed whole and still describe a topology meios refuses, or reference a mesh that is not on disk.
 Those are the two other claims, and the three are independent facts rather than a ranking.
@@ -490,4 +503,5 @@ worth branching on — a claim that tracked what reached the sink would be a res
 and would tell a consumer nothing about the document it just loaded.
 
 An XML namespace declaration — `xmlns`, or any `xmlns:` prefix — is XML infrastructure rather than
-description vocabulary and is never reported as an unknown attribute.
+description vocabulary and is never reported as an unknown attribute. One the namespace rules forbid, such
+as `xmlns:p=""`, is named by an `unbound_prefix` warning, and what uses its prefix below is dropped.

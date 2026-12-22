@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<robot name="foreign_attribute" xmlns:cad="urn:example:cad">
+  <link name="base_link" cad:part="left_bracket"/>
+</robot>

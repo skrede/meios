@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<robot name="duplicate_expanded_attribute" xmlns:a="urn:example:cad" xmlns:b="urn:example:cad">
+  <link name="base_link" a:part="left" b:part="right"/>
+</robot>

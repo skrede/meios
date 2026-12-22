@@ -4,11 +4,17 @@
 #include "meios/detail/xacro_names.h"
 #include "meios/detail/xml_namespace.h"
 
+#include "meios/diagnostic/level.h"
+#include "meios/diagnostic/log_sink.h"
+#include "meios/diagnostic/diagnostic_code.h"
+
 #include <pugixml.hpp>
 
+#include <string>
 #include <vector>
 #include <cstddef>
 #include <algorithm>
+#include <filesystem>
 #include <string_view>
 
 namespace meios::detail
@@ -29,6 +35,19 @@ child_class classify_prefixed(pugi::xml_node child, namespace_scope &scope)
     if(fault != name_fault::none)
         return fault == name_fault::unbound ? child_class::unbound : child_class::malformed;
     return xacro_namespace_uri(name.ns) ? child_class::xacro : child_class::foreign;
+}
+
+std::string named(pugi::xml_node element)
+{
+    std::string out = element.name();
+    if(pugi::xml_attribute name = element.attribute("name"))
+        out += " name='" + std::string(name.value()) + '\'';
+    return out;
+}
+
+const char *name_reason(bool unbound)
+{
+    return unbound ? ": its prefix is not bound to a namespace" : ": it is not a well-formed qualified name";
 }
 
 }
@@ -64,6 +83,58 @@ child_class classify_child(pugi::xml_node parent, pugi::xml_node child, scope_cu
     if(name.find(':') != std::string_view::npos)
         return classify_prefixed(child, scopes.at(parent));
     return is_extension_block(name) ? child_class::block : child_class::unknown;
+}
+
+attribute_class classify_attribute(pugi::xml_node element, pugi::xml_attribute attr, scope_cursor &scopes)
+{
+    const std::string_view qname = attr.name();
+    if(is_declaration(qname))
+        return attribute_class::declaration;
+    if(vocabulary_names(element.name(), qname))
+        return attribute_class::standard;
+    if(qname.find(':') == std::string_view::npos)
+        return attribute_class::unknown;
+    if(xacro_qualified(qname))
+        return attribute_class::xacro;
+    expanded_name name;
+    const name_fault fault = scopes.at(element).attribute_name(qname, name);
+    if(fault != name_fault::none)
+        return fault == name_fault::unbound ? attribute_class::unbound : attribute_class::malformed;
+    return xacro_namespace_uri(name.ns) ? attribute_class::xacro : attribute_class::foreign;
+}
+
+std::string drop_message(pugi::xml_node parent, pugi::xml_node child, child_class kind)
+{
+    const std::string what = kind == child_class::xacro ? "unexpanded xacro " : kind == child_class::unknown ? "unrecognized " : "";
+    const std::string base = "dropping " + what + "element <" + named(child) + "> under <" + parent.name() + '>';
+    if(kind == child_class::unbound || kind == child_class::malformed)
+        return base + name_reason(kind == child_class::unbound);
+    return base;
+}
+
+std::string drop_message(pugi::xml_node element, pugi::xml_attribute attr, attribute_class kind)
+{
+    const std::string what = kind == attribute_class::xacro ? "unexpanded xacro " : kind == attribute_class::unknown ? "unrecognized " : "";
+    const std::string base = "dropping " + what + "attribute '" + attr.name() + "' on <" + element.name() + '>';
+    if(kind == attribute_class::unbound || kind == attribute_class::malformed)
+        return base + name_reason(kind == attribute_class::unbound);
+    return base;
+}
+
+void check_declarations(pugi::xml_node element, std::string_view text, const std::filesystem::path &file, parse_context &ctx)
+{
+    const auto warn = [&](diagnostic_code code, const std::string &message) { ctx.log.log(level::warn, code, node_location(element, text, file), message); };
+    for(pugi::xml_attribute attr : element.attributes())
+    {
+        const std::string name = attr.name();
+        if(!is_declaration(name))
+            continue;
+        const std::string uri = attr.value();
+        if(name == "xmlns" && !uri.empty())
+            warn(diagnostic_code::extension_ignored, "ignoring default namespace \"" + uri + "\" on <" + named(element) + ">: URDF elements are in no namespace");
+        if(const declaration_fault fault = classify_declaration(name, uri); fault != declaration_fault::none)
+            warn(diagnostic_code::unbound_prefix, "ignoring declaration '" + name + "' on <" + named(element) + ">: " + std::string(declaration_rule(fault)));
+    }
 }
 
 }

@@ -16,6 +16,9 @@ unknown_attribute_joint.urdf	drop	unknown_attribute	unknown-attribute	A misspell
 extension_block.urdf	accept	-	extension-delivered	A simulation block: it reaches the sink as an extension, with no warning.
 foreign_element.urdf	accept	-	foreign-element-delivered	An element in a declared foreign namespace: it reaches the sink as an extension, with no warning.
 unbound_prefix_element.urdf	drop	unbound_prefix	unbound-prefix	No declaration binds the prefix, so nothing says which namespace the element belongs to.
+foreign_attribute.urdf	accept	-	foreign-attribute-delivered	An attribute in a declared foreign namespace on a URDF element: it reaches the sink as an extension, with no warning.
+duplicate_expanded_attribute.urdf	refuse	duplicate_expanded_attribute	duplicate-expanded-attribute	Two prefixes bound to one namespace give the link two attributes of one name, and nothing says which value holds.
+default_namespace_root.urdf	drop	extension_ignored	default-namespace-ignored	The default namespace is ignored and named; the robot loads as if it were not declared.
 version_supported.urdf	accept	-	robot-version	The one supported value, recognized rather than reported as an unknown attribute.
 version_unsupported.urdf	refuse	unsupported_version	robot-version	Any other value asserts a format this library does not implement.
 link_name_absent.urdf	refuse	empty_name	link-name-required	A link element carrying no name attribute at all.

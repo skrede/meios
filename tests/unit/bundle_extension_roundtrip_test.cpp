@@ -24,7 +24,7 @@ const std::string document = R"(<?xml version="1.0"?>
   <gazebo><plugin name="ctl" filename="libctl.so"><rate>50</rate></plugin></gazebo>
   <link name="base_link">
     <inertial>
-      <mass value="1"><sim:cad xmlns="urn:cad"><part xml:lang="en" sim:rev="2">bracket<bolt size="4"/></part></sim:cad></mass>
+      <mass value="1" sim:source="cad"><sim:cad xmlns="urn:cad"><part xml:lang="en" sim:rev="2">bracket<bolt size="4"/></part></sim:cad></mass>
       <inertia ixx="1" ixy="0" ixz="0" iyy="1" iyz="0" izz="1"/>
     </inertial>
     <visual><geometry><mesh filename="package://pkg/meshes/base.stl"><sim:lod level="2"/></mesh></geometry></visual>
@@ -40,6 +40,7 @@ const std::string document = R"(<?xml version="1.0"?>
 )";
 
 const std::vector<std::string> delivered = {
+        R"(inertial:base_link:0:mass attribute {urn:sim}source [cad])",
         R"(inertial:base_link:0:mass element {urn:sim}cad [] ({urn:cad}part {http://www.w3.org/XML/1998/namespace}lang="en" {urn:sim}rev="2" [bracket] ({urn:cad}bolt {}size="4" [])))",
         R"(joint:j1:0: element {}gazebo [] ({}stiff []))",
         R"(link:base_link:0: element {urn:sim}tag [first])",
