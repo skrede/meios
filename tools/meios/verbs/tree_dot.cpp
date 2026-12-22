@@ -1,4 +1,5 @@
 #include "tree.h"
+#include "joint_dof.h"
 #include "label_escape.h"
 
 #include "meios/records/link.h"
@@ -17,8 +18,7 @@ namespace
 
 bool is_movable(joint_kind kind)
 {
-    return kind == joint_kind::revolute || kind == joint_kind::prismatic
-        || kind == joint_kind::continuous;
+    return motion_dimension(kind) > 0;
 }
 
 void write_edge(std::ostream &out, const joint<double> &edge)

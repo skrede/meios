@@ -152,6 +152,9 @@ changes onwards to a stable `v1.0.0` release.
   as text.
 - A module the installed export cannot carry stops a configure that installs, naming the module and the reason, where it
   used to be left out of the package with a status line.
+- `meios tree --dot` draws every joint that has a degree of freedom as a solid edge, so a floating, a planar and a ball
+  joint are drawn solid, where floating and planar joints used to be drawn dashed like a fixed joint. A fixed joint
+  stays dashed, and a joint closing a loop stays dotted and red.
 
 ### Fixed
 

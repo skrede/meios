@@ -10,7 +10,7 @@ namespace meios::cli
 {
 
 // The dimension of the group the joint moves in: fixed is trivial, revolute and continuous move
-// in SO(2), prismatic in R, planar in SE(2), floating in SE(3).
+// in SO(2), prismatic in R, planar in SE(2), ball in SO(3), floating in SE(3).
 std::size_t motion_dimension(joint_kind kind);
 
 std::size_t total_dof(const model<double> &robot);

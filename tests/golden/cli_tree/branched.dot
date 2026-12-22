@@ -10,6 +10,6 @@ digraph robot {
   "torso" -> "arm" [label="torso_to_arm: revolute", style=solid];
   "arm" -> "wheel" [label="arm_to_wheel: continuous", style=solid];
   "torso" -> "slider" [label="torso_to_slider: prismatic", style=solid];
-  "base_link" -> "free_body" [label="base_to_free: floating", style=dashed];
-  "base_link" -> "plane_body" [label="base_to_plane: planar", style=dashed];
+  "base_link" -> "free_body" [label="base_to_free: floating", style=solid];
+  "base_link" -> "plane_body" [label="base_to_plane: planar", style=solid];
 }

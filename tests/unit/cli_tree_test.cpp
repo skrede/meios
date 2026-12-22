@@ -68,6 +68,23 @@ std::size_t line_count(const std::string &text)
     return static_cast<std::size_t>(std::count(text.begin(), text.end(), '\n'));
 }
 
+model<double> two_links_joined_by(joint_kind kind, bool closes_loop)
+{
+    model<double> robot;
+    // Qualified: under `using namespace meios;` an unqualified `link` is ambiguous with POSIX ::link (unistd.h)
+    // on gcc/Linux.
+    robot.links.push_back(meios::link<double>{ .name = "a" });
+    robot.links.push_back(meios::link<double>{ .name = "b" });
+    joint<double> edge{};
+    edge.name        = "j";
+    edge.kind        = kind;
+    edge.parent      = "a";
+    edge.child       = "b";
+    edge.closes_loop = closes_loop;
+    robot.joints.push_back(edge);
+    return robot;
+}
+
 }
 
 TEST_CASE("cli_tree: the branched fixture renders every branch to the ASCII golden")
@@ -112,26 +129,22 @@ TEST_CASE("cli_tree: --dot matches the golden with movable and fixed styled dist
     REQUIRE(rendered == read_golden("cli_tree/branched.dot"));
     REQUIRE(rendered.find("revolute\", style=solid") != std::string::npos);
     REQUIRE(rendered.find("fixed\", style=dashed") != std::string::npos);
+    REQUIRE(rendered.find("floating\", style=solid") != std::string::npos);
+    REQUIRE(rendered.find("planar\", style=solid") != std::string::npos);
 }
 
 TEST_CASE("cli_tree: a loop-closure edge is styled distinctly")
 {
-    model<double> robot;
-    // Qualified: under `using namespace meios;` an unqualified `link` is ambiguous with POSIX ::link (unistd.h)
-    // on gcc/Linux.
-    robot.links.push_back(meios::link<double>{ .name = "a" });
-    robot.links.push_back(meios::link<double>{ .name = "b" });
-    joint<double> loop{};
-    loop.name        = "belt";
-    loop.kind        = joint_kind::fixed;
-    loop.parent      = "a";
-    loop.child       = "b";
-    loop.closes_loop = true;
-    robot.joints.push_back(loop);
-
-    const std::string dot = cli::render_dot(robot);
+    const std::string dot = cli::render_dot(two_links_joined_by(joint_kind::fixed, true));
     REQUIRE(dot.find("style=dotted") != std::string::npos);
     REQUIRE(dot.find("color=red") != std::string::npos);
+}
+
+TEST_CASE("cli_tree: a ball joint is drawn as a movable joint in DOT output")
+{
+    const std::string dot = cli::render_dot(two_links_joined_by(joint_kind::ball, false));
+    REQUIRE(dot.find("ball\", style=solid") != std::string::npos);
+    REQUIRE(dot.find("style=dashed") == std::string::npos);
 }
 
 TEST_CASE("cli_tree: tree exits nonzero and prints each failure's typed code exactly once")
