@@ -33,6 +33,7 @@
 #include "meios/sink/model_sink.h"
 #include "meios/sink/erased_sink.h"
 #include "meios/sink/pod_recorder.h"
+#include "meios/sink/replay_model.h"
 #include "meios/sink/format_reader.h"
 #include "meios/sink/world_recorder.h"
 #include "meios/sink/sink_capabilities.h"

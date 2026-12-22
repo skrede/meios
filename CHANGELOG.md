@@ -62,6 +62,12 @@ changes onwards to a stable `v1.0.0` release.
   "2 frames not delivered: the sink has no on_frame", in the order frames, extensions, floating roots, loop constraints.
 - `meios::world_recorder` takes all four streams and keeps each in arrival order in its model; a recorded loop
   constraint makes the model's `kind` `structure::closed_chain`.
+- `meios::replay_model(const model<double> &, Sink &, log_sink &)` in `meios/sink/replay_model.h` replays a stored
+  model into any `model_sink`: `on_robot`, every material, link and joint, then the frames, extensions, floating roots
+  and loop constraints for a sink that takes them, then `finish`. Joints come in stored order, except that every joint
+  closing a loop follows all tree joints, so a sink building a tree has placed both links a closing joint joins. Before
+  `finish` it logs one info record with `undelivered_data` per stream the sink does not take, as the parse path does. A
+  consumer that keeps its own loop over a stored model's records can drop it for this call.
 
 ### Changed
 

@@ -1,4 +1,6 @@
 #include <meios/sink/erased_sink.h>
+#include <meios/sink/replay_model.h>
+#include <meios/sink/world_recorder.h>
 #include <meios/sink/sink_capabilities.h>
 
 #include <meios/sink/detail/undelivered.h>
@@ -91,4 +93,11 @@ meios::detail::undelivered_count strict_undelivered_count()
     meios::detail::undelivered_count count{};
     count.loops = 3;
     return count;
+}
+
+void strict_replay()
+{
+    meios::log_sink quiet;
+    meios::world_recorder recorder(quiet, meios::topology_policy::fail);
+    meios::replay_model(meios::model<double>{}, recorder, quiet);
 }
