@@ -42,7 +42,7 @@ check_head() {
     if built frozen_switches > "$build_dir/frozen_switches.out" 2>&1; then
         fail "the switches compiled without the $count announced cases"
     fi
-    grep -q 'switch' "$build_dir/frozen_switches.out" \
+    grep -qE 'not handled in switch|-Wswitch' "$build_dir/frozen_switches.out" \
         || fail "the switches failed without the announced cases, but not at a switch (see $build_dir/frozen_switches.out)"
     named_in_changelog
 }
