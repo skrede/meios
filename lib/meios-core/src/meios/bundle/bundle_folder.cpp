@@ -50,7 +50,7 @@ asset_manifest bundle_impl(const Robot &robot, source_stack &sources, scanner_re
     reference_planner hook(std::make_unique<manifest_planner>(builder, registry));
     std::ostringstream buffer;
     urdf_writer writer(buffer, log, request.bundle_name, std::move(hook));
-    replay(robot, writer);
+    replay(robot, writer, log);
 
     const emit_result emitted = writer.status();
     const asset_manifest &manifest = builder.manifest();

@@ -18,7 +18,7 @@ namespace meios
 inline emit_result flatten(const model<double> &robot, std::ostream &out, log_sink &log)
 {
     urdf_writer writer(out, log);
-    replay(robot, writer);
+    replay(robot, writer, log);
     return writer.status();
 }
 

@@ -46,6 +46,17 @@ meios::tree<double> sample_tree(meios::joint_kind kind = meios::joint_kind::cont
     return robot;
 }
 
+meios::model<double> sample_model()
+{
+    const meios::tree<double> staged = sample_tree();
+    meios::model<double> robot{};
+    robot.name      = staged.name;
+    robot.materials = staged.materials;
+    robot.links     = staged.links;
+    robot.joints    = staged.joints;
+    return robot;
+}
+
 }
 
 TEST_CASE("emit_status stringifies for the diagnostic channel", "[bundle][writer]")
@@ -124,4 +135,26 @@ TEST_CASE("the same model with a revolute joint in place of the ball joint write
     REQUIRE(writer.status().status == meios::emit_status::ok);
     REQUIRE(log.errors() == 0);
     REQUIRE(out.str().find("type=\"revolute\"") != std::string::npos);
+}
+
+TEST_CASE("a frame the writer cannot take leaves the flattened bytes unchanged and is reported once", "[bundle][writer]")
+{
+    capture_log bare_levels;
+    meios::capturing_log_sink bare_log{bare_levels};
+    std::ostringstream bare;
+    meios::model<double> robot = sample_model();
+    REQUIRE(meios::flatten(robot, bare, bare_log).status == meios::emit_status::ok);
+
+    robot.frames.emplace_back().name = "tool_tip";
+    capture_log framed_levels;
+    meios::capturing_log_sink framed_log{framed_levels};
+    std::ostringstream framed;
+    REQUIRE(meios::flatten(robot, framed, framed_log).status == meios::emit_status::ok);
+
+    CHECK(framed.str() == bare.str());
+    REQUIRE(framed_log.size() == bare_log.size() + 1);
+    const meios::captured_diagnostic report = framed_log.records().back();
+    CHECK(report.code == meios::diagnostic_code::undelivered_data);
+    CHECK(report.message == "1 frame not delivered: the sink has no on_frame");
+    CHECK(framed_levels.levels.back() == meios::level::info);
 }

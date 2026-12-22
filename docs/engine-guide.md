@@ -156,6 +156,77 @@ int main()
 }
 ```
 
+## Optional callbacks for the rest of the model
+
+A model can hold more than robot, materials, links and joints. Four more streams reach a sink that
+declares a callback for them:
+
+| Callback | Record | Concept |
+|---|---|---|
+| `on_frame` | `meios::frame<double>` | `meios::takes_frames` |
+| `on_extension` | `meios::extension` | `meios::takes_extensions` |
+| `on_floating_root` | `meios::floating_root<double>` | `meios::takes_floating_roots` |
+| `on_loop` | `meios::loop_constraint<double>` | `meios::takes_loops` |
+
+Each is optional. A sink declaring none of them still satisfies `model_sink`, compiles unchanged and
+receives the five callbacks it has. The callbacks are found by name and parameter type at compile
+time, so a misspelled one, such as `on_loops`, is simply not found. State the callbacks you rely on
+with `static_assert(meios::takes_frames<my_sink>)`, which turns that mistake into a build error.
+
+Nothing a sink cannot take is dropped unnoticed. Before the sink's `finish`, meios logs one info
+record with the code `undelivered_data` for each stream the sink has no callback for, giving the
+count and the missing callback, for example "1 frame not delivered: the sink has no on_frame". The
+record clears no claim. `load_into` sends it to the log you pass and appends it to the summary's
+`diagnostics`, also when you pass no log.
+
+To push a model you already hold into a sink, call `meios::replay_model(robot, sink, log)` rather
+than looping over its records yourself. It calls `on_robot`, then each material, link and joint,
+then the frames, extensions, floating roots and loop constraints for a sink that takes them, then
+the undelivered report, then `finish`. Joints keep their stored order, except that every joint
+closing a loop comes after all tree joints, so a sink building a tree has placed both links a
+closing joint joins. `load_into`, `flatten` and the bundle writers replay through the same order.
+The two-argument `meios::replay(robot, sink)` from `meios/bundle/replay.h` uses that order too, but
+reports what the sink cannot take nowhere; pass a log as the third argument to be told.
+
+<!-- meios:snippet name=optional-callbacks tu -->
+```cpp
+#include <meios/urdf.h>
+#include <meios/model.h>
+
+#include <string>
+#include <vector>
+#include <iostream>
+
+struct frame_aware_scene
+{
+    void on_robot(const meios::robot_info &) {}
+    void on_material(const meios::material<double> &) {}
+    void on_link(const meios::link<double> &node) { bodies.push_back(node.name); }
+    void on_joint(const meios::joint<double> &) {}
+    void on_frame(const meios::frame<double> &item) { frames.push_back(item.name); }
+    void finish() {}
+
+    std::vector<std::string> bodies;
+    std::vector<std::string> frames;
+};
+
+static_assert(meios::model_sink<frame_aware_scene>);
+static_assert(meios::takes_frames<frame_aware_scene>);
+static_assert(!meios::takes_loops<frame_aware_scene>);
+
+int main()
+{
+    meios::log_sink_s log{std::cerr};
+    const auto loaded = meios::load("robot.urdf", meios::load_options{}, log);
+    if (!loaded)
+        return 1;
+
+    frame_aware_scene scene;
+    meios::replay_model(loaded->robot, scene, log);
+    std::cout << scene.bodies.size() << " bodies, " << scene.frames.size() << " frames\n";
+}
+```
+
 ## Your sink is untouched unless the load succeeded
 
 `load_into` builds the model internally first and drives your sink only once that has succeeded. A

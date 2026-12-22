@@ -68,6 +68,9 @@ changes onwards to a stable `v1.0.0` release.
   closing a loop follows all tree joints, so a sink building a tree has placed both links a closing joint joins. Before
   `finish` it logs one info record with `undelivered_data` per stream the sink does not take, as the parse path does. A
   consumer that keeps its own loop over a stored model's records can drop it for this call.
+- `meios::replay(const model<double> &, Sink &, log_sink &)` and `meios::replay(const tree<double> &, Sink &,
+  log_sink &)` in `meios/bundle/replay.h`. The model form forwards to `replay_model` and reports what the sink cannot
+  take through the log; a tree carries none of the optional streams, so its form reports nothing.
 
 ### Changed
 
@@ -128,6 +131,14 @@ changes onwards to a stable `v1.0.0` release.
   `meios/sink/erased_sink.h`, which `urdf_reader.h` still includes. `erased_sink` gains the pure virtuals `on_frame`,
   `on_extension`, `on_floating_root` and `on_loop`, which a class deriving from it must implement, and `sink_adapter`
   takes a `log_sink` beside the sink, which receives the undelivered-data records.
+- `load_into`, `flatten` and `bundle` replay the model through `replay_model`, so they share its order and report what
+  a sink cannot take: `load_into` logs each `undelivered_data` record to the log you pass and appends it to
+  `load_summary::diagnostics`, also when no log is passed; `flatten` and `bundle` log it to their log. The URDF writer
+  takes none of the optional streams, so a model holding a frame flattens to the same bytes as without it, and the log
+  says so. A URDF load marks no joint as closing a loop, so its joints are replayed in document order, as before.
+- The two-argument `meios::replay(const model<double> &, Sink &)` forwards to `replay_model` too, so a sink taking
+  the optional streams now receives them and every joint closing a loop follows the tree joints; it reports what the
+  sink cannot take nowhere. Pass a log as the third argument to be told.
 - `${[0 for for d in [1]]}` refuses as an error under `skip` and `warn` too, where the span used to be kept as
   unsupported. A comprehension whose loop binds no name is malformed, not a form only Python reads.
 - `meios::value_kind` gains `timestamp` as its last enumerator, the kind of a date or a datetime read from an auxiliary

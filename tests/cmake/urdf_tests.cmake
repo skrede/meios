@@ -48,7 +48,8 @@ if(TARGET urdf_fields_test)
     target_sources(urdf_fields_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/urdf_unfilled_fields_test.cpp)
 endif()
 if(TARGET load_into_test)
-    target_sources(load_into_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_into_stack_test.cpp)
+    target_sources(load_into_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_into_stack_test.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_into_undelivered_test.cpp)
 endif()
 # A ROS layer is a separate module, so the case pushing one is compiled only in a tree that builds it.
 if(TARGET load_into_test AND TARGET meios_ros-package)
