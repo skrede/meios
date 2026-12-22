@@ -91,12 +91,18 @@ TEST_CASE("a dynamic model pins its full aggregate field order including topo", 
                                        .joint_of = { -1 },
                                        .roots = { 0 },
                                        .order = { 0 } },
+        .extensions = {},
+        .frames = {},
+        .floating_roots = {},
     };
 
     REQUIRE(pinned.name == "pin");
     REQUIRE(pinned.link_index.at("base") == 0);
     REQUIRE(pinned.topo.parent_of == std::vector<int>{ -1 });
     REQUIRE(pinned.topo.order == std::vector<int>{ 0 });
+    REQUIRE(pinned.extensions.empty());
+    REQUIRE(pinned.frames.empty());
+    REQUIRE(pinned.floating_roots.empty());
 }
 
 TEST_CASE("a dynamic model's rotation variant defaults to rpy and is reassignable", "[model][types]")

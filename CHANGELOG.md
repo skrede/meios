@@ -39,6 +39,18 @@ changes onwards to a stable `v1.0.0` release.
   `meios::joint`, `meios::visual`, `meios::collision` and `meios::inertial` carry one as their last member, `authored`,
   beside the resolved origin. The URDF reader leaves every `authored` empty, also where the document writes an
   `<origin>`.
+- `meios::surface`, a collision's friction as the document wrote it: an optional `ode` block
+  (`meios::ode_friction`: `mu`, `mu2`, `fdir1`, `slip1`, `slip2`) and an optional `bullet` block
+  (`meios::bullet_friction`: `friction`, `friction2`, `fdir1`, `rolling_friction`). Every field is optional, so a field
+  the document does not write stays absent rather than taking a default; the blocks of other engines are carried in the
+  extension tree. `meios::collision` carries one as `surf`, which the URDF reader leaves empty.
+- `meios::frame`, a named frame rigidly attached to a link: its `name`, its `kind` (a `meios::frame_kind`: `model`,
+  `link`, `joint`, `explicit_frame`), the link it is attached to as `body`, its `offset` from that link's frame (the
+  identity where the two coincide), the `authored` pose and its location. `model<>::frames` lists them. No reader fills
+  it yet; a URDF load leaves it empty.
+- `meios::floating_root`, the initial placement of a link that floats freely in its model: the `link`, its `initial`
+  pose relative to the model, the `authored` pose and its location. The link itself still arrives as a link.
+  `model<>::floating_roots` lists them. No reader fills it yet; a URDF load leaves it empty.
 
 ### Changed
 
@@ -92,6 +104,9 @@ changes onwards to a stable `v1.0.0` release.
 - **Breaking.** `meios::link`, `meios::joint`, `meios::visual`, `meios::collision` and `meios::inertial` gain a trailing
   `authored` member, so a brace initializer listing every earlier member warns under `-Wextra`
   (`-Wmissing-field-initializers`). Value-initialize the record and assign its members, or name `authored` too.
+- **Breaking.** `meios::collision` gains `surf` after `authored`, and `meios::model` gains `frames` and
+  `floating_roots` after `extensions`, so a brace initializer listing every earlier member warns under `-Wextra`
+  (`-Wmissing-field-initializers`). Value-initialize the record and assign its members, or name the new members too.
 - `${[0 for for d in [1]]}` refuses as an error under `skip` and `warn` too, where the span used to be kept as
   unsupported. A comprehension whose loop binds no name is malformed, not a form only Python reads.
 - `meios::value_kind` gains `timestamp` as its last enumerator, the kind of a date or a datetime read from an auxiliary

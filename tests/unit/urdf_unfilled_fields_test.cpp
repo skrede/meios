@@ -1,8 +1,13 @@
 #include "field_probe.h"
 
+#include <meios/io.h>
+#include <meios/urdf.h>
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
+#include <sstream>
+#include <filesystem>
 
 using probe::errors;
 using probe::outcome;
@@ -67,4 +72,31 @@ TEST_CASE("the reader leaves the authored pose of a visual, a collision and an i
         REQUIRE_FALSE(base.collisions.at(0).authored.has_value());
         REQUIRE(base.visuals.at(0).origin.translation.x == 1.0);
     }
+}
+
+TEST_CASE("the reader leaves the friction surface of a collision empty", "[urdf][fields]")
+{
+    for(const meios::strictness strict : every_strictness)
+    {
+        const outcome out = walk(placed_parts, strict);
+        REQUIRE(errors(out) == 0);
+        REQUIRE(out.robot.links.at(0).collisions.size() == 1);
+        REQUIRE_FALSE(out.robot.links.at(0).collisions.at(0).surf.has_value());
+    }
+}
+
+TEST_CASE("a URDF load records no frame, floating root or extension", "[urdf][fields]")
+{
+    std::ostringstream out;
+    meios::log_sink_s log{ out };
+    meios::world_recorder recorder(log, meios::topology_policy::fail);
+    meios::load_into(std::filesystem::path{ MEIOS_URDF_FIXTURE_DIR } / "branched_all_joints.urdf",
+                     meios::load_options{}, recorder);
+
+    REQUIRE(recorder.ok());
+    const meios::model<double> &robot = recorder.result();
+    REQUIRE(robot.links.size() == 7);
+    REQUIRE(robot.frames.empty());
+    REQUIRE(robot.floating_roots.empty());
+    REQUIRE(robot.extensions.empty());
 }

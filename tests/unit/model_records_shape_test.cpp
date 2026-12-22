@@ -14,6 +14,9 @@ static_assert(std::is_aggregate_v<meios::extension_node>);
 static_assert(std::is_aggregate_v<meios::extension_anchor>);
 static_assert(std::is_aggregate_v<meios::extension>);
 static_assert(std::is_aggregate_v<meios::authored_pose<double>>);
+static_assert(std::is_aggregate_v<meios::surface<double>>);
+static_assert(std::is_aggregate_v<meios::frame<double>>);
+static_assert(std::is_aggregate_v<meios::floating_root<double>>);
 
 namespace
 {

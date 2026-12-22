@@ -1,5 +1,8 @@
+#include <meios/records/frame.h>
+#include <meios/records/surface.h>
 #include <meios/records/extension.h>
 #include <meios/records/authored_pose.h>
+#include <meios/records/floating_root.h>
 #include <meios/records/loop_constraint.h>
 
 meios::extension strict_extension()
@@ -43,4 +46,37 @@ meios::authored_pose<double> strict_authored_pose()
     pose.degrees = false;
     pose.loc.line = 7;
     return pose;
+}
+
+meios::surface<double> strict_surface()
+{
+    meios::ode_friction<double> ode{};
+    ode.mu = 0.5;
+    ode.fdir1 = meios::vector3<double>{};
+
+    meios::bullet_friction<double> bullet{};
+    bullet.rolling_friction = 0.02;
+
+    meios::surface<double> surf{};
+    surf.ode = ode;
+    surf.bullet = bullet;
+    return surf;
+}
+
+meios::frame<double> strict_frame()
+{
+    meios::frame<double> mount{};
+    mount.name = "camera_mount";
+    mount.kind = meios::frame_kind::explicit_frame;
+    mount.body = "base";
+    mount.offset.translation.x = 0.1;
+    return mount;
+}
+
+meios::floating_root<double> strict_floating_root()
+{
+    meios::floating_root<double> root{};
+    root.link = "chassis";
+    root.initial.translation.z = 0.5;
+    return root;
 }
