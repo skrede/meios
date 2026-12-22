@@ -67,4 +67,17 @@ if(MEIOS_BUILD_PROPERTY_TESTS)
         meios_warnings(urdf_roundtrip)
         catch_discover_tests(urdf_roundtrip)
     endif()
+
+    set(xml_namespace_prop_src ${CMAKE_CURRENT_SOURCE_DIR}/property/xml_namespace_prop.cpp)
+    if(EXISTS ${xml_namespace_prop_src})
+        add_executable(xml_namespace_prop ${xml_namespace_prop_src})
+        target_sources(xml_namespace_prop PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/property/xml_namespace_content_prop.cpp)
+        target_sources(xml_namespace_prop PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/property/xml_namespace_render_prop.cpp)
+        target_link_libraries(xml_namespace_prop
+            PRIVATE meios::core meios::model meios::io meios::xacro meios::urdf
+                rapidcheck rapidcheck_catch Catch2::Catch2WithMain)
+        meios_enable_coverage(xml_namespace_prop)
+        meios_warnings(xml_namespace_prop)
+        catch_discover_tests(xml_namespace_prop TEST_PREFIX "xml_namespace_prop.")
+    endif()
 endif()
