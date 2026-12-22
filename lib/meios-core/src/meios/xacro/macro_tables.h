@@ -39,6 +39,8 @@ struct macro_def
     std::vector<bool> block_children;
     pugi::xml_node body;
     emit_origin origin;
+    // Counts the kept bindings in force where it was defined.
+    std::size_t kept;
 };
 
 struct macro_namespace

@@ -75,6 +75,15 @@ struct emission
     bool binding;
 };
 
+// A namespace declaration written on the elements inserted under it, since the element they land in binds the name to
+// another value; `held` is what they would inherit without it.
+struct kept_binding
+{
+    std::string name;
+    std::string value;
+    std::string held;
+};
+
 // Where an attribute set on an element parked as a call's argument lands is decided when the argument is inserted,
 // since an insertion of only the element's content discards the element.
 struct placed_attribute
@@ -120,6 +129,9 @@ struct expand_ctx
     bool optional_include;
     // The element a namespace declaration lifted out of an included root or a macro definition lands on.
     pugi::xml_node lift_onto;
+    // Those before `kept_written` stand on an enclosing output element already.
+    std::vector<kept_binding> kept;
+    std::size_t kept_written;
     std::vector<emission> emitting;
     std::vector<placed_attribute> placed;
     std::vector<std::unique_ptr<pugi::xml_document>> owned;

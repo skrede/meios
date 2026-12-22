@@ -536,11 +536,11 @@ path is not yet in place.
 
 ## Expression evaluation
 
-**Thirty-three ways this evaluator differs from xacro are measured, and further ones no row can carry
+**Thirty-four ways this evaluator differs from xacro are measured, and further ones no row can carry
 are written down beside them.** That is not a claim that the list is complete. The reviewed manifest
-carries thirty-three rows and the differential drives them on every push in both directions, so a
+carries thirty-four rows and the differential drives them on every push in both directions, so a
 divergence that quietly stopped reproducing fails the comparison as loudly as a new one does.
-Twenty-one of them are the grammar record's, set out after this list. Of the rest, five are constructs
+Twenty-two of them are the grammar record's, set out after this list. Of the rest, five are constructs
 xacro renders and this evaluator refuses — the three the two entries below name, the mapping key an
 auxiliary document did not write as text, which has an entry of its own further down, and a link beside
 a document leading out of its directory, whose entry is under sources and resolution:
@@ -582,37 +582,40 @@ committed measurement of what xacro's wrapper answers. The separator a located p
 the other: it is observable on Windows alone, and the job that renders a fresh xacro to compare against
 runs on Linux, where meios and xacro write the same character.
 
-Nineteen of the thirty-three are rows meios keeps by decision, as an extension, as the meaning a
-construct evidently has where xacro does otherwise, or as a bound of its own. Eighteen of them are
-paired with their constructs under the reviewed standing rather than the open one. The nineteenth, the
-raw `<` in an attribute value, named above, is kept by decision as well and carries no pairing, since
-no construct of xacro's grammar carries it. The eighteen are five named above, the closing brace inside
-a string literal, the nested span, the argument declared without a default, `$(dirname)` and the
-`package://` include filename, and thirteen of the grammar record's; each but the two span rows has an
-entry of its own further down or under sources and resolution. Of those thirteen, six more render here
-where xacro refuses: a condition written `1.0`, a condition padding one span with spaces, an include
-whose `optional` attribute an expression yields, an `xacro:attribute` whose value is not text, an
-evaluated name that is not text, and an include a find leads through a relative root, read from a
-document outside the working directory. Four render under both with different answers: an
+Twenty of the thirty-four are rows meios keeps by decision, as an extension, as the meaning a construct
+evidently has where xacro does otherwise, or as a bound of its own. Nineteen of them are paired with
+their constructs under the reviewed standing rather than the open one. The twentieth, the raw `<` in an
+attribute value, named above, is kept by decision as well and carries no pairing, since no construct of
+xacro's grammar carries it. The nineteen are five named above, the closing brace inside a string
+literal, the nested span, the argument declared without a default, `$(dirname)` and the `package://`
+include filename, and fourteen of the grammar record's; each but the two span rows has an entry of its
+own further down or under sources and resolution. Of those fourteen, six more render here where xacro
+refuses: a condition written `1.0`, a condition padding one span with spaces, an include whose
+`optional` attribute an expression yields, an `xacro:attribute` whose value is not text, an evaluated
+name that is not text, and an include a find leads through a relative root, read from a document
+outside the working directory. Five render under both with different answers. Four of them are an
 `xacro:attribute` under a conditional, a macro's body, an included document's root or a block's
-wrapper, each a node the output drops, sets its attribute on an element here and is lost under xacro.
-Three refuse here where xacro renders: a missing include inside a file that an optional include read,
-an integer of more than 4300 digits computed inside an expression, which is the bound meios keeps, and
-a file a symlink install links in from where the build generated it.
+wrapper, each a node the output drops, which sets its attribute on an element here and is lost under
+xacro. The fifth is an included file whose root binds a namespace prefix to another value than the
+element its content lands in, whose content keeps its own binding here and takes the outer one under
+xacro. Three refuse here where xacro renders: a missing include inside a file that an optional include
+read, an integer of more than 4300 digits computed inside an expression, which is the bound meios
+keeps, and a file a symlink install links in from where the build generated it.
 
-**The grammar record lists twenty-one measured differences in xacro's own grammar, eight of them not
+**The grammar record lists twenty-two measured differences in xacro's own grammar, eight of them not
 yet closed.** Each is a construct of the element grammar, the attribute lists, the substitution lexer
 or its commands, measured against the pinned xacro on a minimized document both read, and each is a row
 of the divergence manifest held in both directions; none is claimed to agree. Not yet closed means not
-paired under the reviewed standing, on this page wherever it is used. Thirteen of them are paired under
+paired under the reviewed standing, on this page wherever it is used. Fourteen of them are paired under
 that standing, each a row meios keeps by decision with an entry of its own further down or under
 sources and resolution: a condition written `1.0`, `xacro:attribute` under a conditional, a macro's
 body, an included document's root and a block's wrapper, an `xacro:attribute` value that is not text,
 an include whose `optional` attribute an expression yields, a missing include inside a file an optional
 include read, an integer of more than 4300 digits computed inside an expression, a condition padding
 one span with spaces, an evaluated name that is not text, a file a symlink install links in from where
-the build generated it, and an include a find leads through a relative root, read from a document
-outside the working directory. The eight not yet closed are, in the manifest's order, comments and
+the build generated it, an include a find leads through a relative root, read from a document outside
+the working directory, and an included file whose root binds a namespace prefix to another value than
+the element its content lands in. The eight not yet closed are, in the manifest's order, comments and
 processing instructions, which meios does not parse, so none reaches its expansion: a comment, which
 xacro keeps; the comments after one holding `xacro:eval-comments`, which xacro evaluates until an
 element, non-empty text or the marker that switches evaluation off; a comment directly before an
@@ -633,36 +636,37 @@ insertion or a conditional does not use warns here; the differential compares no
 case pins it.
 
 **Every construct of the pinned xacro grammar is paired with what measures it, or with the evidence
-that no document reaches it; four still have recorded differences not yet closed, and fourteen only
+that no document reaches it; four still have recorded differences not yet closed, and fifteen only
 reviewed ones.** The grammar is the derived record `grammar_constructs.cases`: ninety-seven constructs,
 one per element branch, attribute list, lexer token, substitution command, special form, raise site and
 warning site of the pinned source. Eighty-five are measured, and each is counted by its least settled
 standing: an open difference outranks a reviewed one, and either outranks agreement. Two of them have
 at least one open recorded difference on which meios renders something other than xacro; two more have
-open differences only where meios refuses; fourteen more have only reviewed differences, all of them
+open differences only where meios refuses; fifteen more have only reviewed differences, all of them
 ones meios keeps by decision, which are `xacro:if` and its attribute list, the raise site for a
 condition that is not a boolean, `xacro:macro`, `xacro:insert_block`, `xacro:element`,
 `xacro:attribute` and its attribute list, `xacro:include` and its attribute list, the attribute list of
-`xacro:arg`, the `dirname` and `find` commands and the raise site for a directory command that has no
-file to name; and sixty-seven are carried by measurements on which meios and xacro agree, four of them
-warning sites carried by a unit case alone, since the differential compares no warning. The seven
-constructs of the `${}` expression surface and the command-line driver are left to the boundary rather
-than measured here. The five sites no document reaches under the pinned install are four raise sites, a
-filename read without a symbol table and three value conversions no caller requests, and the warning
-for a parent scope at the top, since every table has a parent there; each is paired with that evidence
-instead of a measurement, and its standing stays open. Of the four warning sites a unit case alone
-carries, two are raised here. An attribute that a property, an argument, a macro, an include, a block
-insertion or a conditional does not use warns at that element, and the warning is raised without a
-code, like the other warnings of the structural constructs, so a load whose document renders keeps its
-claims; and an include redeclaring a namespace prefix with another value keeps the outer value and
-warns. The other two are not raised here: an include's child elements are ignored without a warning,
-and a `default` written beside a `scope` binds without one. A macro name written with the `xacro:`
-prefix warns and defines the rest of the name, which the `macro_name_with_xacro_prefix` agreement probe
-compares against xacro and a unit case pins with its warning. The two warnings for built-in names are
-raised here: a property, a macro parameter or an include namespace named after a built-in redefines it
-with a warning, and removing a built-in keeps it with a warning. The `property_shadows_pi` and
-`property_removes_builtin` agreement probes compare the documents against xacro, and unit cases pin
-each warning, which the differential does not compare.
+`xacro:arg`, the `dirname` and `find` commands, the raise site for a directory command that has no file
+to name and the warning for a namespace prefix redeclared with another value; and sixty-six are carried
+by measurements on which meios and xacro agree, three of them warning sites carried by a unit case
+alone, since the differential compares no warning. The seven constructs of the `${}` expression surface
+and the command-line driver are left to the boundary rather than measured here. The five sites no
+document reaches under the pinned install are four raise sites, a filename read without a symbol table
+and three value conversions no caller requests, and the warning for a parent scope at the top, since
+every table has a parent there; each is paired with that evidence instead of a measurement, and its
+standing stays open. Of the three warning sites a unit case alone carries, one is raised here. An
+attribute that a property, an argument, a macro, an include, a block insertion or a conditional does
+not use warns at that element, and the warning is raised without a code, like the other warnings of the
+structural constructs, so a load whose document renders keeps its claims. The other two are not raised
+here: an include's child elements are ignored without a warning, and a `default` written beside a
+`scope` binds without one. An include redeclaring a namespace prefix with another value warns on both
+sides, and is a reviewed difference because the rendered documents differ. A macro name written with
+the `xacro:` prefix warns and defines the rest of the name, which the `macro_name_with_xacro_prefix`
+agreement probe compares against xacro and a unit case pins with its warning. The two warnings for
+built-in names are raised here: a property, a macro parameter or an include namespace named after a
+built-in redefines it with a warning, and removing a built-in keeps it with a warning. The
+`property_shadows_pi` and `property_removes_builtin` agreement probes compare the documents against
+xacro, and unit cases pin each warning, which the differential does not compare.
 
 **On Linux no generated case differs from the pinned xacro, a host that reduces a parent step holds
 one reviewed row, and a case that starts to differ fails the comparison.** The generated comparison
@@ -1189,6 +1193,25 @@ cause, and the same definition never called renders under both, which the
 `macro_definition_attribute_evaluated` and `macro_definition_attribute_uncalled` agreement probes
 hold.
 
+**A namespace prefix that an included file or a macro definition binds to another value than the
+element its content lands in is declared on each element it inserts, where xacro keeps the outer value
+alone.** Such a declaration is otherwise lifted onto the element the content lands in. Under xacro, an
+element that binds the prefix already keeps its value, so the inserted content's prefix names the
+includer's URI. Here the declaration is written on each inserted element that does not declare the
+prefix itself, with one located warning, so the content keeps the URI its own file gave it. A block
+the call passes, and a macro defined outside the included file, keep the binding of the place they
+were written in. Measured on a root binding `a` to `urn:1` that includes a file binding it to `urn:2`
+and holding one link: the link carries `xmlns:a="urn:2"` here and no declaration under xacro, which is
+the `include_redeclared_prefix_kept_locally` row. meios keeps this by decision. Each declaration
+written this way counts against the output-node ceiling. Four cases render as they do under xacro, and
+the content can then be read under another URI than its file meant. A prefix bound only by an element
+above the one the content lands in is not consulted, so the declaration is lifted onto the landing
+element and covers its other content too. A declaration whose content lands directly under a
+conditional or in a `**` block's content is dropped. A macro an included file defines, called after
+that include has ended, takes the binding of the place it is called from; a declaration on the macro
+definition itself avoids this. And an `xacro:attribute` that sets the prefix on the landing element
+after the include or the call overwrites the lifted declaration.
+
 **`xmlns:xacro` is evaluated wherever it is written.** On an output element, the top document's root,
 a block's element or wrapper, an included root, or a macro definition each time it is called, it is
 evaluated like the element's other attributes, so `<link name="l" xmlns:xacro="${nope}"/>` refuses
@@ -1575,8 +1598,8 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 
 | Claim | Carried by |
 |---|---|
-| Thirty-three measured differences | The thirty-three rows of `tests/golden/oracle/differential_divergences.cases`, driven in both directions by `native_differential`. The count on the page and the row count of that file are the same number and are meant to be compared. The nineteen kept by decision are the rows the entry names; eighteen are paired under the reviewed standing in `tests/unit/grammar_construct_pairs.h`, `grammar_construct_lexical.h` or `grammar_construct_sites.h`, and the `attribute_value_raw_less_than` row, whose construct is none of the grammar's, carries no pairing. The span spelling holding a `#`: `xacro_span_comment.a brace inside a comment closes the span the comment sits in`, `xacro_span_comment.a newline ends a comment and the span runs on to its own closing brace` and `xacro_span_comment.the core evaluator renders a span a comment's brace closes, and the text after the brace follows it`, and under `meios::eval-python` `eval_python.a single-quoted brace inside a comment closes the span and the rest renders as text`. The alias inside the node it names is the `div_self_reference` row, and its located refusal through `xacro.load_yaml` is pinned by `native_load_yaml.an alias inside the node it names refuses at the line of the expression that loads it`, beside `native_yaml_alias.an alias to an anchor that is not yet complete refuses by name` at the reader; the reused anchor by `native_load_yaml.an anchor reused by an alias outside the node it names loads as the value it holds`, its bound on depth by `native_yaml_depth.a chain of anchors loads at the depth bound and refuses one level past it` and its bound on alias expansion by `native_yaml_alias.the alias ceiling admits the level below the one it refuses`. The colliding member names are checked against the committed measurement `tests/golden/oracle/collisions.cases` by `native_member_collision.the refusing member set is the measured one, name for name` and `native_member_collision.every measured collision refuses as a member and reads as a subscript`, and their refusal for want of a text form by `xacro_text_form.a mapping operation named without a call has no text form`. |
-| Twenty-one measured differences of the grammar record, eight not yet closed | The twenty-one entries of `differential::grammar_document_probes` in `tests/integration/grammar_document_probes.h`, listed at the same positions in `tests/tools/oracle/grammar_probes.py`, each a row of `tests/golden/oracle/differential_divergences.cases` driven in both directions by `native_differential.the divergence manifest matches the measured divergences and no others`. The count on the page and the length of that table are the same number. The thirteen reviewed among them are the rows whose pairings carry `standing::deliberate` in `tests/unit/grammar_construct_pairs.h`, `grammar_construct_lexical.h` and `grammar_construct_sites.h`, and the eight not yet closed are the rest. The arguments, ordered roots, working directory, relative root and document opened inside a probe's tree are the `args`, `roots`, `in_stage`, `relative_root` and `tree_document` members of `differential::document_probe`, mirrored by `GRAMMAR_PROBE_ARGUMENTS`, `GRAMMAR_PROBE_ROOTS`, `GRAMMAR_PROBES_IN_STAGE`, `RELATIVE_ROOT_PROBES` and `TREE_DOCUMENT_PROBES`, and the fixed environment is the `ENVIRONMENT` and `ENVIRONMENT_MODIFICATION` of `native_differential` in `tests/cmake/integration_tests.cmake`, set alike by `probe_environment()`. The comment comparison is the `keeps_comments` member of `differential::document_probe` and `differential::comments_and_instructions` in `tests/integration/differential_document.h`. The probe rendered without the package index is `GRAMMAR_PROBES_WITHOUT_PACKAGE_INDEX`, taken off the import path by `without_package_index()` in `tests/tools/oracle/grammar_probes.py`. The warning sentence is carried by `xacro_property.an attribute outside a property's attribute list warns at the property`. |
+| Thirty-four measured differences | The thirty-four rows of `tests/golden/oracle/differential_divergences.cases`, driven in both directions by `native_differential`. The count on the page and the row count of that file are the same number and are meant to be compared. The twenty kept by decision are the rows the entry names; nineteen are paired under the reviewed standing in `tests/unit/grammar_construct_pairs.h`, `grammar_construct_lexical.h` or `grammar_construct_sites.h`, and the `attribute_value_raw_less_than` row, whose construct is none of the grammar's, carries no pairing. The span spelling holding a `#`: `xacro_span_comment.a brace inside a comment closes the span the comment sits in`, `xacro_span_comment.a newline ends a comment and the span runs on to its own closing brace` and `xacro_span_comment.the core evaluator renders a span a comment's brace closes, and the text after the brace follows it`, and under `meios::eval-python` `eval_python.a single-quoted brace inside a comment closes the span and the rest renders as text`. The alias inside the node it names is the `div_self_reference` row, and its located refusal through `xacro.load_yaml` is pinned by `native_load_yaml.an alias inside the node it names refuses at the line of the expression that loads it`, beside `native_yaml_alias.an alias to an anchor that is not yet complete refuses by name` at the reader; the reused anchor by `native_load_yaml.an anchor reused by an alias outside the node it names loads as the value it holds`, its bound on depth by `native_yaml_depth.a chain of anchors loads at the depth bound and refuses one level past it` and its bound on alias expansion by `native_yaml_alias.the alias ceiling admits the level below the one it refuses`. The colliding member names are checked against the committed measurement `tests/golden/oracle/collisions.cases` by `native_member_collision.the refusing member set is the measured one, name for name` and `native_member_collision.every measured collision refuses as a member and reads as a subscript`, and their refusal for want of a text form by `xacro_text_form.a mapping operation named without a call has no text form`. |
+| Twenty-two measured differences of the grammar record, eight not yet closed | The twenty-two entries of `differential::grammar_document_probes` in `tests/integration/grammar_document_probes.h`, listed at the same positions in `tests/tools/oracle/grammar_probes.py`, each a row of `tests/golden/oracle/differential_divergences.cases` driven in both directions by `native_differential.the divergence manifest matches the measured divergences and no others`. The count on the page and the length of that table are the same number. The fourteen reviewed among them are the rows whose pairings carry `standing::deliberate` in `tests/unit/grammar_construct_pairs.h`, `grammar_construct_lexical.h` and `grammar_construct_sites.h`, and the eight not yet closed are the rest. The arguments, ordered roots, working directory, relative root and document opened inside a probe's tree are the `args`, `roots`, `in_stage`, `relative_root` and `tree_document` members of `differential::document_probe`, mirrored by `GRAMMAR_PROBE_ARGUMENTS`, `GRAMMAR_PROBE_ROOTS`, `GRAMMAR_PROBES_IN_STAGE`, `RELATIVE_ROOT_PROBES` and `TREE_DOCUMENT_PROBES`, and the fixed environment is the `ENVIRONMENT` and `ENVIRONMENT_MODIFICATION` of `native_differential` in `tests/cmake/integration_tests.cmake`, set alike by `probe_environment()`. The comment comparison is the `keeps_comments` member of `differential::document_probe` and `differential::comments_and_instructions` in `tests/integration/differential_document.h`. The probe rendered without the package index is `GRAMMAR_PROBES_WITHOUT_PACKAGE_INDEX`, taken off the import path by `without_package_index()` in `tests/tools/oracle/grammar_probes.py`. The warning sentence is carried by `xacro_property.an attribute outside a property's attribute list warns at the property`. |
 | Each construct of the pinned xacro grammar paired with what measures it, or with the evidence that no document reaches it | `grammar_constructs.every construct the derived enumeration lists is paired, and by its scope` and `grammar_constructs.every pairing names a construct the record lists and a carrier its record holds`, over `grammar::element_pairings` in `tests/unit/grammar_construct_pairs.h`, `grammar::lexical_pairings` in `tests/unit/grammar_construct_lexical.h` and `grammar::site_pairings` in `tests/unit/grammar_construct_sites.h`, held against `tests/golden/oracle/grammar_constructs.cases` in both directions. Each standing is checked against the record its keys name: an agreeing construct points only at an agreement probe, a corpus document, a generated case with no reviewed row, an expression case with no reviewed row or a unit case of the named stem's own sources, and a recorded difference at a row of `differential_divergences.cases` or `generated_divergences.cases` whose column for meios reads `REFUSED` exactly where the standing says it refuses, and a reviewed difference, `standing::deliberate`, at a row the divergence manifest holds, whatever its columns read; `grammar_constructs.a deliberate pairing holds only where the manifest keeps its row` pins that last arm. The counts on the page are each construct's least settled standing across its pairings, counted from the three tables, a pairing standing open outranking one that refuses, either outranking a deliberate one, and that outranking agreement. The five unreached sites are paired with their evidence in `grammar::unreached_sites`, standing open, and no other pairing names them. The warning sentences are carried by the `xacro_property` and `xacro_include_read` cases tagged `[warning]`, the warning for an attribute an element does not use by `xacro_property.an attribute outside a property's attribute list warns at the property`, and the claims a load keeps beside it by `load_report.a load keeps every claim beside the warning for an attribute a xacro element does not read`; by the `macro_name_with_xacro_prefix` agreement probe beside `xacro_macro_redeclared.a macro name opening with the xacro prefix warns and defines the rest of the name`; by the `include_glob_matching_nothing` agreement probe beside `xacro_include_glob_miss.a pattern matching nothing warns at the include and includes nothing`; and by the `property_shadows_pi` and `property_removes_builtin` agreement probes beside the `xacro_property` cases that pin the two warnings for the built-in names. |
 | On Linux no generated case differs from the pinned xacro, and a host that reduces a parent step holds one reviewed row | `generated_differential.every generated case agrees with the pinned reference or is a reviewed divergence` over `tests/golden/oracle/generated_divergences.cases`, which holds its header and the `include_102` row marked for a reducing host, beside `generated_differential.every reviewed generated divergence still disagrees as recorded` and `generated_differential.the record holds the committed count in every family`; on Linux the marked row is set aside before either case reads the record. The row's Windows verdicts and `include_161`'s agreement there by nothing measured on a Windows host, as the entry says. |
 | A block argument's contents take effect where the caller wrote them | The `block_property_never_inserted`, `block_global_call_never_inserted`, `block_emitting_call_never_inserted`, `block_include_never_inserted`, `block_unbound_never_inserted` and `block_unbound_discarded` agreement verdicts of `native_differential`, each a minimized document loaded here and compared whole against a fresh xacro render, beside `xacro_block.a property written inside a block the macro never inserts takes effect at the call site` and `xacro_block.a block argument naming an unbound property fails the load where the macro discards it`. The include sentence is carried by `block_include_never_inserted`, one of the six. The insertion walked again in the inserting scope is held against xacro by the `block_evaluated_where_inserted`, `block_inserted_twice_evaluated_each_time`, `block_reads_inserting_scope`, `block_wrapper_attribute_evaluated` and `block_parameter_seen_by_nested_call` agreement verdicts. |
@@ -1612,6 +1635,7 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 | An integer wider than 64 bits that a property or a macro argument forwards keeps its digits | The `property_wide_integer_forwarded`, `property_wide_integer_forwarded_eager` and `macro_argument_wide_integer_forwarded` agreement verdicts of `native_differential`, each compared whole against a fresh xacro render, beside `xacro_literal_read.a lazy property forwarding a wide integer renders its digits`, `xacro_literal_read.an eager property and a macro argument forwarding a wide integer render its digits` and the `xacro_wide_integer` cases, which compute on a forwarded wide integer. |
 | An `xacro:arg` whose `name` is written empty loads | The `argument_empty_name` agreement verdict of `native_differential`, beside `xacro_attribute_table.an argument declaration refuses without a name, binds an empty name, and binds nothing without a default`, which pins the render and the refusal of a default that fails. |
 | Every attribute of an included root and of a macro definition is evaluated, and one that fails refuses | The `included_root_attribute_evaluated`, `included_root_attribute_before_content`, `macro_definition_attribute_evaluated` and `macro_definition_attribute_uncalled` agreement verdicts of `native_differential`, the first three refusing on both sides on the same cause, beside `xacro_output_shape.an included root's attributes are evaluated before its content, in the including scope`, `xacro_output_shape.an included root whose attribute fails to evaluate refuses the load at that root` and `xacro_output_shape.a macro definition's attributes are evaluated on each call with its parameters bound`. |
+| A namespace prefix an included file or a macro definition binds to another value is declared on each element it inserts | The `include_redeclared_prefix_kept_locally` row of the divergence manifest, driven as a whole document through both implementations, beside `xacro_include_read.an include redeclaring a namespace prefix with another value declares it on each element it inserts and warns`, `xacro_output_shape.a nested include's declaration is written on its content where its includer's root holds another value`, `xacro_output_shape.a macro definition's conflicting declaration is written on each element its body inserts` and, for the URI a consumer receives, `urdf_extension.a foreign element of an included file keeps the namespace that file binds its prefix to`. The passed block: `xacro_output_shape.a block a call passes keeps the binding of the call under a conflicting definition`. The macro from outside: `xacro_output_shape.a macro the including file defines keeps that file's binding when an included file calls it`. The ceiling: `xacro_output_shape.the declarations written on inserted elements count against the output budget`. The four cases that render as under xacro: `xacro_output_shape.a prefix bound only above the landing element does not hold a declaration back`, `xacro_output_shape.a declaration lifted inside a conditional or a block inserted by its content is dropped`, `xacro_output_shape.a macro an included file defines takes the binding of a later call` and `xacro_attribute_place.a namespace declaration set by xacro:attribute meets a lifted one`, and xacro's rendering of each by a measurement no row carries. |
 | `xmlns:xacro` is evaluated wherever it is written | The `xacro_namespace_declaration_evaluated` agreement verdict of `native_differential`, refusing on both sides on the same cause, beside `xacro_output_shape.an element's or the top root's xacro namespace declaration is evaluated`, `xacro_output_shape.a block's element and a block wrapper evaluate their xacro namespace declaration`, `xacro_output_shape.an included root's xacro namespace declaration is evaluated`, `xacro_output_shape.a called macro definition's xacro namespace declaration is evaluated` and `xacro_output_shape.the xacro namespace declaration never reaches the output`. |
 | An evaluated name is checked as an XML 1.0 Name, not as a qualified name | `xacro_element_construct.xacro:element accepts any XML name, a non-ASCII or a prefixed one among them`, `xacro_element_construct.xacro:element refuses an evaluated name that is not an XML name, naming the text`, which pins `a b`, `1x` and the other spellings a stricter check would refuse, and `xacro_attribute_place.xacro:attribute refuses a name that is empty or not an XML name`; the `element_name_not_text` agreement verdict of `native_differential` holds the refusal of `${1}` on both sides. The `:a`, `a::b` and `a:b:c` spellings, and xacro's output for `a b` and `1x`, are carried by the measurement the entry states; no case names them. |
 | White space around an evaluated name is removed, with a warning | The `element_padded_name` and `attribute_padded_name` agreement verdicts of `native_differential`, beside `xacro_element_construct.xacro:element removes the whitespace around its evaluated name and warns`, which also pins the padded `xacro:if`, and `xacro_attribute_place.xacro:attribute removes the whitespace around its evaluated name and warns`, which pin the warning the differential does not compare. xacro's refusal of the padded `xacro:if` is carried by the measurement the entry states. |

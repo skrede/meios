@@ -85,7 +85,7 @@ TEST_CASE("a namespace declaration set by xacro:attribute meets a lifted one", "
     const std::string defines = R"(<xacro:macro name="m" xmlns:foo="urn:m"><visual/></xacro:macro>)";
     std::vector<heard> records;
     REQUIRE(render(defines + R"(<link name="l"><xacro:attribute name="xmlns:foo" value="urn:a"/><xacro:m/></link>)", records)
-            == R"(<robot name="p"><link name="l" xmlns:foo="urn:a"><visual></visual></link></robot>)");
+            == R"(<robot name="p"><link name="l" xmlns:foo="urn:a"><visual xmlns:foo="urn:m"></visual></link></robot>)");
     REQUIRE(at_level(records, meios::level::warn).size() == 1);
     REQUIRE(render(defines + R"(<link name="l"><xacro:m/><xacro:attribute name="xmlns:foo" value="urn:a"/></link>)")
             == R"(<robot name="p"><link name="l" xmlns:foo="urn:a"><visual></visual></link></robot>)");

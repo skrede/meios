@@ -37,3 +37,20 @@ TEST_CASE("an extension of a xacro document is located in the expanded text of t
     CHECK(written.loc.file == top);
     CHECK(written.loc.line == unknown->loc.line);
 }
+
+TEST_CASE("a foreign element of an included file keeps the namespace that file binds its prefix to", "[urdf][extension][xacro]")
+{
+    const include_tree::tree held;
+    held.write("inc.xacro", R"(<robot xmlns:a="urn:2"><a:x/></robot>)");
+    const std::string opens         = R"(<robot name="r" xmlns:a="urn:1" xmlns:xacro="http://www.ros.org/wiki/xacro">)";
+    const std::filesystem::path top = held.write("top.xacro", opens + include_tree::include("inc.xacro") + R"(<a:y/><link name="base_link"/></robot>)");
+    meios::log_sink silent;
+    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load(top, meios::load_options{}, silent);
+
+    REQUIRE(loaded.has_value());
+    REQUIRE(loaded->robot.extensions.size() == 2);
+    CHECK(loaded->robot.extensions[0].local == "x");
+    CHECK(loaded->robot.extensions[0].ns == "urn:2");
+    CHECK(loaded->robot.extensions[1].local == "y");
+    CHECK(loaded->robot.extensions[1].ns == "urn:1");
+}

@@ -88,7 +88,8 @@ bool insert_block(expand_ctx &ctx, pugi::xml_node in, pugi::xml_node out,
     const parked_block block = ctx.blocks[*found];
     std::optional<source_location> outer = std::exchange(ctx.insert_site, locate(ctx, in));
     ctx.origins.push_back(block.origin);
-    const bool ok = walk_block(ctx, block, out, document);
+    const kept_scope written(ctx);
+    const bool ok = restore_bindings(ctx, in, block.kept) && walk_block(ctx, block, out, document);
     ctx.origins.pop_back();
     ctx.insert_site = std::move(outer);
     return ok;

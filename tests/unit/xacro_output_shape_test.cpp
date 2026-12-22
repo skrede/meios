@@ -135,12 +135,16 @@ TEST_CASE("a redeclared prefix keeps the value it holds and warns only when the 
     REQUIRE(records.empty());
 }
 
-TEST_CASE("a nested include's declaration yields to the one its includer's root holds", "[xacro][output]")
+TEST_CASE("a nested include's declaration is written on its content where its includer's root holds another value", "[xacro][output]")
 {
     const files included{{"r.xacro", root_declaring(R"(xmlns:a="urn:1")", include_tree::include("n.xacro"))},
                          {"n.xacro", root_declaring(R"(xmlns:a="urn:2" xmlns:b="urn:b")", R"(<link name="n"/>)")}};
     const std::string top = include_tree::robot(include_tree::include("r.xacro"));
-    REQUIRE(shape(top, included) == R"(<robot name="probe" xmlns:a="urn:1" xmlns:b="urn:b"><link name="n"></link></robot>)");
+    std::vector<heard> records;
+    REQUIRE(meios::canonical_xml(expand_tree(top, included, records)) == R"(<robot name="probe" xmlns:a="urn:1" xmlns:b="urn:b"><link name="n" xmlns:a="urn:2"></link></robot>)");
+    REQUIRE(records.size() == 1);
+    for(std::string_view named : {"'a'", "\"urn:1\"", "\"urn:2\"", "written on each element"})
+        REQUIRE(records[0].message.find(named) != std::string::npos);
 }
 
 TEST_CASE("a declaration lifted inside a conditional or a block inserted by its content is dropped", "[xacro][output]")

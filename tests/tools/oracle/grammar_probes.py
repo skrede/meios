@@ -21,7 +21,8 @@ GRAMMAR_DOCUMENT_PROBES = ("conditional_real_one",
                            "element_name_boolean",
                            "number_literal_imaginary",
                            "install_link_generated_file",
-                           "include_find_relative_root_elsewhere")
+                           "include_find_relative_root_elsewhere",
+                           "include_redeclared_prefix_kept_locally")
 
 # Each root is joined under the directory the probe is staged in, in the listed order, and @STAGE@
 # in an argument value is that directory resolved.

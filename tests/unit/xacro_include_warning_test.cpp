@@ -50,13 +50,13 @@ TEST_CASE("an include's child elements are ignored with no warning here", "[xacr
     REQUIRE(warnings(heard) == 0);
 }
 
-TEST_CASE("an include redeclaring a namespace prefix with another value keeps the outer one and warns", "[xacro][include][warning]")
+TEST_CASE("an include redeclaring a namespace prefix with another value declares it on each element it inserts and warns", "[xacro][include][warning]")
 {
     std::vector<xacro_probe::captured> heard;
     const char *top            = R"(<robot name="probe" xmlns:foo="urn:a" xmlns:xacro="http://www.ros.org/wiki/xacro"><xacro:include filename="inc.xacro"/></robot>)";
     const char *included       = R"(<robot name="i" xmlns:foo="urn:b" xmlns:xacro="http://www.ros.org/wiki/xacro"><link name="i"/></robot>)";
     const expansion_result out = expand_beside(top, included, heard);
     REQUIRE(out.has_value());
-    REQUIRE(meios::canonical_xml(out->document) == R"(<robot name="probe" xmlns:foo="urn:a"><link name="i"></link></robot>)");
+    REQUIRE(meios::canonical_xml(out->document) == R"(<robot name="probe" xmlns:foo="urn:a"><link name="i" xmlns:foo="urn:b"></link></robot>)");
     REQUIRE(warnings(heard) == 1);
 }

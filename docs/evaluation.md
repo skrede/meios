@@ -984,19 +984,24 @@ renders, and `doc="${nope}"` refuses where the macro is called and nowhere else.
 fails to evaluate refuses the load under its failure's code, located in the document holding it. The
 results are discarded, except that each `xmlns:` declaration other than `xmlns:xacro` is set on the
 element the include's or the call's content lands in. A prefix that element already declares with the
-same value is left alone. One it declares with another value keeps its value, and one located warning
-names the prefix and both values: `namespace prefix 'foo' is already bound to "urn:f" on <robot>, so
-its declaration as "urn:g" here is not lifted`. A declaration whose content lands directly under a
-conditional or in a `**` block's content is dropped, which xacro does too, and one whose content lands
-in a `*` block's element is kept there. `xacro:targetNamespace` on the top document's root is
-evaluated and sets the output root's default namespace, `xmlns`, over one written there, and is itself
-removed with the other `xacro:` attributes; an empty value leaves the root as written, and on an
-included document's root it has no effect. The `included_root_namespace_lifted`,
+same value is left alone. One it declares with another value keeps its value there, and the
+declaration is written instead on each element the include or the call inserts that does not declare
+the prefix itself, so that content keeps the URI its own file gave it. xacro keeps the outer value
+alone, a reviewed difference the `include_redeclared_prefix_kept_locally` row records. One located
+warning names the prefix and both values: `namespace prefix 'foo' is already bound to "urn:f" on
+<robot>, so its declaration as "urn:g" here is written on each element the include or macro inserts`.
+Only the element the content lands in is consulted: where an element above it binds the prefix and it
+does not, the declaration is lifted onto it as for an unbound prefix. A declaration whose content
+lands directly under a conditional or in a `**` block's content is dropped, which xacro does too, and
+one whose content lands in a `*` block's element is kept there. `xacro:targetNamespace` on the top
+document's root is evaluated and sets the output root's default namespace, `xmlns`, over one written
+there, and is itself removed with the other `xacro:` attributes; an empty value leaves the root as
+written, and on an included document's root it has no effect. The `included_root_namespace_lifted`,
 `macro_namespace_lifted`, `root_target_namespace`, `included_root_attribute_evaluated`,
 `included_root_attribute_before_content`, `macro_definition_attribute_evaluated` and
-`macro_definition_attribute_uncalled` agreement probes hold these against a fresh xacro render, beside
-the `xacro_output_shape` and `xacro_include_read` cases; a unit case built from measured xacro renders,
-and no probe, holds the dropped declarations.
+`macro_definition_attribute_uncalled` agreement probes hold these against a fresh xacro render,
+beside the `xacro_output_shape` and `xacro_include_read` cases; a unit case built from measured xacro
+renders, and no probe, holds the dropped declarations.
 
 **An include filename is substituted whole and then read as a path.** Every include filename but a
 `package://` one is substituted as text, left to right with the one-token lookahead above, and each
@@ -1574,9 +1579,9 @@ absent, whoever finds it. The space has four parts, each counted on the tree thi
   twenty-five over number literals and nineteen over the expression surface, each group in a file of
   its own beside it. An expansion-only agreement probe compares a construct the robot model does not
   carry on the whole canonical expansion. Beside them are the probes whose difference the reviewed
-  manifest `differential_divergences.cases` records, thirty-three rows of it: six document probes and
+  manifest `differential_divergences.cases` records, thirty-four rows of it: six document probes and
   six expression probes listed in `tests/tools/oracle/differential_probes.py`, and the grammar record's
-  twenty-one document probes, a group listed in `tests/tools/oracle/grammar_probes.py`. A probe meios
+  twenty-two document probes, a group listed in `tests/tools/oracle/grammar_probes.py`. A probe meios
   and xacro both refuse agrees only on the same cause: xacro's exception class and message stem, mapped
   through `tests/refusal_causes.h` to the code meios gives for that cause, and a xacro refusal no row
   maps fails the run. The expression cases and expression probes still compare a refusal by refusal
@@ -1620,9 +1625,9 @@ or at a unit case; a recorded difference points at a manifest or generated row, 
 here exactly where that row's column for meios reads `REFUSED`; a reviewed difference points at a row
 the manifest keeps, whatever its columns read. Counting each construct by its least settled pairing, an
 open difference outranking a reviewed one and either outranking agreement, eighty-five are measured:
-sixty-five agree, four of them warning sites a unit case carries alone, since the comparison compares no
-warning, two of which meios raises and two it does not; two have an open recorded difference on which
-meios renders something else; five have open recorded differences only where meios refuses; and thirteen
+sixty-six agree, three of them warning sites a unit case carries alone, since the comparison compares no
+warning, one of which meios raises and two it does not; two have an open recorded difference on which
+meios renders something else; two have open recorded differences only where meios refuses; and fifteen
 have reviewed differences alone. The seven constructs of the `${}` expression surface and the
 command-line driver are paired with the boundary rather than measured here. Five sites, four raise sites
 and one warning, are reached by no document under the pinned install; `grammar::unreached_sites` pairs

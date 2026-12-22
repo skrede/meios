@@ -114,7 +114,7 @@ bool bind_blocks(expand_ctx &ctx, const macro_def &def, pugi::xml_node call,
         return fail(ctx, call, diagnostic_code::xacro_structural_error, call_to(def) + "leaves block parameter '" + block_spelling(def, kids.size()) + "' without an element");
     for(std::size_t i = 0; i < kids.size(); ++i)
     {
-        ctx.blocks.push_back(parked_block{ kids[i], def.block_children[i], origin });
+        ctx.blocks.push_back(parked_block{ kids[i], def.block_children[i], origin, ctx.kept.size() });
         blocks.push_back(bound_block{ block_spelling(def, i), ctx.blocks.size() - 1 });
     }
     return true;

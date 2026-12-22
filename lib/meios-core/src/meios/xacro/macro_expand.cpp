@@ -70,6 +70,7 @@ bool define_macro(expand_ctx &ctx, pugi::xml_node in)
     if(!parse_params(in.attribute("params").value(), def))
         return fail(ctx, in, diagnostic_code::xacro_structural_error, "macro '" + name + "' has a params attribute that holds only whitespace");
     def.body = in;
+    def.kept = ctx.kept.size();
     if(!ctx.origins.empty())
         def.origin = ctx.origins.back();
     ctx.macros.define(name, std::move(def));
@@ -95,7 +96,7 @@ bool instantiate_macro(expand_ctx &ctx, const resolved_macro &found, const dispa
     if(!substitute_defaults(ctx, def, call, document))
         return false;
     ctx.origins.push_back(def.origin);
-    const bool ok = read_wrapper_attributes(ctx, def.body, document, "params") && process_children(ctx, def.body, out, document);
+    const bool ok = expand_wrapper(ctx, def.body, out, document, def.kept, "params");
     ctx.origins.pop_back();
     return ok;
 }

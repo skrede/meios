@@ -191,6 +191,10 @@ changes onwards to a stable `v1.0.0` release.
 
 ### Fixed
 
+- A namespace prefix that an included file's root or a macro definition binds to another value than the element its
+  content lands in is now declared on each element the include or the call inserts, so that content keeps the URI its own
+  file gave it. The content used to take the outer value, as it does under xacro. The warning that names the prefix and
+  both values stays and now says where the declaration is written.
 - Malformed expression text in a branch that is never taken, behind a short circuit, or in a loop that never runs now
   refuses at its location under every evaluation policy, as under xacro: `${2 if True else (1]}` and
   `${[1 < not 2 for x in []]}` used to render. Malformed text after a character the built-in evaluator does not read,

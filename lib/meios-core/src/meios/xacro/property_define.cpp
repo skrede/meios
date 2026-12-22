@@ -77,7 +77,7 @@ bool define_block_property(expand_ctx &ctx, pugi::xml_node in, const std::filesy
     if(!target)
         return refuse_parent(ctx, in, name);
     const emit_origin origin = ctx.origins.empty() ? emit_origin{ document, {} } : ctx.origins.back();
-    ctx.blocks.push_back(parked_block{ in, true, origin });
+    ctx.blocks.push_back(parked_block{ in, true, origin, ctx.kept.size() });
     chain_access::define_block(ctx.scope, *target, "**" + std::string(name), ctx.blocks.size() - 1);
     return true;
 }
