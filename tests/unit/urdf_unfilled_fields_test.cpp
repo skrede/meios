@@ -10,6 +10,7 @@
 #include <filesystem>
 
 using probe::errors;
+using probe::carries;
 using probe::outcome;
 using probe::walk;
 
@@ -35,6 +36,13 @@ const std::string placed_parts =
     "    <visual><origin xyz=\"1 0 0\"/><geometry><sphere radius=\"1\"/></geometry></visual>\n"
     "    <collision><origin rpy=\"0 1 0\"/><geometry><sphere radius=\"1\"/></geometry></collision>\n"
     "  </link>\n";
+
+const std::string ball_joint =
+    "  <link name=\"base\"/>\n"
+    "  <link name=\"tip\"/>\n"
+    "  <joint name=\"j\" type=\"ball\">\n"
+    "    <parent link=\"base\"/>\n    <child link=\"tip\"/>\n"
+    "  </joint>\n";
 
 constexpr meios::strictness every_strictness[] = { meios::strictness::fail, meios::strictness::warn,
                                                    meios::strictness::skip };
@@ -85,7 +93,15 @@ TEST_CASE("the reader leaves the friction surface of a collision empty", "[urdf]
     }
 }
 
-TEST_CASE("a URDF load records no frame, floating root or extension", "[urdf][fields]")
+TEST_CASE("the reader refuses a ball joint type, which URDF does not declare", "[urdf][fields]")
+{
+    const outcome out = walk(ball_joint, meios::strictness::fail);
+    REQUIRE(carries(out, meios::level::error, meios::diagnostic_code::unknown_joint_type));
+    for(const meios::joint<double> &edge : out.robot.joints)
+        REQUIRE(edge.kind != meios::joint_kind::ball);
+}
+
+TEST_CASE("a URDF load records no frame, floating root, loop constraint or extension", "[urdf][fields]")
 {
     std::ostringstream out;
     meios::log_sink_s log{ out };
@@ -98,5 +114,6 @@ TEST_CASE("a URDF load records no frame, floating root or extension", "[urdf][fi
     REQUIRE(robot.links.size() == 7);
     REQUIRE(robot.frames.empty());
     REQUIRE(robot.floating_roots.empty());
+    REQUIRE(robot.loops.empty());
     REQUIRE(robot.extensions.empty());
 }
