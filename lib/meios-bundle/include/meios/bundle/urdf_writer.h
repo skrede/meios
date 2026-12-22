@@ -6,6 +6,7 @@
 #include "meios/records/link.h"
 #include "meios/records/joint.h"
 #include "meios/records/material.h"
+#include "meios/records/extension.h"
 #include "meios/records/robot_info.h"
 
 #include "meios/diagnostic/log_sink.h"
@@ -80,6 +81,7 @@ public:
     void on_material(const material<double> &mat);
     void on_link(const link<double> &node);
     void on_joint(const joint<double> &edge);
+    void on_extension(const extension &item);
     void finish();
 
     const emit_result &status() const;
@@ -91,10 +93,13 @@ private:
     emit_result m_result;
     std::unique_ptr<document> m_doc;
     std::vector<reference_record> m_refs;
+    std::vector<extension> m_extensions;
     reference_planner m_plan_cb;
 
     void warn_empty(const std::string &name);
     void apply_rewrite();
+    void place_extensions();
+    void warn_unplaced(const extension &item);
 };
 
 }

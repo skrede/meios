@@ -1,6 +1,9 @@
 #include "writer_detail.h"
+#include "extension_detail.h"
 
 #include "meios/bundle/urdf_writer.h"
+
+#include "meios/records/extension.h"
 
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
@@ -10,9 +13,13 @@
 #include <pugixml.hpp>
 
 #include <map>
+#include <set>
 #include <memory>
 #include <string>
+#include <vector>
 #include <utility>
+#include <optional>
+#include <functional>
 
 namespace meios
 {
@@ -21,6 +28,8 @@ struct urdf_writer::document
 {
     pugi::xml_document doc;
     pugi::xml_node root;
+    detail::axis_map axes;
+    std::set<detail::attribute_key> hosted;
 };
 
 namespace
@@ -38,32 +47,29 @@ void rewrite_node(pugi::xml_node node, const std::map<std::string, std::string> 
         rewrite_node(child, remap);
 }
 
-bool node_chars_ok(pugi::xml_node node, std::string &offender)
+source_location located(const source_location &loc, const std::string &bundle_name)
 {
-    for(pugi::xml_attribute attr : node.attributes())
-        if(!detail::xml10_char_ok(attr.value()))
-        {
-            offender = attr.name();
-            return false;
-        }
-    for(pugi::xml_node child : node.children())
-        if(!node_chars_ok(child, offender))
-            return false;
-    return true;
+    return loc.file.empty() ? source_location{ bundle_name, 0, 0 } : loc;
+}
+
+pugi::xml_node host_of(pugi::xml_node root, const detail::axis_map &axes, const extension_anchor &anchor)
+{
+    const pugi::xml_node host = detail::find_host(root, anchor);
+    return host ? host : detail::add_axis(root, anchor, axes);
 }
 
 }
 
 urdf_writer::urdf_writer(std::ostream &out, log_sink &log)
     : m_out(out), m_log(log), m_bundle_name(), m_result{ emit_status::ok, 0, 0 },
-      m_doc(std::make_unique<document>()), m_refs(), m_plan_cb()
+      m_doc(std::make_unique<document>()), m_refs(), m_extensions(), m_plan_cb()
 {}
 
 urdf_writer::urdf_writer(std::ostream &out, log_sink &log, std::string bundle_name,
                          reference_planner plan_cb)
     : m_out(out), m_log(log), m_bundle_name(std::move(bundle_name)),
       m_result{ emit_status::ok, 0, 0 }, m_doc(std::make_unique<document>()), m_refs(),
-      m_plan_cb(std::move(plan_cb))
+      m_extensions(), m_plan_cb(std::move(plan_cb))
 {}
 
 urdf_writer::~urdf_writer() = default;
@@ -107,6 +113,22 @@ void urdf_writer::on_joint(const joint<double> &edge)
         return;
     }
     detail::append_joint(m_doc->root, edge);
+    m_doc->axes.emplace(edge.name, edge.axis);
+}
+
+void urdf_writer::on_extension(const extension &item)
+{
+    std::optional<std::string> fault = detail::extension_fault(item);
+    if(!fault && item.kind == extension_kind::attribute && !m_doc->hosted.insert(detail::host_key(item)).second)
+        fault = "another extension writes the same attribute on that element";
+    if(!fault)
+    {
+        m_extensions.push_back(item);
+        return;
+    }
+    m_log.log(level::error, diagnostic_code::unwritable_model, located(item.loc, m_bundle_name),
+              "cannot write the extension " + detail::describe_extension(item) + ": " + *fault);
+    m_result.status = emit_status::unwritable;
 }
 
 void urdf_writer::apply_rewrite()
@@ -117,17 +139,42 @@ void urdf_writer::apply_rewrite()
     rewrite_node(m_doc->root, remap);
 }
 
+void urdf_writer::warn_unplaced(const extension &item)
+{
+    m_log.log(level::warn, diagnostic_code::unwritable_model, located(item.loc, m_bundle_name),
+              "skipping the extension " + detail::describe_extension(item) + " at "
+                  + detail::describe_anchor(item.anchor) + ": the written file has no element to hold it");
+}
+
+// Placed after the rewrite, so extension content is written exactly as delivered; every host is found before any
+// extension is appended, so no extension is ever taken for a standard element.
+void urdf_writer::place_extensions()
+{
+    std::vector<std::pair<pugi::xml_node, std::reference_wrapper<const extension>>> placed;
+    for(const extension &item : m_extensions)
+        if(const pugi::xml_node host = host_of(m_doc->root, m_doc->axes, item.anchor))
+            placed.emplace_back(host, item);
+        else
+            warn_unplaced(item);
+    detail::prefix_map prefixes;
+    for(const auto &[host, item] : placed)
+        detail::assign_prefixes(item, prefixes);
+    detail::declare_prefixes(m_doc->root, prefixes);
+    for(const auto &[host, item] : placed)
+        detail::append_extension(host, item, prefixes);
+}
+
 void urdf_writer::finish()
 {
     if(m_result.status == emit_status::unwritable)
         return;
     apply_rewrite();
+    place_extensions();
     m_result.assets_seen = m_refs.size();
-    std::string offender;
-    if(!node_chars_ok(m_doc->root, offender))
+    if(const std::optional<std::string> holder = detail::unencodable_holder(m_doc->root))
     {
         m_log.log(level::error, source_location{ m_bundle_name, 0, 0 },
-                  "attribute '" + offender + "' holds a character XML 1.0 cannot encode");
+                  *holder + " holds a character XML 1.0 cannot encode");
         m_result.status = emit_status::xml_unencodable;
         return;
     }

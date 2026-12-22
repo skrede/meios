@@ -71,6 +71,19 @@ changes onwards to a stable `v1.0.0` release.
 - `meios::replay(const model<double> &, Sink &, log_sink &)` and `meios::replay(const tree<double> &, Sink &,
   log_sink &)` in `meios/bundle/replay.h`. The model form forwards to `replay_model` and reports what the sink cannot
   take through the log; a tree carries none of the optional streams, so its form reports nothing.
+- `meios::urdf_writer::on_extension`, so the URDF writer, and with it `flatten`, `bundle` and the zip bundle, writes
+  delivered extensions back at their anchors: an element under the element its anchor names, after the standard
+  content and in arrival order, an attribute onto that element, and `<gazebo>`, `<ros2_control>`, `<transmission>`
+  and `<sensor>` blocks unprefixed where they sat. Each distinct namespace gets a generated prefix `ns0`, `ns1`, ... in
+  order of first appearance, declared on `<robot>`; the XML namespace is written as `xml`, and no default namespace is
+  declared. An extension at the `axis` of a fixed or floating joint writes that joint's `<axis>` from its record.
+- The writer refuses, with an `unwritable_model` error and nothing written, an extension it cannot write so that it
+  reads back the same: a local name that is not an XML name, the `xmlns` or a xacro namespace, an attribute extension
+  or an element other than the four blocks without a namespace, an attribute `xmlns` without a namespace, two
+  attributes with one namespace and local name on one element, or a tree deeper than 128 levels. An extension whose
+  anchor names an element the written file does not have is skipped with an `unwritable_model` warning, and the rest is
+  written. A character XML 1.0 cannot encode in extension text now ends the write with `xml_unencodable`, as it does in
+  an attribute value.
 
 ### Changed
 

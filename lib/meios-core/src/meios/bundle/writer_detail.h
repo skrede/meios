@@ -16,6 +16,7 @@
 
 #include <string>
 #include <vector>
+#include <optional>
 #include <string_view>
 
 namespace meios::detail
@@ -24,6 +25,10 @@ namespace meios::detail
 bool xml10_char_ok(std::string_view text);
 
 void set_record_text(pugi::xml_attribute attribute, std::string_view text);
+
+void set_record_text(pugi::xml_node text_node, std::string_view text);
+
+std::optional<std::string> unencodable_holder(pugi::xml_node root);
 
 std::string xyz_string(const vector3<double> &v);
 
