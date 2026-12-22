@@ -227,6 +227,123 @@ int main()
 }
 ```
 
+## Extensions
+
+A URDF often holds content that is not URDF: a `<gazebo>` block, a vendor's own element, a provenance
+attribute such as `bb8:source` on `<mass>`. meios gives such content no meaning, but it does not drop
+it either. Each piece reaches `on_extension` as one `meios::extension`, after the joints and before
+`finish`, in document order. `load` keeps the same records, in the same order, in the model's
+`extensions` list. A sink without `on_extension` is told how many it missed by one `undelivered_data`
+info record, as the section above describes.
+
+### What an extension holds
+
+Three kinds of content arrive:
+
+- **A foreign element**, one whose prefix is bound to a namespace, with everything inside it.
+- **One of URDF's four unnamespaced blocks**, `<gazebo>`, `<ros2_control>`, `<transmission>` and
+  `<sensor>`, with everything inside it. The names are matched exactly.
+- **A foreign attribute** on a URDF element, `bb8:source="cad"` for one.
+
+The first two have the kind `extension_kind::element`, the third `extension_kind::attribute`.
+
+An extension is identified by `ns`, the namespace URI, and `local`, the name without its prefix. The
+prefix is not kept, because two documents may bind different prefixes to one URI and mean the same
+thing, so compare `ns` and `local` and never look for a prefix. URIs compare as exact text, case
+included. The four blocks have an empty `ns` and their element name as `local`. An attribute written
+with `xml:`, such as `xml:lang`, has the namespace `http://www.w3.org/XML/1998/namespace`.
+
+For an element, `attributes`, `children` and `text` hold its content, and each child is an
+`extension_node` of the same shape. An attribute without a prefix has an empty `ns`. Text has the
+white space at its two ends removed. Where text and child elements alternate, the text is joined into
+one string and its position among the children is lost. For an attribute, `text` is the value, and
+`attributes` and `children` are empty.
+
+Default namespaces follow the XML rules inside a foreign element or a block, so in `<sim:x
+xmlns="urn:y"><c/></sim:x>` the child `c` has the namespace `urn:y`. A block's own `xmlns` applies
+to its children, while the block itself keeps the empty `ns`. On a URDF element a default namespace
+is ignored, with an `extension_ignored` warning, and an unprefixed child of a URDF element is read
+as URDF whatever its own `xmlns` says.
+
+### Where it belongs
+
+The `anchor` says which part of the robot held the content. `owner` and `name` identify the record,
+`index` picks one of a link's visuals or collisions, and `path` names the element below the owner,
+with `/` between the steps. An empty `path` means the owner's own element.
+
+| Content | `owner` | `name` | `index` | `path` |
+|---|---|---|---|---|
+| `<gazebo>` directly under `<robot>` | `robot` | empty | 0 | empty |
+| `<gazebo>` inside the link `base_link` | `link` | `base_link` | 0 | empty |
+| `bb8:source` on that link's `<mass>` | `inertial` | `base_link` | 0 | `mass` |
+| `<sim:lod/>` in the `<mesh>` of its second visual | `visual` | `base_link` | 1 | `geometry/mesh` |
+| `<sim:pad/>` in its first `<collision>` | `collision` | `base_link` | 0 | empty |
+| `<sim:soft/>` in the `<limit>` of the joint `j1` | `joint` | `j1` | 0 | `limit` |
+| an attribute on the `<color>` of the material `red` | `material` | `red` | 0 | `color` |
+
+For an attribute the path names the element that carries it. A visual, a collision and an inertial
+have no name of their own that meios keys on, so `name` is their link's. The index counts the
+visuals or collisions meios delivered, so it is the position in the link's `visuals` or
+`collisions`. Content of a named material defined inside a visual is anchored to that material;
+content of a `<material>` that only refers to one stays with the visual, at the path `material`. No
+URDF content has the owner `frame`.
+
+The extension, each node of its tree and each attribute in it carry a `loc`: an element's names its
+start tag, an attribute's the start of its value. **For xacro input that line is a line of the
+expanded text, not of the file you wrote.** The path is the top-level document's, also for content an
+included file supplied, and there is no mapping back to the authored line. The diagnostics of the URDF
+reader are located the same way.
+
+### What is never delivered
+
+| Content | What happens |
+|---|---|
+| A namespace declaration, `xmlns` or `xmlns:p` | It is applied and not reported as content. An illegal one, such as `xmlns:p=""`, warns with `unbound_prefix`, and its prefix then counts as unbound. |
+| An element or attribute whose prefix nothing binds, or whose name is malformed, such as `a:b:c` | Dropped with an `unbound_prefix` warning. |
+| xacro left unexpanded: anything written with the `xacro:` prefix, or with a prefix bound to a xacro namespace | Dropped with an `unknown_element` or `unknown_attribute` warning. |
+| A block whose own `xmlns` names a xacro namespace or `http://www.w3.org/2000/xmlns/` | Dropped with an `unknown_element` or `unbound_prefix` warning. |
+| An unprefixed element or attribute URDF does not have, on a URDF element | Not an extension. Dropped with an `unknown_element` or `unknown_attribute` warning. |
+| A tree nested deeper than 128 levels | Dropped whole with a `foreign_element_dropped` warning. |
+| A foreign attribute on a material that an earlier visual already defined, with another value | The material keeps the first value. The other is dropped with a `foreign_element_dropped` warning. |
+| Content of an element the reader dropped, such as a refused visual | Dropped with that element, whose own diagnostic names it. |
+| Content of a repeated element the reader ignores, such as a second `<axis>` | **Ignored without a warning**, as the element itself is. See [known limitations](known-limitations.md#modeling-gaps). |
+| Comments and processing instructions | Left out. |
+
+No warning in this table fails a load; an element the reader refused may, by its own diagnostic. One
+namespace mistake does fail it: two attributes of one element with the same URI and local name, such
+as `a:part` and `b:part` with both prefixes bound to one URI. Nothing says which value was meant, so
+the load is refused with `duplicate_expanded_attribute` at every setting, and your sink receives
+nothing.
+
+### Writing extensions back
+
+`flatten` and the bundle writers put every extension back at its anchor. An element goes after the
+standard content of the element that held it, so a `<gazebo>` block under `<robot>` moves behind the
+links and joints. Loading the written file gives the same extensions again, in the same order at each
+anchor. Their locations differ, and a carriage return in text, written `&#13;`, comes back as a line
+feed.
+
+The prefixes are generated: `ns0`, `ns1` and so on, in the order the URIs first appear, all declared
+on `<robot>`. The four blocks are written unprefixed, and no default namespace is ever declared.
+
+The content itself is written as delivered. That includes any asset reference in it: `bundle` neither
+copies a mesh that a `<gazebo>` block names nor rewrites the reference to it.
+
+The writer refuses an extension that would not read back as the same one: a name that is not an XML
+name, a xacro namespace or the one reserved for `xmlns`, an attribute extension or an element other
+than the four blocks without a namespace, an attribute named `xmlns` without one, one attribute
+twice on an element, or a tree deeper than 128 levels. It logs an `unwritable_model` error that
+begins "cannot write the extension", writes nothing, and the status is `unwritable`. This concerns
+extensions you build or edit yourself more than loaded ones. Text or a value holding a character XML
+1.0 cannot encode ends the write too, with the status `xml_unencodable`, as it does in the rest of
+the model.
+
+An extension whose anchor names an element the written file does not have, because you renamed its
+link for example, is skipped with an `unwritable_model` warning that begins "skipping the
+extension", and the rest is written. One element is added for an extension's sake: a fixed or
+floating joint gets its `<axis>` written, from the joint's record, when an extension is anchored
+there.
+
 ## Your sink is untouched unless the load succeeded
 
 `load_into` builds the model internally first and drives your sink only once that has succeeded. A

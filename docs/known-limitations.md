@@ -436,12 +436,36 @@ raised.
 **Extensions are carried as element trees, not interpreted.** `<gazebo>`, `<ros2_control>`,
 `<transmission>` and `<sensor>` blocks, and elements in a foreign namespace, are delivered as located
 extensions anchored to the element that holds them, kept in the model's `extensions` list, and written
-back by `flatten` and `bundle`. meios gives them no meaning: a consumer that needs simulator,
-controller, transmission or sensor configuration reads it out of the tree. The tree is not the source
-text either. Comments and processing instructions are left out, text is trimmed at both ends, and where
-text and child elements alternate, the text is joined into one string and its position among the
-children is lost. An element whose prefix no declaration binds, xacro left unexpanded, and a tree deeper
-than 128 levels are dropped, each with a located warning.
+back by `flatten` and `bundle`. A foreign attribute on a URDF element, such as `bb8:source` on `<mass>`,
+is delivered the same way, as an extension of its own. meios gives them no meaning: a consumer that
+needs simulator, controller, transmission or sensor configuration reads it out of the tree. The tree is
+not the source text either. Comments and processing instructions are left out, text is trimmed at both
+ends, and where text and child elements alternate, the text is joined into one string and its position
+among the children is lost. A carriage return in text, written `&#13;`, reads back as a line feed from
+the file `flatten` or `bundle` writes.
+
+Some content is dropped, each time with a located warning: an element or attribute whose prefix no
+declaration binds, xacro left unexpanded, and a tree deeper than 128 levels. So is one of the four
+blocks whose own `xmlns` names a xacro namespace or `http://www.w3.org/2000/xmlns/`. Where several
+visuals define one material inline, the material keeps the first value of each foreign attribute, and a
+differing later value is dropped with a `foreign_element_dropped` warning. Content inside a repeated
+element is ignored with it and without a warning, as the repeated-element entry below says. The writer
+refuses an extension it could not write faithfully, and it skips, with a warning, one whose anchor names
+an element the written file does not have. The [engine guide](engine-guide.md#extensions) lists what is
+dropped and what the writer refuses.
+
+**For xacro input, an extension's location names a line of the expanded text, not the line you
+wrote.** The reader sees the document after expansion, so the line and column are those of the
+expanded text, and the path is the top-level document's, also for content that came from an included
+file. The expanded text is not written anywhere, so the line cannot be looked up in a file. There is no
+mapping back to the authored line. The URDF reader's own diagnostics on xacro input have the same limit;
+in a document without xacro both name the authored line.
+
+**Asset references inside extensions are neither collected nor rewritten by `bundle`.** meios does not
+know which text or attribute of an extension is a path, so it writes all of it as delivered. A mesh that
+only a `<gazebo>` or a vendor element names is not copied into the bundle, does not appear in the
+manifest, and is not reported as missing, and a `package://` reference to it still names the original
+package. A bundle that needs such a file has to have it added by hand, and its reference changed.
 
 **An unreadable `<axis>` on a `fixed` or `floating` joint leaves a zero vector in a field nothing
 reads.** The wiki states those two kinds do not use the axis, so this profile applies no rule to it
@@ -464,7 +488,10 @@ geometry is a job for a consumer that owns both.
 joint, two `<inertial>` elements in one link, or a second `<axis>`, `<limit>`, `<mimic>`,
 `<geometry>`, `<parent>` or `<child>`, meios reads the first and discards the rest with no diagnostic
 at any level. The specification says nothing about how many of these an element may carry, and the
-reader has never counted.
+reader has never counted. Extensions inside the discarded element go with it: a foreign element, a
+foreign attribute or a `<gazebo>` block in a second `<axis>` is neither delivered nor warned about. The
+same holds inside a shape the reader passes over where one `<geometry>` holds several. An unrecognized
+element or an unbound prefix in there still raises its usual warning.
 
 **An empty fixed-length numeric attribute is silently accepted.** A `<origin xyz="  "/>`, a `<mesh
 scale=""/>` or a `<color rgba=""/>` carries zero tokens where the reader wants three or four. It is
@@ -1529,7 +1556,7 @@ guide](evaluation.md#where-meios-and-xacro-differ) instead.
 
 ## What carries each claim
 
-This page makes one hundred and three claims — the bold sentence that opens each entry above — and this
+This page makes one hundred and six claims — the bold sentence that opens each entry above — and this
 table says, for every one of them, what would fail if the claim stopped being true. A claim is carried
 by a case (named by the stem it lives in and its own wording), by a row in a committed record, or by
 nothing at all. **Nothing at all is a legitimate answer here and it is written as one**, because a good
@@ -1582,10 +1609,12 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 
 | Claim | Carried by |
 |---|---|
-| Extensions are carried as element trees, not interpreted | `urdf_vocabulary.each recognized extension block is delivered as an extension and warns nothing`, `urdf_material.the three robot-level blocks are delivered in document order and none is dropped`, and `urdf_extension.*` over the anchors, the order and what is dropped with a warning. The shape of a captured tree is carried by `xml_namespace.*`, and the write-back by `bundle_extension.*`. |
+| Extensions are carried as element trees, not interpreted | `urdf_vocabulary.each recognized extension block is delivered as an extension and warns nothing`, `urdf_material.the three robot-level blocks are delivered in document order and none is dropped`, and `urdf_extension.*` over the anchors, the order and what is dropped with a warning. The shape of a captured tree is carried by `xml_namespace.*`, and the write-back by `bundle_extension.*`. The first value of an inline material's attribute: `urdf_extension.an inline material written again with another attribute value keeps the first and names the second`. **Nothing** for a block whose own `xmlns` names a xacro or the `xmlns` namespace: it was measured on one document of each, and no case drives it. The carriage return is likewise measured only. |
+| For xacro input, an extension's location names a line of the expanded text | `urdf_extension.an extension of a xacro document is located in the expanded text of the top-level file`, which also pins that an included file's content names the top-level document and that an `unknown_element` warning beside it names the same line. |
+| Asset references inside extensions are neither collected nor rewritten by `bundle` | `bundle_extension.a folder bundle keeps every extension and leaves the assets they name alone`, whose `<gazebo>` block names a file that exists in the package and is absent from the manifest. |
 | An unreadable `<axis>` on a `fixed` or `floating` joint leaves a zero vector | `urdf_axis.a zero axis on a fixed joint loads clean through the whole entry point`, against `urdf_axis.a zero axis on a turning joint loads with one warning at a real location` and `urdf_axis.every joint kind that uses its axis loads a zero one with one warning`. |
 | An inertia tensor is checked for admissibility, never for plausibility | `urdf_inertia.*` — six cases over the tensor rules, including `a real tensor sits orders of magnitude inside the boundary`. That plausibility is unchecked is the absence those six leave. |
-| A repeated element is silently ignored | **Nothing.** The published rule table carries no row for it, because a row states a diagnostic and this raises none, and no case asserts the silent acceptance either. |
+| A repeated element is silently ignored | **Nothing** for the silence: the published rule table carries no row for it, because a row states a diagnostic and this raises none, and no case asserts the silent acceptance either. That a foreign element inside a second `<axis>` or a passed-over shape is not delivered is carried by `urdf_extension.content of a repeated element the reader ignores is ignored with it`. The same for a foreign attribute and a block was measured, and no case holds it. |
 | An empty fixed-length numeric attribute is silently accepted | **Nothing**, for the same reason. The wrong-*count* half is carried by `urdf_fields.a non-finite value is refused under a code rather than under none` and the profile table's own rows; the empty case is not. |
 | Under a permissive setting a partially-valid element is lost whole | `profile_permissive.a visual whose origin the reader refuses is dropped whole` and `urdf_fields.a required part that is missing drops its containing element at every setting`. |
 | `load_into` stages the model before it pushes | `load_into.a failed load leaves every counter on the sink at zero`, `load_into.an unopenable path leaves the sink untouched too`, `load_into.the success summary agrees with the entry point it delegates to`. |
