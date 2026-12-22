@@ -179,6 +179,12 @@ changes onwards to a stable `v1.0.0` release.
 - `load_into` now hands a sink the version the `<robot>` element declares, and `flatten` and `bundle` of a loaded model
   write it back on the `<robot>` element. The staged model used to drop it, so a sink driven through `load_into`
   received a `robot_info` with no version whatever the document declared, and a flattened copy lost the attribute.
+- `meios::reconstruct_topology` no longer takes a joint that closes a loop as its child link's parent joint: it sets
+  neither `parent_of` nor `joint_of` for it, and grades no `multiple_parents` or cycle from it. Both of that joint's
+  links must still be in the model; otherwise it refuses with `invalid_topology` under every policy. A
+  `meios::world_recorder` under `topology_policy::fail` therefore records a closed chain that `replay_model` sends it,
+  where it used to refuse it with `multiple_parents` or a cycle diagnostic. A URDF load marks no joint as closing a
+  loop, so its topology is unchanged.
 
 ## v0.3.0
 

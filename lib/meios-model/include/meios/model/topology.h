@@ -58,6 +58,18 @@ void report_topology(log_sink &log, topology_policy policy, const Record &rec,
 }
 
 template <typename Scalar>
+bool links_resolved(const joint<Scalar> &edge, int pi, int ci, log_sink &log, bool &ok)
+{
+    // Only a model built outside the load rules leaves an index unresolved, which no policy grades.
+    if(pi >= 0 && ci >= 0)
+        return true;
+    log.log(level::error, diagnostic_code::invalid_topology, source_location{},
+            "joint '" + edge.name + "' names a link absent from the model");
+    ok = false;
+    return false;
+}
+
+template <typename Scalar>
 void assign_parents(const std::vector<link<Scalar>> &links,
                     const std::vector<joint<Scalar>> &joints, std::vector<int> &parent_of,
                     std::vector<int> &joint_of, log_sink &log, topology_policy policy, bool &ok)
@@ -67,14 +79,10 @@ void assign_parents(const std::vector<link<Scalar>> &links,
         const joint<Scalar> &edge = joints[j];
         const int pi = index_of(links, edge.parent);
         const int ci = index_of(links, edge.child);
-        // Only a model built outside the load rules leaves an index unresolved, which no policy grades.
-        if(pi < 0 || ci < 0)
-        {
-            log.log(level::error, diagnostic_code::invalid_topology, source_location{},
-                    "joint '" + edge.name + "' names a link absent from the model");
-            ok = false;
-        }
-        else if(parent_of[static_cast<std::size_t>(ci)] != -1)
+        // A closing joint joins two links the tree places already, so it is no link's parent joint.
+        if(!links_resolved(edge, pi, ci, log, ok) || edge.closes_loop)
+            continue;
+        if(parent_of[static_cast<std::size_t>(ci)] != -1)
             report_topology(log, policy, edge, diagnostic_code::multiple_parents,
                 "link '" + edge.child + "' has more than one parent joint", ok);
         else

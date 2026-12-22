@@ -100,3 +100,57 @@ TEST_CASE("reconstruct_topology accepts a valid branched tree", "[model][topolog
     REQUIRE(result.topo.parent_of.at(2) == 0);
     REQUIRE(out.str().empty());
 }
+
+TEST_CASE("a world_recorder under fail records a closed chain that a replay sends it", "[model][sink]")
+{
+    meios::model<double> robot{};
+    robot.links = { { .name = "base" }, { .name = "arm" } };
+    robot.joints = { { .name = "belt", .parent = "base", .child = "arm", .closes_loop = true }, { .name = "hinge", .parent = "base", .child = "arm" } };
+    robot.loops.emplace_back().joint = "belt";
+
+    std::ostringstream out;
+    meios::log_sink_s log{ out };
+    meios::world_recorder recorder(log, meios::topology_policy::fail);
+    meios::replay_model(robot, recorder, log);
+
+    REQUIRE(recorder.ok());
+    REQUIRE(recorder.result().kind == meios::structure::closed_chain);
+    REQUIRE(recorder.result().topo.joint_of == std::vector<int>{ -1, 0 });
+    REQUIRE(out.str().empty());
+}
+
+TEST_CASE("reconstruct_topology takes no closing joint as a parent, even one stored before the tree joint", "[model][topology]")
+{
+    std::vector<meios::link<double>> links{ { .name = "base" }, { .name = "arm" } };
+    std::vector<meios::joint<double>> joints{
+        { .name = "belt", .parent = "base", .child = "arm", .closes_loop = true },
+        { .name = "hinge", .parent = "base", .child = "arm" }
+    };
+
+    std::ostringstream out;
+    meios::log_sink_s log{ out };
+    const meios::topology_result result =
+        meios::reconstruct_topology(links, joints, log, meios::topology_policy::fail);
+
+    REQUIRE(result.ok);
+    REQUIRE(result.topo.parent_of == std::vector<int>{ -1, 0 });
+    REQUIRE(result.topo.joint_of == std::vector<int>{ -1, 1 });
+    REQUIRE(out.str().empty());
+}
+
+TEST_CASE("reconstruct_topology refuses a closing joint that names an absent link, also under skip", "[model][topology]")
+{
+    std::vector<meios::link<double>> links{ { .name = "base" }, { .name = "arm" } };
+    std::vector<meios::joint<double>> joints{
+        { .name = "hinge", .parent = "base", .child = "arm" },
+        { .name = "belt", .parent = "arm", .child = "ghost", .closes_loop = true }
+    };
+
+    std::ostringstream out;
+    meios::log_sink_s log{ out };
+    const meios::topology_result result =
+        meios::reconstruct_topology(links, joints, log, meios::topology_policy::skip);
+
+    REQUIRE_FALSE(result.ok);
+    REQUIRE(out.str().find("(invalid_topology) joint 'belt' names a link absent from the model") != std::string::npos);
+}

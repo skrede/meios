@@ -80,7 +80,7 @@ meios::model<double> every_stream(std::size_t copies)
         const std::string tag = std::to_string(i);
         robot.materials.emplace_back().name = "paint" + tag;
         robot.links.emplace_back().name = "link" + tag;
-        robot.joints.emplace_back().name = "joint" + tag;
+        robot.joints.push_back({ .name = "joint" + tag, .parent = "link" + tag, .child = "link" + std::to_string((i + 1) % copies), .closes_loop = i + 1 == copies });
         robot.frames.emplace_back().name = "frame" + tag;
         robot.extensions.emplace_back().local = "ext" + tag;
         robot.floating_roots.emplace_back().link = "root" + tag;
@@ -173,8 +173,9 @@ TEST_CASE("every datum survives a replay or is counted in its stream's record", 
 {
     const meios::model<double> robot = every_stream(2);
     meios::log_sink quiet;
-    meios::world_recorder recorder(quiet, meios::topology_policy::warn);
+    meios::world_recorder recorder(quiet, meios::topology_policy::fail);
     meios::replay_model(robot, recorder, quiet);
+    CHECK(recorder.ok());
     const meios::model<double> &back = recorder.result();
     CHECK(back.name == robot.name);
     CHECK(names(back.materials, &meios::material<double>::name) == names(robot.materials, &meios::material<double>::name));
