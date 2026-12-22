@@ -28,7 +28,7 @@ bool evaluate_wrapper(expand_ctx &ctx, pugi::xml_node in, const std::filesystem:
     for(pugi::xml_attribute attr : in.attributes())
     {
         bool ok = true;
-        if(!xacro_namespace_attribute(attr.name()))
+        if(!xacro_qualified(attr.name()))
             substitute_attr(ctx, in, attr.value(), document, ok, attr_index);
         if(!ok)
             return false;

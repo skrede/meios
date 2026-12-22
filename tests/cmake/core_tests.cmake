@@ -56,3 +56,16 @@ if(EXISTS ${expected_test_src})
     meios_warnings(expected_fallback_test)
     catch_discover_tests(expected_fallback_test TEST_PREFIX "fallback.")
 endif()
+
+# The namespace resolver and the foreign-tree capture are core-private, so this stem reaches into meios-core/src.
+set(xml_namespace_test_src ${CMAKE_CURRENT_SOURCE_DIR}/unit/xml_namespace_test.cpp)
+if(EXISTS ${xml_namespace_test_src})
+    add_executable(xml_namespace_test ${xml_namespace_test_src}
+        ${CMAKE_CURRENT_SOURCE_DIR}/unit/xml_namespace_capture_test.cpp)
+    target_include_directories(xml_namespace_test PRIVATE ${meios_SOURCE_DIR}/lib/meios-core/src)
+    target_link_libraries(xml_namespace_test
+        PRIVATE meios::core meios::model pugixml::pugixml Catch2::Catch2WithMain)
+    meios_enable_coverage(xml_namespace_test)
+    meios_warnings(xml_namespace_test)
+    catch_discover_tests(xml_namespace_test TEST_PREFIX "xml_namespace.")
+endif()

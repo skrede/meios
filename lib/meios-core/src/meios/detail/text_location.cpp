@@ -25,6 +25,23 @@ pugi::xml_attribute attribute_at(pugi::xml_node host, std::size_t attr_index)
 
 }
 
+line_index::line_index(std::string_view text)
+        : m_size(text.size())
+        , m_breaks()
+{
+    for(std::size_t at = text.find('\n'); at != std::string_view::npos; at = text.find('\n', at + 1))
+        m_breaks.push_back(at);
+}
+
+source_location line_index::locate(std::ptrdiff_t offset, const std::filesystem::path &file) const
+{
+    const std::size_t stop   = offset < 0 ? 0 : std::min(static_cast<std::size_t>(offset), m_size);
+    const auto after         = std::ranges::lower_bound(m_breaks, stop);
+    const std::size_t before = static_cast<std::size_t>(after - m_breaks.begin());
+    const std::size_t column = before == 0 ? stop + 1 : stop - m_breaks[before - 1];
+    return source_location{file, static_cast<std::int32_t>(before + 1), static_cast<std::int32_t>(column)};
+}
+
 std::int32_t offset_to_line(std::string_view text, std::ptrdiff_t offset)
 {
     const std::ptrdiff_t stop = std::min<std::ptrdiff_t>(offset, static_cast<std::ptrdiff_t>(text.size()));

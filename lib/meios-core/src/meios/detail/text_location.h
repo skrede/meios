@@ -5,6 +5,7 @@
 
 #include <pugixml.hpp>
 
+#include <vector>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -12,6 +13,19 @@
 
 namespace meios::detail
 {
+
+// Locates offsets exactly as offset_location does, by binary search over the line starts recorded once.
+class line_index
+{
+public:
+    explicit line_index(std::string_view text);
+
+    source_location locate(std::ptrdiff_t offset, const std::filesystem::path &file) const;
+
+private:
+    std::size_t m_size;
+    std::vector<std::size_t> m_breaks;
+};
 
 std::int32_t offset_to_line(std::string_view text, std::ptrdiff_t offset);
 

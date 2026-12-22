@@ -3,6 +3,8 @@
 
 #include "expand_context.h"
 
+#include "meios/detail/xacro_names.h"
+
 #include <pugixml.hpp>
 
 #include <string>
@@ -12,12 +14,6 @@
 
 namespace meios::detail
 {
-
-// An attribute in the xacro namespace is neither evaluated nor written.
-bool xacro_namespace_attribute(std::string_view name);
-
-// Evaluated like any attribute of its element, so a failing one refuses, but never written nor lifted.
-bool xacro_namespace_declaration(std::string_view name);
 
 // An empty handle drops lifted declarations: a conditional and a block inserted by its content leave no element of
 // their own.

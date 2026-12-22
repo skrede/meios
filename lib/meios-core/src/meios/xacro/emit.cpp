@@ -19,7 +19,7 @@ bool emit_element(expand_ctx &ctx, pugi::xml_node in, const std::string &name, p
     std::size_t attr_index = 0;
     for(pugi::xml_attribute attr : in.attributes())
     {
-        if(xacro_namespace_attribute(attr.name()))
+        if(xacro_qualified(attr.name()))
         {
             ++attr_index;
             continue;
@@ -29,7 +29,7 @@ bool emit_element(expand_ctx &ctx, pugi::xml_node in, const std::string &name, p
         std::string value      = written_text(ctx, in, what, substitute_attr(ctx, in, attr.value(), document, ok, attr_index), ok);
         if(!ok)
             return false;
-        if(!xacro_namespace_declaration(attr.name()))
+        if(!xacro_declaration(attr.name()))
             element.append_attribute(attr.name()).set_value(value.c_str());
         ++attr_index;
     }

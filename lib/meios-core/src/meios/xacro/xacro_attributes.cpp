@@ -68,7 +68,7 @@ bool known(const attribute_row &row, std::string_view name, const dispatch_view 
 // A definition evaluates its other attributes on each call, so a failing one refuses though its value reaches nothing.
 std::string unused_attribute(const dispatch_view &view, std::string_view name)
 {
-    const bool evaluated        = view.name == "xacro:macro" && !xacro_namespace_attribute(name);
+    const bool evaluated        = view.name == "xacro:macro" && !xacro_qualified(name);
     const std::string_view fate = evaluated ? "' it evaluates on each call but does not use" : "' it does not read";
     std::string message         = '<' + view.name + "> carries an attribute '" + std::string(name);
     return message.append(fate);
