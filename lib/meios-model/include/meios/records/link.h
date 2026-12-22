@@ -2,8 +2,8 @@
 #define HPP_GUARD_MEIOS_MODEL_RECORDS_LINK_H
 
 #include "meios/records/visual.h"
-#include "meios/records/collision.h"
 #include "meios/records/inertial.h"
+#include "meios/records/collision.h"
 #include "meios/records/authored_pose.h"
 
 #include "meios/diagnostic/source_location.h"
