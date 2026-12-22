@@ -1,7 +1,9 @@
 #include "urdf_detail.h"
+#include "capture_detail.h"
 
 #include "meios/urdf/urdf_reader.h"
 
+#include "meios/records/extension.h"
 #include "meios/records/robot_info.h"
 
 #include "meios/model/tree.h"
@@ -36,13 +38,15 @@ pugi::xml_node robot_root(pugi::xml_node document)
 
 template <typename Sink>
 void emit_materials(pugi::xml_node robot, std::string_view text, const std::filesystem::path &file,
-                    parse_context &ctx, detail::material_table &table, Sink &sink)
+                    parse_context &ctx, detail::material_table &table,
+                    detail::extension_collector &collector, Sink &sink)
 {
     for(pugi::xml_node node : robot.children("material"))
         if(std::optional<material<double>> mat = detail::extract_material(node, text, file, ctx))
         {
             table.emplace(mat->name, *mat);
             sink.on_material(*mat);
+            collector.collect(node, extension_owner::material, mat->name, 0);
         }
 }
 
@@ -62,11 +66,14 @@ void lift_inline_materials(link<double> &built, detail::material_table &table, S
 
 template <typename Sink>
 void emit_links(pugi::xml_node robot, std::string_view text, const std::filesystem::path &file,
-                parse_context &ctx, detail::material_table &table, Sink &sink)
+                parse_context &ctx, detail::material_table &table,
+                detail::extension_collector &collector, Sink &sink)
 {
     for(pugi::xml_node node : robot.children("link"))
     {
-        link<double> built = detail::extract_link(node, text, file, ctx, table);
+        detail::kept_elements kept;
+        link<double> built = detail::extract_link(node, text, file, ctx, table, kept);
+        collector.collect_link(node, built, kept);
         lift_inline_materials(built, table, sink);
         sink.on_link(built);
     }
@@ -81,11 +88,28 @@ std::optional<std::string> declared_version(pugi::xml_node robot)
 
 template <typename Sink>
 void emit_joints(pugi::xml_node robot, std::string_view text, const std::filesystem::path &file,
-                 parse_context &ctx, Sink &sink)
+                 parse_context &ctx, detail::extension_collector &collector, Sink &sink)
 {
     for(pugi::xml_node node : robot.children("joint"))
         if(std::optional<joint<double>> built = detail::extract_joint(node, text, file, ctx))
+        {
             sink.on_joint(*built);
+            collector.collect(node, extension_owner::joint, built->name, 0);
+        }
+}
+
+void emit_robot(pugi::xml_node robot, std::string_view text, const std::filesystem::path &file, parse_context &ctx, erased_sink &sink)
+{
+    detail::material_table table;
+    detail::extension_collector collector(text, file, ctx.log);
+    collector.collect(robot, extension_owner::robot, {}, 0);
+    sink.on_robot(robot_info{ std::string(robot.attribute("name").value()), declared_version(robot) });
+    emit_materials(robot, text, file, ctx, table, collector, sink);
+    emit_links(robot, text, file, ctx, table, collector, sink);
+    emit_joints(robot, text, file, ctx, collector, sink);
+    for(const extension &item : collector.sorted())
+        sink.on_extension(item);
+    sink.finish();
 }
 
 bool refuse_document(parse_context &context, const source_location &at, const std::string &reason)
@@ -119,14 +143,8 @@ void basic_parser<urdf_reader>::parse_erased(std::string_view source, erased_sin
     if(!detail::run_strictness(doc, source, file, m_context) && m_context.strict == strictness::fail)
         return;
     const pugi::xml_node robot = robot_root(doc);
-    if(!detail::check_identity(robot, source, file, m_context))
-        return;
-    sink.on_robot(robot_info{ std::string(robot.attribute("name").value()), declared_version(robot) });
-    detail::material_table table;
-    emit_materials(robot, source, file, m_context, table, sink);
-    emit_links(robot, source, file, m_context, table, sink);
-    emit_joints(robot, source, file, m_context, sink);
-    sink.finish();
+    if(detail::check_identity(robot, source, file, m_context))
+        emit_robot(robot, source, file, m_context, sink);
 }
 
 }

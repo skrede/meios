@@ -72,7 +72,13 @@ meios::expected<meios::load_result, meios::load_error> load_fixture(const std::s
                        log);
 }
 
-std::vector<note> parse_text(const std::string &text)
+struct parsed_text
+{
+    std::vector<note>             notes;
+    std::vector<meios::extension> extensions;
+};
+
+parsed_text parse_text(const std::string &text)
 {
     std::vector<note> notes;
     meios::source_stack sources{};
@@ -86,10 +92,10 @@ std::vector<note> parse_text(const std::string &text)
                               meios::material_policy::warn,
                               meios::strictness::fail,
                               "generated.urdf" };
-    meios::pod_recorder<meios::tree<double>> rec(capture, meios::topology_policy::fail);
+    meios::world_recorder rec(capture, meios::topology_policy::fail);
     meios::basic_parser<meios::urdf_reader> parser(ctx);
     parser.parse(text, rec);
-    return notes;
+    return { notes, rec.result().extensions };
 }
 
 }
@@ -150,19 +156,22 @@ TEST_CASE("an unrecognized joint attribute is named rather than left to its down
     REQUIRE(loaded->robot.joints.at(0).kind == meios::joint_kind::fixed);
 }
 
-TEST_CASE("each recognized extension block is disclosed under its own code", "[urdf][vocabulary]")
+TEST_CASE("each recognized extension block is delivered as an extension and warns nothing", "[urdf][vocabulary]")
 {
     for(const std::string tag : { "gazebo", "ros2_control", "transmission", "sensor" })
     {
         INFO(tag);
-        const std::vector<note> notes =
+        const parsed_text result =
             parse_text("<?xml version=\"1.0\"?>\n<robot name=\"extended\">\n"
                        "  <link name=\"base_link\"/>\n  <"
                        + tag + " name=\"block\"/>\n</robot>\n");
 
-        REQUIRE(naming(notes, meios::diagnostic_code::extension_ignored, tag) == 1);
-        REQUIRE(naming(notes, meios::diagnostic_code::unknown_element, tag) == 0);
-        REQUIRE(errors(notes) == 0);
+        REQUIRE(result.extensions.size() == 1);
+        REQUIRE(result.extensions.front().ns.empty());
+        REQUIRE(result.extensions.front().local == tag);
+        REQUIRE(std::none_of(result.notes.begin(), result.notes.end(), [&tag](const note &n) {
+            return n.message.find(tag) != std::string::npos;
+        }));
     }
 }
 

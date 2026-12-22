@@ -94,6 +94,29 @@ std::optional<collision<double>> read_collision(pugi::xml_node node, std::string
     return out;
 }
 
+void read_visuals(pugi::xml_node node, link<double> &out, std::string_view text,
+                  const std::filesystem::path &file, parse_context &ctx,
+                  const material_table &materials, kept_elements &kept)
+{
+    for(pugi::xml_node vis : node.children("visual"))
+        if(std::optional<visual<double>> built = read_visual(vis, text, file, ctx, materials))
+        {
+            out.visuals.push_back(*built);
+            kept.visuals.push_back(vis);
+        }
+}
+
+void read_collisions(pugi::xml_node node, link<double> &out, std::string_view text,
+                     const std::filesystem::path &file, parse_context &ctx, kept_elements &kept)
+{
+    for(pugi::xml_node col : node.children("collision"))
+        if(std::optional<collision<double>> built = read_collision(col, text, file, ctx))
+        {
+            out.collisions.push_back(*built);
+            kept.collisions.push_back(col);
+        }
+}
+
 }
 
 bool read_vec3(std::string_view text, vector3<double> &out, parse_context &ctx,
@@ -137,19 +160,17 @@ std::optional<material<double>> extract_material(pugi::xml_node node, std::strin
 
 link<double> extract_link(pugi::xml_node node, std::string_view text,
                           const std::filesystem::path &file, parse_context &ctx,
-                          const material_table &materials)
+                          const material_table &materials, kept_elements &kept)
 {
     link<double> out{};
     out.name = node.attribute("name").value();
     out.origin_loc = node_location(node, text, file);
     if(pugi::xml_node body = node.child("inertial"))
         out.body = read_inertial(body, ctx, node_location(body, text, file));
-    for(pugi::xml_node vis : node.children("visual"))
-        if(std::optional<visual<double>> built = read_visual(vis, text, file, ctx, materials))
-            out.visuals.push_back(*built);
-    for(pugi::xml_node col : node.children("collision"))
-        if(std::optional<collision<double>> built = read_collision(col, text, file, ctx))
-            out.collisions.push_back(*built);
+    if(out.body)
+        kept.inertial = node.child("inertial");
+    read_visuals(node, out, text, file, ctx, materials, kept);
+    read_collisions(node, out, text, file, ctx, kept);
     return out;
 }
 

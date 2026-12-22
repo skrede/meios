@@ -433,14 +433,15 @@ raised.
 
 ## Modeling gaps
 
-**Extension fragments are dropped, not carried through.** Robot-level `<gazebo>`,
-`<ros2_control>`, `<transmission>`, and `<sensor>` fragments are recognized, reported at the `warn`
-tier naming the element, and then discarded. The `extension` record, a located element tree keyed
-by namespace URI, and the model's `extensions` list exist, but no reader fills them yet. A consumer
-that needs simulator, controller, transmission, or sensor configuration cannot recover it from a
-loaded model and must read the source document itself. Preserving these losslessly is planned;
-until it lands, treat a meios load as lossy for everything outside the URDF kinematic and visual
-surface.
+**Extensions are carried as element trees, not interpreted.** `<gazebo>`, `<ros2_control>`,
+`<transmission>` and `<sensor>` blocks, and elements in a foreign namespace, are delivered as located
+extensions anchored to the element that holds them, kept in the model's `extensions` list, and written
+back by `flatten` and `bundle`. meios gives them no meaning: a consumer that needs simulator,
+controller, transmission or sensor configuration reads it out of the tree. The tree is not the source
+text either. Comments and processing instructions are left out, text is trimmed at both ends, and where
+text and child elements alternate, the text is joined into one string and its position among the
+children is lost. An element whose prefix no declaration binds, xacro left unexpanded, and a tree deeper
+than 128 levels are dropped, each with a located warning.
 
 **An unreadable `<axis>` on a `fixed` or `floating` joint leaves a zero vector in a field nothing
 reads.** The wiki states those two kinds do not use the axis, so this profile applies no rule to it
@@ -1558,7 +1559,7 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 
 | Claim | Carried by |
 |---|---|
-| Extension fragments are dropped, not carried through | `urdf_vocabulary.each recognized extension block is disclosed under its own code` and `urdf_material.a dropped robot-level ros2_control child raises a loud WARN naming it`. |
+| Extensions are carried as element trees, not interpreted | `urdf_vocabulary.each recognized extension block is delivered as an extension and warns nothing`, `urdf_material.the three robot-level blocks are delivered in document order and none is dropped`, and `urdf_extension.*` over the anchors, the order and what is dropped with a warning. The shape of a captured tree is carried by `xml_namespace.*`, and the write-back by `bundle_extension.*`. |
 | An unreadable `<axis>` on a `fixed` or `floating` joint leaves a zero vector | `urdf_axis.a zero axis on a fixed joint loads clean through the whole entry point`, against `urdf_axis.a zero axis on a turning joint loads with one warning at a real location` and `urdf_axis.every joint kind that uses its axis loads a zero one with one warning`. |
 | An inertia tensor is checked for admissibility, never for plausibility | `urdf_inertia.*` — six cases over the tensor rules, including `a real tensor sits orders of magnitude inside the boundary`. That plausibility is unchecked is the absence those six leave. |
 | A repeated element is silently ignored | **Nothing.** The published rule table carries no row for it, because a row states a diagnostic and this raises none, and no case asserts the silent acceptance either. |

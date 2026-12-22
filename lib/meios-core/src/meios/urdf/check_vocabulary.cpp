@@ -1,4 +1,5 @@
 #include "urdf_detail.h"
+#include "capture_detail.h"
 
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
@@ -16,9 +17,6 @@ namespace
 {
 
 constexpr std::string_view supported_version = "1.0";
-
-constexpr std::string_view extension_elements[] = { "gazebo", "ros2_control", "transmission",
-                                                    "sensor" };
 
 constexpr std::string_view robot_children[] = { "material", "link", "joint" };
 constexpr std::string_view robot_attributes[] = { "name", "version" };
@@ -107,19 +105,29 @@ std::string named(pugi::xml_node element)
     return out;
 }
 
-void check_children(pugi::xml_node element, const entry &known, std::string_view text,
-                    const std::filesystem::path &file, parse_context &ctx)
+std::string drop_message(pugi::xml_node parent, pugi::xml_node child, child_class kind)
+{
+    const std::string what = kind == child_class::xacro ? "unexpanded xacro " : kind == child_class::unknown ? "unrecognized " : "";
+    const std::string base = "dropping " + what + "element <" + named(child) + "> under <" + parent.name() + '>';
+    if(kind == child_class::unbound)
+        return base + ": its prefix is not bound to a namespace";
+    if(kind == child_class::malformed)
+        return base + ": it is not a well-formed qualified name";
+    return base;
+}
+
+void check_children(pugi::xml_node element, std::string_view text, const std::filesystem::path &file, parse_context &ctx, scope_cursor &scopes)
 {
     for(pugi::xml_node child : element.children())
     {
-        if(child.type() != pugi::node_element || contains(known.children, child.name()))
+        if(child.type() != pugi::node_element)
             continue;
-        const bool blessed = contains(extension_elements, child.name());
-        ctx.log.log(level::warn,
-                    blessed ? diagnostic_code::extension_ignored : diagnostic_code::unknown_element,
-                    node_location(child, text, file),
-                    std::string("dropping ") + (blessed ? "extension" : "unrecognized")
-                        + " element <" + named(child) + "> under <" + element.name() + '>');
+        const child_class kind = classify_child(element, child, scopes);
+        if(kind == child_class::standard || kind == child_class::block || kind == child_class::foreign)
+            continue;
+        const bool unnamed = kind == child_class::unbound || kind == child_class::malformed;
+        ctx.log.log(level::warn, unnamed ? diagnostic_code::unbound_prefix : diagnostic_code::unknown_element,
+                    node_location(child, text, file), drop_message(element, child, kind));
     }
 }
 
@@ -165,13 +173,13 @@ bool vocabulary_governs(std::string_view parent, std::string_view element)
 }
 
 bool check_vocabulary(pugi::xml_node element, std::string_view text,
-                      const std::filesystem::path &file, parse_context &ctx)
+                      const std::filesystem::path &file, parse_context &ctx, scope_cursor &scopes)
 {
     const entry *known = lookup(element.name());
     if(known == nullptr)
         return true;
     check_attributes(element, *known, text, file, ctx);
-    check_children(element, *known, text, file, ctx);
+    check_children(element, text, file, ctx, scopes);
     if(element.name() != std::string_view("robot"))
         return true;
     return check_version(element, text, file, ctx);

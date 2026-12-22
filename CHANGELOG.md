@@ -29,10 +29,10 @@ changes onwards to a stable `v1.0.0` release.
   `meios::extension_kind` (`element`, `attribute`), and the records `meios::extension_attribute`,
   `meios::extension_node` and `meios::extension_anchor`, which make up the located extension tree. An anchor names the
   owning element by kind and name, with an index among a link's visuals or collisions and the element path below the
-  owner. No reader fills the tree yet.
+  owner.
 - `meios::loop_kind` (`fixed`, `hinge`, `slider`, `ball`), the kind of joint that closes a loop.
 - `model<>::extensions`, the one list of a model's extensions, kept in document order. Each entry names its owner
-  through its anchor, so a consumer finds a link's or a joint's extensions by filtering the list. No reader fills it yet.
+  through its anchor, so a consumer finds a link's or a joint's extensions by filtering the list.
 - `meios::authored_pose`, a placement as the document wrote it: the frame it is relative to (empty where the format's
   default applies), the translation, the rotation as an `rpy` or a `quaternion` (`w` first, so name the members when
   filling one from a document that writes `x` first), whether an `rpy` is in degrees, and its location. `meios::link`,
@@ -87,6 +87,15 @@ changes onwards to a stable `v1.0.0` release.
 
 ### Changed
 
+- **Breaking.** The URDF reader delivers `<gazebo>`, `<ros2_control>`, `<transmission>` and `<sensor>` blocks, and
+  elements in a foreign namespace, through `on_extension` instead of dropping them with a warning. Each is a located
+  tree anchored to the robot, material, link, joint, visual, collision or inertial that holds it, pushed in document
+  order after the joints. A block has an empty `ns` and its element name as `local`; a foreign element is keyed by its
+  namespace URI, whatever its prefix. `load` keeps them in `model<>::extensions`, so `flatten` and `bundle` write them. A
+  sink without `on_extension` gets one `undelivered_data` info record with the count, and `extension_ignored` is no
+  longer logged for the four blocks. Unexpanded xacro left in the document is still dropped with `unknown_element`,
+  whether by the `xacro:` prefix or by a prefix bound to a xacro namespace, and an element whose prefix is unbound or
+  whose name is malformed is dropped with `unbound_prefix`, which was `unknown_element` before.
 - **Breaking.** `meios::diagnostic_code` gains nineteen enumerators after `unmatched_include_glob`, so no earlier value
   moves, and a consumer's exhaustive `switch` over the enumeration needs an arm for each. The readers and sources that
   raise most of them are still to come; the codes arrive together so the enumeration breaks once:

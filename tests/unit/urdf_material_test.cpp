@@ -52,16 +52,22 @@ struct msg_recorder
     }
 };
 
-meios::tree<double> parse_fixture(const std::string &name, meios::log_sink &log)
+template <typename Recorder>
+void parse_into(const std::string &name, meios::log_sink &log, Recorder &rec)
 {
     meios::source_stack sources{};
     meios::core_evaluator eval;
     meios::parse_context ctx{ sources, eval, log, meios::missing_asset::warn,
                               meios::topology_policy::fail, meios::material_policy::warn,
                               meios::strictness::fail, {} };
-    meios::pod_recorder<meios::tree<double>> rec(log, meios::topology_policy::fail);
     meios::basic_parser<meios::urdf_reader> parser(ctx);
     parser.parse(slurp(name), rec);
+}
+
+meios::tree<double> parse_fixture(const std::string &name, meios::log_sink &log)
+{
+    meios::pod_recorder<meios::tree<double>> rec(log, meios::topology_policy::fail);
+    parse_into(name, log, rec);
     return rec.result();
 }
 
@@ -131,26 +137,22 @@ TEST_CASE("an unnamed inline visual material captures its texture and does not l
     REQUIRE(robot.materials.empty());
 }
 
-TEST_CASE("a dropped robot-level ros2_control child raises a loud WARN naming it", "[urdf][material]")
+TEST_CASE("the three robot-level blocks are delivered in document order and none is dropped", "[urdf][material]")
 {
     std::vector<std::pair<meios::level, std::string>> entries;
     meios::log_sink_f capture{ msg_recorder{ entries } };
-    parse_fixture("robot_control_child.urdf", capture);
+    meios::world_recorder rec(capture, meios::topology_policy::fail);
+    parse_into("robot_control_child.urdf", capture, rec);
 
-    bool named = false;
-    int dropped = 0;
     for(const std::pair<meios::level, std::string> &entry : entries)
-    {
-        if(entry.first != meios::level::warn)
-            continue;
-        if(entry.second.find("dropping ") != std::string::npos)
-            ++dropped;
-        if(entry.second.find("ros2_control") != std::string::npos
-           && entry.second.find("system_hw") != std::string::npos)
-            named = true;
-    }
-    REQUIRE(named);
-    REQUIRE(dropped == 3);
+        REQUIRE(entry.second.find("dropping ") == std::string::npos);
+    const std::vector<meios::extension> &blocks = rec.result().extensions;
+    REQUIRE(blocks.size() == 3);
+    REQUIRE(blocks.at(0).local == "ros2_control");
+    REQUIRE(blocks.at(0).attributes.at(0).local == "name");
+    REQUIRE(blocks.at(0).attributes.at(0).value == "system_hw");
+    REQUIRE(blocks.at(1).local == "gazebo");
+    REQUIRE(blocks.at(2).local == "transmission");
 }
 
 TEST_CASE("a robot with only material/link children drops nothing", "[urdf][material]")

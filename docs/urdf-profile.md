@@ -370,7 +370,7 @@ this page would stand without it.
 | `<color>` | the `rgba` attribute | refuse | `vector_arity` | `rule:material-rgba-arity` |
 | any | a child element the profile does not describe | drop | `unknown_element` | `rule:unknown-element` |
 | any | an attribute the profile does not describe | drop | `unknown_attribute` | `rule:unknown-attribute` |
-| any | a `<gazebo>`, `<ros2_control>`, `<transmission>` or `<sensor>` block | drop | `extension_ignored` | `rule:extension-disclosed` |
+| any | a `<gazebo>`, `<ros2_control>`, `<transmission>` or `<sensor>` block | deliver as an extension | — | `rule:extension-delivered` |
 | `<robot>` | the `version` attribute | accept `1.0`, refuse anything else | `unsupported_version` | `rule:robot-version` |
 | `<link>` | the `name` attribute | refuse when absent, empty or blank | `empty_name` | `rule:link-name-required` |
 | `<joint>` | the `name` attribute | refuse when absent, empty or blank | `empty_name` | `rule:joint-name-required` |
@@ -458,22 +458,25 @@ thing many times.
 A hand-maintained list of tolerated unknown elements was deliberately not built. Any such list is a
 false refusal waiting for the first description that carries something nobody thought to add to it.
 
-**The four recognized extension blocks are disclosed under their own code and keep the parse claim
-standing.** `<gazebo>`, `<ros2_control>`, `<transmission>` and `<sensor>` are dropped exactly like any
-other content meios does not read, and the diagnostic still names them — but it carries
-`extension_ignored` rather than `unknown_element`, and that code clears nothing. The wiki explicitly
-permits this: of custom elements inside a `<link>` it says "A URDF will **ignore** these custom
-elements … and your particular program can parse the XML itself to get this information." Nearly every
-shipped robot description carries a simulation block, so a parse claim cleared by them would be clear
-for every real robot and would tell a consumer nothing.
+**The four recognized extension blocks are delivered as extensions and keep the parse claim
+standing.** `<gazebo>`, `<ros2_control>`, `<transmission>` and `<sensor>` reach the sink through
+`on_extension` as located element trees, with an empty namespace and the element's own name, each
+anchored to the element that holds it. An element in a foreign namespace is delivered the same way, keyed
+by its namespace URI rather than by its prefix. Neither logs anything. A sink without `on_extension` is
+told how many it did not get by one `undelivered_data` info record. The wiki leaves room for such
+content: of custom elements inside a `<link>` it says "A URDF will **ignore** these custom
+elements … and your particular program can parse the XML itself to get this information." Here the
+program does not have to. The four names are matched exactly, so `<Gazebo>` is an unrecognized element
+like any other, and an element whose prefix no declaration binds is dropped with an `unbound_prefix`
+warning, since nothing says which namespace it belongs to.
 
 **What the parse-completeness claim means.** A successful load reports `parsed` when meios read
 everything the document contained. It is cleared by exactly the outcomes above that drop or refuse
-authored content: an unrecognized element, an unrecognized attribute, an unsupported version, a
-refused fixed-length numeric attribute, and the XML-hygiene classes. It is **not** cleared by a
-disclosed extension block, and it is not a statement about the robot: a document may be parsed whole
-and still describe a topology meios refuses, or reference a mesh that is not on disk. Those are the
-two other claims, and the three are independent facts rather than a ranking.
+authored content: an unrecognized element, an unrecognized attribute, an element with an unbound prefix,
+an unsupported version, a refused fixed-length numeric attribute, and the XML-hygiene classes. A
+delivered extension clears no claim, and the claim is not a statement about the robot: a document may
+be parsed whole and still describe a topology meios refuses, or reference a mesh that is not on disk.
+Those are the two other claims, and the three are independent facts rather than a ranking.
 
 **The claim answers for the document, never for the log.** Silencing a class of diagnostic does not
 restore the content it reported: a document loaded with the document-validity setting at `skip`

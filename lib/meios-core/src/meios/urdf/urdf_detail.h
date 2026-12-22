@@ -19,6 +19,7 @@
 #include <pugixml.hpp>
 
 #include <string>
+#include <vector>
 #include <cstddef>
 #include <optional>
 #include <filesystem>
@@ -27,6 +28,8 @@
 
 namespace meios::detail
 {
+
+class scope_cursor;
 
 using material_table = std::unordered_map<std::string, material<double>>;
 
@@ -58,9 +61,18 @@ std::optional<material<double>> extract_material(pugi::xml_node node, std::strin
                                                  const std::filesystem::path &file,
                                                  parse_context &ctx);
 
+// The nodes behind the visuals and collisions a link was given, in the record's order, and behind its inertial, empty
+// when it has none.
+struct kept_elements
+{
+    std::vector<pugi::xml_node> visuals;
+    std::vector<pugi::xml_node> collisions;
+    pugi::xml_node inertial;
+};
+
 link<double> extract_link(pugi::xml_node node, std::string_view text,
                           const std::filesystem::path &file, parse_context &ctx,
-                          const material_table &materials);
+                          const material_table &materials, kept_elements &kept);
 
 // Empty for an unresolvable kind or a bounded kind with no usable limit: a joint is structural, so a malformed one is
 // refused rather than completed.
@@ -105,13 +117,14 @@ void report_structural(parse_context &ctx, const source_location &loc, diagnosti
 bool run_strictness(pugi::xml_node document, std::string_view text,
                     const std::filesystem::path &file, parse_context &ctx);
 
-// Extension blocks and unrecognized elements hold content this library does not describe, so the descent skips them.
+// Extension blocks, foreign and unrecognized elements hold content this library does not describe, so the descent skips
+// them.
 bool vocabulary_governs(std::string_view parent, std::string_view element);
 
 // The returned flag is cleared only by a structural refusal, never by a disclosure: dropping unrecognized content is
 // legal at every document-validity setting.
 bool check_vocabulary(pugi::xml_node element, std::string_view text,
-                      const std::filesystem::path &file, parse_context &ctx);
+                      const std::filesystem::path &file, parse_context &ctx, scope_cursor &scopes);
 
 // Also refuses joints naming a link or mimic target the document never declared. Every rule is structural, so the flag
 // is false at every document-validity setting; it reads the pugi node because a record carries no file and line.
