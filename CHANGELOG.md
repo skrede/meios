@@ -120,7 +120,8 @@ changes onwards to a stable `v1.0.0` release.
   moves, and a consumer's exhaustive `switch` over the enumeration needs an arm for each. The readers and sources that
   raise most of them are still to come; the codes arrive together so the enumeration breaks once:
   - `unsupported_element`: an element the format defines that meios does not read.
-  - `foreign_element_dropped`: an element in a foreign namespace, dropped with a disclosure.
+  - `foreign_element_dropped`: an extension tree nested too deep, or an attribute of an inline material that an earlier
+    definition gives another value, dropped with a disclosure.
   - `unsupported_construct`: a construct outside the supported subset, such as an include, a nested model, a world, an
     automatic inertial or an unsupported joint type.
   - `plugin_refused`: a plugin, refused by default.

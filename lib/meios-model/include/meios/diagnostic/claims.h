@@ -95,8 +95,9 @@ constexpr completeness cleared_by(diagnostic_code code) noexcept
         case diagnostic_code::duplicate_expanded_attribute: return completeness::parsed;
         case diagnostic_code::unreadable_archive:           return completeness::parsed;
         case diagnostic_code::unexpected_root:              return completeness::parsed;
-        // A foreign element or a plugin dropped with a disclosure carries nothing meios claims, and data a sink has no
-        // callback for leaves the model whole, so neither clears a claim.
+        // An extension tree nested too deep, a material attribute an earlier definition already set, and a plugin are
+        // dropped with a disclosure and carry nothing meios claims; data a sink has no callback for leaves the model
+        // whole. None clears a claim.
         case diagnostic_code::foreign_element_dropped:      return completeness::none;
         case diagnostic_code::plugin_dropped:               return completeness::none;
         case diagnostic_code::undelivered_data:             return completeness::none;

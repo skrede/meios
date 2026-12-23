@@ -7,6 +7,7 @@
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/diagnostic_code.h"
+#include "meios/diagnostic/source_location.h"
 
 #include <pugixml.hpp>
 
@@ -123,7 +124,17 @@ std::string drop_message(pugi::xml_node element, pugi::xml_attribute attr, attri
 
 void check_declarations(pugi::xml_node element, std::string_view text, const std::filesystem::path &file, parse_context &ctx)
 {
-    const auto warn = [&](diagnostic_code code, const std::string &message) { ctx.log.log(level::warn, code, node_location(element, text, file), message); };
+    std::string owner;
+    source_location at;
+    const auto warn = [&](diagnostic_code code, const std::string &what, const std::string &rule)
+    {
+        if(owner.empty())
+        {
+            owner = named(element);
+            at    = node_location(element, text, file);
+        }
+        ctx.log.log(level::warn, code, at, "ignoring " + what + " on <" + owner + ">: " + rule);
+    };
     for(pugi::xml_attribute attr : element.attributes())
     {
         const std::string name = attr.name();
@@ -131,9 +142,9 @@ void check_declarations(pugi::xml_node element, std::string_view text, const std
             continue;
         const std::string uri = attr.value();
         if(name == "xmlns" && !uri.empty())
-            warn(diagnostic_code::extension_ignored, "ignoring default namespace \"" + uri + "\" on <" + named(element) + ">: URDF elements are in no namespace");
+            warn(diagnostic_code::extension_ignored, "default namespace \"" + uri + '"', "URDF elements are in no namespace");
         if(const declaration_fault fault = classify_declaration(name, uri); fault != declaration_fault::none)
-            warn(diagnostic_code::unbound_prefix, "ignoring declaration '" + name + "' on <" + named(element) + ">: " + std::string(declaration_rule(fault)));
+            warn(diagnostic_code::unbound_prefix, "declaration '" + name + '\'', std::string(declaration_rule(fault)));
     }
 }
 

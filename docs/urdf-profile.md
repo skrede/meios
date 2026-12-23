@@ -496,8 +496,12 @@ everything the document contained. It is cleared by exactly the outcomes above t
 authored content: an unrecognized element, an unrecognized attribute, an element or an attribute with an
 unbound prefix, an illegal namespace declaration, two attributes with one expanded name, extension
 content of a repeated element or a shape the reader passes over, an unsupported version, a refused
-fixed-length numeric attribute, and the XML-hygiene classes. A delivered extension clears no claim, and the claim is not a statement about the robot: a document may
-be parsed whole and still describe a topology meios refuses, or reference a mesh that is not on disk.
+fixed-length numeric attribute, and the XML-hygiene classes. Two drops of extension content leave it
+standing, each with a located `foreign_element_dropped` warning: a tree nested deeper than 128 levels, and
+a namespaced attribute of an inline material that an earlier definition of the material gives another
+value. A delivered extension clears no claim, and the claim is not a statement about the robot: a
+document may be parsed whole and still describe a topology meios refuses, or reference a mesh that is
+not on disk.
 Those are the two other claims, and the three are independent facts rather than a ranking.
 
 **The claim answers for the document, never for the log.** Silencing a class of diagnostic does not
