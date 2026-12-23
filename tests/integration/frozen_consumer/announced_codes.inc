@@ -17,3 +17,4 @@ case meios::diagnostic_code::unwritable_model: return "unwritable_model";
 case meios::diagnostic_code::unwritable_joint_kind: return "unwritable_joint_kind";
 case meios::diagnostic_code::undelivered_data: return "undelivered_data";
 case meios::diagnostic_code::unexpected_root: return "unexpected_root";
+case meios::diagnostic_code::ignored_extension_dropped: return "ignored_extension_dropped";

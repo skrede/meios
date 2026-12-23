@@ -22,10 +22,11 @@ constexpr std::array<code, 3> leaves_every_claim{code::foreign_element_dropped, 
 constexpr std::array<code, 4> leaves_undeployed{code::archive_entry_refused, code::archive_limit_exceeded, code::unwritable_model,
                                                 code::unwritable_joint_kind};
 
-constexpr std::array<code, 12> leaves_unparsed{code::unsupported_element, code::unsupported_construct, code::plugin_refused,
+constexpr std::array<code, 13> leaves_unparsed{code::unsupported_element, code::unsupported_construct, code::plugin_refused,
                                                code::malformed_pose, code::frame_cycle, code::unknown_frame,
                                                code::reserved_frame_name, code::missing_axis, code::unbound_prefix,
-                                               code::duplicate_expanded_attribute, code::unreadable_archive, code::unexpected_root};
+                                               code::duplicate_expanded_attribute, code::unreadable_archive, code::unexpected_root,
+                                               code::ignored_extension_dropped};
 
 meios::completeness claims_after(code raised)
 {

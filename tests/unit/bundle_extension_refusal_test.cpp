@@ -55,12 +55,6 @@ std::vector<meios::extension> unwritable_cases()
 {
     meios::extension_node child_xmlns = node("urn:x", "c");
     child_xmlns.attributes.push_back(attr("", "xmlns", "urn:y"));
-    meios::extension_node padded = node("urn:x", "c");
-    padded.text                  = "a ";
-    meios::extension with_node   = attribute("urn:x", "k", "1", at(extension_owner::link, "base_link"));
-    meios::extension with_attr   = with_node;
-    with_node.children.push_back(node("urn:x", "c"));
-    with_attr.attributes.push_back(attr("", "v", "1"));
     return {
             element("urn:x", "a b", at(extension_owner::robot, "")),
             element("urn:x", "a:b", at(extension_owner::robot, "")),
@@ -77,6 +71,18 @@ std::vector<meios::extension> unwritable_cases()
             with_child(child_xmlns),
             with_attributes({attr("urn:a", "k", "1"), attr("urn:a", "k", "2")}),
             nested(129),
+    };
+}
+
+std::vector<meios::extension> altered_content_cases()
+{
+    meios::extension_node padded = node("urn:x", "c");
+    padded.text                  = "a ";
+    meios::extension with_node   = attribute("urn:x", "k", "1", at(extension_owner::link, "base_link"));
+    meios::extension with_attr   = with_node;
+    with_node.children.push_back(node("urn:x", "c"));
+    with_attr.attributes.push_back(attr("", "v", "1"));
+    return {
             with_text(" a"),
             with_text("a\n"),
             with_text(" \t\r\n"),
@@ -95,18 +101,24 @@ void require_refused(const meios::model<double> &robot)
     REQUIRE(coded(result, meios::diagnostic_code::unwritable_model) == 1);
 }
 
-}
-
-TEST_CASE("an extension the read-back would drop or reinterpret is refused and nothing is written", "[bundle][extension]")
+void require_each_refused(const std::vector<meios::extension> &items)
 {
     std::size_t index = 0;
-    for(const meios::extension &item : unwritable_cases())
+    for(const meios::extension &item : items)
     {
         INFO("case " << index++);
         meios::model<double> robot = base_robot();
         robot.extensions.push_back(item);
         require_refused(robot);
     }
+}
+
+}
+
+TEST_CASE("an extension the read-back would drop or reinterpret is refused and nothing is written", "[bundle][extension]")
+{
+    require_each_refused(unwritable_cases());
+    require_each_refused(altered_content_cases());
 }
 
 TEST_CASE("two attribute extensions with one expanded name on one element are refused", "[bundle][extension]")

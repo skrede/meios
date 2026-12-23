@@ -93,8 +93,8 @@ changes onwards to a stable `v1.0.0` release.
   with `unknown_attribute` before; `flatten` and `bundle` now write it back. Where several visuals define one material
   inline, the material keeps the first value of each attribute, and another value is dropped with
   `foreign_element_dropped`. One on or inside a repeated element the reader ignores, such as a second `<axis>`, or a
-  shape it passes over is not delivered and warns with `foreign_element_dropped`, where it warned with
-  `unknown_attribute` before; the new code does not withdraw the `parsed` claim, which the old one did.
+  shape it passes over is not delivered and warns with `ignored_extension_dropped`, where it warned with
+  `unknown_attribute` before; both withdraw the `parsed` claim.
 
 ### Changed
 
@@ -113,9 +113,10 @@ changes onwards to a stable `v1.0.0` release.
   whether by the `xacro:` prefix or by a prefix bound to a xacro namespace, and an element whose prefix is unbound or
   whose name is malformed is dropped with `unbound_prefix`, which was `unknown_element` before. A block or a foreign
   element inside a repeated element the reader ignores, such as a second `<axis>`, or inside a shape it passes over is
-  not delivered and warns with `foreign_element_dropped`, where a foreign element warned with `unknown_element` and a
-  block with `extension_ignored` before; `unknown_element` withdrew the `parsed` claim, and the new code does not.
-- **Breaking.** `meios::diagnostic_code` gains nineteen enumerators after `unmatched_include_glob`, so no earlier value
+  not delivered and warns with `ignored_extension_dropped`, where a foreign element warned with `unknown_element` and a
+  block with `extension_ignored` before. The new code withdraws the `parsed` claim, as `unknown_element` did and
+  `extension_ignored` did not.
+- **Breaking.** `meios::diagnostic_code` gains twenty enumerators after `unmatched_include_glob`, so no earlier value
   moves, and a consumer's exhaustive `switch` over the enumeration needs an arm for each. The readers and sources that
   raise most of them are still to come; the codes arrive together so the enumeration breaks once:
   - `unsupported_element`: an element the format defines that meios does not read.
@@ -138,6 +139,7 @@ changes onwards to a stable `v1.0.0` release.
   - `unwritable_joint_kind`: a joint kind URDF cannot express.
   - `undelivered_data`: data a sink has no callback for, reported at info level.
   - `unexpected_root`: a root element of another format.
+  - `ignored_extension_dropped`: extension content inside a repeated element or a shape the reader passes over.
 - **Breaking.** `meios::joint_kind::ball` is appended after `planar`: a joint rotating freely about a point, with three
   degrees of freedom. The URDF reader never produces it. A consumer's exhaustive `switch` over the enumeration needs an
   arm for it.

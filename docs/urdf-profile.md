@@ -489,13 +489,14 @@ an extension.
 
 Extension content of a repeated element the reader ignores, such as a second `<axis>`, or of a shape it
 passes over in a `<geometry>`, is not delivered: each foreign element, block and namespaced attribute in it
-is dropped with a located `foreign_element_dropped` warning, which clears no claim.
+is dropped with a located `ignored_extension_dropped` warning, which withdraws the parse claim.
 
 **What the parse-completeness claim means.** A successful load reports `parsed` when meios read
 everything the document contained. It is cleared by exactly the outcomes above that drop or refuse
 authored content: an unrecognized element, an unrecognized attribute, an element or an attribute with an
-unbound prefix, an illegal namespace declaration, two attributes with one expanded name, an unsupported version, a refused fixed-length numeric attribute, and the XML-hygiene classes. A
-delivered extension clears no claim, and the claim is not a statement about the robot: a document may
+unbound prefix, an illegal namespace declaration, two attributes with one expanded name, extension
+content of a repeated element or a shape the reader passes over, an unsupported version, a refused
+fixed-length numeric attribute, and the XML-hygiene classes. A delivered extension clears no claim, and the claim is not a statement about the robot: a document may
 be parsed whole and still describe a topology meios refuses, or reference a mesh that is not on disk.
 Those are the two other claims, and the three are independent facts rather than a ranking.
 

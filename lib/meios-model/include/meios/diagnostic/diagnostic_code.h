@@ -83,6 +83,7 @@ enum class diagnostic_code
     unwritable_joint_kind,
     undelivered_data,
     unexpected_root,
+    ignored_extension_dropped,
 };
 
 constexpr std::string_view to_string(diagnostic_code code) noexcept
@@ -164,6 +165,7 @@ constexpr std::string_view to_string(diagnostic_code code) noexcept
         case diagnostic_code::unwritable_joint_kind:        return "unwritable_joint_kind";
         case diagnostic_code::undelivered_data:             return "undelivered_data";
         case diagnostic_code::unexpected_root:              return "unexpected_root";
+        case diagnostic_code::ignored_extension_dropped:    return "ignored_extension_dropped";
     }
     return "unknown";
 }

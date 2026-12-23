@@ -1,5 +1,7 @@
 #include "urdf_extension_probe.h"
 
+#include <meios/diagnostic/claims.h>
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
@@ -47,12 +49,12 @@ int line_of(const std::string &text, std::string_view piece)
     return 1 + static_cast<int>(std::count(text.begin(), text.begin() + static_cast<std::ptrdiff_t>(text.find(piece)), '\n'));
 }
 
-// Whether exactly one record names the item, as foreign content dropped on the line it is written on.
+// Whether exactly one record names the item, as ignored content dropped on the line it is written on.
 bool dropped_once(const reading &result, std::string_view item, int line)
 {
     const auto names = [item](const meios::captured_diagnostic &one) { return one.message.find(item) != std::string::npos; };
     const auto found = std::ranges::find_if(result.records, names);
-    return std::ranges::count_if(result.records, names) == 1 && found->code == meios::diagnostic_code::foreign_element_dropped && found->loc.line == line;
+    return std::ranges::count_if(result.records, names) == 1 && found->code == meios::diagnostic_code::ignored_extension_dropped && found->loc.line == line;
 }
 
 }
@@ -93,7 +95,7 @@ TEST_CASE("a foreign attribute written twice on an ignored element is named once
     const reading result = read_text(revolute(R"(<axis xyz="0 0 1"/><axis xyz="1 0 0" sim:k="1" sim:k="2"/>)"), meios::strictness::warn);
 
     CHECK(placed(result).empty());
-    CHECK(coded(result, meios::diagnostic_code::foreign_element_dropped, "'sim:k'") == 1);
+    CHECK(coded(result, meios::diagnostic_code::ignored_extension_dropped, "'sim:k'") == 1);
     CHECK(coded(result, meios::diagnostic_code::duplicate_attribute) == 1);
     CHECK(result.records.size() == 2);
 }
@@ -140,4 +142,15 @@ TEST_CASE("foreign content of the elements the reader takes is delivered without
 
     CHECK(placed(result).size() == 9);
     CHECK(result.records.empty());
+}
+
+TEST_CASE("extension content lost in an ignored element withdraws only the parse claim", "[urdf][extension]")
+{
+    for(const std::string item : {"<axis xyz=\"1 0 0\"><sim:x/></axis>", "<axis xyz=\"1 0 0\"><gazebo/></axis>", "<axis xyz=\"1 0 0\" sim:k=\"1\"/>"})
+    {
+        CAPTURE(item);
+        const meios::completeness claims = meios::claims_from(read_text(revolute("<axis xyz=\"0 0 1\"/>" + item)).records);
+        CHECK(claims == (meios::completeness::topology_valid | meios::completeness::deployment_complete));
+    }
+    CHECK(meios::claims_from(read_text(revolute(R"(<axis xyz="0 0 1"><sim:x/></axis><axis xyz="1 0 0"/>)")).records) == meios::all_claims);
 }

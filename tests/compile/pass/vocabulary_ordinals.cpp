@@ -30,3 +30,4 @@ static_assert(static_cast<std::int32_t>(meios::diagnostic_code::unwritable_model
 static_assert(static_cast<std::int32_t>(meios::diagnostic_code::unwritable_joint_kind) == 72);
 static_assert(static_cast<std::int32_t>(meios::diagnostic_code::undelivered_data) == 73);
 static_assert(static_cast<std::int32_t>(meios::diagnostic_code::unexpected_root) == 74);
+static_assert(static_cast<std::int32_t>(meios::diagnostic_code::ignored_extension_dropped) == 75);

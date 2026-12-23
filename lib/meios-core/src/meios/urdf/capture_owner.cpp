@@ -13,6 +13,7 @@
 
 #include <pugixml.hpp>
 
+#include <set>
 #include <array>
 #include <string>
 #include <vector>
@@ -93,6 +94,7 @@ void extension_collector::walk(pugi::xml_node owner_element, const extension_anc
         const host at = std::move(open.back());
         open.pop_back();
         deliver_attributes(at.element, {owner.owner, owner.name, owner.index, at.path});
+        child_filter filter(at.element);
         for(pugi::xml_node child : at.element.children())
         {
             if(child.type() != pugi::node_element)
@@ -100,7 +102,7 @@ void extension_collector::walk(pugi::xml_node owner_element, const extension_anc
             const child_class kind = classify_child(at.element, child, m_scopes);
             if(kind == child_class::block || kind == child_class::foreign)
                 deliver(child, kind, {owner.owner, owner.name, owner.index, at.path});
-            else if(kind == child_class::standard && is_ignored(at.element, child))
+            else if(kind == child_class::standard && filter.ignores(child))
                 warn_ignored(child, m_scopes, m_input);
             else if(kind == child_class::standard && !holds_owners(at.element) && child != apart)
                 open.push_back({child, below(at.path, child.name())});
@@ -124,11 +126,12 @@ void extension_collector::deliver(pugi::xml_node element, child_class kind, exte
 void extension_collector::deliver_attributes(pugi::xml_node element, const extension_anchor &anchor)
 {
     std::vector<source_location> places;
+    std::set<std::string_view> seen;
     std::size_t index = 0;
     for(pugi::xml_attribute attr : element.attributes())
     {
         const std::size_t position = index++;
-        if(classify_attribute(element, attr, m_scopes) != attribute_class::foreign || element.attribute(attr.name()) != attr)
+        if(classify_attribute(element, attr, m_scopes) != attribute_class::foreign || !seen.insert(attr.name()).second)
             continue;
         if(places.empty())
             places = attribute_locations(m_input, element);

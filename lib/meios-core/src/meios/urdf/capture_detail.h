@@ -15,6 +15,7 @@
 #include <pugixml.hpp>
 
 #include <map>
+#include <set>
 #include <array>
 #include <string>
 #include <vector>
@@ -79,8 +80,20 @@ std::string drop_message(pugi::xml_node parent, pugi::xml_node child, child_clas
 
 std::string drop_message(pugi::xml_node element, pugi::xml_attribute attr, attribute_class kind);
 
-// Whether the reader passes a standard child over because it takes another of its kind.
-bool is_ignored(pugi::xml_node parent, pugi::xml_node child);
+// Tells which standard children of one element the reader passes over because it takes another of their kind. Ask once
+// for each, in document order.
+class child_filter
+{
+public:
+    explicit child_filter(pugi::xml_node parent);
+
+    bool ignores(pugi::xml_node child);
+
+private:
+    std::string_view m_parent;
+    pugi::xml_node m_shape;
+    std::set<std::string_view> m_seen;
+};
 
 // Names what an ignored element holds that would have been delivered; the vocabulary check names the rest.
 void warn_ignored(pugi::xml_node ignored, scope_cursor &scopes, const capture_input &in);

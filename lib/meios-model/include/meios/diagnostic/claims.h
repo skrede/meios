@@ -100,6 +100,8 @@ constexpr completeness cleared_by(diagnostic_code code) noexcept
         case diagnostic_code::foreign_element_dropped:      return completeness::none;
         case diagnostic_code::plugin_dropped:               return completeness::none;
         case diagnostic_code::undelivered_data:             return completeness::none;
+        // Content the reader would have delivered from the element it takes was authored and never reached the model.
+        case diagnostic_code::ignored_extension_dropped:    return completeness::parsed;
         // An archive entry that cannot be served is an asset that did not deploy, and a model the writer cannot express
         // is output that did not.
         case diagnostic_code::archive_entry_refused:        return completeness::deployment_complete;

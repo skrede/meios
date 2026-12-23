@@ -450,8 +450,8 @@ declaration binds, xacro left unexpanded, and a tree deeper than 128 levels. So 
 blocks whose own `xmlns` names a xacro namespace or `http://www.w3.org/2000/xmlns/`. Where several
 visuals define one material inline, the material keeps the first value of each foreign attribute, and a
 differing later value is dropped with a `foreign_element_dropped` warning. Each extension inside a
-repeated element the reader ignores, or inside a shape it passes over, is dropped with the same warning,
-as the repeated-element entry below says. The writer refuses an extension it could not write faithfully,
+repeated element the reader ignores, or inside a shape it passes over, is dropped with an
+`ignored_extension_dropped` warning, as the repeated-element entry below says. The writer refuses an extension it could not write faithfully,
 and it skips, with a warning, one whose anchor names an element the written file does not have or whose
 path leads into another record. The [engine guide](engine-guide.md#extensions) lists what is dropped and
 what the writer refuses.
@@ -492,9 +492,9 @@ joint, two `<inertial>` elements in one link, or a second `<axis>`, `<limit>`, `
 at any level. The specification says nothing about how many of these an element may carry, and the
 reader has never counted. The silence is about the element itself. An extension it holds is not
 delivered either, but it is named: each foreign element, each foreign attribute and each block such as
-`<gazebo>` in a second `<axis>` is dropped with a located `foreign_element_dropped` warning. The same
-holds for a shape the reader passes over where one `<geometry>` holds several. An unrecognized element or
-an unbound prefix in there still raises its usual warning.
+`<gazebo>` in a second `<axis>` is dropped with a located `ignored_extension_dropped` warning, which
+withdraws the parse claim. The same holds for a shape the reader passes over where one `<geometry>`
+holds several. An unrecognized element or an unbound prefix in there still raises its usual warning.
 
 **An empty fixed-length numeric attribute is silently accepted.** A `<origin xyz="  "/>`, a `<mesh
 scale=""/>` or a `<color rgba=""/>` carries zero tokens where the reader wants three or four. It is
@@ -1264,7 +1264,7 @@ holds.
 check is the Name production of XML 1.0 (fifth edition, section 2.3), which admits a colon anywhere
 and the non-ASCII name characters. `xacro:name=":a"`, `"a::b"` and `"a:b:c"` make elements of those
 names here and under xacro, and the robot model then drops each under a link with an
-`unknown_element` warning. Text the production refuses, such as `a b` or `1x`, refuses here under
+`unbound_prefix` warning. Text the production refuses, such as `a b` or `1x`, refuses here under
 `xacro_structural_error`, naming the text, so evaluated text cannot write markup into the output.
 xacro writes that text into its output as it is, so there `<a b/>` and `<1x/>` make a document that
 is not XML. Measured on a link holding `<xacro:element xacro:name="…"/>` for each of the five

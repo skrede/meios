@@ -9,6 +9,7 @@
 
 #include <pugixml.hpp>
 
+#include <set>
 #include <string>
 #include <vector>
 #include <cstddef>
@@ -32,27 +33,35 @@ pugi::xml_node shape_read(pugi::xml_node geometry)
 void warn_attributes(pugi::xml_node element, const std::string &reason, scope_cursor &scopes, const capture_input &in)
 {
     std::vector<source_location> places;
+    std::set<std::string_view> seen;
     std::size_t index = 0;
     for(pugi::xml_attribute attr : element.attributes())
     {
         const std::size_t position = index++;
         const attribute_class kind = classify_attribute(element, attr, scopes);
-        if(kind != attribute_class::foreign || element.attribute(attr.name()) != attr)
+        if(kind != attribute_class::foreign || !seen.insert(attr.name()).second)
             continue;
         if(places.empty())
             places = attribute_locations(in, element);
-        in.log.log(level::warn, diagnostic_code::foreign_element_dropped, places[position], drop_message(element, attr, kind) + reason);
+        in.log.log(level::warn, diagnostic_code::ignored_extension_dropped, places[position], drop_message(element, attr, kind) + reason);
     }
 }
 
 }
 
-bool is_ignored(pugi::xml_node parent, pugi::xml_node child)
+child_filter::child_filter(pugi::xml_node parent)
+        : m_parent(parent.name())
+        , m_shape(m_parent == "geometry" ? shape_read(parent) : pugi::xml_node())
+        , m_seen()
+{
+}
+
+bool child_filter::ignores(pugi::xml_node child)
 {
     const std::string_view name = child.name();
-    if(parent.name() == std::string_view("robot") || name == "visual" || name == "collision")
+    if(m_parent == "robot" || name == "visual" || name == "collision")
         return false;
-    return child != (parent.name() == std::string_view("geometry") ? shape_read(parent) : parent.child(child.name()));
+    return m_parent == "geometry" ? child != m_shape : !m_seen.insert(name).second;
 }
 
 void warn_ignored(pugi::xml_node ignored, scope_cursor &scopes, const capture_input &in)
@@ -65,7 +74,7 @@ void warn_ignored(pugi::xml_node ignored, scope_cursor &scopes, const capture_in
         open.pop_back();
         const child_class kind = at == ignored ? child_class::standard : classify_child(at.parent(), at, scopes);
         if(kind == child_class::block || kind == child_class::foreign)
-            in.log.log(level::warn, diagnostic_code::foreign_element_dropped, in.lines.locate(at.offset_debug(), in.file), drop_message(at.parent(), at, kind) + reason);
+            in.log.log(level::warn, diagnostic_code::ignored_extension_dropped, in.lines.locate(at.offset_debug(), in.file), drop_message(at.parent(), at, kind) + reason);
         if(kind != child_class::standard)
             continue;
         warn_attributes(at, reason, scopes, in);

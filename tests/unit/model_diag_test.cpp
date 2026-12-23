@@ -24,7 +24,7 @@ struct named_code
     std::string_view text;
 };
 
-constexpr std::array<named_code, 19> appended_codes{{
+constexpr std::array<named_code, 20> appended_codes{{
     {meios::diagnostic_code::unsupported_element, "unsupported_element"},
     {meios::diagnostic_code::foreign_element_dropped, "foreign_element_dropped"},
     {meios::diagnostic_code::unsupported_construct, "unsupported_construct"},
@@ -44,6 +44,7 @@ constexpr std::array<named_code, 19> appended_codes{{
     {meios::diagnostic_code::unwritable_joint_kind, "unwritable_joint_kind"},
     {meios::diagnostic_code::undelivered_data, "undelivered_data"},
     {meios::diagnostic_code::unexpected_root, "unexpected_root"},
+    {meios::diagnostic_code::ignored_extension_dropped, "ignored_extension_dropped"},
 }};
 
 struct capture
