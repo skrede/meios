@@ -60,7 +60,8 @@ inline captured capture(const std::string &text, std::string_view root_name)
     const meios::detail::line_index lines(text);
     const std::filesystem::path file("capture.urdf");
     recording_log log;
-    std::optional<meios::extension_node> node = meios::detail::capture_tree(root, meios::detail::scope_above(root, root), {text, lines, file, log});
+    meios::detail::namespace_scope scope      = meios::detail::scope_above(root, root);
+    std::optional<meios::extension_node> node = meios::detail::capture_tree(root, scope, {text, lines, file, log});
     CHECK(std::ranges::all_of(log.notes, [](const note &one) { return one.lvl == meios::level::warn && one.loc.line > 0; }));
     return captured{std::move(node), std::move(log.notes)};
 }

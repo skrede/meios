@@ -52,7 +52,8 @@ if(TARGET urdf_extension_test)
     target_sources(urdf_extension_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/urdf_extension_owner_test.cpp)
     target_sources(urdf_extension_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/urdf_extension_xacro_test.cpp)
     target_sources(urdf_extension_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/urdf_extension_attribute_test.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/unit/urdf_extension_scope_test.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/unit/urdf_extension_scope_test.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/unit/urdf_extension_ignored_test.cpp)
     target_link_libraries(urdf_extension_test PRIVATE meios::bundle)
 endif()
 if(TARGET load_into_test)

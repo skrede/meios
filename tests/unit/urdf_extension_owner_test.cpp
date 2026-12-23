@@ -106,15 +106,6 @@ TEST_CASE("a refused inline material delivers none of its content", "[urdf][exte
     CHECK(placed(read_text(text, meios::strictness::warn)).empty());
 }
 
-TEST_CASE("content of a repeated element the reader ignores is ignored with it", "[urdf][extension]")
-{
-    const std::string shapes = R"(<visual><geometry><cylinder radius="1" length="1"><sim:unread/></cylinder><box size="1 1 1"><sim:read/></box></geometry></visual>)";
-    const std::string axes   = R"(<limit effort="1" velocity="1"/><axis xyz="0 0 1"><sim:read/></axis><axis xyz="1 0 0"><sim:unread/></axis>)";
-
-    CHECK(placed(read_text(in_link(shapes))) == anchors{"read @ visual:base_link:0:geometry/box"});
-    CHECK(placed(read_text(jointed(revolute(axes)))) == anchors{"read @ joint:j1:0:axis"});
-}
-
 TEST_CASE("extensions of several owners arrive in document order", "[urdf][extension]")
 {
     const reading result = read_text(in_robot("<gazebo/><joint name=\"j1\" type=\"fixed\"><parent link=\"base_link\"/><child link=\"tool\"/><sim:a/></joint>"

@@ -306,7 +306,7 @@ reader are located the same way.
 | A tree nested deeper than 128 levels | Dropped whole with a `foreign_element_dropped` warning. |
 | A foreign attribute on a material that an earlier visual already defined, with another value | The material keeps the first value. The other is dropped with a `foreign_element_dropped` warning. |
 | Content of an element the reader dropped, such as a refused visual | Dropped with that element, whose own diagnostic names it. |
-| Content of a repeated element the reader ignores, such as a second `<axis>` | **Ignored without a warning**, as the element itself is. See [known limitations](known-limitations.md#modeling-gaps). |
+| Extension content of a repeated element the reader ignores, such as a second `<axis>`, or of a shape it passes over in a `<geometry>` | Each foreign element, block and foreign attribute in it is dropped with a `foreign_element_dropped` warning. The repeated element itself is still ignored without one. See [known limitations](known-limitations.md#modeling-gaps). |
 | Comments and processing instructions | Left out. |
 
 No warning in this table fails a load; an element the reader refused may, by its own diagnostic. One

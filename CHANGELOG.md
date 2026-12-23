@@ -92,7 +92,9 @@ changes onwards to a stable `v1.0.0` release.
   path names the element that carries it. An `xml:` attribute arrives in the XML namespace. Such an attribute was dropped
   with `unknown_attribute` before; `flatten` and `bundle` now write it back. Where several visuals define one material
   inline, the material keeps the first value of each attribute, and another value is dropped with
-  `foreign_element_dropped`.
+  `foreign_element_dropped`. One on or inside a repeated element the reader ignores, such as a second `<axis>`, or a
+  shape it passes over is not delivered and warns with `foreign_element_dropped`, where it warned with
+  `unknown_attribute` before; the new code does not withdraw the `parsed` claim, which the old one did.
 
 ### Changed
 
@@ -109,7 +111,10 @@ changes onwards to a stable `v1.0.0` release.
   sink without `on_extension` gets one `undelivered_data` info record with the count, and `extension_ignored` is no
   longer logged for the four blocks. Unexpanded xacro left in the document is still dropped with `unknown_element`,
   whether by the `xacro:` prefix or by a prefix bound to a xacro namespace, and an element whose prefix is unbound or
-  whose name is malformed is dropped with `unbound_prefix`, which was `unknown_element` before.
+  whose name is malformed is dropped with `unbound_prefix`, which was `unknown_element` before. A block or a foreign
+  element inside a repeated element the reader ignores, such as a second `<axis>`, or inside a shape it passes over is
+  not delivered and warns with `foreign_element_dropped`, where a foreign element warned with `unknown_element` and a
+  block with `extension_ignored` before; `unknown_element` withdrew the `parsed` claim, and the new code does not.
 - **Breaking.** `meios::diagnostic_code` gains nineteen enumerators after `unmatched_include_glob`, so no earlier value
   moves, and a consumer's exhaustive `switch` over the enumeration needs an arm for each. The readers and sources that
   raise most of them are still to come; the codes arrive together so the enumeration breaks once:

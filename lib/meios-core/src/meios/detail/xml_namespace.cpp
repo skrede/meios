@@ -8,7 +8,6 @@
 #include <vector>
 #include <cstddef>
 #include <optional>
-#include <algorithm>
 #include <string_view>
 
 namespace meios::detail
@@ -54,15 +53,23 @@ std::size_t namespace_scope::enter(pugi::xml_node element, bool defaults_apply, 
         const declaration_fault fault = classify_declaration(name, attr.value());
         if(fault != declaration_fault::none)
             faults.push_back({attr, fault});
-        if(fault != declaration_fault::malformed)
-            m_bindings.push_back({std::string(name.substr(is_default ? 5 : 6)), attr.value(), fault == declaration_fault::none});
+        if(fault == declaration_fault::malformed)
+            continue;
+        m_bindings.push_back({std::string(name.substr(is_default ? 5 : 6)), attr.value(), fault == declaration_fault::none});
+        m_innermost[m_bindings.back().prefix].push_back(m_bindings.size() - 1);
     }
     return mark;
 }
 
 void namespace_scope::leave(std::size_t mark)
 {
-    m_bindings.erase(m_bindings.begin() + static_cast<std::ptrdiff_t>(mark), m_bindings.end());
+    for(; m_bindings.size() > mark; m_bindings.pop_back())
+    {
+        const auto declared = m_innermost.find(m_bindings.back().prefix);
+        declared->second.pop_back();
+        if(declared->second.empty())
+            m_innermost.erase(declared);
+    }
 }
 
 name_fault namespace_scope::element_name(std::string_view qname, expanded_name &out) const
@@ -88,11 +95,11 @@ name_fault namespace_scope::attribute_name(std::string_view qname, expanded_name
 
 name_fault namespace_scope::resolve(std::string_view prefix, std::string &uri) const
 {
-    const auto bound = std::find_if(m_bindings.rbegin(), m_bindings.rend(), [prefix](const binding &one) { return one.prefix == prefix; });
-    if(bound != m_bindings.rend())
+    if(const auto declared = m_innermost.find(prefix); declared != m_innermost.end())
     {
-        uri = bound->uri;
-        return bound->valid ? name_fault::none : name_fault::unbound;
+        const binding &bound = m_bindings[declared->second.back()];
+        uri                  = bound.uri;
+        return bound.valid ? name_fault::none : name_fault::unbound;
     }
     uri = prefix == "xml" ? xml_namespace_uri : std::string_view();
     return prefix.empty() || prefix == "xml" ? name_fault::none : name_fault::unbound;

@@ -3,9 +3,11 @@
 
 #include <pugixml.hpp>
 
+#include <map>
 #include <string>
 #include <vector>
 #include <cstddef>
+#include <functional>
 #include <string_view>
 
 namespace meios::detail
@@ -75,6 +77,9 @@ public:
 
 private:
     std::vector<binding> m_bindings;
+    // The positions in m_bindings of each prefix's declarations in force, innermost last. Ordered, since a document picks
+    // the prefixes and could aim them at one bucket of a hash table.
+    std::map<std::string, std::vector<std::size_t>, std::less<>> m_innermost;
 
     name_fault resolve(std::string_view prefix, std::string &uri) const;
 };

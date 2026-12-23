@@ -37,8 +37,9 @@ std::vector<source_location> attribute_locations(const capture_input &in, pugi::
 std::optional<std::size_t> capture_element(pugi::xml_node element, namespace_scope &scope, const capture_input &in, extension_node &out);
 
 // Copies the tree iteratively, so no input nests the stack. A name that cannot be keyed by URI, and xacro content, is
-// dropped with a warning; a tree deeper than max_capture_depth (the root is level 1) is dropped whole.
-std::optional<extension_node> capture_tree(pugi::xml_node root, const namespace_scope &above, const capture_input &in);
+// dropped with a warning; a tree deeper than max_capture_depth (the root is level 1) is dropped whole. The scope holds
+// the declarations above the root and is left as it was found.
+std::optional<extension_node> capture_tree(pugi::xml_node root, namespace_scope &scope, const capture_input &in);
 
 }
 

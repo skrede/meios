@@ -487,6 +487,10 @@ prefixes bound to one URI, make the document malformed in the sense of
 the document is refused at every setting, as an unsupported version is, also where the element sits inside
 an extension.
 
+Extension content of a repeated element the reader ignores, such as a second `<axis>`, or of a shape it
+passes over in a `<geometry>`, is not delivered: each foreign element, block and namespaced attribute in it
+is dropped with a located `foreign_element_dropped` warning, which clears no claim.
+
 **What the parse-completeness claim means.** A successful load reports `parsed` when meios read
 everything the document contained. It is cleared by exactly the outcomes above that drop or refuse
 authored content: an unrecognized element, an unrecognized attribute, an element or an attribute with an

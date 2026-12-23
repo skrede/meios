@@ -27,7 +27,7 @@ struct frame
 
 struct walk
 {
-    namespace_scope scope;
+    namespace_scope &scope;
     const capture_input &in;
     std::vector<frame> stack;
 };
@@ -67,11 +67,11 @@ bool step(walk &w)
 
 }
 
-std::optional<extension_node> capture_tree(pugi::xml_node root, const namespace_scope &above, const capture_input &in)
+std::optional<extension_node> capture_tree(pugi::xml_node root, namespace_scope &scope, const capture_input &in)
 {
-    walk w{above, in, {}};
+    walk w{scope, in, {}};
     std::optional<extension_node> captured(std::in_place);
-    const std::optional<std::size_t> mark = capture_element(root, w.scope, in, *captured);
+    const std::optional<std::size_t> mark = capture_element(root, scope, in, *captured);
     if(!mark)
         return std::nullopt;
     w.stack.push_back({*captured, root.first_child(), *mark});
@@ -80,6 +80,7 @@ std::optional<extension_node> capture_tree(pugi::xml_node root, const namespace_
         within = step(w);
     if(within)
         return captured;
+    scope.leave(*mark);
     in.log.log(level::warn, diagnostic_code::foreign_element_dropped, in.lines.locate(root.offset_debug(), in.file),
                "dropping <" + std::string(root.name()) + ">: it nests deeper than " + std::to_string(max_capture_depth) + " levels");
     return std::nullopt;

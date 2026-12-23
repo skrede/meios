@@ -42,21 +42,6 @@ bool holds_owners(pugi::xml_node element)
     return name == "robot" || name == "link";
 }
 
-// The precedence read_geometry gives several shapes in one <geometry>.
-pugi::xml_node shape_read(pugi::xml_node geometry)
-{
-    for(const char *shape : {"box", "cylinder", "sphere", "mesh"})
-        if(const pugi::xml_node found = geometry.child(shape))
-            return found;
-    return {};
-}
-
-// The reader takes one element of each name and ignores a repeated one, with what it holds.
-bool is_read(pugi::xml_node parent, pugi::xml_node child)
-{
-    return child == (parent.name() == std::string_view("geometry") ? shape_read(parent) : parent.child(child.name()));
-}
-
 std::string below(const std::string &path, const char *step)
 {
     return path.empty() ? step : path + '/' + step;
@@ -115,7 +100,9 @@ void extension_collector::walk(pugi::xml_node owner_element, const extension_anc
             const child_class kind = classify_child(at.element, child, m_scopes);
             if(kind == child_class::block || kind == child_class::foreign)
                 deliver(child, kind, {owner.owner, owner.name, owner.index, at.path});
-            else if(kind == child_class::standard && !holds_owners(at.element) && child != apart && is_read(at.element, child))
+            else if(kind == child_class::standard && is_ignored(at.element, child))
+                warn_ignored(child, m_scopes, m_input);
+            else if(kind == child_class::standard && !holds_owners(at.element) && child != apart)
                 open.push_back({child, below(at.path, child.name())});
         }
     }
