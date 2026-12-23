@@ -2,6 +2,7 @@
 #include "literal_read.h"
 #include "dispatch_view.h"
 #include "namespace_lift.h"
+#include "binding_restore.h"
 #include "structural_detail.h"
 
 #include "meios/xacro/structural.h"
@@ -12,6 +13,7 @@
 
 #include <pugixml.hpp>
 
+#include <memory>
 #include <string>
 #include <vector>
 #include <cstddef>
@@ -112,9 +114,12 @@ bool bind_blocks(expand_ctx &ctx, const macro_def &def, pugi::xml_node call,
         return fail(ctx, call, diagnostic_code::xacro_structural_error, call_to(def) + "passes element <" + kids[def.block_params.size()].name() + ">, which no block parameter takes");
     if(kids.size() < def.block_params.size())
         return fail(ctx, call, diagnostic_code::xacro_structural_error, call_to(def) + "leaves block parameter '" + block_spelling(def, kids.size()) + "' without an element");
+    const std::shared_ptr<const binding_marks> kept = mark_bindings(ctx, call);
+    if(!kept)
+        return false;
     for(std::size_t i = 0; i < kids.size(); ++i)
     {
-        ctx.blocks.push_back(parked_block{ kids[i], def.block_children[i], origin, ctx.kept.size() });
+        ctx.blocks.push_back(parked_block{ kids[i], def.block_children[i], origin, kept });
         blocks.push_back(bound_block{ block_spelling(def, i), ctx.blocks.size() - 1 });
     }
     return true;

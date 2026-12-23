@@ -1,6 +1,7 @@
 #include "macro_bind.h"
 #include "scope_chain.h"
 #include "namespace_lift.h"
+#include "binding_restore.h"
 #include "invocation_frame.h"
 #include "structural_detail.h"
 
@@ -70,7 +71,9 @@ bool define_macro(expand_ctx &ctx, pugi::xml_node in)
     if(!parse_params(in.attribute("params").value(), def))
         return fail(ctx, in, diagnostic_code::xacro_structural_error, "macro '" + name + "' has a params attribute that holds only whitespace");
     def.body = in;
-    def.kept = ctx.kept.size();
+    def.kept = mark_bindings(ctx, in);
+    if(!def.kept)
+        return false;
     if(!ctx.origins.empty())
         def.origin = ctx.origins.back();
     ctx.macros.define(name, std::move(def));
@@ -96,7 +99,8 @@ bool instantiate_macro(expand_ctx &ctx, const resolved_macro &found, const dispa
     if(!substitute_defaults(ctx, def, call, document))
         return false;
     ctx.origins.push_back(def.origin);
-    const bool ok = expand_wrapper(ctx, def.body, out, document, def.kept, "params");
+    const kept_scope written(ctx);
+    const bool ok = restore_bindings(ctx, def.body, *def.kept) && expand_wrapper(ctx, def.body, out, document, "params");
     ctx.origins.pop_back();
     return ok;
 }

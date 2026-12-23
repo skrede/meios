@@ -2,6 +2,7 @@
 #define HPP_GUARD_MEIOS_XACRO_EXPAND_CONTEXT_H
 
 #include "eval_session.h"
+#include "kept_binding.h"
 #include "macro_tables.h"
 #include "block_entries.h"
 #include "deferred_read.h"
@@ -25,9 +26,11 @@
 
 #include <pugixml.hpp>
 
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
+#include <cstddef>
 #include <utility>
 #include <optional>
 #include <filesystem>
@@ -73,15 +76,6 @@ struct emission
     pugi::xml_node in;
     pugi::xml_node out;
     bool binding;
-};
-
-// A namespace declaration written on the elements inserted under it, since the element they land in binds the name to
-// another value; `held` is what they would inherit without it.
-struct kept_binding
-{
-    std::string name;
-    std::string value;
-    std::string held;
 };
 
 // Where an attribute set on an element parked as a call's argument lands is decided when the argument is inserted,
@@ -132,6 +126,12 @@ struct expand_ctx
     // Those before `kept_written` stand on an enclosing output element already.
     std::vector<kept_binding> kept;
     std::size_t kept_written;
+    std::size_t kept_ids;
+    // The marks last taken, and the id of the innermost binding they were taken under.
+    std::shared_ptr<const binding_marks> marked;
+    std::size_t marked_under;
+    // The values declare_kept found for an element parked as a call's argument, by name.
+    std::map<pugi::xml_node, std::map<std::string, std::string>> declared;
     std::vector<emission> emitting;
     std::vector<placed_attribute> placed;
     std::vector<std::unique_ptr<pugi::xml_document>> owned;

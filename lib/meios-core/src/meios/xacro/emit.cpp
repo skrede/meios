@@ -1,4 +1,5 @@
 #include "namespace_lift.h"
+#include "binding_restore.h"
 #include "structural_detail.h"
 
 #include <pugixml.hpp>

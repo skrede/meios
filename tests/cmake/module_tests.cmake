@@ -92,7 +92,9 @@ if(TARGET xacro_namespace_test)
 endif()
 if(TARGET xacro_output_shape_test)
     target_sources(xacro_output_shape_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/xacro_wrapper_attribute_test.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/unit/xacro_namespace_conflict_test.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/unit/xacro_namespace_conflict_test.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/unit/xacro_namespace_restore_test.cpp)
+    target_link_libraries(xacro_output_shape_test PRIVATE pugixml::pugixml)
 endif()
 if(TARGET xacro_element_construct_test)
     target_sources(xacro_element_construct_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/xacro_element_rename_test.cpp)

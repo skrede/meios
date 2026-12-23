@@ -54,3 +54,19 @@ TEST_CASE("a foreign element of an included file keeps the namespace that file b
     CHECK(loaded->robot.extensions[1].local == "y");
     CHECK(loaded->robot.extensions[1].ns == "urn:1");
 }
+
+TEST_CASE("an included macro's foreign element keeps its file's namespace when another include calls it", "[urdf][extension][xacro]")
+{
+    const std::string xacro = R"( xmlns:xacro="http://www.ros.org/wiki/xacro">)";
+    const include_tree::tree held;
+    held.write("x.xacro", R"(<robot xmlns:a="urn:1" xmlns:q="urn:q2")" + xacro + R"(<xacro:macro name="m"><a:x/></xacro:macro></robot>)");
+    held.write("y.xacro", R"(<robot xmlns:a="urn:2")" + xacro + "<xacro:m/></robot>");
+    const std::filesystem::path top = held.write("top.xacro", R"(<robot name="r" xmlns:a="urn:1" xmlns:q="urn:q1")" + xacro + include_tree::include("x.xacro") +
+                                                                      include_tree::include("y.xacro") + R"(<link name="base_link"/></robot>)");
+    meios::log_sink silent;
+    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load(top, meios::load_options{}, silent);
+
+    REQUIRE(loaded.has_value());
+    REQUIRE(loaded->robot.extensions.size() == 1);
+    CHECK(loaded->robot.extensions[0].ns == "urn:1");
+}

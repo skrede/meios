@@ -1,6 +1,8 @@
 #ifndef HPP_GUARD_MEIOS_XACRO_MACRO_TABLES_H
 #define HPP_GUARD_MEIOS_XACRO_MACRO_TABLES_H
 
+#include "kept_binding.h"
+
 #include "meios/xacro/detail/table_chain.h"
 
 #include <pugixml.hpp>
@@ -39,8 +41,8 @@ struct macro_def
     std::vector<bool> block_children;
     pugi::xml_node body;
     emit_origin origin;
-    // Counts the kept bindings in force where it was defined.
-    std::size_t kept;
+    // Shared, since a definition is copied at each call of it.
+    std::shared_ptr<const binding_marks> kept;
 };
 
 struct macro_namespace

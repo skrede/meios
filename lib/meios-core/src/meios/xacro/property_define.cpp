@@ -3,6 +3,7 @@
 #include "block_entries.h"
 #include "boolean_value.h"
 #include "deferred_read.h"
+#include "binding_restore.h"
 #include "structural_detail.h"
 
 #include "meios/xacro/value.h"
@@ -14,6 +15,7 @@
 #include <pugixml.hpp>
 
 #include <array>
+#include <memory>
 #include <string>
 #include <cstddef>
 #include <utility>
@@ -77,7 +79,10 @@ bool define_block_property(expand_ctx &ctx, pugi::xml_node in, const std::filesy
     if(!target)
         return refuse_parent(ctx, in, name);
     const emit_origin origin = ctx.origins.empty() ? emit_origin{ document, {} } : ctx.origins.back();
-    ctx.blocks.push_back(parked_block{ in, true, origin, ctx.kept.size() });
+    std::shared_ptr<const binding_marks> kept = mark_bindings(ctx, in);
+    if(!kept)
+        return false;
+    ctx.blocks.push_back(parked_block{ in, true, origin, std::move(kept) });
     chain_access::define_block(ctx.scope, *target, "**" + std::string(name), ctx.blocks.size() - 1);
     return true;
 }

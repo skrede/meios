@@ -992,15 +992,16 @@ warning names the prefix and both values: `namespace prefix 'foo' is already bou
 <robot>, so its declaration as "urn:g" here is written on each element the include or macro inserts`.
 Only the element the content lands in is consulted: where an element above it binds the prefix and it
 does not, the declaration is lifted onto it as for an unbound prefix. A declaration whose content
-lands directly under a conditional or in a `**` block's content is dropped, which xacro does too, and
-one whose content lands in a `*` block's element is kept there. `xacro:targetNamespace` on the top
+lands directly under a conditional, among a call's arguments or in a `**` block's content is dropped,
+which xacro does too, unless an include or a call around it is in conflict on the prefix already; one
+whose content lands in a `*` block's element is kept there. `xacro:targetNamespace` on the top
 document's root is evaluated and sets the output root's default namespace, `xmlns`, over one written
 there, and is itself removed with the other `xacro:` attributes; an empty value leaves the root as
 written, and on an included document's root it has no effect. The `included_root_namespace_lifted`,
 `macro_namespace_lifted`, `root_target_namespace`, `included_root_attribute_evaluated`,
 `included_root_attribute_before_content`, `macro_definition_attribute_evaluated` and
-`macro_definition_attribute_uncalled` agreement probes hold these against a fresh xacro render,
-beside the `xacro_output_shape` and `xacro_include_read` cases; a unit case built from measured xacro
+`macro_definition_attribute_uncalled` agreement probes hold these against a fresh xacro render, beside
+the `xacro_output_shape` and `xacro_include_read` cases; a unit case built from measured xacro
 renders, and no probe, holds the dropped declarations.
 
 **An include filename is substituted whole and then read as a path.** Every include filename but a

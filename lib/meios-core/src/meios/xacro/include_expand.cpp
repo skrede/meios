@@ -72,7 +72,7 @@ bool descend(expand_ctx &ctx, pugi::xml_document &doc, const std::string &parked
     std::optional<served_document> served = std::exchange(ctx.served, std::move(found.served));
     const optional_include_scope nested(ctx, false);
     const pugi::xml_node root = doc.document_element();
-    bool ok = expand_wrapper(ctx, root, out, key, ctx.kept.size());
+    bool ok = expand_wrapper(ctx, root, out, key);
     ctx.served = std::move(served);
     ctx.scope.set_active_document(std::move(enclosing));
     ctx.origins.pop_back();

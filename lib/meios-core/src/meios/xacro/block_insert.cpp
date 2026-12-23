@@ -1,6 +1,7 @@
 #include "scope_chain.h"
 #include "block_entries.h"
 #include "namespace_lift.h"
+#include "binding_restore.h"
 #include "structural_detail.h"
 
 #include "meios/diagnostic/diagnostic_code.h"
@@ -60,14 +61,16 @@ bool walk_block(expand_ctx &ctx, const parked_block &block, pugi::xml_node out,
         if(!emit_element(ctx, block.node, block.node.name(), out, document))
             return false;
         // emit_element appends exactly one element to out, so its last child is the one just emitted.
-        if(!ctx.emitting.empty() && ctx.emitting.back().binding)
-            forward_placed(ctx, block.node, out.last_child());
-        else
+        if(ctx.emitting.empty() || !ctx.emitting.back().binding)
+        {
             note_placed(ctx, block.node);
-        return true;
+            return true;
+        }
+        forward_placed(ctx, block.node, out.last_child());
+        return forward_declared(ctx, block.node, out.last_child());
     }
     const lift_target dropped(ctx, {});
-    if(!evaluate_wrapper(ctx, block.node, document))
+    if(!evaluate_wrapper(ctx, block.node, document) || !restore_declared(ctx, block.node))
         return false;
     carry_placed(ctx, block.node, out);
     return process_children(ctx, block.node, out, document);
@@ -89,7 +92,7 @@ bool insert_block(expand_ctx &ctx, pugi::xml_node in, pugi::xml_node out,
     std::optional<source_location> outer = std::exchange(ctx.insert_site, locate(ctx, in));
     ctx.origins.push_back(block.origin);
     const kept_scope written(ctx);
-    const bool ok = restore_bindings(ctx, in, block.kept) && walk_block(ctx, block, out, document);
+    const bool ok = restore_bindings(ctx, in, *block.kept) && walk_block(ctx, block, out, document);
     ctx.origins.pop_back();
     ctx.insert_site = std::move(outer);
     return ok;

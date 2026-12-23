@@ -1225,19 +1225,25 @@ element its content lands in is declared on each element it inserts, where xacro
 alone.** Such a declaration is otherwise lifted onto the element the content lands in. Under xacro, an
 element that binds the prefix already keeps its value, so the inserted content's prefix names the
 includer's URI. Here the declaration is written on each inserted element that does not declare the
-prefix itself, with one located warning, so the content keeps the URI its own file gave it. A block
-the call passes, and a macro defined outside the included file, keep the binding of the place they
-were written in. Measured on a root binding `a` to `urn:1` that includes a file binding it to `urn:2`
-and holding one link: the link carries `xmlns:a="urn:2"` here and no declaration under xacro, which is
-the `include_redeclared_prefix_kept_locally` row. meios keeps this by decision. Each declaration
-written this way counts against the output-node ceiling. Four cases render as they do under xacro, and
-the content can then be read under another URI than its file meant. A prefix bound only by an element
-above the one the content lands in is not consulted, so the declaration is lifted onto the landing
-element and covers its other content too. A declaration whose content lands directly under a
-conditional or in a `**` block's content is dropped. A macro an included file defines, called after
-that include has ended, takes the binding of the place it is called from; a declaration on the macro
-definition itself avoids this. And an `xacro:attribute` that sets the prefix on the landing element
-after the include or the call overwrites the lifted declaration.
+prefix itself, with one located warning, so the content keeps the URI its own file gave it. In that
+conflict a block the call passes, and a macro or a block property written outside the included file,
+keep the binding of the place they were written in. They do not where only an element above the
+landing element binds the prefix, the first case below. Measured on a root binding `a` to `urn:1` that
+includes a file binding it to `urn:2` and holding one link: the link carries `xmlns:a="urn:2"` here
+and no declaration under xacro, which is the `include_redeclared_prefix_kept_locally` row. meios keeps
+this by decision. Each declaration written this way counts against the output-node ceiling. These
+cases render as they do under xacro, and the content can then be read under another URI than its file
+meant, with no warning of its own. A prefix bound only by an element above the one the content lands
+in is not consulted, so the declaration is lifted onto the landing element and covers all of its
+content: what follows the include or the call, a block the call passes, and what a macro written
+outside the file inserts there. An element that a macro's body or an included file writes with its own
+declaration of the prefix can give that value to a block or a macro's content inserted in it. A
+declaration whose content lands directly under a conditional, among the arguments of a call or in a
+`**` block's content is dropped, unless an include or a call around it is in conflict on the prefix
+already. A macro or a block property whose own file binds the prefix to another value than the element
+that file's content lands in, used after that include has ended, takes the binding of the place it is
+used in; a declaration on the macro definition itself avoids this. And an `xacro:attribute` that sets
+the prefix on the landing element after the include or the call overwrites the lifted declaration.
 
 **`xmlns:xacro` is evaluated wherever it is written.** On an output element, the top document's root,
 a block's element or wrapper, an included root, or a macro definition each time it is called, it is

@@ -1,14 +1,13 @@
 #include "namespace_lift.h"
+#include "binding_restore.h"
 #include "structural_detail.h"
 
 #include "meios/diagnostic/level.h"
 
 #include <pugixml.hpp>
 
-#include <map>
 #include <string>
 #include <cstddef>
-#include <utility>
 #include <optional>
 #include <filesystem>
 #include <string_view>
@@ -19,9 +18,10 @@ namespace meios::detail
 namespace
 {
 
-std::optional<std::string> kept_value(const expand_ctx &ctx, std::string_view name, std::size_t since)
+// Where nothing takes the lift, a binding written on an enclosing element is what the content would inherit.
+std::optional<std::string> kept_value(const expand_ctx &ctx, std::string_view name)
 {
-    for(std::size_t i = ctx.kept.size(); i > since; --i)
+    for(std::size_t i = ctx.kept.size(); i > (ctx.lift_onto ? ctx.kept_written : 0); --i)
         if(ctx.kept[i - 1].name == name)
             return ctx.kept[i - 1].value;
     return std::nullopt;
@@ -41,11 +41,11 @@ void lift_one(expand_ctx &ctx, pugi::xml_node from, const char *name, const std:
         ctx.lift_onto.append_attribute(name).set_value(value.c_str());
     if(held && held.value() != value)
         warn_conflict(ctx, from, held, value);
-    std::optional<std::string> around = kept_value(ctx, name, ctx.kept_written);
+    std::optional<std::string> around = kept_value(ctx, name);
     if(!around && held)
         around = held.value();
     if(around && *around != value)
-        ctx.kept.push_back(kept_binding{ name, value, std::move(*around) });
+        keep_binding(ctx, name, value, *around, std::nullopt);
 }
 
 bool read_wrapper_attributes(expand_ctx &ctx, pugi::xml_node from, const std::filesystem::path &document, std::string_view evaluated_elsewhere)
@@ -87,50 +87,10 @@ lift_target::~lift_target()
     m_ctx.kept_written = m_written;
 }
 
-kept_scope::kept_scope(expand_ctx &ctx)
-        : m_ctx(ctx)
-        , m_count(ctx.kept.size())
-{
-}
-
-kept_scope::~kept_scope()
-{
-    m_ctx.kept.resize(m_count);
-}
-
-bool restore_bindings(expand_ctx &ctx, pugi::xml_node at, std::size_t since)
-{
-    std::map<std::string, std::string> hidden;
-    for(std::size_t i = since; i < ctx.kept.size(); ++i)
-    {
-        if(!ctx.charge_work(at))
-            return false;
-        hidden.emplace(ctx.kept[i].name, ctx.kept[i].held);
-    }
-    for(const auto &[name, value] : hidden)
-        if(std::optional<std::string> now = kept_value(ctx, name, since); now && *now != value)
-            ctx.kept.push_back(kept_binding{ name, value, std::move(*now) });
-    return true;
-}
-
-bool declare_kept(expand_ctx &ctx, pugi::xml_node in, pugi::xml_node element)
-{
-    for(std::size_t i = ctx.kept.size(); i > ctx.kept_written; --i)
-    {
-        const kept_binding &one = ctx.kept[i - 1];
-        if(!ctx.charge_output(in))
-            return false;
-        if(!element.attribute(one.name.c_str()))
-            element.append_attribute(one.name.c_str()).set_value(one.value.c_str());
-    }
-    return true;
-}
-
-bool expand_wrapper(expand_ctx &ctx, pugi::xml_node wrapper, pugi::xml_node out, const std::filesystem::path &document, std::size_t since,
-                    std::string_view evaluated_elsewhere)
+bool expand_wrapper(expand_ctx &ctx, pugi::xml_node wrapper, pugi::xml_node out, const std::filesystem::path &document, std::string_view evaluated_elsewhere)
 {
     const kept_scope current(ctx);
-    return restore_bindings(ctx, wrapper, since) && read_wrapper_attributes(ctx, wrapper, document, evaluated_elsewhere) && process_children(ctx, wrapper, out, document);
+    return read_wrapper_attributes(ctx, wrapper, document, evaluated_elsewhere) && process_children(ctx, wrapper, out, document);
 }
 
 std::optional<std::string> target_namespace(expand_ctx &ctx, pugi::xml_node root, pugi::xml_attribute written, const std::filesystem::path &document, bool &ok)

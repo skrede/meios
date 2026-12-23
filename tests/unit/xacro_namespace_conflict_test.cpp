@@ -1,42 +1,21 @@
-#include "xacro_include_tree.h"
+#include "xacro_conflict_probe.h"
 
 #include <meios/xacro.h>
 
-#include <meios/io/source_stack.h>
-#include <meios/io/directory_source.h>
-
-#include <meios/diagnostic/log_sink.h>
 #include <meios/diagnostic/diagnostic_code.h>
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
-#include <vector>
 #include <cstdint>
-#include <utility>
-#include <filesystem>
 #include <string_view>
+
+using conflict_probe::files;
+using conflict_probe::expand;
+using conflict_probe::binding;
 
 namespace
 {
-
-using files = std::vector<std::pair<std::string, std::string>>;
-
-std::string binding(std::string_view uri, std::string_view body)
-{
-    return R"(<robot name="probe" xmlns:a=")" + std::string(uri) + R"(" xmlns:xacro="http://www.ros.org/wiki/xacro">)" + std::string(body) + "</robot>";
-}
-
-include_tree::expansion_result expand(const std::string &top, const files &included)
-{
-    const include_tree::tree held;
-    for(const auto &[name, text] : included)
-        held.write(name, text);
-    const std::filesystem::path document = held.write("top.xacro", top);
-    meios::log_sink silent;
-    meios::source_stack sources{meios::directory_source{held.root(), silent}};
-    return include_tree::expand_file(document, sources, silent);
-}
 
 std::string shape(const std::string &top, const files &included = {})
 {

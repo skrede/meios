@@ -5,19 +5,19 @@
 
 #include <pugixml.hpp>
 
-#include <cstddef>
+#include <memory>
 
 namespace meios::detail
 {
 
 // The element a call's argument expanded to, in a document the expansion owns. Insertion walks it again, the element
-// itself or only its children, as `*` and `**` select. `kept` counts the kept bindings its author wrote it under.
+// itself or only its children, as `*` and `**` select. `kept` marks the bindings its author wrote it under.
 struct parked_block
 {
     pugi::xml_node node;
     bool content_only;
     emit_origin origin;
-    std::size_t kept;
+    std::shared_ptr<const binding_marks> kept;
 };
 
 }
