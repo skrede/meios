@@ -32,6 +32,13 @@ meios::extension with_attributes(std::vector<meios::extension_attribute> attribu
     return item;
 }
 
+meios::extension with_text(std::string text)
+{
+    meios::extension item = element("urn:x", "outer", at(extension_owner::robot, ""));
+    item.text             = std::move(text);
+    return item;
+}
+
 meios::extension nested(std::size_t levels)
 {
     meios::extension_node chain = node("urn:x", "level");
@@ -48,6 +55,12 @@ std::vector<meios::extension> unwritable_cases()
 {
     meios::extension_node child_xmlns = node("urn:x", "c");
     child_xmlns.attributes.push_back(attr("", "xmlns", "urn:y"));
+    meios::extension_node padded = node("urn:x", "c");
+    padded.text                  = "a ";
+    meios::extension with_node   = attribute("urn:x", "k", "1", at(extension_owner::link, "base_link"));
+    meios::extension with_attr   = with_node;
+    with_node.children.push_back(node("urn:x", "c"));
+    with_attr.attributes.push_back(attr("", "v", "1"));
     return {
             element("urn:x", "a b", at(extension_owner::robot, "")),
             element("urn:x", "a:b", at(extension_owner::robot, "")),
@@ -64,6 +77,12 @@ std::vector<meios::extension> unwritable_cases()
             with_child(child_xmlns),
             with_attributes({attr("urn:a", "k", "1"), attr("urn:a", "k", "2")}),
             nested(129),
+            with_text(" a"),
+            with_text("a\n"),
+            with_text(" \t\r\n"),
+            with_child(padded),
+            with_node,
+            with_attr,
     };
 }
 
@@ -96,6 +115,16 @@ TEST_CASE("two attribute extensions with one expanded name on one element are re
     robot.extensions.push_back(attribute("urn:a", "k", "1", at(extension_owner::link, "base_link")));
     robot.extensions.push_back(attribute("urn:a", "k", "2", at(extension_owner::link, "base_link")));
     require_refused(robot);
+}
+
+TEST_CASE("an attribute extension keeps white space at the ends of its value", "[bundle][extension]")
+{
+    meios::model<double> robot = base_robot();
+    robot.extensions.push_back(attribute("urn:x", "k", " a ", at(extension_owner::link, "base_link")));
+
+    const written result = write(robot);
+    REQUIRE(result.status == meios::emit_status::ok);
+    REQUIRE(result.text.find("ns0:k=\" a \"") != std::string::npos);
 }
 
 TEST_CASE("a refusal is located at the extension and names it", "[bundle][extension]")

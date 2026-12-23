@@ -136,3 +136,26 @@ TEST_CASE("a folder bundle keeps every extension and leaves the assets they name
     CHECK(include_tree::read_file(root / "rob.urdf").find("<uri>package://pkg/meshes/m.dae</uri>") != std::string::npos);
     CHECK(by_anchor(world.load(root / "rob.urdf").extensions) == delivered);
 }
+
+TEST_CASE("a carriage return in extension text survives a write and a second load", "[bundle][extension]")
+{
+    packages world;
+    const meios::model<double> first =
+            world.load(world.held.write("cr.urdf", R"(<robot name="cr"><gazebo><note v="x&#13;y">a&#13;b&#13;&#10;c</note></gazebo><link name="base_link"/></robot>)"));
+    REQUIRE(first.extensions.size() == 1);
+    REQUIRE(first.extensions.front().children.size() == 1);
+    REQUIRE(first.extensions.front().children.front().text == "a\rb\r\nc");
+    REQUIRE(first.extensions.front().children.front().attributes.front().value == "x\ry");
+
+    std::ostringstream flat;
+    REQUIRE(meios::flatten(first, flat, world.log).status == meios::emit_status::ok);
+    CHECK(flat.str().find('\r') == std::string::npos);
+    CHECK(by_anchor(world.load(world.held.write("flat.urdf", flat.str())).extensions) == by_anchor(first.extensions));
+
+    const std::filesystem::path root = world.held.root() / "cr";
+    meios::scanner_registry registry;
+    meios::emit_result out{meios::emit_status::ok, 0, 0};
+    meios::bundle_to_folder(first, world.sources, registry, meios::folder_request{root, "cr", meios::collision_options{false}, false}, out, world.log);
+    REQUIRE(out.status == meios::emit_status::ok);
+    CHECK(by_anchor(world.load(root / "cr.urdf").extensions) == by_anchor(first.extensions));
+}

@@ -76,12 +76,15 @@ changes onwards to a stable `v1.0.0` release.
   content and in arrival order, an attribute onto that element, and `<gazebo>`, `<ros2_control>`, `<transmission>`
   and `<sensor>` blocks unprefixed where they sat. Each distinct namespace gets a generated prefix `ns0`, `ns1`, ... in
   order of first appearance, declared on `<robot>`; the XML namespace is written as `xml`, and no default namespace is
-  declared. An extension at the `axis` of a fixed or floating joint writes that joint's `<axis>` from its record.
+  declared. An extension at the `axis` of a fixed or floating joint writes that joint's `<axis>` from its record. A
+  carriage return in text is written `&#13;`, so a second load gives the same text.
 - The writer refuses, with an `unwritable_model` error and nothing written, an extension it cannot write so that it
   reads back the same: a local name that is not an XML name, the `xmlns` or a xacro namespace, an attribute extension
   or an element other than the four blocks without a namespace, an attribute `xmlns` without a namespace, two
-  attributes with one namespace and local name on one element, or a tree deeper than 128 levels. An extension whose
-  anchor names an element the written file does not have is skipped with an `unwritable_model` warning, and the rest is
+  attributes with one namespace and local name on one element, whatever anchors name that element, an element whose
+  text begins or ends with white space, an attribute extension that holds attributes or children, or a tree deeper than
+  128 levels. An extension whose anchor names an element the written file does not have, or whose path leads into
+  another record, such as `visual/geometry` from a link, is skipped with an `unwritable_model` warning, and the rest is
   written. A character XML 1.0 cannot encode in extension text now ends the write with `xml_unencodable`, as it does in
   an attribute value.
 - The URDF reader delivers an attribute in a foreign namespace on a URDF element, such as `bb8:source` on `<mass>`, as an

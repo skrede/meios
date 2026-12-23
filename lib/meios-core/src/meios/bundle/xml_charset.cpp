@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 #include <cstddef>
+#include <ostream>
 #include <optional>
 #include <string_view>
 
@@ -61,6 +62,36 @@ std::string visible_nul(std::string_view text)
     return stored;
 }
 
+// A parser turns a raw carriage return into a line feed (XML 1.0, section 2.11, https://www.w3.org/TR/xml/#sec-line-ends),
+// and pugixml escapes one in an attribute value only.
+class escaping_writer : public pugi::xml_writer
+{
+public:
+    explicit escaping_writer(std::ostream &out)
+        : m_out(out)
+    {}
+
+    void write(const void *data, std::size_t size) override
+    {
+        std::string_view rest(static_cast<const char *>(data), size);
+        for(std::size_t at = rest.find('\r'); at != std::string_view::npos; at = rest.find('\r'))
+        {
+            put(rest.substr(0, at));
+            put("&#13;");
+            rest.remove_prefix(at + 1);
+        }
+        put(rest);
+    }
+
+private:
+    std::ostream &m_out;
+
+    void put(std::string_view bytes)
+    {
+        m_out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+    }
+};
+
 }
 
 bool xml10_char_ok(std::string_view text)
@@ -103,6 +134,12 @@ std::optional<std::string> unencodable_holder(pugi::xml_node root)
             open.push_back(child);
     }
     return std::nullopt;
+}
+
+void save_document(const pugi::xml_document &doc, std::ostream &out)
+{
+    escaping_writer writer(out);
+    doc.save(writer, "  ");
 }
 
 }

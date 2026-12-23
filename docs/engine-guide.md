@@ -320,8 +320,8 @@ nothing.
 `flatten` and the bundle writers put every extension back at its anchor. An element goes after the
 standard content of the element that held it, so a `<gazebo>` block under `<robot>` moves behind the
 links and joints. Loading the written file gives the same extensions again, in the same order at each
-anchor. Their locations differ, and a carriage return in text, written `&#13;`, comes back as a line
-feed.
+anchor. Only their locations differ. A carriage return in text is written `&#13;`, so it comes back as
+one.
 
 The prefixes are generated: `ns0`, `ns1` and so on, in the order the URIs first appear, all declared
 on `<robot>`. The four blocks are written unprefixed, and no default namespace is ever declared.
@@ -332,7 +332,10 @@ copies a mesh that a `<gazebo>` block names nor rewrites the reference to it.
 The writer refuses an extension that would not read back as the same one: a name that is not an XML
 name, a xacro namespace or the one reserved for `xmlns`, an attribute extension or an element other
 than the four blocks without a namespace, an attribute named `xmlns` without one, one attribute
-twice on an element, or a tree deeper than 128 levels. It logs an `unwritable_model` error that
+twice on an element, an element whose text begins or ends with white space, an attribute extension
+that holds attributes or children, or a tree deeper than 128 levels. Two attribute extensions that
+put one attribute on one element are refused whatever anchors they name it by: the index of a link's
+anchor or the name of a robot's makes no difference. The writer logs an `unwritable_model` error that
 begins "cannot write the extension", writes nothing, and the status is `unwritable`. This concerns
 extensions you build or edit yourself more than loaded ones. Text or a value holding a character XML
 1.0 cannot encode ends the write too, with the status `xml_unencodable`, as it does in the rest of
@@ -340,8 +343,10 @@ the model.
 
 An extension whose anchor names an element the written file does not have, because you renamed its
 link for example, is skipped with an `unwritable_model` warning that begins "skipping the
-extension", and the rest is written. One element is added for an extension's sake: a fixed or
-floating joint gets its `<axis>` written, from the joint's record, when an extension is anchored
+extension", and the rest is written. So is one whose path leads into another record, such as
+`visual/geometry` from a link: a load anchors what that element holds to the visual, so anchor it to
+the visual instead, with the path `geometry`. One element is added for an extension's sake: a fixed
+or floating joint gets its `<axis>` written, from the joint's record, when an extension is anchored
 there.
 
 ## Your sink is untouched unless the load succeeded

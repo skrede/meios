@@ -441,8 +441,9 @@ is delivered the same way, as an extension of its own. meios gives them no meani
 needs simulator, controller, transmission or sensor configuration reads it out of the tree. The tree is
 not the source text either. Comments and processing instructions are left out, text is trimmed at both
 ends, and where text and child elements alternate, the text is joined into one string and its position
-among the children is lost. A carriage return in text, written `&#13;`, reads back as a line feed from
-the file `flatten` or `bundle` writes.
+among the children is lost. A carriage return in text, written `&#13;`, is kept, and `flatten` and
+`bundle` write it back that way. In a xacro document it is a line feed before the URDF reader sees it:
+the expansion writes the raw byte, as xacro does, and an XML parser reads that as a line feed.
 
 Some content is dropped, each time with a located warning: an element or attribute whose prefix no
 declaration binds, xacro left unexpanded, and a tree deeper than 128 levels. So is one of the four
@@ -451,8 +452,8 @@ visuals define one material inline, the material keeps the first value of each f
 differing later value is dropped with a `foreign_element_dropped` warning. Content inside a repeated
 element is ignored with it and without a warning, as the repeated-element entry below says. The writer
 refuses an extension it could not write faithfully, and it skips, with a warning, one whose anchor names
-an element the written file does not have. The [engine guide](engine-guide.md#extensions) lists what is
-dropped and what the writer refuses.
+an element the written file does not have or whose path leads into another record. The
+[engine guide](engine-guide.md#extensions) lists what is dropped and what the writer refuses.
 
 **For xacro input, an extension's location names a line of the expanded text, not the line you
 wrote.** The reader sees the document after expansion, so the line and column are those of the
@@ -1615,7 +1616,7 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 
 | Claim | Carried by |
 |---|---|
-| Extensions are carried as element trees, not interpreted | `urdf_vocabulary.each recognized extension block is delivered as an extension and warns nothing`, `urdf_material.the three robot-level blocks are delivered in document order and none is dropped`, and `urdf_extension.*` over the anchors, the order and what is dropped with a warning. The shape of a captured tree is carried by `xml_namespace.*`, and the write-back by `bundle_extension.*`. The first value of an inline material's attribute: `urdf_extension.an inline material written again with another attribute value keeps the first and names the second`. **Nothing** for a block whose own `xmlns` names a xacro or the `xmlns` namespace: it was measured on one document of each, and no case drives it. The carriage return is likewise measured only. |
+| Extensions are carried as element trees, not interpreted | `urdf_vocabulary.each recognized extension block is delivered as an extension and warns nothing`, `urdf_material.the three robot-level blocks are delivered in document order and none is dropped`, and `urdf_extension.*` over the anchors, the order and what is dropped with a warning. The shape of a captured tree is carried by `xml_namespace.*`, and the write-back by `bundle_extension.*`. The first value of an inline material's attribute: `urdf_extension.an inline material written again with another attribute value keeps the first and names the second`. **Nothing** for a block whose own `xmlns` names a xacro or the `xmlns` namespace: it was measured on one document of each, and no case drives it. The carriage return: `bundle_extension.a carriage return in extension text survives a write and a second load`; that a xacro document's becomes a line feed was measured on one document through both implementations, and no case holds it. |
 | For xacro input, an extension's location names a line of the expanded text | `urdf_extension.an extension of a xacro document is located in the expanded text of the top-level file`, which also pins that an included file's content names the top-level document and that an `unknown_element` warning beside it names the same line. |
 | Asset references inside extensions are neither collected nor rewritten by `bundle` | `bundle_extension.a folder bundle keeps every extension and leaves the assets they name alone`, whose `<gazebo>` block names a file that exists in the package and is absent from the manifest. |
 | An unreadable `<axis>` on a `fixed` or `floating` joint leaves a zero vector | `urdf_axis.a zero axis on a fixed joint loads clean through the whole entry point`, against `urdf_axis.a zero axis on a turning joint loads with one warning at a real location` and `urdf_axis.every joint kind that uses its axis loads a zero one with one warning`. |

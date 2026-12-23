@@ -6,6 +6,8 @@
 #include "meios/detail/xml_namespace.h"
 #include "meios/detail/foreign_capture.h"
 
+#include "meios/xacro/xml_name.h"
+
 #include <set>
 #include <array>
 #include <string>
@@ -60,10 +62,17 @@ fault attributes_fault(const std::vector<extension_attribute> &attributes)
     return std::nullopt;
 }
 
-fault node_fault(std::string_view uri, std::string_view local, const std::vector<extension_attribute> &attributes)
+fault content_fault(const std::vector<extension_attribute> &attributes, std::string_view text)
 {
-    fault reason = name_fault(uri, local);
-    return reason ? reason : attributes_fault(attributes);
+    if(trim_xml_space(text).size() != text.size())
+        return std::string("its text begins or ends with white space, which a load removes");
+    return attributes_fault(attributes);
+}
+
+fault node_fault(const extension_node &node)
+{
+    fault reason = name_fault(node.ns, node.local);
+    return reason ? reason : content_fault(node.attributes, node.text);
 }
 
 fault tree_fault(const std::vector<extension_node> &children)
@@ -77,7 +86,7 @@ fault tree_fault(const std::vector<extension_node> &children)
         open.pop_back();
         if(depth > max_capture_depth)
             return "the tree is deeper than " + std::to_string(max_capture_depth) + " levels";
-        if(fault reason = node_fault(node.get().ns, node.get().local, node.get().attributes))
+        if(fault reason = node_fault(node))
             return reason;
         for(const extension_node &child : node.get().children)
             open.emplace_back(child, depth + 1);
@@ -101,15 +110,13 @@ std::optional<std::string> extension_fault(const extension &item)
     if(fault reason = root_fault(item))
         return reason;
     if(item.kind == extension_kind::attribute)
-        return std::nullopt;
-    fault reason = attributes_fault(item.attributes);
+    {
+        if(item.attributes.empty() && item.children.empty())
+            return std::nullopt;
+        return std::string("an attribute extension holds neither attributes nor children");
+    }
+    fault reason = content_fault(item.attributes, item.text);
     return reason ? reason : tree_fault(item.children);
-}
-
-attribute_key host_key(const extension &item)
-{
-    const extension_anchor &anchor = item.anchor;
-    return attribute_key{anchor.owner, anchor.name, anchor.index, anchor.path, item.ns, item.local};
 }
 
 }

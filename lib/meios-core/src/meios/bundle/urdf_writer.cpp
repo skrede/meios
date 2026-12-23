@@ -20,6 +20,7 @@
 #include <utility>
 #include <optional>
 #include <functional>
+#include <string_view>
 
 namespace meios
 {
@@ -29,7 +30,6 @@ struct urdf_writer::document
     pugi::xml_document doc;
     pugi::xml_node root;
     detail::axis_map axes;
-    std::set<detail::attribute_key> hosted;
 };
 
 namespace
@@ -50,12 +50,6 @@ void rewrite_node(pugi::xml_node node, const std::map<std::string, std::string> 
 source_location located(const source_location &loc, const std::string &bundle_name)
 {
     return loc.file.empty() ? source_location{ bundle_name, 0, 0 } : loc;
-}
-
-pugi::xml_node host_of(pugi::xml_node root, const detail::axis_map &axes, const extension_anchor &anchor)
-{
-    const pugi::xml_node host = detail::find_host(root, anchor);
-    return host ? host : detail::add_axis(root, anchor, axes);
 }
 
 }
@@ -118,16 +112,16 @@ void urdf_writer::on_joint(const joint<double> &edge)
 
 void urdf_writer::on_extension(const extension &item)
 {
-    std::optional<std::string> fault = detail::extension_fault(item);
-    if(!fault && item.kind == extension_kind::attribute && !m_doc->hosted.insert(detail::host_key(item)).second)
-        fault = "another extension writes the same attribute on that element";
-    if(!fault)
-    {
+    if(const std::optional<std::string> fault = detail::extension_fault(item))
+        refuse(item, *fault);
+    else
         m_extensions.push_back(item);
-        return;
-    }
+}
+
+void urdf_writer::refuse(const extension &item, const std::string &reason)
+{
     m_log.log(level::error, diagnostic_code::unwritable_model, located(item.loc, m_bundle_name),
-              "cannot write the extension " + detail::describe_extension(item) + ": " + *fault);
+              "cannot write the extension " + detail::describe_extension(item) + ": " + reason);
     m_result.status = emit_status::unwritable;
 }
 
@@ -143,7 +137,7 @@ void urdf_writer::warn_unplaced(const extension &item)
 {
     m_log.log(level::warn, diagnostic_code::unwritable_model, located(item.loc, m_bundle_name),
               "skipping the extension " + detail::describe_extension(item) + " at "
-                  + detail::describe_anchor(item.anchor) + ": the written file has no element to hold it");
+                  + detail::describe_anchor(item.anchor) + ": no element of the written file reads back at that anchor");
 }
 
 // Placed after the rewrite, so extension content is written exactly as delivered; every host is found before any
@@ -151,11 +145,17 @@ void urdf_writer::warn_unplaced(const extension &item)
 void urdf_writer::place_extensions()
 {
     std::vector<std::pair<pugi::xml_node, std::reference_wrapper<const extension>>> placed;
+    std::map<pugi::xml_node, std::set<std::pair<std::string_view, std::string_view>>> taken;
     for(const extension &item : m_extensions)
-        if(const pugi::xml_node host = host_of(m_doc->root, m_doc->axes, item.anchor))
-            placed.emplace_back(host, item);
-        else
+    {
+        const pugi::xml_node host = detail::host_element(m_doc->root, item.anchor, m_doc->axes);
+        if(!host)
             warn_unplaced(item);
+        else if(item.kind == extension_kind::attribute && !taken[host].emplace(item.ns, item.local).second)
+            refuse(item, "another extension writes the same attribute on that element");
+        else
+            placed.emplace_back(host, item);
+    }
     detail::prefix_map prefixes;
     for(const auto &[host, item] : placed)
         detail::assign_prefixes(item, prefixes);
@@ -170,6 +170,8 @@ void urdf_writer::finish()
         return;
     apply_rewrite();
     place_extensions();
+    if(m_result.status == emit_status::unwritable)
+        return;
     m_result.assets_seen = m_refs.size();
     if(const std::optional<std::string> holder = detail::unencodable_holder(m_doc->root))
     {
@@ -178,7 +180,7 @@ void urdf_writer::finish()
         m_result.status = emit_status::xml_unencodable;
         return;
     }
-    m_doc->doc.save(m_out, "  ");
+    detail::save_document(m_doc->doc, m_out);
     m_result.status = emit_status::ok;
 }
 

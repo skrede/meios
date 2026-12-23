@@ -100,6 +100,7 @@ private:
     void apply_rewrite();
     void place_extensions();
     void warn_unplaced(const extension &item);
+    void refuse(const extension &item, const std::string &reason);
 };
 
 }

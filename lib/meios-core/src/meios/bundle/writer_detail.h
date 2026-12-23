@@ -16,6 +16,7 @@
 
 #include <string>
 #include <vector>
+#include <ostream>
 #include <optional>
 #include <string_view>
 
@@ -29,6 +30,8 @@ void set_record_text(pugi::xml_attribute attribute, std::string_view text);
 void set_record_text(pugi::xml_node text_node, std::string_view text);
 
 std::optional<std::string> unencodable_holder(pugi::xml_node root);
+
+void save_document(const pugi::xml_document &doc, std::ostream &out);
 
 std::string xyz_string(const vector3<double> &v);
 

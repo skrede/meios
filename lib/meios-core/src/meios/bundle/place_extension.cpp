@@ -69,6 +69,33 @@ pugi::xml_node walk_path(pugi::xml_node node, std::string_view path)
     return node;
 }
 
+// The written children of a robot or a link are records of their own, and a load lifts an inline material that has a
+// name and a color or a texture out of its visual; what such an element holds is anchored to that record.
+bool leads_to_owner(pugi::xml_node owner, const extension_anchor &anchor)
+{
+    if(anchor.owner == extension_owner::robot || anchor.owner == extension_owner::link)
+        return !anchor.path.empty();
+    const std::string_view path = anchor.path;
+    if(anchor.owner != extension_owner::visual || path.substr(0, path.find('/')) != "material")
+        return false;
+    const pugi::xml_node material = owner.child("material");
+    return *material.attribute("name").value() != '\0' && (material.child("color") || material.child("texture"));
+}
+
+// The only standard element written for an extension: a fixed or floating joint has no <axis> of its own, and its
+// record still holds one.
+pugi::xml_node add_axis(pugi::xml_node joint, const extension_anchor &anchor, const axis_map &axes)
+{
+    if(anchor.owner != extension_owner::joint || anchor.path != "axis")
+        return {};
+    const auto axis = axes.find(anchor.name);
+    if(axis == axes.end())
+        return {};
+    pugi::xml_node node = joint.insert_child_after("axis", joint.child("origin"));
+    node.append_attribute("xyz").set_value(xyz_string(axis->second).c_str());
+    return node;
+}
+
 std::string_view owner_name(extension_owner owner)
 {
     switch(owner)
@@ -95,25 +122,13 @@ std::string_view owner_name(extension_owner owner)
 
 }
 
-pugi::xml_node find_host(pugi::xml_node robot, const extension_anchor &anchor)
+pugi::xml_node host_element(pugi::xml_node robot, const extension_anchor &anchor, const axis_map &axes)
 {
     const pugi::xml_node owner = owner_element(robot, anchor);
-    return owner ? walk_path(owner, anchor.path) : owner;
-}
-
-// The only standard element written for an extension: a fixed or floating joint has no <axis> of its own, and its
-// record still holds one.
-pugi::xml_node add_axis(pugi::xml_node robot, const extension_anchor &anchor, const axis_map &axes)
-{
-    if(anchor.owner != extension_owner::joint || anchor.path != "axis")
+    if(!owner || leads_to_owner(owner, anchor))
         return {};
-    pugi::xml_node joint = named(robot, "joint", anchor.name);
-    const auto axis      = axes.find(anchor.name);
-    if(!joint || joint.child("axis") || axis == axes.end())
-        return {};
-    pugi::xml_node node = joint.insert_child_after("axis", joint.child("origin"));
-    node.append_attribute("xyz").set_value(xyz_string(axis->second).c_str());
-    return node;
+    const pugi::xml_node host = walk_path(owner, anchor.path);
+    return host ? host : add_axis(owner, anchor, axes);
 }
 
 std::string describe_anchor(const extension_anchor &anchor)

@@ -181,11 +181,11 @@ TEST_CASE("text and values are written as delivered, and a bare extension as an 
     meios::model<double> robot = base_robot();
     meios::extension item      = element("urn:x", "raw", at(extension_owner::link, "base_link"));
     item.attributes.push_back(attr("", "v", " a<b&\"c\" "));
-    item.text = "  1 < 2 & 3  ";
+    item.text = "1 < 2 & 3";
     robot.extensions.push_back(item);
     robot.extensions.push_back(element("urn:x", "flag", at(extension_owner::link, "base_link")));
 
     const written result = write(robot);
-    REQUIRE(result.text.find("<ns0:raw v=\" a&lt;b&amp;&quot;c&quot; \">  1 &lt; 2 &amp; 3  </ns0:raw>") != std::string::npos);
+    REQUIRE(result.text.find("<ns0:raw v=\" a&lt;b&amp;&quot;c&quot; \">1 &lt; 2 &amp; 3</ns0:raw>") != std::string::npos);
     REQUIRE(result.text.find("<ns0:flag />") != std::string::npos);
 }
