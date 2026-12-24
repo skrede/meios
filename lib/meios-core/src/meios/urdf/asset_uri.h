@@ -46,10 +46,18 @@ std::optional<std::string> resolve_contained(const std::filesystem::path &candid
 
 std::optional<std::string> resolve_package(const std::string &uri, parse_context &ctx, const source_location &loc);
 
-std::optional<std::string> resolve_relative(const std::string &uri, const writing_file &writer, parse_context &ctx, const source_location &loc);
+// The resolved file, absent only once a diagnostic has said why, and the text that names it from the top-level document:
+// the one written, but for a relative reference answered beside an included file. An unresolved one keeps its text.
+struct resolved_reference
+{
+    std::optional<std::string> path;
+    std::string text;
+};
 
-// Empty only once a diagnostic has said why: no form a description can author leaves without a path or a diagnostic.
-std::optional<std::string> resolve_asset_uri(const std::string &uri, const writing_file &writer, parse_context &ctx, const source_location &loc);
+resolved_reference resolve_relative(const std::string &uri, const writing_file &writer, parse_context &ctx, const source_location &loc);
+
+// No form a description can author leaves without a path or a diagnostic.
+resolved_reference resolve_reference(const std::string &uri, const writing_file &writer, parse_context &ctx, const source_location &loc);
 
 // The file `load` was asked for, with the layer that served it where one did.
 writing_file top_level_file(const parse_context &ctx);

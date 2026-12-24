@@ -4,6 +4,7 @@
 #include "meios/io/source_stack.h"
 #include "meios/io/source_handle.h"
 #include "meios/io/source_lookup.h"
+#include "meios/io/admitted_roots.h"
 #include "meios/io/trimmed_element.h"
 #include "meios/io/directory_source.h"
 
@@ -11,6 +12,7 @@
 #include "meios/xacro/include_target.h"
 
 #include <string>
+#include <utility>
 #include <optional>
 #include <filesystem>
 #include <system_error>
@@ -33,14 +35,6 @@ bool same_served_directory(const served_document &one, const served_document &ot
             std::filesystem::path(one.relative).parent_path() == std::filesystem::path(other.relative).parent_path();
 }
 
-std::optional<served_document> sibling_spelled(const served_document &served, const std::string &uri)
-{
-    if(!spelled_without_parent(uri))
-        return climbed_sibling(served, uri);
-    bool escaped = false;
-    return sibling_of(served, normalize_relative(uri, escaped));
-}
-
 place_answer answer_of(const source_lookup_result &found, const served_document &sibling, bool layer_alone)
 {
     if(!found && found.error().operation == operation_kind::contain)
@@ -53,6 +47,14 @@ place_answer answer_of(const source_lookup_result &found, const served_document 
     return {file, layer_alone ? sibling.package + '/' + sibling.relative : file.string(), std::nullopt, false};
 }
 
+}
+
+std::optional<served_document> sibling_spelled(const served_document &served, const std::string &uri)
+{
+    if(!spelled_without_parent(uri))
+        return climbed_sibling(served, uri);
+    bool escaped = false;
+    return sibling_of(served, normalize_relative(uri, escaped));
 }
 
 asset_place place_of(const writing_file &document, const parse_context &ctx)
@@ -104,6 +106,27 @@ place_answer probe_place(const asset_place &place, const std::string &uri, const
     if(beside.file || beside.cause || beside.outside || occupied(place, uri))
         return beside;
     return probe_layer(place, uri, ctx);
+}
+
+std::optional<std::filesystem::path> led_candidate(const std::string &uri, const parse_context &ctx)
+{
+    if(std::optional<std::filesystem::path> led = led_by_relative_root(uri, ctx.package_roots))
+        return led;
+    return led_by_relative_root(uri, spelled_layer_roots(ctx.sources));
+}
+
+later_answer probe_top_level(const asset_place &top, const std::string &uri, const parse_context &ctx)
+{
+    if(occupied(top, uri))
+        return {probe_candidate(top.directory / uri, top.document.named, ctx), std::nullopt};
+    place_answer served = probe_layer(top, uri, ctx);
+    if(served.file || served.cause || (served.outside && !top.layer_alone))
+        return {std::move(served), std::nullopt};
+    if(const std::optional<std::filesystem::path> led = led_candidate(uri, ctx))
+        return {probe_candidate(*led, top.document.named, ctx), led};
+    if(top.layer_alone)
+        return {place_answer{std::nullopt, {}, std::nullopt, false}, std::nullopt};
+    return {probe_candidate(top.directory / uri, top.document.named, ctx), std::nullopt};
 }
 
 }

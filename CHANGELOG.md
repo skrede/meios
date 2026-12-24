@@ -153,8 +153,8 @@ changes onwards to a stable `v1.0.0` release.
   - `undelivered_data`: data a sink has no callback for, reported at info level.
   - `unexpected_root`: a root element of another format.
   - `ignored_extension_dropped`: extension content inside a repeated element or a shape the reader passes over.
-  - `ambiguous_asset_base`: a relative asset path of an included file that was answered beside the top-level document, or
-    that names two different files.
+  - `ambiguous_asset_base`: a relative asset path of an included file that was answered beside the top-level document,
+    that names two different files, or whose file no text in the top-level document is sure to lead to.
 - **Breaking.** `meios::joint_kind::ball` is appended after `planar`: a joint rotating freely about a point, with three
   degrees of freedom. The URDF reader never produces it. A consumer's exhaustive `switch` over the enumeration needs an
   arm for it.
@@ -240,6 +240,16 @@ changes onwards to a stable `v1.0.0` release.
     top-level document's directory is looked in. In a file served as bytes, by a `memory_source` say, a mesh of the
     layer therefore resolves that did not before, and a path climbing out of the file's package refuses with
     `uncontained_asset`, unless a relative root the program configured leads it to a file.
+  - `mesh::filename` and `material::texture`, and so what a sink receives and what `flatten` writes, hold a path that
+    names the file from the top-level document's directory where the path was found beside an included file:
+    `meshes/a.stl` in `parts/part.xacro` becomes `parts/meshes/a.stl`. Where the included file belongs to another package
+    it is `package://<package>/<path>`, and where neither form leads to the file its absolute path. A flattened document
+    therefore loads the same files from the top-level document's directory, and `bundle` keeps two files apart that two
+    included files name by one text. A program comparing `filename` with the authored text of an included file needs an
+    update. Every other reference is held and written as authored, and `resolved_path` and `resolved_texture` are as
+    before.
+  - Where no such text is sure to lead to the same file, for a mesh served as bytes under a layer that holds another file
+    of its name say, a located `ambiguous_asset_base` warning names the text the model carries.
 
   A program that parses the text of `meios::expand` itself still gets the top-level document's directory alone.
 - **Breaking.** `meios::parse_context` gains a last member, `origins`, which `load` fills in, so a brace initializer
@@ -300,6 +310,8 @@ changes onwards to a stable `v1.0.0` release.
   `./meshes/a.stl` and `meshes/b.stl`, no longer refuse the bundle.
 - `bundle` refuses a description in which two files would be copied to one place, or in which one reference text stands
   for two files, with an error naming both. One of the files was silently used for both.
+- `bundle` no longer refuses with "claimed by two distinct source roots" where one relative path leads through a linked
+  directory and another does not. Files under the second root are copied below `<bundle>-<hash>/`.
 
 ## v0.3.0
 

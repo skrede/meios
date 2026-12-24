@@ -1,10 +1,8 @@
 #include "asset_uri.h"
 #include "asset_place.h"
+#include "asset_rebase.h"
 #include "urdf_detail.h"
 #include "asset_report.h"
-
-#include "meios/io/admitted_roots.h"
-#include "meios/io/directory_source.h"
 
 #include "meios/detail/asset_origins.h"
 
@@ -21,38 +19,6 @@ namespace meios::detail
 namespace
 {
 
-struct later_answer
-{
-    place_answer found;
-    // The candidate under the caller's relative root, where that was looked at instead of the top-level place.
-    std::optional<std::filesystem::path> led;
-};
-
-// A layer's root leads only a text that begins with it as the caller spelled it, which is what a find of that
-// layer writes.
-std::optional<std::filesystem::path> led_candidate(const std::string &uri, parse_context &ctx)
-{
-    if(std::optional<std::filesystem::path> led = led_by_relative_root(uri, ctx.package_roots))
-        return led;
-    return led_by_relative_root(uri, spelled_layer_roots(ctx.sources));
-}
-
-// Beside the top-level document, then under the caller's relative root where nothing is there. A climb out of the package
-// of a served one names nothing its layer could hold, so it is a miss here rather than an escape.
-later_answer look_further(const asset_place &top, const std::string &uri, parse_context &ctx)
-{
-    if(occupied(top, uri))
-        return {probe_candidate(top.directory / uri, top.document.named, ctx), std::nullopt};
-    place_answer served = probe_layer(top, uri, ctx);
-    if(served.file || served.cause || (served.outside && !top.layer_alone))
-        return {std::move(served), std::nullopt};
-    if(const std::optional<std::filesystem::path> led = led_candidate(uri, ctx))
-        return {probe_candidate(*led, top.document.named, ctx), led};
-    if(top.layer_alone)
-        return {place_answer{std::nullopt, {}, std::nullopt, false}, std::nullopt};
-    return {probe_candidate(top.directory / uri, top.document.named, ctx), std::nullopt};
-}
-
 // The caller's own relative root names the file too, so finding it beside the top-level document is no surprise.
 bool caller_leads_to(const std::filesystem::path &file, const std::string &uri, parse_context &ctx)
 {
@@ -67,13 +33,13 @@ std::optional<place_answer> other_copy(const asset_place &top, const std::string
     return !there.file || there.file == used ? std::nullopt : std::optional{std::move(there)};
 }
 
-std::string use_later(const std::string &uri, const asset_place &writing, const place_answer &here, const later_answer &later, parse_context &ctx, const source_location &loc)
+resolved_reference use_later(const std::string &uri, const asset_place &writing, const place_answer &here, const later_answer &later, parse_context &ctx, const source_location &loc)
 {
     if(here.cause)
         warn_unread_beside(ctx, loc, uri, writing, *here.cause);
     if(!caller_leads_to(*later.found.file, uri, ctx))
         warn_found_elsewhere(ctx, loc, uri, writing, later.found);
-    return later.found.file->string();
+    return {later.found.file->string(), uri};
 }
 
 std::optional<std::string> refuse_everywhere(const std::string &uri, const asset_place &writing, const asset_place &top, const place_answer &here, const later_answer &later,
@@ -102,21 +68,24 @@ std::optional<std::string> resolve_outside(const std::string &uri, const asset_p
     return std::nullopt;
 }
 
-std::optional<std::string> resolve_between(const std::string &uri, const asset_place &writing, const asset_place &top, parse_context &ctx, const source_location &loc)
+resolved_reference resolve_between(const std::string &uri, const asset_place &writing, const asset_place &top, parse_context &ctx, const source_location &loc)
 {
     const place_answer here = probe_place(writing, uri, ctx);
     if(here.outside)
-        return resolve_outside(uri, writing, ctx, loc);
+    {
+        const std::optional<std::string> granted = resolve_outside(uri, writing, ctx, loc);
+        return {granted, granted ? text_from_top({uri, writing, *granted, false}, top, ctx, loc) : uri};
+    }
     if(here.file)
     {
         if(const std::optional<place_answer> passed = other_copy(top, uri, *here.file, ctx))
             warn_two_copies(ctx, loc, uri, writing, here, *passed);
-        return here.file->string();
+        return {here.file->string(), rebased_text({uri, writing, *here.file, writing.layer_alone}, top, ctx, loc)};
     }
-    const later_answer later = look_further(top, uri, ctx);
+    const later_answer later = probe_top_level(top, uri, ctx);
     if(later.found.file)
         return use_later(uri, writing, here, later, ctx, loc);
-    return refuse_everywhere(uri, writing, top, here, later, ctx, loc);
+    return {refuse_everywhere(uri, writing, top, here, later, ctx, loc), uri};
 }
 
 std::optional<std::string> resolve_alone(const std::string &uri, const asset_place &place, parse_context &ctx, const source_location &loc)
@@ -153,16 +122,19 @@ writing_file top_level_file(const parse_context &ctx)
 // The written form must not change what a path may reach, so a relative path is joined to a document's directory and held
 // to the absolute path's containment rule. A find renders a relative root as configured, so its text may reach a mesh
 // from a document outside the working directory.
-std::optional<std::string> resolve_relative(const std::string &uri, const writing_file &writer, parse_context &ctx, const source_location &loc)
+resolved_reference resolve_relative(const std::string &uri, const writing_file &writer, parse_context &ctx, const source_location &loc)
 {
-    asset_place top           = place_of(top_level_file(ctx), ctx);
+    const asset_place top     = place_of(top_level_file(ctx), ctx);
     const asset_place writing = place_of(writer, ctx);
     const bool nowhere        = writing.directory.empty() && !writing.layer_alone;
     if(!nowhere && !same_place(writing, top))
         return resolve_between(uri, writing, top, ctx, loc);
-    if(!top.document.served)
-        top.document.served = writer.served;
-    return resolve_alone(uri, top, ctx, loc);
+    // A layer that served an included file in the same directory is asked too, which a reload of the top-level document
+    // alone does not repeat.
+    const bool borrowed = !top.document.served && writer.served && !occupied(top, uri);
+    const writing_file asked{top.document.named, borrowed ? writer.served : top.document.served};
+    const std::optional<std::string> path = resolve_alone(uri, {asked, top.directory, top.layer_alone}, ctx, loc);
+    return {path, path && borrowed ? text_from_top({uri, writing, *path, false}, top, ctx, loc) : uri};
 }
 
 }

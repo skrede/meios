@@ -37,6 +37,9 @@ void warn_found_elsewhere(parse_context &ctx, const source_location &loc, const 
 void warn_two_copies(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &writing, const place_answer &used,
                      const place_answer &passed);
 
+// For a reference whose file no text is sure to reach from the top-level document.
+void warn_unfaithful(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &writing, const std::string &text);
+
 // The five below refuse at error level whatever the missing-asset policy says, named so a call site reads as a refusal.
 // report_cause carries the native failure, so a consumer gets the operating system's own identity.
 std::optional<std::string> report_cause(parse_context &ctx, const source_location &loc, const std::string &uri, const operation_failure &cause);

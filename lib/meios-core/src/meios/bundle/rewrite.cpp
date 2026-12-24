@@ -73,7 +73,8 @@ std::optional<std::string> manifest_builder::pkg_dir(const std::string &pkg,
     }
     if(it->second == key)
         return pkg;
-    if(m_opts.hash_suffix_on_collision)
+    // The bundle's own name stands for the document's directory, and a link below it leads to files under another root.
+    if(m_opts.hash_suffix_on_collision || pkg == m_bundle_name)
         return pkg + '-' + detail::collision_suffix(root);
     m_log.log(level::error, "package '" + pkg + "' claimed by two distinct source roots");
     m_status = emit_status::package_collision;

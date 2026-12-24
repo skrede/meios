@@ -95,6 +95,12 @@ void warn_two_copies(parse_context &ctx, const source_location &loc, const std::
                 written_in(uri, writing) + " lies beside that file and beside the top-level document: using '" + used.shown + "', not '" + passed.shown + "'");
 }
 
+void warn_unfaithful(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &writing, const std::string &text)
+{
+    ctx.log.log(level::warn, diagnostic_code::ambiguous_asset_base, loc,
+                written_in(uri, writing) + " is carried as '" + text + "', since no path from the top-level document is sure to reach its file; a model written out and loaded again may find another file, or none");
+}
+
 std::optional<std::string> report_cause(parse_context &ctx, const source_location &loc, const std::string &uri, const operation_failure &cause)
 {
     ctx.log.log(level::error, diagnostic_code::unresolved_asset, loc, cause, "cannot resolve asset '" + uri + "': " + cause.native.message());

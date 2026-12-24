@@ -9,6 +9,7 @@
 #include "meios/diagnostic/diagnostic_code.h"
 
 #include <string>
+#include <utility>
 #include <optional>
 #include <string_view>
 
@@ -152,8 +153,10 @@ std::optional<material<double>> extract_material(pugi::xml_node node, std::strin
         return std::nullopt;
     if(pugi::xml_node texture = node.child("texture"))
     {
-        out.texture = std::string(texture.attribute("filename").value());
-        out.resolved_texture = resolve_asset_uri(*out.texture, writer_of(ctx, texture), ctx, loc);
+        resolved_reference found =
+            resolve_reference(texture.attribute("filename").value(), writer_of(ctx, texture), ctx, loc);
+        out.texture = std::move(found.text);
+        out.resolved_texture = std::move(found.path);
     }
     return out;
 }

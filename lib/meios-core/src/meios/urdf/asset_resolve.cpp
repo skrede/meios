@@ -65,45 +65,45 @@ std::optional<std::string> resolve_absolute(const std::string &uri, bool file_sc
 }
 
 // The scheme is resolved once and carried into the arms, so no arm dereferences a scheme it did not check.
-std::optional<std::string> resolve_by_form(const std::string &uri, const writing_file &writer, parse_context &ctx, const source_location &loc)
+resolved_reference resolve_by_form(const std::string &uri, const writing_file &writer, parse_context &ctx, const source_location &loc)
 {
     const std::optional<std::string_view> scheme = scheme_of(uri);
     switch(classify_asset_uri(uri))
     {
         case asset_uri_form::package:
-            return resolve_package(uri, ctx, loc);
+            return {resolve_package(uri, ctx, loc), uri};
         case asset_uri_form::relative:
             return resolve_relative(uri, writer, ctx, loc);
         case asset_uri_form::absolute:
-            return resolve_absolute(uri, scheme.has_value(), ctx, loc);
+            return {resolve_absolute(uri, scheme.has_value(), ctx, loc), uri};
         case asset_uri_form::foreign_scheme:
             break;
     }
     report_foreign_scheme(ctx, loc, uri, scheme.value_or(std::string_view{}));
-    return std::nullopt;
+    return {std::nullopt, uri};
 }
 
 }
 
 // The empty guard sits in the one function every element reaches: an empty reference joined to the document base
 // normalizes to that directory, which every later check would admit.
-std::optional<std::string> resolve_asset_uri(const std::string &uri, const writing_file &writer, parse_context &ctx, const source_location &loc)
+resolved_reference resolve_reference(const std::string &uri, const writing_file &writer, parse_context &ctx, const source_location &loc)
 {
     if(uri.empty())
     {
         ctx.log.log(level::error, diagnostic_code::malformed_asset_uri, loc, "asset reference is empty");
-        return std::nullopt;
+        return {std::nullopt, uri};
     }
-    std::optional<std::string> path = resolve_by_form(uri, writer, ctx, loc);
-    if(!path || !is_lfs_pointer(*path))
-        return path;
+    resolved_reference found = resolve_by_form(uri, writer, ctx, loc);
+    if(!found.path || !is_lfs_pointer(*found.path))
+        return found;
     ctx.log.log(level::error, diagnostic_code::lfs_pointer_asset, loc, "resolved asset '" + uri + "' is an unsmudged Git-LFS pointer, not geometry");
-    return std::nullopt;
+    return {std::nullopt, uri};
 }
 
 std::optional<std::string> resolve_asset_uri(const std::string &uri, parse_context &ctx, const source_location &loc)
 {
-    return resolve_asset_uri(uri, top_level_file(ctx), ctx, loc);
+    return resolve_reference(uri, top_level_file(ctx), ctx, loc).path;
 }
 
 }

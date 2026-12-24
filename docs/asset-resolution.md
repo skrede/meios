@@ -103,7 +103,8 @@ parses the result has no record of which file wrote what, so there the top-level
 writer of every path.
 
 **An answer that may surprise is a located warning, `ambiguous_asset_base`.** It clears no completeness
-claim, since the asset resolved, and there are two:
+claim, since the asset resolved. Two such warnings are about which file was used, and a third, about the
+text a written document carries, is stated under [Serialization](#serialization):
 
 - The file is not beside the writing file and is beside the top-level document. The latter is used, and
   the warning names it and the writing file. Move the file beside the one that writes the path, or write
@@ -600,17 +601,49 @@ geometry is refused under `lfs_pointer_asset`, which reaches meshes and textures
 
 ## Serialization
 
-**A document meios writes always carries the authored URI, never a resolved path.** Resolution is a
-load-time enrichment. It records the resolved path on the mesh and on the material beside the authored
-string, and it never round-trips into a written document: both serializers write the `filename`
-attribute the description authored.
+**A flattened document names the files its description resolved to, in the authored words wherever those
+still mean the same file.** A flattened document is one file, so a relative path in it is looked for
+beside that file alone. Where the description was one file, or the reference does not depend on the file
+that writes it, the text is written byte for byte as authored: that holds for every path the top-level
+document writes, for every `package://`, `model://`, `file://` and absolute reference, and for a relative
+path that was found beside the top-level document, or under a relative root your program configured where
+the top-level document would find it there too.
 
-Two things follow. A flattened document's asset references stay byte-identical to its input's, so
-flattening never silently rewrites what a downstream tool will look for. And it is structurally
-impossible for a scratch path — a temporary directory name, valid on one machine for one run — to reach
-a document somebody commits.
+**A relative path that an included file writes, and that was found beside that file, is written as the
+top-level document would name the file.** `parts/part.xacro` writing `meshes/a.stl` becomes
+`parts/meshes/a.stl`. The first of these that leads a reload to the same file is used:
 
-A bundle is the one exception, and a deliberate one: it carries copies of the assets, so its writer
+1. `package://<package>/<path>`, where a source layer or a package root served the included file from
+   another package than the top-level document's;
+2. a path relative to the top-level document's directory, climbing with `..` where it must;
+3. `package://<package>/<path>` where the included file was served from the same package;
+4. the file's absolute path, for a file on disk.
+
+An included file reached through a `..`, as `../common/part.xacro` is, counts as one no package served
+where it lies on disk, so its meshes get a relative or an absolute path. Nothing is percent-encoded or
+decoded on the way: a space, a `%20` or a letter outside ASCII stays as it is in the name.
+
+**Each such text is tried before it is used**, by looking it up as a load of the top-level document
+would, with the sources and options of the load at hand. Where none reaches the file, the load logs a
+located `ambiguous_asset_base` warning that names the reference and the text it now carries, and a reload
+may find another file or none. That is the case for a file a layer serves as bytes while a layer above it
+holds another one under the same name: the text is `package://`, which the upper layer answers. For a file
+on disk that no reload may reach, it is the absolute path.
+
+**The rewriting happens while the description loads**, so a loaded model's `mesh::filename` and
+`material::texture`, and what a sink receives, already hold that text, beside the resolved path. An asset
+that did not resolve keeps the authored text, and so does a reference inside an extension, which meios
+does not interpret.
+
+To load a flattened document again, put it in the directory of the top-level document it came from, or for
+one a layer served, at that place in the package, and give the load the same sources and options. A
+document you opened through a symbolic link also admitted the directory the link leads to. A flattened
+copy is no link, so give that directory as a package root if assets lie there.
+
+**A scratch path never reaches a written document.** A file that a layer serves as bytes lies in a
+temporary directory, valid on one machine for one run, and no text is ever made from that path.
+
+A bundle goes further, and deliberately: it carries copies of the assets, so its writer
 rewrites every reference it copied a file for to `package://<bundle>/<copy>`, one URI for another and
 still no resolved path. The copy's place under the bundle's directory follows from how the file is
 referenced, below `meshes/` for a mesh and `textures/` for a texture:
@@ -618,7 +651,7 @@ referenced, below `meshes/` for a mesh and `textures/` for a texture:
 | Reference | Copied to |
 |---|---|
 | `package://<pkg>/<path>` or `model://<pkg>/<path>` | `<pkg>/<path>` |
-| a relative path below the document's directory | `<bundle>/<path>`, with `.` and inner `..` elements resolved |
+| a relative path below the document's directory | `<bundle>/<path>`, with `.` and inner `..` elements resolved; `<bundle>-<hash>/<path>` where a symbolic link leads it elsewhere than an earlier one |
 | a relative path climbing above the document's directory, an absolute path or a `file://` URI | `<bundle>-<hash>/<file name>`, the hash being eight hexadecimal digits taken from the path of the resolved file |
 
 One file is copied once, however often and in whatever forms it is referenced: the first reference
