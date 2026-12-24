@@ -1,5 +1,6 @@
 #include "glob_match.h"
 #include "include_glob.h"
+#include "served_lookup.h"
 #include "expand_context.h"
 #include "include_locate.h"
 #include "include_routes.h"

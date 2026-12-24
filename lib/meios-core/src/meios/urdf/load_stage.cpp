@@ -52,22 +52,22 @@ void seed_caller_args(eval_scope &scope, const std::map<std::string, std::string
         scope.arguments().set(arg.first, value{strip_authored_markers(arg.second)});
 }
 
-std::optional<expansion_error> drive(std::string_view bytes, const std::filesystem::path &path, bool expandable, const load_options &opts, parse_context &ctx, world_recorder &recorder)
+std::optional<expansion_error> drive(std::string_view text, const writing_file &document, bool expandable, const load_options &opts, parse_context &ctx, world_recorder &recorder)
 {
     basic_parser<urdf_reader> parser(ctx);
     if(!expandable)
     {
-        parser.parse(bytes, recorder);
+        parser.parse(text, recorder);
         return std::nullopt;
     }
     eval_scope scope;
     seed_caller_args(scope, opts.args);
     // The loader's bound is the evaluator's own byte ceiling: the read is where an auxiliary
     // document is allocated, and the parser's cumulative charge only runs once it is already held.
-    scope.install_text_loader(make_yaml_text_loader(ctx.sources, opts.package_roots, ctx.log, evaluator_limits{}.bytes, opts.includes, path));
+    scope.install_text_loader(make_yaml_text_loader(ctx.sources, opts.package_roots, ctx.log, evaluator_limits{}.bytes, opts.includes, document.named));
     scope.install_yaml_parser(opts.yaml);
     expected<document_expansion, expansion_error> expanded =
-            expand_document(bytes, scope, ctx.sources, writing_file{path, std::nullopt}, expansion_limits{}, opts.eval, opts.backend, ctx.log, opts.includes, opts.package_roots);
+            expand_document(text, scope, ctx.sources, document, expansion_limits{}, opts.eval, opts.backend, ctx.log, opts.includes, opts.package_roots);
     if(!expanded)
         return expanded.error();
     ctx.origins->get() = std::move(expanded->origins);
@@ -114,28 +114,34 @@ public:
 
 }
 
-expected<load_result, load_error> drive_load(const std::filesystem::path &path, const load_options &opts, source_stack &sources, capture_window &window,
-                                             const text_reader_operations &operations, load_stage_probe &probe)
+expected<load_result, load_error> drive_text(std::string_view text, const writing_file &document, const load_options &opts, source_stack &sources, capture_window &window,
+                                             load_stage_probe &probe)
 {
-    expected<std::string, load_error> bytes = acquire_load_text(path, window, operations);
-    if(!bytes)
-        return unexpected<load_error>(std::move(bytes.error()));
-
+    const std::filesystem::path &path = document.named;
     probe.entered(load_stage_point::sniff);
-    const sniff_result sniff = sniff_robot(*bytes, path);
+    const sniff_result sniff = sniff_robot(text, path);
     if(sniff.error)
         return make_error(sniff.error->loc, sniff.error->message, sniff.error->code, anchored(window.records(), path));
 
     world_recorder recorder(window.log(), opts.topology);
     core_evaluator eval;
-    asset_origins origins(writing_file{path, std::nullopt});
+    asset_origins origins(document);
     parse_context ctx{sources, eval, window.log(), opts.on_missing, opts.topology, opts.materials, opts.strict, path, completeness::none, opts.package_roots, opts.includes, std::ref(origins)};
     probe.entered(load_stage_point::drive);
-    const std::optional<expansion_error> refused = drive(*bytes, path, sniff.expandable, opts, ctx, recorder);
+    const std::optional<expansion_error> refused = drive(text, document, sniff.expandable, opts, ctx, recorder);
     probe.entered(load_stage_point::assemble);
     if(refused)
         return make_error(refused->loc, refused->message, refused->code, anchored(window.records(), path), refused->cause);
     return assemble(recorder, window, path, ctx.withheld);
+}
+
+expected<load_result, load_error> drive_load(const std::filesystem::path &path, const load_options &opts, source_stack &sources, capture_window &window,
+                                             const text_reader_operations &operations, load_stage_probe &probe)
+{
+    expected<std::string, load_error> text = acquire_load_text(path, window, operations);
+    if(!text)
+        return unexpected<load_error>(std::move(text.error()));
+    return drive_text(*text, writing_file{path, std::nullopt}, opts, sources, window, probe);
 }
 
 expected<load_result, load_error> drive_load(const std::filesystem::path &path, const load_options &opts, source_stack &sources, capture_window &window)

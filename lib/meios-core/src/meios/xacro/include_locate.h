@@ -6,13 +6,9 @@
 
 #include "meios/detail/served_document.h"
 
-#include "meios/expected.h"
-
-#include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/operation_failure.h"
 
 #include <string>
-#include <cstddef>
 #include <optional>
 #include <filesystem>
 #include <string_view>
@@ -34,15 +30,6 @@ struct beside_probe
     bool in_named_directory;
 };
 
-struct served_hit
-{
-    resolved_asset asset;
-    std::size_t layer;
-};
-
-// The error arm is the containment refusal the stack ended at; every other failure moves the stack on.
-using served_lookup = expected<std::optional<served_hit>, operation_failure>;
-
 struct located_include
 {
     resolved_asset asset;
@@ -60,10 +47,6 @@ std::optional<operation_failure> package_directory_refusal(source_handle &layer,
 beside_probe probe_beside(const std::filesystem::path &document, const std::string &spelling, const root_set &roots);
 
 beside_probe probe_in_directory(const std::filesystem::path &directory, const std::string &spelling, const root_set &roots);
-
-// The stack asks its layers in rank order and keeps the first answer, so the first to answer served
-// it; each is asked once, since a layer reports through its own sink and a repeat repeats its records.
-served_lookup locate_served(source_stack &sources, std::string_view package, std::string_view relative, log_sink &log);
 
 // Asked quietly after the stack missed: a layer that names paths declines a file its directory for the
 // package holds only by its containment. Existence follows links, as the read would.

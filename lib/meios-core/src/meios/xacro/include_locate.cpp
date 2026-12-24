@@ -7,16 +7,13 @@
 #include "meios/io/source_handle.h"
 #include "meios/io/source_lookup.h"
 #include "meios/io/admitted_roots.h"
-#include "meios/io/package_source.h"
 #include "meios/io/trimmed_element.h"
 
 #include <string>
-#include <cstddef>
 #include <utility>
 #include <optional>
 #include <algorithm>
 #include <filesystem>
-#include <functional>
 #include <string_view>
 #include <system_error>
 
@@ -25,45 +22,6 @@ namespace meios::detail
 
 namespace
 {
-
-struct observed_layer
-{
-    std::reference_wrapper<source_handle> layer;
-    std::reference_wrapper<std::optional<std::size_t>> served;
-    std::reference_wrapper<std::optional<operation_failure>> refusal;
-    std::size_t rank;
-
-    capability_descriptor capabilities() const
-    {
-        return layer.get().capabilities();
-    }
-
-    std::optional<resolved_asset> locate(std::string_view package, std::string_view relative)
-    {
-        std::optional<resolved_asset> found = layer.get().locate(package, relative);
-        if(found && !served.get())
-            served.get() = rank;
-        return found;
-    }
-
-    source_lookup_result try_locate(std::string_view package, std::string_view relative)
-    {
-        source_lookup_result found = layer.get().try_locate(package, relative);
-        if(found && !*found)
-            if(std::optional<operation_failure> directory = package_directory_refusal(layer.get(), package))
-                found = unexpected<operation_failure>(*directory);
-        if(found && *found && !served.get())
-            served.get() = rank;
-        if(!found && found.error().operation == operation_kind::contain)
-            refusal.get() = found.error();
-        return found;
-    }
-
-    bool answers(std::string_view package, std::string_view relative) const
-    {
-        return layer.get().answers(package, relative);
-    }
-};
 
 beside_probe probe_status(const std::filesystem::path &candidate, resolved_asset found, bool in_named_directory)
 {
@@ -115,21 +73,6 @@ beside_probe probe_in_directory(const std::filesystem::path &directory, const st
     root_set beside;
     admit(beside, directory, true);
     return probe_contained(contain(directory / spelling, joined(std::move(beside), roots)));
-}
-
-served_lookup locate_served(source_stack &sources, std::string_view package, std::string_view relative, log_sink &log)
-{
-    std::optional<std::size_t> served;
-    std::optional<operation_failure> refusal;
-    source_stack observed;
-    for(std::size_t rank = 0; rank < sources.size(); ++rank)
-        observed.push_back(source_handle(observed_layer{sources.layers()[rank], served, refusal, rank}));
-    std::optional<resolved_asset> hit = observed.locate(package, relative, log);
-    if(hit)
-        return std::optional{served_hit{std::move(*hit), *served}};
-    if(refusal)
-        return unexpected<operation_failure>(*refusal);
-    return std::optional<served_hit>{};
 }
 
 bool declined_by_containment(source_stack &sources, std::string_view package, std::string_view relative)

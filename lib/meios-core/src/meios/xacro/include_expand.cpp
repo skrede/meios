@@ -8,8 +8,8 @@
 #include "structural_detail.h"
 
 #include "meios/io/text_reader.h"
-#include "meios/io/resolved_asset.h"
 
+#include "meios/detail/read_located.h"
 #include "meios/detail/writing_file.h"
 #include "meios/detail/text_location.h"
 
@@ -30,16 +30,6 @@ namespace meios::detail
 
 namespace
 {
-
-// meios::detail also declares two-argument readers of both these names, so an unqualified call
-// here would resolve to whichever declaration this translation unit happened to see first. A directory
-// layer reports a canonical relative and a byte-serving layer the written one, which has no link to resolve.
-text_read_result read_include(const resolved_asset &hit)
-{
-    if(hit.source_root() && hit.source_relative())
-        return meios::read_text_file_under(*hit.source_root(), hit.source_relative()->lexically_normal());
-    return meios::read_text_file(hit.path());
-}
 
 bool reenters(const expand_ctx &ctx, const std::filesystem::path &key)
 {
@@ -83,7 +73,7 @@ bool descend(expand_ctx &ctx, pugi::xml_document &doc, const std::string &parked
 
 bool splice(expand_ctx &ctx, pugi::xml_node in, located_include &found, const std::filesystem::path &key, pugi::xml_node out)
 {
-    text_read_result text = read_include(found.asset);
+    text_read_result text = read_located(found.asset);
     if(!text)
         return refuse_include(ctx, in, key, text.error());
     // Macro bodies defined in this include keep string_views onto the source text, so it is parked to outlive this call.

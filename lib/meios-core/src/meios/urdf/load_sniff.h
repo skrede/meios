@@ -23,7 +23,7 @@ struct sniff_result
     bool expandable;
 };
 
-// Answers a parse failure or a non-<robot> root as a load_error rather than logging it: drive_load alone turns it into
+// Answers a parse failure or a non-<robot> root as a load_error rather than logging it: drive_text alone turns it into
 // the load's error channel.
 sniff_result sniff_robot(std::string_view bytes, const std::filesystem::path &path);
 

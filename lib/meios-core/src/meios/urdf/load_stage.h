@@ -10,6 +10,7 @@
 #include "meios/expected.h"
 
 #include <filesystem>
+#include <string_view>
 
 namespace meios
 {
@@ -19,10 +20,16 @@ class source_stack;
 namespace detail
 {
 
+struct writing_file;
+class load_stage_probe;
+
 // The window is measured from the sink the caller's sources were built against, so a source's own failure can refuse.
 expected<load_result, load_error> drive_load(const std::filesystem::path &path,
                                              const load_options &opts, source_stack &sources,
                                              capture_window &window);
+
+expected<load_result, load_error> drive_text(std::string_view text, const writing_file &document, const load_options &opts, source_stack &sources, capture_window &window,
+                                             load_stage_probe &probe);
 
 }
 
