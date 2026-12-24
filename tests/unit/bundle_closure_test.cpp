@@ -176,20 +176,12 @@ TEST_CASE("a file a relative mesh names by a relative path is reported and not b
     for(const std::string mesh : { "meshes/base.obj", "../meshes/base.obj", "package://ur5/meshes/base.obj" })
     {
         INFO(mesh);
-        int calls = 0;
-        int dispatches = 0;
         const bool packaged = mesh.starts_with("package://");
-        meios::source_stack sources(asset_probe::counting_source{ { { "ur5/meshes/base.mtl", beside } }, calls });
         asset_probe::read_probe probe;
-        meios::scanner_registry registry;
-        registry.register_scanner("obj", meios::scanner_handle{ asset_probe::child_scanner{ { "base.mtl" }, dispatches } });
+        const meios::asset_manifest made = asset_probe::closed_over(mesh, pkg.parent, beside, probe.log);
 
-        meios::manifest_builder builder("botbundle", meios::collision_options{ false }, sources, probe.log);
-        builder.add_reference(meios::reference_record{ mesh, pkg.parent.string(), false });
-        builder.close_over(registry);
-
-        CHECK(builder.manifest().entries.size() == (packaged ? 2u : 1u));
-        CHECK(builder.manifest().unresolved.size() == (packaged ? 0u : 1u));
+        CHECK(made.entries.size() == (packaged ? 2u : 1u));
+        CHECK(made.unresolved.size() == (packaged ? 0u : 1u));
         REQUIRE(probe.records.size() == (packaged ? 0u : 1u));
         CHECK((packaged || probe.records.front().code == meios::diagnostic_code::unresolved_asset));
     }

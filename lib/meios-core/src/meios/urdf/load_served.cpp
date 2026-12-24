@@ -7,9 +7,9 @@
 #include "meios/io/source_stack.h"
 #include "meios/io/served_reference.h"
 
+#include "meios/xacro/served_lookup.h"
 #include "meios/xacro/include_locate.h"
 #include "meios/xacro/include_target.h"
-#include "meios/xacro/served_lookup.h"
 
 #include "meios/detail/read_located.h"
 #include "meios/detail/writing_file.h"

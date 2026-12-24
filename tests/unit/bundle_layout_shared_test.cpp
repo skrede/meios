@@ -108,7 +108,10 @@ TEST_CASE("a file reached through a symbolic link and by its real path is one fi
     const include_tree::tree held;
     const std::filesystem::path real = held.write("ws/p/meshes/a.stl", "one");
     if(!include_tree::linked(held.root() / "ws", held.root() / "link"))
+    {
+        SUCCEED("this host cannot create a symlink");
         return;
+    }
     const std::filesystem::path link = held.root() / "link/p/meshes/a.stl";
 
     const planned plan({mesh_ref("package://p/meshes/a.stl", link.string()), mesh_ref("package://p/meshes/a.stl", real.string()), mesh_ref("../p/meshes/a.stl", real.string())});

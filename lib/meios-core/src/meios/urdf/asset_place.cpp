@@ -1,6 +1,8 @@
 #include "asset_uri.h"
 #include "asset_place.h"
 
+#include "meios/detail/narrow_text.h"
+
 #include "meios/io/source_stack.h"
 #include "meios/io/source_handle.h"
 #include "meios/io/source_lookup.h"
@@ -44,7 +46,7 @@ place_answer answer_of(const source_lookup_result &found, const served_document 
     if(!*found || !regular((*found)->path()))
         return {std::nullopt, {}, std::nullopt, false};
     const std::filesystem::path &file = (*found)->path();
-    return {file, layer_alone ? sibling.package + '/' + sibling.relative : file.string(), std::nullopt, false};
+    return {file, layer_alone ? sibling.package + '/' + sibling.relative : narrow_text(file), std::nullopt, false};
 }
 
 }
@@ -84,7 +86,7 @@ place_answer probe_candidate(const std::filesystem::path &candidate, const std::
         return {std::nullopt, {}, probe.cause, probe.uncontained};
     if(!regular(probe.hit->path()))
         return {std::nullopt, {}, std::nullopt, false};
-    return {probe.hit->path(), probe.hit->path().string(), std::nullopt, false};
+    return {probe.hit->path(), narrow_text(probe.hit->path()), std::nullopt, false};
 }
 
 place_answer probe_layer(const asset_place &place, const std::string &uri, const parse_context &ctx)

@@ -110,7 +110,10 @@ TEST_CASE("a mesh of a description opened through a linked directory bundles to 
     held.write("real/parts/part.xacro", part_writing("meshes/a.stl"));
     held.write("real/top.xacro", top_with_own("meshes/a.stl", "parts/part.xacro"));
     if(!include_tree::linked(held.root() / "real", held.root() / "link"))
+    {
+        SUCCEED("this host cannot create a symlink");
         return;
+    }
 
     bundles_to_the_same_files(held, load_noted(held.root() / "link/top.xacro"), {"top", "part"});
 }
@@ -122,7 +125,10 @@ TEST_CASE("a mesh of a file included through a link beside the document bundles 
     held.write("T/vendor/x/meshes/a.stl", "part");
     held.write("T/vendor/x/part.xacro", part_writing("meshes/a.stl"));
     if(!include_tree::linked(held.root() / "T/vendor/x", held.root() / "T/parts"))
+    {
+        SUCCEED("this host cannot create a symlink");
         return;
+    }
 
     bundles_to_the_same_files(held, load_noted(held.write("T/top.xacro", top_with_own("meshes/a.stl", "parts/part.xacro"))), {"top", "part"});
 }

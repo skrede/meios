@@ -97,7 +97,10 @@ TEST_CASE("links into one content store keep the names they are referenced by an
     std::filesystem::create_directories(held.root() / "root/one");
     std::filesystem::create_directories(held.root() / "root/two");
     if(!include_tree::linked(first, held.root() / "root/one/m.stl") || !include_tree::linked(second, held.root() / "root/two/m.stl"))
+    {
+        SUCCEED("this host cannot create a symlink");
         return;
+    }
 
     const round_trip trip = bundle_and_load(held, meshes({"../one/m.stl", "../two/m.stl"}));
 

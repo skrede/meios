@@ -2,10 +2,11 @@
 #include "glob_match.h"
 #include "include_target.h"
 
+#include "meios/detail/narrow_text.h"
+
 #include <span>
 #include <string>
 #include <cstddef>
-#include <utility>
 #include <algorithm>
 #include <system_error>
 
@@ -35,30 +36,19 @@ std::string joined(const std::string &spelling, std::string_view name)
     return spelling.empty() ? std::string(name) : spelling + '/' + std::string(name);
 }
 
-// MSVC's narrow conversion throws for a name the active code page cannot spell; its UTF-8 spelling then stands in, which
-// no narrow path reopens, so that match's include fails as a missing file instead of the name leaving the list.
-std::string spelled(const std::filesystem::path &name, std::string utf8)
-try
-{
-    return name.string();
-}
-catch(const std::system_error &)
-{
-    return utf8;
-}
-
 // Python's glob hides a dot name from a component not opening with a dot, and lists only directories, links followed, before a later component.
-// Only a name with no UTF-8 spelling, an unpaired surrogate on Windows, is passed over.
+// Only a name with no UTF-8 spelling, an unpaired surrogate on Windows, is passed over. One the active code page cannot spell
+// stays in the list, though no narrow path reopens its UTF-8 text, so that match's include fails as a missing file.
 std::optional<std::string> admitted(const std::filesystem::directory_entry &entry, remaining rest)
 try
 {
     const std::u8string utf8 = entry.path().filename().u8string();
-    std::string name(reinterpret_cast<const char *>(utf8.data()), utf8.size());
+    const std::string name(reinterpret_cast<const char *>(utf8.data()), utf8.size());
     std::error_code error;
     const bool hidden = name.starts_with('.') && !rest.front().starts_with('.');
     if(hidden || !glob_match(rest.front(), name) || (rest.size() > 1 && !entry.is_directory(error)))
         return std::nullopt;
-    return spelled(entry.path().filename(), std::move(name));
+    return narrow_text(entry.path().filename());
 }
 catch(const std::system_error &)
 {

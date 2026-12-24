@@ -1,9 +1,8 @@
 #include "xacro_include_tree.h"
 #include "bundle_closure_probe.h"
-#include "load_beside_root_fixture.h"
+#include "bundle_reload_fixture.h"
 
 #include <meios/io.h>
-#include <meios/urdf.h>
 #include <meios/bundle.h>
 
 #include <meios/diagnostic/capturing_log_sink.h>
@@ -13,21 +12,17 @@
 #include <string>
 #include <vector>
 #include <cstddef>
-#include <variant>
 #include <algorithm>
 #include <filesystem>
 #include <string_view>
 
-using beside_root_fixture::rooted;
-using beside_root_fixture::load_outcome;
+using bundle_reload::meshes;
+using bundle_reload::mesh_bytes;
+using bundle_reload::round_trip;
+using bundle_reload::bundle_and_load;
 
 namespace
 {
-
-std::string mesh_visual(std::string_view uri)
-{
-    return "<visual><geometry><mesh filename=\"" + std::string(uri) + "\"/></geometry></visual>";
-}
 
 std::size_t occurrences(std::string_view text, std::string_view wanted)
 {
@@ -35,18 +30,6 @@ std::size_t occurrences(std::string_view text, std::string_view wanted)
     for(std::size_t at = text.find(wanted); at != std::string_view::npos; at = text.find(wanted, at + wanted.size()))
         ++count;
     return count;
-}
-
-// The bytes of every resolved visual mesh; one left unresolved gives an empty text.
-std::vector<std::string> mesh_bytes(const load_outcome &loaded)
-{
-    std::vector<std::string> out;
-    for(const meios::visual<> &shown : loaded->robot.links.front().visuals)
-    {
-        const auto &shape = std::get<meios::mesh<>>(shown.geom.shape);
-        out.push_back(shape.resolved_path ? include_tree::read_file(*shape.resolved_path) : std::string{});
-    }
-    return out;
 }
 
 struct followed_child
@@ -78,29 +61,17 @@ TEST_CASE("a model reference bundles as its package spelling does, and the bundl
     const include_tree::tree held;
     const std::string solid = "solid m\nendsolid m\n";
     held.write("root/p/meshes/m.stl", solid);
-    const std::string body                     = "<link name=\"base\">" + mesh_visual("model://p/meshes/m.stl") + mesh_visual("package://p/meshes/m.stl") + "</link>";
-    const std::filesystem::path document       = held.write("doc/robot.urdf", include_tree::robot(body));
-    const load_outcome loaded                  = meios::load(document, rooted(held));
-    REQUIRE(loaded.has_value());
 
-    meios::log_sink silent;
-    meios::source_stack sources;
-    meios::scanner_registry registry;
-    meios::emit_result out{meios::emit_status::ok, 0, 0};
-    const std::filesystem::path bundle   = held.root() / "out" / "bun";
-    const meios::asset_manifest manifest = meios::bundle_to_folder(loaded->robot, sources, registry, {bundle, "bun", meios::collision_options{false}, false}, out, silent);
-    REQUIRE(out.status == meios::emit_status::ok);
-    REQUIRE(manifest.entries.size() == 1);
-    CHECK(manifest.entries.front().dest_relative == "meshes/p/meshes/m.stl");
+    const round_trip trip = bundle_and_load(held, meshes({"model://p/meshes/m.stl", "package://p/meshes/m.stl"}));
 
-    const std::string written = include_tree::read_file(bundle / "bun.urdf");
+    REQUIRE(trip.out.status == meios::emit_status::ok);
+    REQUIRE(trip.manifest.entries.size() == 1);
+    CHECK(trip.manifest.entries.front().dest_relative == "meshes/p/meshes/m.stl");
+    const std::string written = include_tree::read_file(held.root() / "out/bun/bun.urdf");
     CHECK(occurrences(written, "\"package://bun/meshes/p/meshes/m.stl\"") == 2);
     CHECK(occurrences(written, "model://") == 0);
-    meios::load_options bundled;
-    bundled.package_roots       = {held.root() / "out"};
-    const load_outcome reloaded = meios::load(bundle / "bun.urdf", bundled);
-    REQUIRE(reloaded.has_value());
-    CHECK(mesh_bytes(reloaded) == std::vector<std::string>{solid, solid});
+    REQUIRE(trip.reloaded.has_value());
+    CHECK(mesh_bytes(trip.reloaded) == std::vector<std::string>{solid, solid});
 }
 
 TEST_CASE("a model reference inside a mesh file is resolved through the sources and copied", "[bundle][closure]")

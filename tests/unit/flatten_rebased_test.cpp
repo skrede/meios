@@ -142,7 +142,10 @@ TEST_CASE("a flattened path from a linked directory does not lead to another fil
     held.write("ws/a/ws/a/parts/meshes/m.stl", "decoy");
     const std::filesystem::path top = top_in_a(held, "$(find a)/parts/part.xacro");
     if(!include_tree::linked(top.parent_path(), held.root() / "link"))
+    {
+        SUCCEED("this host cannot create a symlink");
         return;
+    }
 
     // Windows folds a `..` before it follows a link, so the path that is right there is another one.
     const round_trip trip = flatten_and_load(held.root() / "link/top.xacro", under_ws(held));
@@ -162,7 +165,10 @@ TEST_CASE("a flattened path into a linked package directory loads the same file"
     }
     std::filesystem::create_directories(held.root() / "ws");
     if(!include_tree::linked(held.root() / "store/a", held.root() / "ws/a") || !include_tree::linked(held.root() / "store/b", held.root() / "ws/b"))
+    {
+        SUCCEED("this host cannot create a symlink");
         return;
+    }
 
     reloads_as(flatten_and_load(top_in_a(held, "$(find a)/parts/part.xacro"), under_ws(held)), {"../parts/meshes/m.stl"});
     reloads_as(flatten_and_load(top_in_a(held, "$(find b)/parts/part.xacro"), under_ws(held)), {"package://b/parts/meshes/m.stl"});

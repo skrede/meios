@@ -128,6 +128,21 @@ inline meios::scanner_registry closure_registry(int &dispatches)
     return registry;
 }
 
+// One mesh, reached by the given reference, that names base.mtl, which the package ur5 holds beside it.
+inline meios::asset_manifest closed_over(const std::string &mesh, const std::filesystem::path &file, const std::filesystem::path &beside, meios::log_sink &log)
+{
+    int calls      = 0;
+    int dispatches = 0;
+    meios::source_stack sources(counting_source{ { { "ur5/meshes/base.mtl", beside } }, calls });
+    meios::scanner_registry registry;
+    registry.register_scanner("obj", meios::scanner_handle{ child_scanner{ { "base.mtl" }, dispatches } });
+
+    meios::manifest_builder builder("botbundle", meios::collision_options{ false }, sources, log);
+    builder.add_reference(meios::reference_record{ mesh, file.string(), false });
+    builder.close_over(registry);
+    return builder.manifest();
+}
+
 }
 
 #endif

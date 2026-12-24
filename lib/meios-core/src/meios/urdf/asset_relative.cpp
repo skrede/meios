@@ -1,7 +1,7 @@
 #include "asset_uri.h"
 #include "asset_place.h"
-#include "asset_rebase.h"
 #include "urdf_detail.h"
+#include "asset_rebase.h"
 #include "asset_report.h"
 
 #include "meios/detail/asset_origins.h"

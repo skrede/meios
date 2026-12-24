@@ -1,5 +1,7 @@
 #include "asset_report.h"
 
+#include "meios/detail/narrow_text.h"
+
 #include "meios/io/trimmed_element.h"
 
 #include "meios/diagnostic/level.h"
@@ -24,14 +26,14 @@ constexpr std::string_view admitting = "the directories of its document, each co
 // A document its layer serves as bytes is named by its package, since its path is a scratch copy's.
 std::string written_in(const std::string &uri, const asset_place &writing)
 {
-    const std::string document = writing.layer_alone ? writing.document.served->package + '/' + writing.document.served->relative : writing.document.named.string();
+    const std::string document = writing.layer_alone ? writing.document.served->package + '/' + writing.document.served->relative : narrow_text(writing.document.named);
     return "asset '" + uri + "', written in '" + document + "',";
 }
 
 std::string directory_text(const asset_place &place)
 {
     if(!place.layer_alone)
-        return "'" + place.directory.string() + "'";
+        return "'" + narrow_text(place.directory) + "'";
     const std::string under = std::filesystem::path(place.document.served->relative).parent_path().generic_string();
     return (under.empty() ? "" : "'" + under + "' of ") + "the package '" + place.document.served->package + "'";
 }
@@ -72,7 +74,7 @@ void report_missing_beside(parse_context &ctx, const source_location &loc, const
                            const std::optional<std::filesystem::path> &led)
 {
     const std::string places = directory_text(writing) + ", the directory of the file it is written in, and in " + directory_text(top) + ", that of the top-level document";
-    const std::string under = led ? ", and as '" + led->string() + "' under a configured relative root" : "";
+    const std::string under = led ? ", and as '" + narrow_text(*led) + "' under a configured relative root" : "";
     grade_missing(ctx, loc, "could not resolve asset '" + uri + "': it was looked for in " + places + under);
 }
 

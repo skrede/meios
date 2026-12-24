@@ -38,6 +38,14 @@ std::string material_texture(const include_tree::tree &held, const load_outcome 
     return found == loaded->robot.materials.end() ? "no material" : under_root(held, found->resolved_texture);
 }
 
+std::string flat_text(const load_outcome &loaded)
+{
+    meios::log_sink silent;
+    std::ostringstream flat;
+    REQUIRE(meios::flatten(loaded->robot, flat, silent).status == meios::emit_status::ok);
+    return flat.str();
+}
+
 std::string plugin(const std::string &filename)
 {
     return "<gazebo><plugin name=\"p\" filename=\"" + filename + "\"/></gazebo>";
@@ -103,10 +111,9 @@ TEST_CASE("nothing of the writing file reaches the expanded text, an extension o
     held.write("parts/part.xacro", robot(noisy_part));
     const std::string top = robot(include("parts/part.xacro"));
 
-    std::ostringstream records;
-    meios::log_sink_s log{records};
+    meios::log_sink silent;
     meios::source_stack sources;
-    const include_tree::expansion_result expanded = include_tree::expand_text(top, held.root() / "top.xacro", sources, log);
+    const include_tree::expansion_result expanded = include_tree::expand_text(top, held.root() / "top.xacro", sources, silent);
     REQUIRE(expanded.has_value());
     CHECK(expanded->document
           == "<?xml version=\"1.0\"?><robot name=\"probe\"><gazebo><plugin name=\"p\" filename=\"liba.so\"/></gazebo><v:thing xmlns:v=\"urn:v\" filename=\"x\"><v:thing filename=\"y\"/></v:thing>"
@@ -118,7 +125,5 @@ TEST_CASE("nothing of the writing file reaches the expanded text, an extension o
     const meios::extension_node &block = loaded->robot.extensions.front().children.front();
     REQUIRE(block.attributes.size() == 2);
     CHECK(block.attributes.back().value == "liba.so");
-    std::ostringstream flat;
-    REQUIRE(meios::flatten(loaded->robot, flat, log).status == meios::emit_status::ok);
-    CHECK(flat.str() == flattened);
+    CHECK(flat_text(loaded) == flattened);
 }

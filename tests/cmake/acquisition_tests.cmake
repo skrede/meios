@@ -38,7 +38,7 @@ endfunction()
 foreach(stem IN ITEMS operation_failure operation_adapter text_reader io_source_lookup io_source_passed_over
                       io_package_locate load_acquisition yaml_acquisition scratch_setup scratch_publish
                       scratch_replace scratch_alias scratch_exhaustion scratch_case_fold
-                      scratch_teardown scratch_foreign asset_origins)
+                      scratch_teardown scratch_foreign asset_origins narrow_text)
     meios_add_acquisition_test(${stem})
 endforeach()
 
