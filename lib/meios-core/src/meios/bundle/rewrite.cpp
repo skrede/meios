@@ -22,19 +22,6 @@
 namespace meios::detail
 {
 
-std::optional<parsed_reference> parse_reference(std::string_view original, bool is_texture,
-                                                std::string_view bundle_name)
-{
-    if(classify_asset_uri(original) != asset_uri_form::package)
-        return parsed_reference{ std::string(bundle_name), std::string(original), is_texture };
-    const std::string_view uri = after_scheme(original);
-    const std::size_t slash = uri.find('/');
-    if(slash == std::string_view::npos)
-        return std::nullopt;
-    return parsed_reference{ std::string(uri.substr(0, slash)), std::string(uri.substr(slash + 1)),
-                            is_texture };
-}
-
 std::string layout_dest(bool is_texture, std::string_view pkg_dir, std::string_view rel)
 {
     const std::string_view root = is_texture ? "textures/" : "meshes/";
@@ -55,17 +42,6 @@ std::filesystem::path source_root_of(const std::filesystem::path &resolved, std:
     return root;
 }
 
-std::string compose_child_reference(std::string_view ref, std::string_view pkg,
-                                    std::string_view rel_dir)
-{
-    if(classify_asset_uri(ref) == asset_uri_form::package)
-        return std::string(ref);
-    std::string uri = "package://" + std::string(pkg) + '/';
-    if(!rel_dir.empty())
-        uri += std::string(rel_dir) + '/';
-    return uri + std::string(ref);
-}
-
 }
 
 namespace meios
@@ -74,8 +50,8 @@ namespace meios
 manifest_builder::manifest_builder(std::string bundle_name, collision_options opts,
                                    source_stack &sources, log_sink &log)
     : m_log(log), m_status(emit_status::ok), m_opts(opts), m_sources(sources),
-      m_bundle_name(std::move(bundle_name)), m_manifest(), m_seen(), m_children(), m_roots(),
-      m_rewrites()
+      m_bundle_name(std::move(bundle_name)), m_manifest(), m_uris(), m_roots(), m_texts(),
+      m_children(), m_rewrites(), m_destinations()
 {}
 
 std::optional<std::filesystem::path> manifest_builder::locate_source(const reference_record &ref)
@@ -104,17 +80,38 @@ std::optional<std::string> manifest_builder::pkg_dir(const std::string &pkg,
     return std::nullopt;
 }
 
+bool manifest_builder::claim(std::map<std::string, std::string> &holders, const std::string &name,
+                             const std::string &file)
+{
+    const std::string holder = holders.try_emplace(name, file).first->second;
+    if(holder == file)
+        return true;
+    m_log.log(level::error, "'" + name + "' would stand for two files, '" + holder + "' and '" + file + "'");
+    m_status = emit_status::package_collision;
+    return false;
+}
+
+// A layer may answer one file under a symbolic link and under its real path, so files are told apart by canonical path.
 void manifest_builder::record(bool is_texture, const std::string &pkg, const std::string &rel,
                               const std::filesystem::path &source, const std::string &original)
 {
+    const std::string file = detail::normal_root(source);
+    if(!claim(m_texts, original, file))
+        return;
+    if(const std::map<std::string, std::string>::const_iterator copied = m_uris.find(file); copied != m_uris.end())
+    {
+        m_rewrites[original] = copied->second;
+        return;
+    }
     const std::optional<std::string> dir = pkg_dir(pkg, detail::source_root_of(source, rel));
     if(!dir)
         return;
     const std::string dest = detail::layout_dest(is_texture, *dir, rel);
-    const std::string uri = detail::bundle_uri(m_bundle_name, dest);
-    m_rewrites[original] = uri;
-    if(!m_seen.insert(source.generic_string()).second)
+    if(!claim(m_destinations, std::filesystem::path(dest).lexically_normal().generic_string(), file))
         return;
+    const std::string uri = detail::bundle_uri(m_bundle_name, dest);
+    m_uris.emplace(file, uri);
+    m_rewrites[original] = uri;
     const std::string rel_dir = std::filesystem::path(rel).parent_path().generic_string();
     m_manifest.entries.push_back(bundle_entry{ uri, source, dest, pkg, rel_dir });
 }
@@ -138,7 +135,8 @@ void manifest_builder::add_reference(const reference_record &ref)
         m_manifest.unresolved.push_back(ref.original);
         return;
     }
-    record(parsed->is_texture, parsed->pkg, parsed->rel, *source, ref.original);
+    const std::string pkg = parsed->outside ? m_bundle_name + '-' + detail::collision_suffix(*source) : parsed->pkg;
+    record(parsed->is_texture, pkg, parsed->rel, *source, ref.original);
 }
 
 }

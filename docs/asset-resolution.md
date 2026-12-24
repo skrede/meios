@@ -531,9 +531,21 @@ flattening never silently rewrites what a downstream tool will look for. And it 
 impossible for a scratch path — a temporary directory name, valid on one machine for one run — to reach
 a document somebody commits.
 
-The bundle writer rewriting references to bundle-relative form is that writer's own concern and is
-described where the bundle is described. It is a deliberate rewrite of an authored URI into another
-authored URI, not a resolved path leaking into a document.
+A bundle is the one exception, and a deliberate one: it carries copies of the assets, so its writer
+rewrites every reference it copied a file for to `package://<bundle>/<copy>`, one URI for another and
+still no resolved path. The copy's place under the bundle's directory follows from how the file is
+referenced, below `meshes/` for a mesh and `textures/` for a texture:
+
+| Reference | Copied to |
+|---|---|
+| `package://<pkg>/<path>` or `model://<pkg>/<path>` | `<pkg>/<path>` |
+| a relative path below the document's directory | `<bundle>/<path>`, with `.` and inner `..` elements resolved |
+| a relative path climbing above the document's directory, an absolute path or a `file://` URI | `<bundle>-<hash>/<file name>`, the hash being eight hexadecimal digits taken from the path of the resolved file |
+
+One file is copied once, however often and in whatever forms it is referenced: the first reference
+decides where the copy goes, and every other one is rewritten to it. Two different files never share a
+destination. A bundle in which they would, or in which one reference text stands for two files, is
+refused with an error naming both.
 
 ## Rules
 

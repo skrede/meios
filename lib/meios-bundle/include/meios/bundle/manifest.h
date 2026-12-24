@@ -65,16 +65,21 @@ private:
     source_stack &m_sources;
     std::string m_bundle_name;
     asset_manifest m_manifest;
-    std::unordered_set<std::string> m_seen;
-    std::unordered_set<std::string> m_children;
+    std::map<std::string, std::string> m_uris;
     std::map<std::string, std::string> m_roots;
+    std::map<std::string, std::string> m_texts;
+    std::unordered_set<std::string> m_children;
     std::map<std::string, std::string> m_rewrites;
+    std::map<std::string, std::string> m_destinations;
 
     std::optional<std::filesystem::path> locate_source(const reference_record &ref);
 
     std::optional<std::string> resolve_child(const std::string &child, const std::filesystem::path &parent);
 
     std::optional<std::string> pkg_dir(const std::string &pkg, const std::filesystem::path &root);
+
+    // A reference's text and a destination in the bundle each stand for one file; a second file is refused.
+    bool claim(std::map<std::string, std::string> &holders, const std::string &name, const std::string &file);
 
     void record(bool is_texture, const std::string &pkg, const std::string &rel,
                 const std::filesystem::path &source, const std::string &original);

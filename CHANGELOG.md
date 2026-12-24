@@ -252,6 +252,16 @@ changes onwards to a stable `v1.0.0` release.
 - `meios::source_stack::try_locate` has an overload that takes the `source_location` to report such a layer at; the one
   without it gives the same warning with no location.
 - `bundle` now locates the refusal of a file that a mesh names at that mesh file, where the record had no location.
+- A bundle of a description whose mesh or texture climbs above the document's directory, as `../meshes/a.stl` does, loads
+  again; `bundle` exited 0 and wrote a reference that did not resolve. The file is copied to
+  `meshes/<bundle>-<hash>/a.stl`, the hash being of the resolved file's path, or below `textures/` for a texture.
+- `bundle` copies a file referenced by an absolute path or a `file://` URI to such a directory too, where it repeated the
+  whole path of the writing machine inside the bundle and refused a description that also had an ordinary relative reference.
+- `bundle` copies a file referenced in several forms once and rewrites every one of them to that copy; a second form was
+  rewritten to a file that was not there. Relative references with and without `.` or `..` elements, such as
+  `./meshes/a.stl` and `meshes/b.stl`, no longer refuse the bundle.
+- `bundle` refuses a description in which two files would be copied to one place, or in which one reference text stands
+  for two files, with an error naming both. One of the files was silently used for both.
 
 ## v0.3.0
 

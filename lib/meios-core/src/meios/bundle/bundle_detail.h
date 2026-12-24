@@ -11,15 +11,18 @@
 namespace meios::detail
 {
 
+// An outside reference is absolute or climbs out of the document's directory: it has no place in the bundle's own tree,
+// so rel is its file name alone and its directory has to come from the file it resolved to.
 struct parsed_reference
 {
     std::string pkg;
     std::string rel;
     bool is_texture;
+    bool outside;
 };
 
-// Splits the original reference, never the resolved path; a plain relative path buckets under the bundle's synthetic
-// package. It reports nothing, because two call sites reach it for one reference.
+// Splits the original reference, never the resolved path; a relative path below the document buckets, normalized, under
+// the bundle's synthetic package. It reports nothing, because two call sites reach it for one reference.
 std::optional<parsed_reference> parse_reference(std::string_view original, bool is_texture,
                                                 std::string_view bundle_name);
 
