@@ -18,3 +18,4 @@ case meios::diagnostic_code::unwritable_joint_kind: return "unwritable_joint_kin
 case meios::diagnostic_code::undelivered_data: return "undelivered_data";
 case meios::diagnostic_code::unexpected_root: return "unexpected_root";
 case meios::diagnostic_code::ignored_extension_dropped: return "ignored_extension_dropped";
+case meios::diagnostic_code::ambiguous_asset_base: return "ambiguous_asset_base";

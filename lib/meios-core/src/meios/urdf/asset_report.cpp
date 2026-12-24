@@ -16,6 +16,29 @@
 namespace meios::detail
 {
 
+namespace
+{
+
+constexpr std::string_view admitting = "the directories of its document, each configured package root and each directory a source layer holds";
+
+std::string written_in(const std::string &uri, const asset_place &writing)
+{
+    return "asset '" + uri + "', written in '" + writing.document.string() + "',";
+}
+
+void grade_missing(parse_context &ctx, const source_location &loc, const std::string &message)
+{
+    if(ctx.on_missing == missing_asset::skip)
+    {
+        ctx.withheld |= cleared_by(diagnostic_code::unresolved_asset);
+        return;
+    }
+    const level lvl = ctx.on_missing == missing_asset::fail ? level::error : level::warn;
+    ctx.log.log(lvl, diagnostic_code::unresolved_asset, loc, message);
+}
+
+}
+
 std::optional<std::string> asset_or_missing(const std::filesystem::path &real, parse_context &ctx, const source_location &loc, const std::string &uri)
 {
     std::error_code ec;
@@ -27,13 +50,34 @@ std::optional<std::string> asset_or_missing(const std::filesystem::path &real, p
 
 void report_missing(parse_context &ctx, const source_location &loc, const std::string &uri)
 {
-    if(ctx.on_missing == missing_asset::skip)
-    {
-        ctx.withheld |= cleared_by(diagnostic_code::unresolved_asset);
-        return;
-    }
-    const level lvl = ctx.on_missing == missing_asset::fail ? level::error : level::warn;
-    ctx.log.log(lvl, diagnostic_code::unresolved_asset, loc, "could not resolve asset '" + uri + "'");
+    grade_missing(ctx, loc, "could not resolve asset '" + uri + "'");
+}
+
+void report_missing_beside(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &writing, const std::optional<std::filesystem::path> &led)
+{
+    const std::string places = "'" + writing.directory.string() + "', the directory of the file it is written in, and in '" + place_of(ctx.document).directory.string() +
+            "', that of the top-level document";
+    const std::string under = led ? ", and as '" + led->string() + "' under a configured relative root" : "";
+    grade_missing(ctx, loc, "could not resolve asset '" + uri + "': it was looked for in " + places + under);
+}
+
+void warn_unread_beside(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &writing, const operation_failure &cause)
+{
+    ctx.log.log(level::warn, diagnostic_code::unresolved_asset, loc, cause,
+                written_in(uri, writing) + " cannot be resolved beside that file, so it is looked for elsewhere: " + cause.native.message());
+}
+
+void warn_found_elsewhere(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &writing, const std::filesystem::path &used)
+{
+    ctx.log.log(level::warn, diagnostic_code::ambiguous_asset_base, loc,
+                written_in(uri, writing) + " is used from beside the top-level document, '" + used.string() + "'; move it beside the file that writes it, or name it by its package");
+}
+
+void warn_two_copies(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &writing, const std::filesystem::path &used,
+                     const std::filesystem::path &passed)
+{
+    ctx.log.log(level::warn, diagnostic_code::ambiguous_asset_base, loc,
+                written_in(uri, writing) + " lies beside that file and beside the top-level document: using '" + used.string() + "', not '" + passed.string() + "'");
 }
 
 std::optional<std::string> report_cause(parse_context &ctx, const source_location &loc, const std::string &uri, const operation_failure &cause)
@@ -44,8 +88,13 @@ std::optional<std::string> report_cause(parse_context &ctx, const source_locatio
 
 void report_unreachable(parse_context &ctx, const source_location &loc, const std::string &uri)
 {
-    const std::string_view admitting = "the directories of its document, each configured package root and each directory a source layer holds";
     ctx.log.log(level::error, diagnostic_code::uncontained_asset, loc, "asset '" + uri + "' lands outside every directory that admits it: " + std::string(admitting));
+}
+
+void report_unreachable_beside(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &writing)
+{
+    ctx.log.log(level::error, diagnostic_code::uncontained_asset, loc,
+                written_in(uri, writing) + " lands outside every directory that admits it, so no other copy is used: " + std::string(admitting));
 }
 
 void report_foreign_scheme(parse_context &ctx, const source_location &loc, const std::string &uri, std::string_view scheme)

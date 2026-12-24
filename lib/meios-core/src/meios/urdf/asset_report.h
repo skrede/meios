@@ -1,6 +1,8 @@
 #ifndef HPP_GUARD_MEIOS_URDF_ASSET_REPORT_H
 #define HPP_GUARD_MEIOS_URDF_ASSET_REPORT_H
 
+#include "asset_place.h"
+
 #include "meios/urdf/parse_context.h"
 
 #include "meios/diagnostic/source_location.h"
@@ -21,11 +23,23 @@ std::optional<std::string> asset_or_missing(const std::filesystem::path &real, p
 // Records what a silenced diagnostic would have withdrawn, so the claim answers for the document rather than the log.
 void report_missing(parse_context &ctx, const source_location &loc, const std::string &uri);
 
-// The four below refuse at error level whatever the missing-asset policy says, named so a call site reads as a refusal.
+// The miss of a reference looked for in more than one place; led is where the caller's relative root pointed, if one did.
+void report_missing_beside(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &writing, const std::optional<std::filesystem::path> &led);
+
+void warn_unread_beside(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &writing, const operation_failure &cause);
+
+void warn_found_elsewhere(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &writing, const std::filesystem::path &used);
+
+void warn_two_copies(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &writing, const std::filesystem::path &used,
+                     const std::filesystem::path &passed);
+
+// The five below refuse at error level whatever the missing-asset policy says, named so a call site reads as a refusal.
 // report_cause carries the native failure, so a consumer gets the operating system's own identity.
 std::optional<std::string> report_cause(parse_context &ctx, const source_location &loc, const std::string &uri, const operation_failure &cause);
 
 void report_unreachable(parse_context &ctx, const source_location &loc, const std::string &uri);
+
+void report_unreachable_beside(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &writing);
 
 void report_foreign_scheme(parse_context &ctx, const source_location &loc, const std::string &uri, std::string_view scheme);
 

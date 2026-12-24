@@ -32,7 +32,7 @@ is one, and a relative path otherwise.
 **An empty reference is not one of the forms.** A `<mesh filename="">`, and a `<texture>` element
 carrying no `filename` attribute at all, name no asset, and both are refused by name under
 `malformed_asset_uri` before anything is classified. The guard is worth stating because the failure it
-replaces is silent: an empty reference joined onto the input document's directory normalizes back to
+replaces is silent: an empty reference joined onto its document's directory normalizes back to
 that directory, which is contained and which exists, so unguarded it yields a resolved path naming a
 directory rather than a diagnostic.
 
@@ -40,7 +40,7 @@ directory rather than a diagnostic.
 |---|---|---|
 | `package://<package>/<path>` | `package://arm_description/meshes/base.stl` | handed to the source stack, which locates it inside the source carrying that package |
 | `model://<name>/<path>` | `model://arm_description/meshes/base.stl` | exactly as `package://<name>/<path>` |
-| relative path | `meshes/base.stl` | joined onto the input document's directory |
+| relative path | `meshes/base.stl` | looked for beside the file it is written in, then beside the top-level document, as [Base context](#base-context) states |
 | absolute path | `/opt/arm/meshes/base.stl` | taken as authored |
 | `file://` URI | `file:///opt/arm/meshes/base.stl` | stripped and decoded to a plain absolute path, then treated as one |
 
@@ -74,19 +74,63 @@ scheme, however many slashes follow it.
 not.** `C:/meshes/arm.dae` is never a scheme anywhere. Whether it is an *absolute* path or a *relative*
 one is the platform's own answer: on Windows it is absolute and is held to the containment rule as
 authored, while on a POSIX host it is a relative path whose first component happens to contain a colon,
-and it is joined onto the input document's directory. Nothing normalizes that divergence away, and no
+and it is looked for as any relative path is. Nothing normalizes that divergence away, and no
 case table can portably name a Windows path, so it is stated here rather than asserted there.
 
 ## Base context
 
-A relative asset path is joined onto **the top-level input document's directory** — the path you handed
-`load()`, made absolute before anything is joined against it, so a document named by a bare filename
-anchors to the directory it really sits in rather than to an empty one. That directory is also a
-containment root, which is what lets a self-contained description work with no configuration at all.
+A relative asset path, a mesh's or a texture's, is looked for in up to three places, and the first that
+holds a regular file answers:
+
+1. the directory of the file the path is written in;
+2. the directory of the top-level document, the path you handed `load()`;
+3. a relative root your program configured, where that root leads the path, as stated below.
+
+A document's directory is the one it was named in, made absolute before anything is joined onto it, so a
+document named by a bare filename has the directory it really sits in rather than an empty one, which
+`uri_cases.uri relative base survives a document named relatively` holds. It is also a containment root,
+which is what lets a self-contained description work with no configuration at all. Where the writing
+file is the top-level document, or lies in the same directory once links are resolved, the first two
+places are one.
+
+**The file a path is written in is the one holding the `filename` attribute**, whatever its `${}` values
+came from. A mesh in a macro body is looked for beside the file that defines the macro, not the one that
+calls it. A mesh in a block handed to a macro is looked for beside the file the block is written in, and
+a `filename` that `xacro:attribute` sets, beside the file that element stands in. A mesh and an include
+written in one macro body therefore anchor to different files, since a relative include is read beside
+the file that calls the macro. A program that expands the text itself, through `meios::expand`, and
+parses the result has no record of which file wrote what, so there the top-level document counts as the
+writer of every path.
+
+**An answer that may surprise is a located warning, `ambiguous_asset_base`.** It clears no completeness
+claim, since the asset resolved, and there are two:
+
+- The file is not beside the writing file and is beside the top-level document. The latter is used, and
+  the warning names it and the writing file. Move the file beside the one that writes the path, or write
+  the path as `package://`.
+- Both directories hold a file of that name, and they are two files once links are resolved. The writing
+  file's copy is used, and the warning names both and says which one was used.
+
+One hit beside the top-level document is not warned about: where a relative root your program configured
+leads the path to that very file. That is `$(find p)/meshes/a.stl` written in an included file under
+`--package-path R`, in a document in the working directory. A relative root leading the path to another
+file, or to nothing, does not silence the warning, and neither does an absolute root, which leads no
+relative path.
+
+**A path that exists beside the writing file and cannot be used is never passed over silently.** One
+that lands outside every admitted directory, a link leading out of the tree say, refuses under `uncontained_asset`, and no other copy is used, a valid one beside the
+top-level document included. A path the operating system fails on there, a link that loops or a
+permission denied say, is a located `unresolved_asset` warning with that failure as its cause where a
+later place answers, which withdraws the deployment-completeness claim, and an error with the same cause
+where none does. Anything there that is not a regular file, a directory say, counts as absent. A path
+found in no place is one `unresolved_asset`, graded by the missing-asset policy, and its message names
+every place looked in.
 
 **A relative mesh path a relative package root or a source layer's root leads is read under that root
-where nothing is beside the document.** The mesh is joined onto the top-level document's directory
-first. Where nothing is there, and a package root configured as a relative path leads the mesh's path
+where nothing is beside the documents.** This place is tried last, and it is the lookup's only use of
+the working directory: with absolute roots and an absolute document path, a load gives the same result
+from any working directory. Where nothing is beside the writing file or the top-level document, and a
+package root configured as a relative path leads the mesh's path
 element by element, `.` and empty elements aside, the rest of the path is read under that root made
 absolute against the working directory, held to the containment below; the first configured relative
 root that leads the path answers, and a document loaded with no path goes straight to that read. That
@@ -111,15 +155,8 @@ that way its `package.xml`. It is an extension, and it reads only where the call
 points, for a mesh alone: an auxiliary document of that text stays a path relative to the document that reads
 it, as the [evaluation guide](evaluation.md) states.
 
-**Named limitation: a relative path does not anchor to the file the reference was written in.** After
-xacro and include expansion, one document is commonly assembled out of many files, and a mesh path
-written inside an included file is still measured against the top-level document's directory rather
-than against the included file's own. Anchoring to the writing file is the semantically righter rule
-and is not what meios does: it needs a map from an expanded node back to the document that produced it,
-and meios does not build one. Where those two directories differ, a relative asset reference written in
-an included file will not resolve. Note that this is a different rule from the one `load_yaml` follows
-for a relative resource spec, which does resolve against the document it was written in; the two are
-described in different places because they are genuinely different rules.
+An auxiliary document's relative path follows a rule of its own: `xacro.load_yaml` reads it beside the
+document that reads it and nowhere else.
 
 ## Normalization
 
@@ -199,8 +236,9 @@ macOS included, where the operating system's canonical form of such a path is th
 [threat model](security.md) states what this rule defends and what it does not.
 
 **The admitted roots are the documents' directories, the package roots and the layers' roots.** They
-are the directory of the document that reads the path, as it was named and as it really lives, and
-the top-level document's; each configured package root, `load_options::package_roots` under
+are the directory of the document that reads the path, as it was named and as it really lives, which
+for a relative mesh or texture is the file the path is written in, for the lookup beside that file
+alone, and the top-level document's; each configured package root, `load_options::package_roots` under
 `meios::load` and the trailing `package_roots` of `meios::expand`; and each directory a source layer
 was configured with: a directory or bundle layer's root, each `ROS_PACKAGE_PATH` entry and each ament
 prefix's `share`. A layer that lists its directories is judged by them alone; a source your program
@@ -560,7 +598,7 @@ refused with an error naming both.
 | `<mesh>` | `package://<pkg>//` whose segment below the package name is empty | refuse | `malformed_asset_uri` | `rule:package-reference-empty-segment` |
 | `<mesh>` | `package://` naming a package no configured source holds | graded by the missing-asset policy | `unresolved_asset` | `rule:package-uri-backed-by-a-source` |
 | `<mesh>` | a `filename` attribute present and empty | refuse | `malformed_asset_uri` | `rule:empty-reference-refused` |
-| `<mesh>` | a relative path resolving under the input document's directory | accept | — | `rule:relative-path-against-document-base` |
+| `<mesh>` | a relative path resolving under the directory of the document it is written in | accept | — | `rule:relative-path-against-document-base` |
 | `<mesh>` | a path a root contains which is not a regular file | graded by the missing-asset policy | `unresolved_asset` | `rule:reference-is-a-regular-file` |
 | `<mesh>` | `package://` naming something a source holds which is not a regular file | graded by the missing-asset policy | `unresolved_asset` | `rule:package-reference-is-a-regular-file` |
 | `<mesh>` | `package://` ending at a separator after a named directory below the package, which the lookup resolves | graded by the missing-asset policy | `unresolved_asset` | `rule:package-reference-below-the-name` |
@@ -581,6 +619,9 @@ refused with an error naming both.
 | `<texture>` | a relative path climbing out of every root to a file that does not exist | graded by the missing-asset policy | `unresolved_asset` | `rule:texture-path-contained` |
 | `<texture>` | an `http://` URI | refuse | `unsupported_uri_scheme` | `rule:texture-foreign-scheme-refused` |
 | `<texture>` | a `<texture>` element carrying no `filename` attribute | refuse | `malformed_asset_uri` | `rule:texture-empty-reference-refused` |
+
+Each row is a single document written into one directory. The order in which an included file's relative
+path is looked for, and its warnings, are stated in [Base context](#base-context).
 
 **A texture takes the mesh's vocabulary exactly.** The same classifier, the same base, the same
 normalization, the same containment rule, the same policy and the same claim consequence. Containment

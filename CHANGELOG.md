@@ -116,7 +116,7 @@ changes onwards to a stable `v1.0.0` release.
   not delivered and warns with `ignored_extension_dropped`, where a foreign element warned with `unknown_element` and a
   block with `extension_ignored` before. The new code withdraws the `parsed` claim, as `unknown_element` did and
   `extension_ignored` did not.
-- **Breaking.** `meios::diagnostic_code` gains twenty enumerators after `unmatched_include_glob`, so no earlier value
+- **Breaking.** `meios::diagnostic_code` gains twenty-one enumerators after `unmatched_include_glob`, so no earlier value
   moves, and a consumer's exhaustive `switch` over the enumeration needs an arm for each. The readers and sources that
   raise most of them are still to come; the codes arrive together so the enumeration breaks once:
   - `unsupported_element`: an element the format defines that meios does not read.
@@ -141,6 +141,8 @@ changes onwards to a stable `v1.0.0` release.
   - `undelivered_data`: data a sink has no callback for, reported at info level.
   - `unexpected_root`: a root element of another format.
   - `ignored_extension_dropped`: extension content inside a repeated element or a shape the reader passes over.
+  - `ambiguous_asset_base`: a relative asset path of an included file that was answered beside the top-level document, or
+    that names two different files.
 - **Breaking.** `meios::joint_kind::ball` is appended after `planar`: a joint rotating freely about a point, with three
   degrees of freedom. The URDF reader never produces it. A consumer's exhaustive `switch` over the enumeration needs an
   arm for it.
@@ -209,9 +211,21 @@ changes onwards to a stable `v1.0.0` release.
 - **Breaking.** A relative mesh or texture path in a xacro description is looked for first in the directory of the file it
   is written in, then beside the top-level document, where alone it was looked for before. The file is the one holding the
   `filename` attribute, whatever its `${}` values came from: for a macro the file defining it, for an element inside a
-  block the file the block is written in, and for `xacro:attribute` the file that element stands in. A reference with no
-  file beside the writing file resolves as before; where both places hold a file of that name, the one beside the writing
-  file is now used. A program that parses the text of `meios::expand` itself still gets the top-level document's directory alone.
+  block the file the block is written in, and for `xacro:attribute` the file that element stands in. A relative package
+  root, or a source layer's relative root, that leads the path is still tried last. What changes for a description that
+  loads today:
+  - A file found only beside the top-level document is still used, with a located `ambiguous_asset_base` warning naming
+    it and the writing file. No warning is logged where a relative root the program configured leads the path to that
+    very file.
+  - Where both places hold a file of that name and the two differ, the one beside the writing file is now used, so the
+    model's geometry changes. An `ambiguous_asset_base` warning names both files and says which one was used.
+  - A path that exists beside the writing file but lands outside every admitted directory, through a link say, now
+    refuses the load with `uncontained_asset`, also where a valid copy beside the top-level document was used before.
+  - A path the operating system fails on beside the writing file, a link that loops say, logs a located
+    `unresolved_asset` warning with the cause where a later place answers, which withdraws `deployment_complete`.
+  - A path found nowhere is one `unresolved_asset`, whose message now names every place looked in.
+
+  A program that parses the text of `meios::expand` itself still gets the top-level document's directory alone.
 - **Breaking.** `meios::parse_context` gains a last member, `origins`, which `load` fills in, so a brace initializer
   listing every earlier member warns under `-Wextra` (`-Wmissing-field-initializers`). Leave it empty.
 

@@ -1183,8 +1183,8 @@ the ROS layer a relative crawl root `R` renders `R/p` and a relative ament prefi
 `W/share/p`. The lookup, containment, the read and an include's cycle check go by the absolute
 directory, with no `.` element, that the root names and a link leads to. A mesh whose relative text
 begins with a relative package root, or with the root of a source layer as the caller spelled it, is
-read under that root made absolute where nothing is beside the top-level document, one a layer's root
-leads admitted through the layers' directories, so a find-led mesh resolves the file the include of
+read under that root made absolute where nothing is beside the file that writes it or the top-level
+document, one a layer's root leads admitted through the layers' directories, so a find-led mesh resolves the file the include of
 the same spelling reads; any other relative mesh keeps the rule the [asset
 resolution](asset-resolution.md#base-context) page states. A package name is a name: one
 holding a path separator, `$(find a/b)`, refuses under `unresolved_find` before any layer is asked, even

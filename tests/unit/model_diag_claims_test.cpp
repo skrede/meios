@@ -17,7 +17,8 @@ namespace
 
 using code = meios::diagnostic_code;
 
-constexpr std::array<code, 3> leaves_every_claim{code::foreign_element_dropped, code::plugin_dropped, code::undelivered_data};
+constexpr std::array<code, 4> leaves_every_claim{code::foreign_element_dropped, code::plugin_dropped, code::undelivered_data,
+                                                 code::ambiguous_asset_base};
 
 constexpr std::array<code, 4> leaves_undeployed{code::archive_entry_refused, code::archive_limit_exceeded, code::unwritable_model,
                                                 code::unwritable_joint_kind};
@@ -36,7 +37,7 @@ meios::completeness claims_after(code raised)
 
 }
 
-TEST_CASE("a disclosed drop and data a sink could not take clear no claim", "[model][diag]")
+TEST_CASE("a disclosed drop, data a sink could not take and an asset used from another place clear no claim", "[model][diag]")
 {
     for(const code raised : leaves_every_claim)
         REQUIRE(meios::cleared_by(raised) == meios::completeness::none);

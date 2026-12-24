@@ -42,6 +42,8 @@ constexpr completeness cleared_by(diagnostic_code code) noexcept
         case diagnostic_code::unsupported_uri_scheme:       return completeness::deployment_complete;
         case diagnostic_code::unsupported_uri_authority:    return completeness::deployment_complete;
         case diagnostic_code::uncontained_asset:            return completeness::deployment_complete;
+        // The asset resolved, and the record says from where.
+        case diagnostic_code::ambiguous_asset_base:         return completeness::none;
         case diagnostic_code::undefined_property:           return completeness::parsed;
         case diagnostic_code::unresolved_find:              return completeness::parsed;
         case diagnostic_code::unresolved_arg:               return completeness::parsed;
