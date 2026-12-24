@@ -1,5 +1,6 @@
 #include "deferred_read.h"
 #include "namespace_lift.h"
+#include "expand_document.h"
 #include "structural_detail.h"
 
 #include "meios/xacro/structural.h"
@@ -7,6 +8,7 @@
 #include "meios/io/containment.h"
 #include "meios/io/admitted_roots.h"
 
+#include "meios/detail/writing_file.h"
 #include "meios/detail/text_location.h"
 #include "meios/detail/forbidden_reference.h"
 
@@ -45,14 +47,16 @@ detail::root_set expansion_roots(detail::expand_ctx &ctx, const std::filesystem:
     return roots;
 }
 
-void seed_document(detail::expand_ctx &ctx, std::string_view source, const std::filesystem::path &document)
+void seed_document(detail::expand_ctx &ctx, std::string_view source, const detail::writing_file &top)
 {
+    const std::filesystem::path &document = top.named;
     std::error_code canon_ec;
     std::filesystem::path canonical_key = std::filesystem::weakly_canonical(document, canon_ec);
     ctx.include_stack.push_back(canon_ec ? document : canonical_key);
     ctx.scope.set_active_document(document);
     ctx.scope.set_unnamed_document_directory(ctx.includes.unnamed_document_directory);
     ctx.origins.push_back(detail::emit_origin{ document, source });
+    ctx.served   = top.served;
     ctx.admitted = expansion_roots(ctx, document);
 }
 
@@ -100,6 +104,28 @@ bool detail::references_allowed(expand_ctx &ctx, std::string_view text, const st
 
 // pugixml's default parse flags never load a DTD or resolve external entities, so an XXE or entity-expansion payload
 // has no effect; keep it at parse_default.
+expected<expansion, expansion_error> detail::expand_document(std::string_view source, eval_scope &scope, source_stack &sources, const writing_file &document,
+                                                             const expansion_limits &limits, eval_policy policy, const std::shared_ptr<evaluator_handle> &backend, log_sink &log,
+                                                             const include_options &includes, const std::vector<std::filesystem::path> &package_roots)
+{
+    expand_ctx ctx(scope, sources, limits, includes, package_roots, policy, backend, log);
+    const resolver_guard resolver(ctx);
+    pugi::xml_document &doc = ctx.park();
+    pugi::xml_parse_result parsed = doc.load_buffer(source.data(), source.size());
+    if(!parsed)
+        return refuse_parse(ctx, source, document.named, parsed);
+    if(!references_allowed(ctx, source, document.named, "xacro parse error: "))
+        return refuse(ctx, document.named);
+    seed_document(ctx, source, document);
+    pugi::xml_document result;
+    if(!walk_document(ctx, doc, result, document.named))
+        return refuse(ctx, document.named);
+    std::ostringstream out;
+    result.save(out, "", pugi::format_raw);
+    const expansion expanded{ out.str(), ctx.session.counters.constructs };
+    return expanded;
+}
+
 expected<expansion, expansion_error> expand(std::string_view source, eval_scope &scope,
                                             source_stack &sources,
                                             const std::filesystem::path &document,
@@ -108,22 +134,7 @@ expected<expansion, expansion_error> expand(std::string_view source, eval_scope 
                                             log_sink &log, const include_options &includes,
                                             const std::vector<std::filesystem::path> &package_roots)
 {
-    detail::expand_ctx ctx(scope, sources, limits, includes, package_roots, policy, backend, log);
-    const detail::resolver_guard resolver(ctx);
-    pugi::xml_document &doc = ctx.park();
-    pugi::xml_parse_result parsed = doc.load_buffer(source.data(), source.size());
-    if(!parsed)
-        return refuse_parse(ctx, source, document, parsed);
-    if(!detail::references_allowed(ctx, source, document, "xacro parse error: "))
-        return refuse(ctx, document);
-    seed_document(ctx, source, document);
-    pugi::xml_document result;
-    if(!walk_document(ctx, doc, result, document))
-        return refuse(ctx, document);
-    std::ostringstream out;
-    result.save(out, "", pugi::format_raw);
-    const expansion expanded{ out.str(), ctx.session.counters.constructs };
-    return expanded;
+    return detail::expand_document(source, scope, sources, detail::writing_file{ document, std::nullopt }, limits, policy, backend, log, includes, package_roots);
 }
 
 expected<expansion, expansion_error> expand(std::string_view source, eval_scope &scope,

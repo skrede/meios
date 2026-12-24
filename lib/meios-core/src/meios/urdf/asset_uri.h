@@ -3,6 +3,8 @@
 
 #include "meios/urdf/parse_context.h"
 
+#include "meios/detail/writing_file.h"
+
 #include "meios/diagnostic/source_location.h"
 
 #include <string>
@@ -39,9 +41,13 @@ std::optional<std::string> resolve_contained(const std::filesystem::path &candid
 
 std::optional<std::string> resolve_package(const std::string &uri, parse_context &ctx, const source_location &loc);
 
+std::optional<std::string> resolve_relative(const std::string &uri, const writing_file &writer, parse_context &ctx, const source_location &loc);
+
 // Empty only once a diagnostic has said why: no form a description can author leaves without a path or a diagnostic.
-std::optional<std::string> resolve_asset_uri(const std::string &uri, parse_context &ctx,
-                                             const source_location &loc);
+std::optional<std::string> resolve_asset_uri(const std::string &uri, const writing_file &writer, parse_context &ctx, const source_location &loc);
+
+// For a reference no element carries, which counts as written in the top-level document.
+std::optional<std::string> resolve_asset_uri(const std::string &uri, parse_context &ctx, const source_location &loc);
 
 }
 

@@ -153,7 +153,7 @@ std::optional<material<double>> extract_material(pugi::xml_node node, std::strin
     if(pugi::xml_node texture = node.child("texture"))
     {
         out.texture = std::string(texture.attribute("filename").value());
-        out.resolved_texture = resolve_asset_uri(*out.texture, ctx, loc);
+        out.resolved_texture = resolve_asset_uri(*out.texture, writer_of(ctx, texture), ctx, loc);
     }
     return out;
 }

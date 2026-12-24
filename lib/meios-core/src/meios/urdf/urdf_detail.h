@@ -14,6 +14,7 @@
 #include "meios/diagnostic/diagnostic_code.h"
 #include "meios/diagnostic/source_location.h"
 
+#include "meios/detail/writing_file.h"
 #include "meios/detail/text_location.h"
 
 #include <pugixml.hpp>
@@ -101,7 +102,9 @@ std::optional<safety_controller<double>> read_safety(pugi::xml_node node, parse_
 std::optional<calibration<double>> read_calibration(pugi::xml_node node, parse_context &ctx,
                                                     const source_location &loc);
 
-void resolve_mesh(mesh<double> &shape, parse_context &ctx, const source_location &loc);
+writing_file writer_of(const parse_context &ctx, pugi::xml_node node);
+
+void resolve_mesh(mesh<double> &shape, const writing_file &writer, parse_context &ctx, const source_location &loc);
 
 void report(parse_context &ctx, const source_location &loc, diagnostic_code code,
             const std::string &message, bool &ok);

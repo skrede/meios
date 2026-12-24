@@ -4,6 +4,8 @@
 #include "meios/io/containment.h"
 #include "meios/io/resolved_asset.h"
 
+#include "meios/detail/served_document.h"
+
 #include "meios/expected.h"
 
 #include "meios/diagnostic/log_sink.h"
@@ -30,14 +32,6 @@ struct beside_probe
     std::optional<operation_failure> cause;
     bool uncontained;
     bool in_named_directory;
-};
-
-// The layer is a rank in the expansion's source stack, which no step of the expansion reorders.
-struct served_document
-{
-    std::size_t layer;
-    std::string package;
-    std::string relative;
 };
 
 struct served_hit

@@ -1,5 +1,5 @@
+#include "load_sniff.h"
 #include "load_stage.h"
-#include "urdf_detail.h"
 #include "load_acquire.h"
 #include "yaml_resource.h"
 
@@ -17,9 +17,12 @@
 #include "meios/xacro/eval_scope.h"
 #include "meios/xacro/structural.h"
 #include "meios/xacro/core_evaluator.h"
+#include "meios/xacro/expand_document.h"
 #include "meios/xacro/evaluator_limits.h"
 #include "meios/xacro/yaml_parser_handle.h"
 #include "meios/xacro/text_resource_loader.h"
+
+#include "meios/detail/writing_file.h"
 
 #include "meios/diagnostic/claims.h"
 #include "meios/diagnostic/expansion_error.h"
@@ -27,14 +30,11 @@
 #include "meios/diagnostic/source_location.h"
 #include "meios/diagnostic/capturing_log_sink.h"
 
-#include <pugixml.hpp>
-
 #include <map>
 #include <string>
 #include <vector>
 #include <utility>
 #include <optional>
-#include <algorithm>
 #include <filesystem>
 #include <string_view>
 
@@ -43,19 +43,6 @@ namespace meios::detail
 
 namespace
 {
-
-pugi::xml_node first_element(const pugi::xml_node &document)
-{
-    for(pugi::xml_node child : document.children())
-        if(child.type() == pugi::node_element)
-            return child;
-    return {};
-}
-
-bool declares_xacro(pugi::xml_node root)
-{
-    return std::ranges::any_of(root.attributes(), [](pugi::xml_attribute attr) { return std::string_view(attr.name()) == "xmlns:xacro"; });
-}
 
 void seed_caller_args(eval_scope &scope, const std::map<std::string, std::string> &args)
 {
@@ -78,24 +65,12 @@ std::optional<expansion_error> drive(std::string_view bytes, const std::filesyst
     scope.install_text_loader(make_yaml_text_loader(ctx.sources, opts.package_roots, ctx.log, evaluator_limits{}.bytes, opts.includes, path));
     scope.install_yaml_parser(opts.yaml);
     const expected<expansion, expansion_error> expanded =
-            expand(bytes, scope, ctx.sources, path, expansion_limits{}, opts.eval, opts.backend, ctx.log, opts.includes, opts.package_roots);
+            expand_document(bytes, scope, ctx.sources, writing_file{path, std::nullopt}, expansion_limits{}, opts.eval, opts.backend, ctx.log, opts.includes, opts.package_roots);
     if(!expanded)
         return expanded.error();
     parser.parse(expanded->document, recorder);
     return std::nullopt;
 }
-
-struct sniff_result
-{
-    sniff_result(std::optional<load_error> error_value, bool expandable_value)
-            : error(std::move(error_value))
-            , expandable(expandable_value)
-    {
-    }
-
-    std::optional<load_error> error;
-    bool expandable;
-};
 
 // A record logged through an overload that carries no location names no document, which
 // leaves a consumer nothing to resolve; the loaded file is the only file it can be from.
@@ -111,21 +86,6 @@ unexpected<load_error> make_error(source_location loc, std::string message, diag
                                   std::optional<operation_failure> cause = std::nullopt)
 {
     return unexpected<load_error>(load_error{std::move(loc), std::move(message), code, std::move(records), cause});
-}
-
-// Answers a parse failure or a non-<robot> root as a load_error rather than logging it: drive_load alone turns it into
-// the load's error channel.
-sniff_result sniff_robot(std::string_view bytes, const std::filesystem::path &path)
-{
-    pugi::xml_document probe;
-    const unsigned flags                = pugi::parse_default | pugi::parse_comments | pugi::parse_ws_pcdata;
-    const pugi::xml_parse_result parsed = probe.load_buffer(bytes.data(), bytes.size(), flags);
-    if(!parsed)
-        return {load_error{offset_location(bytes, parsed.offset, path), std::string("urdf parse error: ") + parsed.description(), diagnostic_code::xml_parse_error}, false};
-    const pugi::xml_node root = first_element(probe);
-    if(std::string_view(root.name()) != "robot")
-        return {load_error{node_location(root, bytes, path), "expected a <robot> root element, found <" + std::string(root.name()) + ">", diagnostic_code::non_robot_root}, false};
-    return {std::nullopt, declares_xacro(root)};
 }
 
 expected<load_result, load_error> assemble(world_recorder &recorder, capture_window &window, const std::filesystem::path &path, completeness withheld)
