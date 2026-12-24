@@ -2,7 +2,7 @@ foreach(stem IN ITEMS load_error silent_default overload_resolution load_failure
         load_policy_refusal load_report load_arg_domain xacro_include_served load_include_options
         load_linked_install load_package_link load_layer_package load_linked_mesh load_linked_root load_beside_root load_package_anchor
         load_find_spelling load_served_layer load_package_name load_relative_root_reads load_trailing_spelling load_containment
-        load_model_uri load_passed_over)
+        load_model_uri load_passed_over load_asset_origin load_asset_origin_constructs)
     set(load_test_src ${CMAKE_CURRENT_SOURCE_DIR}/unit/${stem}_test.cpp)
     if(EXISTS ${load_test_src})
         add_executable(${stem}_test ${load_test_src})
@@ -15,7 +15,7 @@ foreach(stem IN ITEMS load_error silent_default overload_resolution load_failure
             target_compile_definitions(${stem}_test PRIVATE
                 MEIOS_XACRO_PROBE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/xacro/probes")
         endif()
-        if(stem STREQUAL "load_linked_root" OR stem STREQUAL "load_containment")
+        if(stem STREQUAL "load_linked_root" OR stem STREQUAL "load_containment" OR stem STREQUAL "load_asset_origin_constructs")
             target_link_libraries(${stem}_test PRIVATE meios::bundle)
         endif()
         meios_enable_coverage(${stem}_test)
@@ -27,6 +27,9 @@ endforeach()
 # One stem and one test prefix, compiled from several sources.
 if(TARGET load_beside_root_test)
     target_sources(load_beside_root_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_beside_root_include_test.cpp)
+endif()
+if(TARGET load_asset_origin_constructs_test)
+    target_sources(load_asset_origin_constructs_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_asset_origin_order_test.cpp)
 endif()
 if(TARGET load_containment_test)
     target_sources(load_containment_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_containment_readers_test.cpp)

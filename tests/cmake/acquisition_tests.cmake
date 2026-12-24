@@ -38,9 +38,14 @@ endfunction()
 foreach(stem IN ITEMS operation_failure operation_adapter text_reader io_source_lookup io_source_passed_over
                       io_package_locate load_acquisition yaml_acquisition scratch_setup scratch_publish
                       scratch_replace scratch_alias scratch_exhaustion scratch_case_fold
-                      scratch_teardown scratch_foreign)
+                      scratch_teardown scratch_foreign asset_origins)
     meios_add_acquisition_test(${stem})
 endforeach()
+
+# Its private header takes pugixml handles, whose include path core does not hand on.
+if(TARGET asset_origins_test)
+    target_link_libraries(asset_origins_test PRIVATE pugixml::pugixml)
+endif()
 
 # One stem and one test prefix, compiled from two sources.
 if(TARGET text_reader_test)

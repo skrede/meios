@@ -10,6 +10,7 @@
 #include "meios/io/text_reader.h"
 #include "meios/io/resolved_asset.h"
 
+#include "meios/detail/writing_file.h"
 #include "meios/detail/text_location.h"
 
 #include "meios/diagnostic/diagnostic_code.h"
@@ -67,7 +68,7 @@ bool refuse_include(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::p
 bool descend(expand_ctx &ctx, pugi::xml_document &doc, const std::string &parked, const std::filesystem::path &key, located_include &found, pugi::xml_node out)
 {
     ctx.include_stack.push_back(key);
-    ctx.origins.push_back(emit_origin{ key, parked });
+    ctx.origins.push_back(emit_origin{ key, parked, ctx.writers.enter(writing_file{ found.named, found.served }) });
     std::filesystem::path enclosing = ctx.scope.set_active_document(std::move(found.named));
     std::optional<served_document> served = std::exchange(ctx.served, std::move(found.served));
     const optional_include_scope nested(ctx, false);

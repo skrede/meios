@@ -3,6 +3,8 @@
 
 #include "meios/urdf/parse_context.h"
 
+#include "meios/io/containment.h"
+
 #include "meios/detail/writing_file.h"
 
 #include "meios/diagnostic/source_location.h"
@@ -34,6 +36,9 @@ std::string_view file_authority(std::string_view uri);
 
 // Strips the scheme and percent-decodes, so a file:// URI then travels the code path a bare absolute path does.
 std::string file_uri_to_path(std::string_view uri);
+
+// Admits the given document's directories in front of the top-level document's, the package roots and the layers.
+contained_read_result first_container(const std::filesystem::path &candidate, const std::filesystem::path &document, const parse_context &ctx);
 
 // A path no admitted root contains is unreachable, and one contained but not a regular file is absent; only the
 // latter is the missing-asset policy's.

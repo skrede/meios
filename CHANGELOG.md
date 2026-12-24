@@ -206,6 +206,14 @@ changes onwards to a stable `v1.0.0` release.
   `resolve` verb accepts it, and `bundle` copies such a reference, in a description and inside a mesh file, as it does a
   `package://` one. A directory of Gazebo models is configured as a package root or a `directory_source`; no environment
   variable is read.
+- **Breaking.** A relative mesh or texture path in a xacro description is looked for first in the directory of the file it
+  is written in, then beside the top-level document, where alone it was looked for before. The file is the one holding the
+  `filename` attribute, whatever its `${}` values came from: for a macro the file defining it, for an element inside a
+  block the file the block is written in, and for `xacro:attribute` the file that element stands in. A reference with no
+  file beside the writing file resolves as before; where both places hold a file of that name, the one beside the writing
+  file is now used. A program that parses the text of `meios::expand` itself still gets the top-level document's directory alone.
+- **Breaking.** `meios::parse_context` gains a last member, `origins`, which `load` fills in, so a brace initializer
+  listing every earlier member warns under `-Wextra` (`-Wmissing-field-initializers`). Leave it empty.
 
 ### Fixed
 

@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 #include <cstddef>
+#include <cstdint>
 #include <variant>
 #include <optional>
 #include <filesystem>
@@ -30,6 +31,7 @@ struct emit_origin
 {
     std::filesystem::path path;
     std::string_view text;
+    std::uint32_t file;
 };
 
 struct macro_def

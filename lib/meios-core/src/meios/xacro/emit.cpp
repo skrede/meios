@@ -6,6 +6,7 @@
 
 #include <string>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 
 namespace meios::detail
@@ -33,9 +34,16 @@ bool copy_attributes(expand_ctx &ctx, pugi::xml_node in, pugi::xml_node element,
             element.append_attribute(attr.name()).set_value(value.c_str());
         ++attr_index;
     }
+    if(element.attribute("filename"))
+        ctx.writers.record(element, writer_index(ctx, in));
     return true;
 }
 
+}
+
+std::uint32_t writer_index(const expand_ctx &ctx, pugi::xml_node in)
+{
+    return ctx.writers.file_of(in).value_or(ctx.origins.empty() ? 0 : ctx.origins.back().file);
 }
 
 bool emit_element(expand_ctx &ctx, pugi::xml_node in, const std::string &name, pugi::xml_node out,

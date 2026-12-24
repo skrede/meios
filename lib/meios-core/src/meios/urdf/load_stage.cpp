@@ -23,6 +23,7 @@
 #include "meios/xacro/text_resource_loader.h"
 
 #include "meios/detail/writing_file.h"
+#include "meios/detail/asset_origins.h"
 
 #include "meios/diagnostic/claims.h"
 #include "meios/diagnostic/expansion_error.h"
@@ -36,6 +37,7 @@
 #include <utility>
 #include <optional>
 #include <filesystem>
+#include <functional>
 #include <string_view>
 
 namespace meios::detail
@@ -64,11 +66,12 @@ std::optional<expansion_error> drive(std::string_view bytes, const std::filesyst
     // document is allocated, and the parser's cumulative charge only runs once it is already held.
     scope.install_text_loader(make_yaml_text_loader(ctx.sources, opts.package_roots, ctx.log, evaluator_limits{}.bytes, opts.includes, path));
     scope.install_yaml_parser(opts.yaml);
-    const expected<expansion, expansion_error> expanded =
+    expected<document_expansion, expansion_error> expanded =
             expand_document(bytes, scope, ctx.sources, writing_file{path, std::nullopt}, expansion_limits{}, opts.eval, opts.backend, ctx.log, opts.includes, opts.package_roots);
     if(!expanded)
         return expanded.error();
-    parser.parse(expanded->document, recorder);
+    ctx.origins->get() = std::move(expanded->origins);
+    parser.parse(expanded->expanded.document, recorder);
     return std::nullopt;
 }
 
@@ -125,7 +128,8 @@ expected<load_result, load_error> drive_load(const std::filesystem::path &path, 
 
     world_recorder recorder(window.log(), opts.topology);
     core_evaluator eval;
-    parse_context ctx{sources, eval, window.log(), opts.on_missing, opts.topology, opts.materials, opts.strict, path, completeness::none, opts.package_roots, opts.includes};
+    asset_origins origins(writing_file{path, std::nullopt});
+    parse_context ctx{sources, eval, window.log(), opts.on_missing, opts.topology, opts.materials, opts.strict, path, completeness::none, opts.package_roots, opts.includes, std::ref(origins)};
     probe.entered(load_stage_point::drive);
     const std::optional<expansion_error> refused = drive(*bytes, path, sniff.expandable, opts, ctx, recorder);
     probe.entered(load_stage_point::assemble);

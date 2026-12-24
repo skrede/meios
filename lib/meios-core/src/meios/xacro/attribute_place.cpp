@@ -8,6 +8,7 @@
 
 #include <string>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 
 namespace meios::detail
@@ -44,7 +45,8 @@ bool parked_argument(const expand_ctx &ctx)
     return ctx.emitting.size() > 1 && ctx.emitting[ctx.emitting.size() - 2].binding;
 }
 
-void place(expand_ctx &ctx, pugi::xml_node out, const std::string &name, const std::string &value, const source_location &where, bool moved)
+void place(expand_ctx &ctx, pugi::xml_node out, const std::string &name, const std::string &value, const source_location &where, bool moved,
+           std::uint32_t file)
 {
     if(!receives(ctx, out))
     {
@@ -52,6 +54,8 @@ void place(expand_ctx &ctx, pugi::xml_node out, const std::string &name, const s
         return;
     }
     overwrite(out, name, value);
+    if(name == "filename")
+        ctx.writers.record(out, file);
     if(parked_argument(ctx))
         ctx.placed.push_back(placed_attribute{out, name, where, moved, false});
     else if(moved)
@@ -81,7 +85,7 @@ bool set_attribute(expand_ctx &ctx, const dispatch_view &view, pugi::xml_node ou
     if(!ok)
         return false;
     const bool moved = ctx.emitting.empty() || ctx.emitting.back().in != view.node.parent();
-    place(ctx, out, name, value, locate(ctx, view.node), moved);
+    place(ctx, out, name, value, locate(ctx, view.node), moved, writer_index(ctx, view.node));
     return true;
 }
 
@@ -96,7 +100,7 @@ void carry_placed(expand_ctx &ctx, pugi::xml_node parked, pugi::xml_node out)
         if(one.element == parked && one.forwarded)
             note_dropped(ctx, one);
         else if(one.element == parked)
-            place(ctx, out, one.name, parked.attribute(one.name.c_str()).value(), one.where, true);
+            place(ctx, out, one.name, parked.attribute(one.name.c_str()).value(), one.where, true, writer_index(ctx, parked));
     }
 }
 

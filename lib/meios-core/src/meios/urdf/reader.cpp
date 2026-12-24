@@ -8,6 +8,7 @@
 
 #include "meios/model/tree.h"
 
+#include "meios/detail/asset_origins.h"
 #include "meios/detail/text_location.h"
 #include "meios/detail/forbidden_reference.h"
 
@@ -130,6 +131,15 @@ bool document_admitted(std::string_view source, const pugi::xml_parse_result &pa
     return true;
 }
 
+bool origins_aligned(const pugi::xml_document &doc, std::string_view source, parse_context &context)
+{
+    if(!context.origins || context.origins->get().align(doc))
+        return true;
+    context.log.log(level::error, diagnostic_code::xacro_structural_error, detail::node_location(robot_root(doc), source, context.document),
+                    "the asset references of the expanded document are not the ones recorded while expanding it, so the file each was written in is not known");
+    return false;
+}
+
 }
 
 void basic_parser<urdf_reader>::parse_erased(std::string_view source, erased_sink &sink)
@@ -137,7 +147,7 @@ void basic_parser<urdf_reader>::parse_erased(std::string_view source, erased_sin
     pugi::xml_document doc;
     const unsigned flags = pugi::parse_default | pugi::parse_comments | pugi::parse_ws_pcdata;
     const pugi::xml_parse_result parsed = doc.load_buffer(source.data(), source.size(), flags);
-    if(!document_admitted(source, parsed, m_context))
+    if(!document_admitted(source, parsed, m_context) || !origins_aligned(doc, source, m_context))
         return;
     const std::filesystem::path &file = m_context.document;
     if(!detail::run_strictness(doc, source, file, m_context) && m_context.strict == strictness::fail)

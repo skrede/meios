@@ -9,6 +9,7 @@
 #include "meios/io/admitted_roots.h"
 
 #include "meios/detail/writing_file.h"
+#include "meios/detail/asset_origins.h"
 #include "meios/detail/text_location.h"
 #include "meios/detail/forbidden_reference.h"
 
@@ -22,6 +23,7 @@
 #include <memory>
 #include <vector>
 #include <sstream>
+#include <utility>
 #include <optional>
 #include <filesystem>
 #include <string_view>
@@ -55,7 +57,7 @@ void seed_document(detail::expand_ctx &ctx, std::string_view source, const detai
     ctx.include_stack.push_back(canon_ec ? document : canonical_key);
     ctx.scope.set_active_document(document);
     ctx.scope.set_unnamed_document_directory(ctx.includes.unnamed_document_directory);
-    ctx.origins.push_back(detail::emit_origin{ document, source });
+    ctx.origins.push_back(detail::emit_origin{ document, source, ctx.writers.enter(top) });
     ctx.served   = top.served;
     ctx.admitted = expansion_roots(ctx, document);
 }
@@ -92,6 +94,19 @@ bool walk_document(detail::expand_ctx &ctx, const pugi::xml_document &doc, pugi:
     return ctx.ok;
 }
 
+expected<detail::document_expansion, expansion_error> written_out(detail::expand_ctx &ctx, const pugi::xml_document &result, const std::filesystem::path &document)
+{
+    std::optional<detail::asset_origins> origins = ctx.writers.origins_of(result);
+    if(!origins)
+    {
+        detail::fail(ctx, source_location{ document, 0, 0 }, diagnostic_code::xacro_structural_error, "the file of an asset reference was lost while expanding the document");
+        return refuse(ctx, document);
+    }
+    std::ostringstream out;
+    result.save(out, "", pugi::format_raw);
+    return detail::document_expansion{ expansion{ out.str(), ctx.session.counters.constructs }, std::move(*origins) };
+}
+
 }
 
 bool detail::references_allowed(expand_ctx &ctx, std::string_view text, const std::filesystem::path &file, std::string_view prefix)
@@ -104,9 +119,9 @@ bool detail::references_allowed(expand_ctx &ctx, std::string_view text, const st
 
 // pugixml's default parse flags never load a DTD or resolve external entities, so an XXE or entity-expansion payload
 // has no effect; keep it at parse_default.
-expected<expansion, expansion_error> detail::expand_document(std::string_view source, eval_scope &scope, source_stack &sources, const writing_file &document,
-                                                             const expansion_limits &limits, eval_policy policy, const std::shared_ptr<evaluator_handle> &backend, log_sink &log,
-                                                             const include_options &includes, const std::vector<std::filesystem::path> &package_roots)
+expected<detail::document_expansion, expansion_error> detail::expand_document(std::string_view source, eval_scope &scope, source_stack &sources, const writing_file &document,
+                                                                              const expansion_limits &limits, eval_policy policy, const std::shared_ptr<evaluator_handle> &backend, log_sink &log,
+                                                                              const include_options &includes, const std::vector<std::filesystem::path> &package_roots)
 {
     expand_ctx ctx(scope, sources, limits, includes, package_roots, policy, backend, log);
     const resolver_guard resolver(ctx);
@@ -120,10 +135,7 @@ expected<expansion, expansion_error> detail::expand_document(std::string_view so
     pugi::xml_document result;
     if(!walk_document(ctx, doc, result, document.named))
         return refuse(ctx, document.named);
-    std::ostringstream out;
-    result.save(out, "", pugi::format_raw);
-    const expansion expanded{ out.str(), ctx.session.counters.constructs };
-    return expanded;
+    return written_out(ctx, result, document.named);
 }
 
 expected<expansion, expansion_error> expand(std::string_view source, eval_scope &scope,
@@ -134,7 +146,11 @@ expected<expansion, expansion_error> expand(std::string_view source, eval_scope 
                                             log_sink &log, const include_options &includes,
                                             const std::vector<std::filesystem::path> &package_roots)
 {
-    return detail::expand_document(source, scope, sources, detail::writing_file{ document, std::nullopt }, limits, policy, backend, log, includes, package_roots);
+    expected<detail::document_expansion, expansion_error> traced =
+            detail::expand_document(source, scope, sources, detail::writing_file{ document, std::nullopt }, limits, policy, backend, log, includes, package_roots);
+    if(!traced)
+        return unexpected<expansion_error>(std::move(traced.error()));
+    return std::move(traced->expanded);
 }
 
 expected<expansion, expansion_error> expand(std::string_view source, eval_scope &scope,

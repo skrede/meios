@@ -66,7 +66,7 @@ bool define_macro(expand_ctx &ctx, pugi::xml_node in)
         ctx.log.log(level::warn, locate(ctx, in), "macro name '" + name + "' is defined as '" + name.substr(6) + '\'');
         name.erase(0, 6);
     }
-    macro_def def;
+    macro_def def{};
     // Such a list refuses when the definition is read, called or not.
     if(!parse_params(in.attribute("params").value(), def))
         return fail(ctx, in, diagnostic_code::xacro_structural_error, "macro '" + name + "' has a params attribute that holds only whitespace");

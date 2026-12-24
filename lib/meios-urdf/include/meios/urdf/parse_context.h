@@ -11,13 +11,20 @@
 #include "meios/xacro/include_options.h"
 
 #include <vector>
+#include <optional>
 #include <filesystem>
+#include <functional>
 
 namespace meios
 {
 
 class source_stack;
 class core_evaluator;
+
+namespace detail
+{
+class asset_origins;
+}
 
 struct parse_context
 {
@@ -34,6 +41,8 @@ struct parse_context
     // With the input's named and real directories, the only places an asset path may reach unless links are followed.
     std::vector<std::filesystem::path> package_roots;
     include_options includes;
+    // Filled in by `load`. Without it every relative asset path counts as written in `document`.
+    std::optional<std::reference_wrapper<detail::asset_origins>> origins;
 };
 
 }

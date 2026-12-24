@@ -8,6 +8,7 @@
 
 #include <string>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <filesystem>
 #include <string_view>
@@ -52,6 +53,9 @@ bool dispatch_element(expand_ctx &ctx, const dispatch_view &view, pugi::xml_node
                       const std::filesystem::path &document);
 bool emit_element(expand_ctx &ctx, pugi::xml_node in, const std::string &name, pugi::xml_node out,
                   const std::filesystem::path &document);
+// The file an attribute read off in was written in. A call's argument is walked again under the file its block stands in,
+// so the record its first walk left, by a macro of another file among them, wins over the file being walked.
+std::uint32_t writer_index(const expand_ctx &ctx, pugi::xml_node in);
 bool insert_block(expand_ctx &ctx, pugi::xml_node in, pugi::xml_node out,
                   const std::filesystem::path &document);
 

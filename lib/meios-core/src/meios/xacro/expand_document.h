@@ -8,6 +8,7 @@
 #include "meios/xacro/include_options.h"
 
 #include "meios/detail/writing_file.h"
+#include "meios/detail/asset_origins.h"
 
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/expansion_error.h"
@@ -28,10 +29,16 @@ class evaluator_handle;
 namespace meios::detail
 {
 
+struct document_expansion
+{
+    expansion expanded;
+    asset_origins origins;
+};
+
 // Expands as the public entry does; a served record makes the document's own includes ask the layer that served it.
-expected<expansion, expansion_error> expand_document(std::string_view source, eval_scope &scope, source_stack &sources, const writing_file &document,
-                                                     const expansion_limits &limits, eval_policy policy, const std::shared_ptr<evaluator_handle> &backend, log_sink &log,
-                                                     const include_options &includes, const std::vector<std::filesystem::path> &package_roots);
+expected<document_expansion, expansion_error> expand_document(std::string_view source, eval_scope &scope, source_stack &sources, const writing_file &document,
+                                                              const expansion_limits &limits, eval_policy policy, const std::shared_ptr<evaluator_handle> &backend, log_sink &log,
+                                                              const include_options &includes, const std::vector<std::filesystem::path> &package_roots);
 
 }
 

@@ -17,6 +17,8 @@
 
 #include "meios/io/containment.h"
 
+#include "meios/detail/asset_origins.h"
+
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/diagnostic_code.h"
@@ -137,6 +139,7 @@ struct expand_ctx
     std::vector<std::unique_ptr<pugi::xml_document>> owned;
     std::vector<std::unique_ptr<std::string>> owned_text;
     std::vector<emit_origin> origins;
+    origin_recorder writers;
     // Where the block being walked again was inserted: a node the call's first walk produced has no offset of its own, so
     // a refusal on it is located here.
     std::optional<source_location> insert_site;
