@@ -16,7 +16,8 @@ foreach(stem IN ITEMS load_error silent_default overload_resolution load_failure
             target_compile_definitions(${stem}_test PRIVATE
                 MEIOS_XACRO_PROBE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/xacro/probes")
         endif()
-        if(stem STREQUAL "load_linked_root" OR stem STREQUAL "load_containment" OR stem STREQUAL "load_asset_origin_constructs")
+        if(stem STREQUAL "load_linked_root" OR stem STREQUAL "load_containment" OR stem STREQUAL "load_asset_origin_constructs"
+                OR stem STREQUAL "load_served_document")
             target_link_libraries(${stem}_test PRIVATE meios::bundle)
         endif()
         meios_enable_coverage(${stem}_test)

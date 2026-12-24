@@ -80,6 +80,29 @@ TEST_CASE("an included mesh linked out of every admitted directory refuses altho
     CHECK(names(made.records.front(), held.root() / "parts/part.xacro"));
 }
 
+TEST_CASE("a mesh is read beside a file included through a directory outside every root, and a link into that directory refuses", "[urdf][load][mesh][containment][link]")
+{
+    const include_tree::tree held;
+    const include_tree::tree outside;
+    outside.write("secret.stl", "outside");
+    std::filesystem::create_directories(outside.root() / "empty");
+    const std::filesystem::path part = held.write("real/part.xacro", part_writing("secret.stl"));
+    for(const std::string at : {"part.xacro", "empty/part.xacro"})
+        if(!link_at(outside, at, part))
+            return;
+    const auto load_through = [&](const std::string &at)
+    { return load_noted(held.write("top.xacro", include_tree::robot(include_tree::include((outside.root() / at).generic_string())))); };
+
+    const attempt beside = load_through("part.xacro");
+    CHECK(mesh_of(outside, beside.loaded, "a") == "secret.stl");
+    CHECK(warns_of_place(beside));
+
+    REQUIRE(link_at(held, "secret.stl", outside.root() / "secret.stl"));
+    const attempt linked = load_through("empty/part.xacro");
+    CHECK_FALSE(linked.loaded.has_value());
+    CHECK(only(linked, meios::level::error, meios::diagnostic_code::uncontained_asset));
+}
+
 TEST_CASE("a mesh climbing out of its file's directory resolves inside the package and refuses above every root", "[urdf][load][mesh][containment][source]")
 {
     const include_tree::tree packages;

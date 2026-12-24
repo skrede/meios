@@ -18,11 +18,22 @@ for a description written by someone you do not trust, and it is not designed to
 path, as the operating system resolves it, must lie under a root your program admitted. A `../`, an
 absolute path or a link that would lead the load to a file under no admitted root is refused with
 `uncontained_asset` at the `file:line` that names it, and no other root's copy of the same name is
-read in its place. One lookup falls short of this. A source your program writes with `locate` alone
-has no way to report a refusal, so what it declines is a miss: a lower layer holding the name
-answers, and with none a mesh or an auxiliary document refuses under `unresolved_asset`. Give such a
-source `try_locate`, failing with `operation_kind::contain` for a file it refuses, and the lookup
-ends there; [known limitations](known-limitations.md#sources-and-resolution) states it.
+read in its place.
+
+The directory of a document counts as such a root, as it is named and as it really lives: the top-level
+document's for every path, and an included file's for the relative paths written in it. An include may
+pass through a directory outside every other root, where the file it names there is a link leading back
+into one. That outside directory then counts as the included file's own, so a relative mesh or texture
+written in it is read from there or from below, with an `ambiguous_asset_base` warning. A `../` out of
+that directory, an absolute path into it, and a link into it from beside the top-level document are
+still refused.
+
+One lookup falls short of this. A source your program writes with `locate` alone has no way to report a
+refusal, so what it declines is a miss: a lower layer holding the name answers, and with none a mesh or
+an auxiliary document refuses under `unresolved_asset`. Give such a source `try_locate`, failing with
+`operation_kind::contain` for a file it refuses, and the lookup ends there; [known
+limitations](known-limitations.md#sources-and-resolution) states it.
+
 When the bundle writer writes, every destination must lie inside the output directory; one that does
 not is refused with a located diagnostic and nothing is written. The rule, the roots and the one way
 to widen them are stated in [asset resolution](asset-resolution.md#containment).

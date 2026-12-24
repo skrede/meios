@@ -38,7 +38,7 @@ struct parse_context
     std::filesystem::path document;
     // A skip policy suppresses the diagnostic, never the drop it reports; a suppressed one records its claims here.
     completeness withheld;
-    // With the input's named and real directories, the only places an asset path may reach unless links are followed.
+    // An asset path may also reach the directories of the input, of the file it is written in and of the source layers.
     std::vector<std::filesystem::path> package_roots;
     include_options includes;
     // Filled in by `load`. Without it every relative asset path counts as written in `document`.

@@ -190,13 +190,22 @@ top-level document, with the `ambiguous_asset_base` warning, and is refused only
 it. A path that would leave the package of a top-level document served as bytes counts as absent there. A
 path in the top-level document itself has no such second place. The relative roots your program configured
 are tried last in every case. A message about a document served as bytes names its package and its path
-there, while the location of a diagnostic in its text is that of a temporary copy.
+there, while the location of a diagnostic in its text is that of a temporary copy, and so is the one the
+bundler gives a failed lookup of a file that a mesh served as bytes names.
 
 **A relative `xacro.load_yaml` in a document a layer serves as bytes is outside this rule**, whether
 `served_reference` names the document or an include reads it. It is read beside the temporary copy of the
 document and not asked of the layer, so whether it finds a file depends on what was read before. Write
 `package://` there, `xacro.load_yaml('package://arm_description/config/limits.yaml')`, which the stack
 answers.
+
+**`$(dirname)` in such a document is outside it too, and puts a temporary path into the model.** It gives
+the directory of the temporary copy. A mesh written `$(dirname)/meshes/a.stl` resolves only where an
+earlier lookup made the layer write that file, and is a missing asset otherwise. Where it resolves, the
+loaded model and a flattened document hold the path of the temporary directory. So does the text of an
+extension, a `<gazebo>` plugin's `$(dirname)/config/c.yaml` say, resolved or not, and so may a relative
+mesh in a file included through `$(dirname)`. No warning says so, and the path is gone with the source.
+Write `package://` instead, `package://arm_description/meshes/a.stl`.
 
 ## Normalization
 
@@ -638,8 +647,11 @@ one a layer served, at that place in the package, and give the load the same sou
 document you opened through a symbolic link also admitted the directory the link leads to. A flattened
 copy is no link, so give that directory as a package root if assets lie there.
 
-**A scratch path never reaches a written document.** A file that a layer serves as bytes lies in a
-temporary directory, valid on one machine for one run, and no text is ever made from that path.
+**The path of a temporary copy is not written for a relative reference.** A file that a layer serves as
+bytes lies in a temporary directory, valid on one machine for one run, so where such a reference needs
+another text it becomes a relative or a `package://` one. `$(dirname)` is not covered: in a document
+served as bytes it gives that directory itself, and [what is written with it](#documents-a-source-layer-serves),
+or in a file included through it, can hold the temporary path.
 
 A bundle goes further, and deliberately: it carries copies of the assets, so its writer
 rewrites every reference it copied a file for to `package://<bundle>/<copy>`, one URI for another and
@@ -651,6 +663,9 @@ referenced, below `meshes/` for a mesh and `textures/` for a texture:
 | `package://<pkg>/<path>` or `model://<pkg>/<path>` | `<pkg>/<path>` |
 | a relative path below the document's directory | `<bundle>/<path>`, with `.` and inner `..` elements resolved; `<bundle>-<hash>/<path>` where a symbolic link leads it elsewhere than an earlier one |
 | a relative path climbing above the document's directory, an absolute path or a `file://` URI | `<bundle>-<hash>/<file name>`, the hash being eight hexadecimal digits taken from the path of the resolved file |
+
+For a file that a layer serves as bytes that path is a temporary one, so the digits, and with them the
+bundled URDF, differ from one run to the next.
 
 One file is copied once, however often and in whatever forms it is referenced: the first reference
 decides where the copy goes, and every other one is rewritten to it. Two different files never share a

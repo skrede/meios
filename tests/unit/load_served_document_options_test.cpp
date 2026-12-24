@@ -1,4 +1,5 @@
 #include "xacro_include_tree.h"
+#include "flatten_rebased_fixture.h"
 #include "load_asset_origin_fixture.h"
 #include "load_asset_places_fixture.h"
 #include "load_served_document_fixture.h"
@@ -24,6 +25,8 @@ using asset_origin_fixture::mesh;
 using asset_origin_fixture::mesh_of;
 using asset_origin_fixture::link_of;
 using asset_origin_fixture::joined_to;
+using flatten_rebased_fixture::flattened;
+using flatten_rebased_fixture::names_a_temporary_directory;
 using served_document_fixture::entry;
 using served_document_fixture::layered;
 using served_document_fixture::writing;
@@ -135,6 +138,24 @@ TEST_CASE("an included mesh missing in its layer is graded as missing although i
     meios::load_options opts;
     opts.on_missing = meios::missing_asset::warn;
     CHECK(only(layers.load(meios::served_reference{"p", "top.xacro"}, opts), meios::level::warn, meios::diagnostic_code::unresolved_asset));
+}
+
+TEST_CASE("the directory command in a document served as bytes writes its temporary copy's directory into the model, with no warning", "[urdf][load][flatten][source][served]")
+{
+    const std::string plugin = "<gazebo><plugin name=\"c\"><file>$(dirname)/c.yaml</file></plugin></gazebo>";
+    const std::vector<entry> served{{"p", "top.xacro", include_tree::robot(link_of("a", mesh("$(dirname)/a.stl")) + plugin)}, {"p", "a.stl", "layer"}};
+    const meios::served_reference expanded{"p", "top.xacro"};
+    layered layers;
+    layers.memory(served);
+    CHECK(only(layers.load(expanded), meios::level::error, meios::diagnostic_code::unresolved_asset));
+
+    REQUIRE(layers.sources().locate("p", "a.stl", layers.log()).has_value());
+    const attempt made = layers.load(expanded);
+    CHECK(made.records.empty());
+    CHECK(flatten_rebased_fixture::contents(made) == std::vector<std::string>{"layer"});
+    CHECK(names_a_temporary_directory(flatten_rebased_fixture::texts(made).front()));
+    const std::string text = flattened(made);
+    CHECK(names_a_temporary_directory(text.substr(text.find("<gazebo>"))));
 }
 
 #ifdef MEIOS_HAS_YAML
