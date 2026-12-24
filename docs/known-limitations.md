@@ -399,7 +399,10 @@ a relative path, an absolute path or a `file://` URI has no package, so the bund
 the bundle's own, such as `package://<bundle>/meshes/a.mtl`, or `package://<bundle>-<hash>/a.mtl` for a
 path outside the document's directory, which no source holds. The mesh is copied, the file it names is
 not, an `unresolved_asset` warning names the composed reference, and the `bundle` verb exits 1; `deps`
-reports the same. Write the mesh as `package://` or `model://` and both are copied. A relative path in an
+reports the same. Where the bundle carries the name of a package a source does hold, as `deps` assumes
+whenever the document's stem is that name, the package's file is used only if it is the one beside the
+mesh, for example with the document at the package's root; any other file is left out and reported the
+same way. Write the mesh as `package://` or `model://` and both are copied. A relative path in an
 included file that belongs to another package is usually held as `package://` already and is then
 unaffected. Measured with an OBJ and its `.mtl` in each form. One gap is left for a `package://` mesh: an
 image that the `.mtl` names by a relative path is copied below `textures/`, and the copied `.mtl` still

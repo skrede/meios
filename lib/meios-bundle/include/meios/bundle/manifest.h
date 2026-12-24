@@ -76,6 +76,8 @@ private:
 
     std::optional<std::string> resolve_child(const std::string &child, const std::filesystem::path &parent);
 
+    bool lies_beside(const std::string &file, const std::string &ref, const bundle_entry &mesh);
+
     std::optional<std::string> pkg_dir(const std::string &pkg, const std::filesystem::path &root);
 
     // A reference's text and a destination in the bundle each stand for one file; a second file is refused.

@@ -3,6 +3,8 @@
 #include "meios/bundle/manifest.h"
 #include "meios/bundle/scanner_registry.h"
 
+#include "meios/xacro/include_target.h"
+
 #include "meios/io/source_stack.h"
 #include "meios/io/source_lookup.h"
 #include "meios/io/resolved_asset.h"
@@ -17,6 +19,7 @@
 #include <vector>
 #include <cctype>
 #include <cstddef>
+#include <utility>
 #include <optional>
 #include <filesystem>
 #include <string_view>
@@ -87,6 +90,23 @@ std::optional<std::string> manifest_builder::resolve_child(const std::string &ch
     return (*hit)->path().string();
 }
 
+// A mesh reached through a link has two places. The file beside the one it is named at counts only where the one it
+// really lies at holds none.
+bool manifest_builder::lies_beside(const std::string &file, const std::string &ref, const bundle_entry &mesh)
+{
+    std::error_code error;
+    const std::filesystem::path found  = detail::located_key(file);
+    const std::filesystem::path beside = mesh.copy_source.parent_path() / ref;
+    if(detail::located_key(beside) == found || std::filesystem::exists(beside, error))
+        return detail::located_key(beside) == found;
+    log_sink silent;
+    const std::filesystem::path name = std::filesystem::path(mesh.ref_dir) / std::filesystem::path(mesh.dest_relative).filename();
+    const source_lookup_result held  = m_sources.try_locate(mesh.ref_package, name.generic_string(), silent);
+    if(!held || !*held || !(*held)->named() || detail::located_key((*held)->path()) != detail::located_key(mesh.copy_source))
+        return false;
+    return detail::located_key((*held)->named()->parent_path() / ref) == found;
+}
+
 void manifest_builder::scan_entry(scanner_registry &registry, bundle_entry entry)
 {
     resolved_asset asset{ entry.copy_source };
@@ -96,12 +116,17 @@ void manifest_builder::scan_entry(scanner_registry &registry, bundle_entry entry
     {
         const std::string child =
             detail::compose_child_reference(ref, entry.ref_package, entry.ref_dir);
+        // The bundle's own name stands for the document's directory, so a package of that name may hold another file.
+        const bool borrowed = child != ref && entry.ref_package == m_bundle_name;
         // De-duplication downstream is keyed on the resolved source, so this set of composed spellings is what spares a
         // second parent naming one child a second lookup and a second record.
-        if(!m_children.insert(child).second)
+        if(!m_children.insert(borrowed ? child + '\n' + entry.copy_source.parent_path().string() : child).second)
             continue;
         const bool is_texture = detail::is_texture_extension(detail::extension_of(child));
-        add_reference(reference_record{ child, resolve_child(child, entry.copy_source), is_texture });
+        std::optional<std::string> file = resolve_child(child, entry.copy_source);
+        if(file && borrowed && !lies_beside(*file, ref, entry))
+            file.reset();
+        add_reference(reference_record{ child, std::move(file), is_texture });
     }
 }
 
