@@ -3,20 +3,52 @@
 
 #include <meios/bundle.h>
 
+#include <meios/io/source_stack.h>
+#include <meios/io/source_lookup.h>
+#include <meios/io/package_source.h>
+
 #include <meios/diagnostic/level.h>
+#include <meios/diagnostic/log_sink.h>
 #include <meios/diagnostic/diagnostic_code.h>
 #include <meios/diagnostic/operation_failure.h>
+#include <meios/diagnostic/capturing_log_sink.h>
+#include <meios/diagnostic/captured_diagnostic.h>
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
 #include <vector>
+#include <optional>
 #include <filesystem>
+#include <string_view>
 #include <system_error>
 
 static_assert(meios::package_source<asset_probe::counting_source>);
 static_assert(meios::provides_typed_lookup<asset_probe::counting_source>);
 static_assert(meios::asset_scanner<asset_probe::child_scanner>);
+
+namespace
+{
+
+struct failing_source
+{
+    meios::capability_descriptor capabilities() const
+    {
+        return meios::capability_descriptor{ meios::source_kind::directory, false };
+    }
+
+    std::optional<meios::resolved_asset> locate(std::string_view, std::string_view) const
+    {
+        return std::nullopt;
+    }
+
+    meios::source_lookup_result try_locate(std::string_view, std::string_view) const
+    {
+        return meios::unexpected<meios::operation_failure>({ meios::operation_kind::canonicalize, std::make_error_code(std::errc::io_error) });
+    }
+};
+
+}
 
 TEST_CASE("a child two parents discover is resolved exactly once, at discovery", "[bundle][closure]")
 {
@@ -111,4 +143,50 @@ TEST_CASE("a child whose status cannot be determined is refused with its native 
     REQUIRE(probe.records[0].cause->operation == meios::operation_kind::status);
     REQUIRE(probe.records[0].cause->native.value() != 0);
     REQUIRE(probe.records[1].code == meios::diagnostic_code::unresolved_asset);
+}
+
+TEST_CASE("a child a higher layer fails on is bundled from the lower layer, with a warning located at the mesh naming it", "[bundle][closure]")
+{
+    const meios::scratch_dir tree = asset_probe::fresh_dir();
+    const asset_probe::package_tree pkg{ tree.path() };
+    asset_probe::write_file(pkg.child, "");
+    int calls = 0;
+    int dispatches = 0;
+    meios::log_sink silent;
+    meios::capturing_log_sink log{ silent };
+    meios::source_stack sources(failing_source{}, asset_probe::counting_source{ { { "ur5/materials/wood.mtl", pkg.child } }, calls });
+    meios::scanner_registry registry = asset_probe::closure_registry(dispatches);
+
+    meios::manifest_builder builder("botbundle", meios::collision_options{ false }, sources, log);
+    builder.add_reference(meios::reference_record{ "package://ur5/meshes/base.obj", pkg.parent.string(), false });
+    builder.close_over(registry);
+
+    REQUIRE(builder.manifest().entries.size() == 2);
+    REQUIRE(builder.manifest().entries[1].copy_source == pkg.child);
+    REQUIRE(log.errors() == 0);
+    REQUIRE(log.size() == 1);
+    const meios::captured_diagnostic record = log.records().front();
+    REQUIRE(record.code == meios::diagnostic_code::unresolved_asset);
+    REQUIRE(record.loc.file == pkg.parent);
+    REQUIRE(record.cause.has_value());
+}
+
+TEST_CASE("a child every layer fails on is refused at the mesh naming it", "[bundle][closure]")
+{
+    const meios::scratch_dir tree = asset_probe::fresh_dir();
+    const asset_probe::package_tree pkg{ tree.path() };
+    int dispatches = 0;
+    meios::log_sink silent;
+    meios::capturing_log_sink log{ silent };
+    meios::source_stack sources(failing_source{});
+    meios::scanner_registry registry = asset_probe::closure_registry(dispatches);
+
+    meios::manifest_builder builder("botbundle", meios::collision_options{ false }, sources, log);
+    builder.add_reference(meios::reference_record{ "package://ur5/meshes/base.obj", pkg.parent.string(), false });
+    builder.close_over(registry);
+
+    REQUIRE(builder.manifest().unresolved == std::vector<std::string>{ "package://ur5/materials/wood.mtl" });
+    REQUIRE(log.first().has_value());
+    REQUIRE(log.first()->code == meios::diagnostic_code::cannot_open);
+    REQUIRE(log.first()->loc.file == pkg.parent);
 }

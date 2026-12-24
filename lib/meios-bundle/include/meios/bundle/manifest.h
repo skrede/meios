@@ -72,7 +72,7 @@ private:
 
     std::optional<std::filesystem::path> locate_source(const reference_record &ref);
 
-    std::optional<std::string> resolve_child(const std::string &child);
+    std::optional<std::string> resolve_child(const std::string &child, const std::filesystem::path &parent);
 
     std::optional<std::string> pkg_dir(const std::string &pkg, const std::filesystem::path &root);
 

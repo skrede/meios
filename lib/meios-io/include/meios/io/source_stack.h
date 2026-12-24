@@ -6,6 +6,8 @@
 
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
+#include "meios/diagnostic/diagnostic_code.h"
+#include "meios/diagnostic/source_location.h"
 #include "meios/diagnostic/operation_failure.h"
 
 #include <span>
@@ -23,9 +25,16 @@ namespace meios
 // layer modeling answers is asked through it alone, so its refusal cannot fail a lookup a higher layer answered; any
 // other through locate, with whatever that logs or writes. Either lookup ends at a layer's containment refusal, so no
 // lower layer's copy of a file it refused is read; the logging lookup asks a layer's typed lookup first and its logging
-// lookup only after a failure, so the layer logs its own record of it.
+// lookup only after a failure, so the layer logs its own record of it. A layer that fails otherwise is passed over; the
+// typed lookup warns about it once a lower layer answers, and returns the first such failure where none does.
 class source_stack
 {
+    struct layer_failure
+    {
+        std::size_t rank;
+        operation_failure cause;
+    };
+
 public:
     template<package_source... Ss>
     explicit source_stack(Ss... sources)
@@ -74,17 +83,22 @@ public:
 
     source_lookup_result try_locate(std::string_view pkg, std::string_view rel, log_sink &log)
     {
+        return try_locate(pkg, rel, source_location{}, log);
+    }
+
+    source_lookup_result try_locate(std::string_view pkg, std::string_view rel, const source_location &where, log_sink &log)
+    {
         std::optional<resolved_asset> hit;
-        std::optional<operation_failure> failure;
+        std::vector<layer_failure> failures;
         std::size_t rank = 0;
-        for(; rank < m_layers.size() && !hit && !refused(failure); ++rank)
-            consider(m_layers[rank].try_locate(pkg, rel), hit, failure);
-        note_shadows(pkg, rel, rank, log);
+        for(; rank < m_layers.size() && !hit && !refused(failures); ++rank)
+            hit = consider(rank, pkg, rel, failures);
         if(hit)
-            return hit;
-        if(failure)
-            return unexpected<operation_failure>(*failure);
-        return std::optional<resolved_asset>{};
+            warn_passed_over(pkg, rel, failures, where, log);
+        note_shadows(pkg, rel, rank, log);
+        if(!hit && !failures.empty())
+            return unexpected<operation_failure>(refused(failures) ? failures.back().cause : failures.front().cause);
+        return hit;
     }
 
     void note_shadows(std::string_view pkg, std::string_view rel, std::size_t from, log_sink &log)
@@ -97,9 +111,9 @@ public:
 private:
     std::vector<source_handle> m_layers;
 
-    static bool refused(const std::optional<operation_failure> &failure)
+    static bool refused(const std::vector<layer_failure> &failures)
     {
-        return failure && failure->operation == operation_kind::contain;
+        return !failures.empty() && failures.back().cause.operation == operation_kind::contain;
     }
 
     static std::optional<resolved_asset> ask(source_handle &layer, std::string_view pkg, std::string_view rel, bool &refused)
@@ -111,18 +125,25 @@ private:
         return layer.locate(pkg, rel);
     }
 
-    static void consider(source_lookup_result found, std::optional<resolved_asset> &hit, std::optional<operation_failure> &failure)
+    std::optional<resolved_asset> consider(std::size_t rank, std::string_view pkg, std::string_view rel, std::vector<layer_failure> &failures)
     {
-        if(!found)
-        {
-            if(!failure || found.error().operation == operation_kind::contain)
-                failure = found.error();
-            return;
-        }
-        if(!*found)
-            return;
-        hit = std::move(*found);
-        failure.reset();
+        source_lookup_result found = m_layers[rank].try_locate(pkg, rel);
+        if(found)
+            return std::move(*found);
+        failures.push_back({rank, found.error()});
+        return std::nullopt;
+    }
+
+    static void warn_passed_over(std::string_view pkg, std::string_view rel, const std::vector<layer_failure> &failures, const source_location &where, log_sink &log)
+    {
+        for(const layer_failure &failure : failures)
+            log.log(level::warn, diagnostic_code::unresolved_asset, where, failure.cause, passed_over_message(pkg, rel, failure));
+    }
+
+    static std::string passed_over_message(std::string_view pkg, std::string_view rel, const layer_failure &failure)
+    {
+        return "package path \"" + std::string(pkg) + '/' + std::string(rel) + "\" passed over in layer " + std::to_string(failure.rank) + ", which failed to " +
+                std::string(to_string(failure.cause.operation)) + " it: " + failure.cause.native.message() + "; a lower-precedence layer answered";
     }
 
     static std::string shadow_message(std::string_view pkg, std::string_view rel, std::size_t rank)

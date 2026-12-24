@@ -28,13 +28,13 @@ namespace meios::detail
 namespace
 {
 
-std::optional<std::string> refuse_child(log_sink &log, const std::string &child,
+std::optional<std::string> refuse_child(log_sink &log, const std::string &child, const source_location &where,
                                         const operation_failure &cause)
 {
     if(cause.operation == operation_kind::contain)
-        log.log(level::error, diagnostic_code::uncontained_asset, source_location{}, "refused reference \"" + child + "\" that leads out of every directory its source admits");
+        log.log(level::error, diagnostic_code::uncontained_asset, where, "refused reference \"" + child + "\" that leads out of every directory its source admits");
     else
-        log.log(level::error, diagnostic_code::cannot_open, source_location{}, cause,
+        log.log(level::error, diagnostic_code::cannot_open, where, cause,
                 "cannot " + std::string(to_string(cause.operation)) + " reference \"" + child + "\": " + cause.native.message());
     return std::nullopt;
 }
@@ -67,20 +67,21 @@ namespace meios
 {
 
 // An undeterminable status is a refusal with its native cause, never a missing file, as in the asset layer.
-std::optional<std::string> manifest_builder::resolve_child(const std::string &child)
+std::optional<std::string> manifest_builder::resolve_child(const std::string &child, const std::filesystem::path &parent)
 {
     const std::optional<detail::parsed_reference> parsed = detail::parse_reference(child, false, m_bundle_name);
     if(!parsed)
         return std::nullopt;
-    const source_lookup_result hit = m_sources.try_locate(parsed->pkg, parsed->rel, m_log);
+    const source_location where{ parent, 0, 0 };
+    const source_lookup_result hit = m_sources.try_locate(parsed->pkg, parsed->rel, where, m_log);
     if(!hit)
-        return detail::refuse_child(m_log, child, hit.error());
+        return detail::refuse_child(m_log, child, where, hit.error());
     if(!*hit)
         return std::nullopt;
     std::error_code failed;
     const std::filesystem::file_status state = std::filesystem::status((*hit)->path(), failed);
     if(failed)
-        return detail::refuse_child(m_log, child, operation_failure{ operation_kind::status, failed });
+        return detail::refuse_child(m_log, child, where, operation_failure{ operation_kind::status, failed });
     if(!std::filesystem::is_regular_file(state))
         return std::nullopt;
     return (*hit)->path().string();
@@ -100,7 +101,7 @@ void manifest_builder::scan_entry(scanner_registry &registry, bundle_entry entry
         if(!m_children.insert(child).second)
             continue;
         const bool is_texture = detail::is_texture_extension(detail::extension_of(child));
-        add_reference(reference_record{ child, resolve_child(child), is_texture });
+        add_reference(reference_record{ child, resolve_child(child, entry.copy_source), is_texture });
     }
 }
 

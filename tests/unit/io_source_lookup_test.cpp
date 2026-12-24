@@ -60,7 +60,7 @@ TEST_CASE("ordered lookup preserves first hit and successful shadows", "[io][loo
     REQUIRE(records.back().level == meios::level::info);
 }
 
-TEST_CASE("ordered traversal recovers silently and otherwise retains the first failure", "[io][lookup]")
+TEST_CASE("ordered traversal recovers with one warning and otherwise retains the first failure", "[io][lookup]")
 {
     std::vector<record> records;
     meios::log_sink_f log{recorder{records}};
@@ -70,7 +70,9 @@ TEST_CASE("ordered traversal recovers silently and otherwise retains the first f
     meios::source_stack absent{typed_source{answer::absent, "", 0}, legacy_source{""}};
 
     REQUIRE(recovered.try_locate("pkg", "file", log)->value().path() == "recovered");
-    REQUIRE(records.empty());
+    REQUIRE(records.size() == 1);
+    REQUIRE(records.front().level == meios::level::warn);
+    REQUIRE(records.front().cause->native.value() == 17);
     REQUIRE(failed.try_locate("pkg", "file", log).error().native.value() == 17);
     REQUIRE(failed_then_miss.try_locate("pkg", "file", log).error().native.value() == 23);
     REQUIRE_FALSE(absent.try_locate("pkg", "file", log)->has_value());

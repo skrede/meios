@@ -35,7 +35,7 @@ function(meios_add_acquisition_test stem)
     catch_discover_tests(${stem}_test TEST_PREFIX "${stem}.")
 endfunction()
 
-foreach(stem IN ITEMS operation_failure operation_adapter text_reader io_source_lookup
+foreach(stem IN ITEMS operation_failure operation_adapter text_reader io_source_lookup io_source_passed_over
                       io_package_locate load_acquisition yaml_acquisition scratch_setup scratch_publish
                       scratch_replace scratch_alias scratch_exhaustion scratch_case_fold
                       scratch_teardown scratch_foreign)

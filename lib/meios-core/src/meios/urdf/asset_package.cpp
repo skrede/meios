@@ -58,7 +58,7 @@ std::optional<std::string> resolve_package(const std::string &uri, parse_context
         return refuse_malformed(uri, "", ctx, loc);
     if(const std::string_view fault = package_name_fault(rest.substr(0, slash)); !fault.empty())
         return refuse_malformed(uri, ": a package is named by its name alone, and " + std::string(fault), ctx, loc);
-    return package_result(uri, ctx.sources.try_locate(rest.substr(0, slash), rest.substr(slash + 1), ctx.log), ctx, loc);
+    return package_result(uri, ctx.sources.try_locate(rest.substr(0, slash), rest.substr(slash + 1), loc, ctx.log), ctx, loc);
 }
 
 }

@@ -45,7 +45,7 @@ TEST_CASE("YAML read failures stop before delivery evaluation and mutation", "[y
     acquisition_test::require_read_failure(tree, close, meios::operation_kind::close, 19);
 }
 
-TEST_CASE("path and recovered package acquisition deliver exact text once", "[yaml][acquisition]")
+TEST_CASE("path and recovered package acquisition deliver exact text once, and the recovery is warned about", "[yaml][acquisition]")
 {
     tree_guard tree;
     acquisition_test::reader_script script;
@@ -73,7 +73,7 @@ TEST_CASE("path and recovered package acquisition deliver exact text once", "[ya
     REQUIRE(downstream.evaluations == 2);
     REQUIRE(downstream.mutations == 2);
     REQUIRE(downstream.sentinel == "value: 7");
-    REQUIRE(capture.size() == 0);
+    REQUIRE((capture.errors() == 0 && capture.size() == 1 && capture.records().front().cause->native.value() == 29));
 }
 
 TEST_CASE("directory and memory sources carry checked-open authorization", "[yaml][acquisition]")

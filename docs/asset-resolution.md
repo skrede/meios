@@ -435,6 +435,19 @@ refuses the load at every setting, and it is deliberately never routed through t
 policy. Doing so would misattribute the fault to the description's author, and would let a lowered
 setting turn a full disk into a merely unresolved asset.
 
+**A source layer that fails is passed over when a lower layer answers.** Where a layer cannot decide on
+a file for a reason other than containment, a link that loops or a permission denied say, and a layer
+below it holds the file, the lower layer's file is used and the load goes on. For each reference, each
+layer that failed is reported once under `unresolved_asset` at warning level, whatever the setting. The
+warning names the layer's rank, 0 being the highest, the operation that failed and the package path, and
+carries the operating system's error as its cause. It is located at the element holding the mesh or
+texture reference, at the loaded document for an auxiliary document, and at the mesh file for a file a
+mesh names, which `bundle` follows. The
+deployment-completeness claim is withdrawn although the asset resolved, because a layer you configured
+could not be read and the copy used may not be the one you meant. Where no layer answers, the first
+failure refuses the reference. A containment refusal is never passed over: it ends the lookup and no
+lower layer's file is used. An `xacro:include` does not pass a failing layer over either, and refuses.
+
 **A refusal that is the offering program's own doing carries its own code.** `asset_write_failed` is
 for a filesystem failure. An entry offered a second time to a source built to reject the second offer
 says something about the program's configuration and nothing about the filesystem, so it is reported

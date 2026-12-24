@@ -243,6 +243,15 @@ changes onwards to a stable `v1.0.0` release.
   `meios::world_recorder` under `topology_policy::fail` therefore records a closed chain that `replay_model` sends it,
   where it used to refuse it with `multiple_parents` or a cycle diagnostic. A URDF load marks no joint as closing a
   loop, so its topology is unchanged.
+- A source layer that fails on a file, on a link that loops or a permission denied for example, is no longer skipped
+  without a record when a lower layer holds the file. The lower layer's file is still used and the load still succeeds,
+  but each layer that failed is now reported with an `unresolved_asset` warning that names the layer's rank, the
+  operation and the package path and carries the operating system's error, and `deployment_complete` is withdrawn. This
+  holds for `package://` and `model://` meshes and textures, for `load_yaml`, and for the files a mesh names when
+  `bundle` follows them. A containment refusal still ends the lookup, and an include over a failing layer still refuses.
+- `meios::source_stack::try_locate` has an overload that takes the `source_location` to report such a layer at; the one
+  without it gives the same warning with no location.
+- `bundle` now locates the refusal of a file that a mesh names at that mesh file, where the record had no location.
 
 ## v0.3.0
 
