@@ -13,5 +13,6 @@
 #include "meios/io/scratch_mirror.h"
 #include "meios/io/update_behavior.h"
 #include "meios/io/directory_source.h"
+#include "meios/io/served_reference.h"
 
 #endif

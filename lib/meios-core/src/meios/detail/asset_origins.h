@@ -39,6 +39,8 @@ public:
 
     const writing_file &writer_of(pugi::xml_node element) const;
 
+    const writing_file &top_level() const;
+
 private:
     std::vector<writing_file> m_files;
     std::map<pugi::xml_node, std::uint32_t> m_aligned;

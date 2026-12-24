@@ -158,6 +158,47 @@ it, as the [evaluation guide](evaluation.md) states.
 An auxiliary document's relative path follows a rule of its own: `xacro.load_yaml` reads it beside the
 document that reads it and nowhere else.
 
+### Documents a source layer serves
+
+`load` and `load_into` also take a document by its package and its path in it, through a `source_stack`
+your program owns:
+
+```cpp
+const meios::served_reference document{"arm_description", "urdf/arm.urdf.xacro"};
+const auto loaded = meios::load(document, meios::load_options{}, sources, capture);
+```
+
+The stack is asked in layer order, as for `package://arm_description/urdf/arm.urdf.xacro`. Name the type,
+as here: a bare `{"p", "a"}` would be ambiguous with a path. Keep the stack as long as the model, since a
+layer holding bytes, a `memory_source` say, owns the files the model names.
+
+**A relative path in a served document is asked of the layer that served it, and of no other layer.** That
+holds for the document `served_reference` names and for every included file a layer served, and for a mesh,
+a texture and an include alike. A file of the same name in another layer, above or below, is never used
+for it. Under *beside the file* a layer means this:
+
+- A layer that serves only bytes is asked for the path in the document's own package, and nothing on disk
+  is looked at. A `..` may climb anywhere inside that package. One that leaves the package refuses, a mesh
+  or a texture under `uncontained_asset`, whatever the other package holds. The one exception is a mesh or
+  texture path that a relative root your program configured leads to a file, which is what
+  `$(find p)/meshes/a.stl` writes under a root such as `../ws`.
+- A layer that names paths, a directory, a bundle or a ROS layer, is read on disk beside the document,
+  under the [containment](#containment) below, so a `..` may reach any admitted directory. Where nothing is
+  there and the path holds no `..`, the layer is asked for it.
+
+A mesh or texture of an *included* served file that its layer lacks is then looked for beside the
+top-level document, with the `ambiguous_asset_base` warning, and is refused only where neither place holds
+it. A path that would leave the package of a top-level document served as bytes counts as absent there. A
+path in the top-level document itself has no such second place. The relative roots your program configured
+are tried last in every case. A message about a document served as bytes names its package and its path
+there, while the location of a diagnostic in its text is that of a temporary copy.
+
+**A relative `xacro.load_yaml` in a document a layer serves as bytes is outside this rule**, whether
+`served_reference` names the document or an include reads it. It is read beside the temporary copy of the
+document and not asked of the layer, so whether it finds a file depends on what was read before. Write
+`package://` there, `xacro.load_yaml('package://arm_description/config/limits.yaml')`, which the stack
+answers.
+
 ## Normalization
 
 The `file://` form is normalized before anything else looks at it, and after normalization it is

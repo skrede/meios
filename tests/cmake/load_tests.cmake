@@ -2,7 +2,8 @@ foreach(stem IN ITEMS load_error silent_default overload_resolution load_failure
         load_policy_refusal load_report load_arg_domain xacro_include_served load_include_options
         load_linked_install load_package_link load_layer_package load_linked_mesh load_linked_root load_beside_root load_package_anchor
         load_find_spelling load_served_layer load_package_name load_relative_root_reads load_trailing_spelling load_containment
-        load_model_uri load_passed_over load_asset_origin load_asset_origin_constructs load_asset_places)
+        load_model_uri load_passed_over load_asset_origin load_asset_origin_constructs load_asset_places
+        load_asset_served load_served_document)
     set(load_test_src ${CMAKE_CURRENT_SOURCE_DIR}/unit/${stem}_test.cpp)
     if(EXISTS ${load_test_src})
         add_executable(${stem}_test ${load_test_src})
@@ -34,6 +35,10 @@ endif()
 if(TARGET load_asset_places_test)
     target_sources(load_asset_places_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_asset_places_refusal_test.cpp)
     target_sources(load_asset_places_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_asset_places_roots_test.cpp)
+endif()
+if(TARGET load_served_document_test)
+    target_sources(load_served_document_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_served_document_options_test.cpp)
+    target_sources(load_served_document_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_served_document_refusal_test.cpp)
 endif()
 if(TARGET load_containment_test)
     target_sources(load_containment_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_containment_readers_test.cpp)

@@ -86,6 +86,11 @@ const writing_file &asset_origins::writer_of(pugi::xml_node element) const
     return found == m_aligned.end() ? m_files.front() : m_files[found->second];
 }
 
+const writing_file &asset_origins::top_level() const
+{
+    return m_files.front();
+}
+
 origin_recorder::origin_recorder()
         : m_files()
         , m_written()

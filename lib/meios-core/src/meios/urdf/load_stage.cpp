@@ -75,16 +75,6 @@ std::optional<expansion_error> drive(std::string_view text, const writing_file &
     return std::nullopt;
 }
 
-// A record logged through an overload that carries no location names no document, which
-// leaves a consumer nothing to resolve; the loaded file is the only file it can be from.
-std::vector<captured_diagnostic> anchored(std::vector<captured_diagnostic> records, const std::filesystem::path &path)
-{
-    for(captured_diagnostic &record : records)
-        if(record.loc.file.empty())
-            record.loc.file = path;
-    return records;
-}
-
 unexpected<load_error> make_error(source_location loc, std::string message, diagnostic_code code, std::vector<captured_diagnostic> records,
                                   std::optional<operation_failure> cause = std::nullopt)
 {
@@ -114,6 +104,14 @@ public:
 
 }
 
+std::vector<captured_diagnostic> anchored(std::vector<captured_diagnostic> records, const std::filesystem::path &path)
+{
+    for(captured_diagnostic &record : records)
+        if(record.loc.file.empty())
+            record.loc.file = path;
+    return records;
+}
+
 expected<load_result, load_error> drive_text(std::string_view text, const writing_file &document, const load_options &opts, source_stack &sources, capture_window &window,
                                              load_stage_probe &probe)
 {
@@ -133,6 +131,12 @@ expected<load_result, load_error> drive_text(std::string_view text, const writin
     if(refused)
         return make_error(refused->loc, refused->message, refused->code, anchored(window.records(), path), refused->cause);
     return assemble(recorder, window, path, ctx.withheld);
+}
+
+expected<load_result, load_error> drive_text(std::string_view text, const writing_file &document, const load_options &opts, source_stack &sources, capture_window &window)
+{
+    null_stage_probe probe;
+    return drive_text(text, document, opts, sources, window, probe);
 }
 
 expected<load_result, load_error> drive_load(const std::filesystem::path &path, const load_options &opts, source_stack &sources, capture_window &window,

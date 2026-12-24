@@ -68,6 +68,19 @@ load_summary load_into(const std::filesystem::path &path, const load_options &op
 
 template <typename Sink>
     requires model_sink<Sink>
+load_summary load_into(const served_reference &document, const load_options &opts, source_stack &sources, Sink &sink,
+                       capturing_log_sink &log)
+{
+    return detail::emit_on_success(load(document, opts, sources, log), sink, log);
+}
+
+template <typename Sink>
+    requires model_sink<Sink>
+load_summary load_into(const served_reference &document, const load_options &opts, source_stack &&sources, Sink &sink,
+                       capturing_log_sink &log) = delete;
+
+template <typename Sink>
+    requires model_sink<Sink>
 load_summary load_into(const std::filesystem::path &path, const load_options &opts, Sink &sink)
 {
     log_sink silent;

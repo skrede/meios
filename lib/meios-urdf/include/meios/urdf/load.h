@@ -13,6 +13,8 @@
 #include "meios/config.h"
 #include "meios/expected.h"
 
+#include "meios/io/served_reference.h"
+
 #include "meios/xacro/eval_policy.h"
 #include "meios/xacro/include_options.h"
 
@@ -80,6 +82,12 @@ expected<load_result, load_error> load(const std::filesystem::path &path,
 // Build the caller's sources against this same capture: a source reports through the sink it was constructed with, so
 // otherwise the load can neither see nor refuse on its errors.
 expected<load_result, load_error> load(const std::filesystem::path &path,
+                                       const load_options &opts, source_stack &sources,
+                                       capturing_log_sink &log);
+
+// The layer that answers the document is the one its relative paths are asked of. A layer serving bytes owns the files
+// the model then names, so keep the stack as long as the model.
+expected<load_result, load_error> load(const served_reference &document,
                                        const load_options &opts, source_stack &sources,
                                        capturing_log_sink &log);
 

@@ -103,7 +103,7 @@ std::optional<std::string> resolve_asset_uri(const std::string &uri, const writi
 
 std::optional<std::string> resolve_asset_uri(const std::string &uri, parse_context &ctx, const source_location &loc)
 {
-    return resolve_asset_uri(uri, writing_file{ctx.document, std::nullopt}, ctx, loc);
+    return resolve_asset_uri(uri, top_level_file(ctx), ctx, loc);
 }
 
 }

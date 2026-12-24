@@ -51,6 +51,9 @@ std::optional<std::string> resolve_relative(const std::string &uri, const writin
 // Empty only once a diagnostic has said why: no form a description can author leaves without a path or a diagnostic.
 std::optional<std::string> resolve_asset_uri(const std::string &uri, const writing_file &writer, parse_context &ctx, const source_location &loc);
 
+// The file `load` was asked for, with the layer that served it where one did.
+writing_file top_level_file(const parse_context &ctx);
+
 // For a reference no element carries, which counts as written in the top-level document.
 std::optional<std::string> resolve_asset_uri(const std::string &uri, parse_context &ctx, const source_location &loc);
 

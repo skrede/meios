@@ -57,21 +57,40 @@ struct observed_layer
     }
 };
 
+source_stack observing(source_stack &sources, std::optional<std::size_t> &served, std::optional<operation_failure> &refusal)
+{
+    source_stack observed;
+    for(std::size_t rank = 0; rank < sources.size(); ++rank)
+        observed.push_back(source_handle(observed_layer{sources.layers()[rank], served, refusal, rank}));
+    return observed;
+}
+
 }
 
 served_lookup locate_served(source_stack &sources, std::string_view package, std::string_view relative, log_sink &log)
 {
     std::optional<std::size_t> served;
     std::optional<operation_failure> refusal;
-    source_stack observed;
-    for(std::size_t rank = 0; rank < sources.size(); ++rank)
-        observed.push_back(source_handle(observed_layer{sources.layers()[rank], served, refusal, rank}));
+    source_stack observed             = observing(sources, served, refusal);
     std::optional<resolved_asset> hit = observed.locate(package, relative, log);
     if(hit)
         return std::optional{served_hit{std::move(*hit), *served}};
     if(refusal)
         return unexpected<operation_failure>(*refusal);
     return std::optional<served_hit>{};
+}
+
+served_lookup try_locate_served(source_stack &sources, std::string_view package, std::string_view relative, const source_location &where, log_sink &log)
+{
+    std::optional<std::size_t> served;
+    std::optional<operation_failure> refusal;
+    source_stack observed    = observing(sources, served, refusal);
+    source_lookup_result hit = observed.try_locate(package, relative, where, log);
+    if(!hit)
+        return unexpected<operation_failure>(hit.error());
+    if(!*hit)
+        return std::optional<served_hit>{};
+    return std::optional{served_hit{std::move(**hit), *served}};
 }
 
 }

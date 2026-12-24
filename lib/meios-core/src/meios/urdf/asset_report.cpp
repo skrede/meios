@@ -21,9 +21,19 @@ namespace
 
 constexpr std::string_view admitting = "the directories of its document, each configured package root and each directory a source layer holds";
 
+// A document its layer serves as bytes is named by its package, since its path is a scratch copy's.
 std::string written_in(const std::string &uri, const asset_place &writing)
 {
-    return "asset '" + uri + "', written in '" + writing.document.string() + "',";
+    const std::string document = writing.layer_alone ? writing.document.served->package + '/' + writing.document.served->relative : writing.document.named.string();
+    return "asset '" + uri + "', written in '" + document + "',";
+}
+
+std::string directory_text(const asset_place &place)
+{
+    if(!place.layer_alone)
+        return "'" + place.directory.string() + "'";
+    const std::string under = std::filesystem::path(place.document.served->relative).parent_path().generic_string();
+    return (under.empty() ? "" : "'" + under + "' of ") + "the package '" + place.document.served->package + "'";
 }
 
 void grade_missing(parse_context &ctx, const source_location &loc, const std::string &message)
@@ -53,10 +63,15 @@ void report_missing(parse_context &ctx, const source_location &loc, const std::s
     grade_missing(ctx, loc, "could not resolve asset '" + uri + "'");
 }
 
-void report_missing_beside(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &writing, const std::optional<std::filesystem::path> &led)
+void report_missing_served(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &place)
 {
-    const std::string places = "'" + writing.directory.string() + "', the directory of the file it is written in, and in '" + place_of(ctx.document).directory.string() +
-            "', that of the top-level document";
+    grade_missing(ctx, loc, "could not resolve asset '" + uri + "': it was looked for in " + directory_text(place) + ", in the source layer that served its document alone");
+}
+
+void report_missing_beside(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &writing, const asset_place &top,
+                           const std::optional<std::filesystem::path> &led)
+{
+    const std::string places = directory_text(writing) + ", the directory of the file it is written in, and in " + directory_text(top) + ", that of the top-level document";
     const std::string under = led ? ", and as '" + led->string() + "' under a configured relative root" : "";
     grade_missing(ctx, loc, "could not resolve asset '" + uri + "': it was looked for in " + places + under);
 }
@@ -67,17 +82,17 @@ void warn_unread_beside(parse_context &ctx, const source_location &loc, const st
                 written_in(uri, writing) + " cannot be resolved beside that file, so it is looked for elsewhere: " + cause.native.message());
 }
 
-void warn_found_elsewhere(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &writing, const std::filesystem::path &used)
+void warn_found_elsewhere(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &writing, const place_answer &used)
 {
     ctx.log.log(level::warn, diagnostic_code::ambiguous_asset_base, loc,
-                written_in(uri, writing) + " is used from beside the top-level document, '" + used.string() + "'; move it beside the file that writes it, or name it by its package");
+                written_in(uri, writing) + " is used from beside the top-level document, '" + used.shown + "'; move it beside the file that writes it, or name it by its package");
 }
 
-void warn_two_copies(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &writing, const std::filesystem::path &used,
-                     const std::filesystem::path &passed)
+void warn_two_copies(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &writing, const place_answer &used,
+                     const place_answer &passed)
 {
     ctx.log.log(level::warn, diagnostic_code::ambiguous_asset_base, loc,
-                written_in(uri, writing) + " lies beside that file and beside the top-level document: using '" + used.string() + "', not '" + passed.string() + "'");
+                written_in(uri, writing) + " lies beside that file and beside the top-level document: using '" + used.shown + "', not '" + passed.shown + "'");
 }
 
 std::optional<std::string> report_cause(parse_context &ctx, const source_location &loc, const std::string &uri, const operation_failure &cause)
@@ -94,7 +109,8 @@ void report_unreachable(parse_context &ctx, const source_location &loc, const st
 void report_unreachable_beside(parse_context &ctx, const source_location &loc, const std::string &uri, const asset_place &writing)
 {
     ctx.log.log(level::error, diagnostic_code::uncontained_asset, loc,
-                written_in(uri, writing) + " lands outside every directory that admits it, so no other copy is used: " + std::string(admitting));
+                writing.layer_alone ? written_in(uri, writing) + " leaves the package '" + writing.document.served->package + "', whose layer alone is asked for it"
+                                    : written_in(uri, writing) + " lands outside every directory that admits it, so no other copy is used: " + std::string(admitting));
 }
 
 void report_foreign_scheme(parse_context &ctx, const source_location &loc, const std::string &uri, std::string_view scheme)

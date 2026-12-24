@@ -95,6 +95,18 @@ changes onwards to a stable `v1.0.0` release.
   `foreign_element_dropped`. One on or inside a repeated element the reader ignores, such as a second `<axis>`, or a
   shape it passes over is not delivered and warns with `ignored_extension_dropped`, where it warned with
   `unknown_attribute` before; both withdraw the `parsed` claim.
+- `meios::served_reference{package, relative}` in `meios/io/served_reference.h`, and overloads of `load` and `load_into`
+  taking one in place of a path, so a description held in memory or behind a source of your own loads without being
+  written to disk first. They take the `source_stack` your program owns, by reference, and a `capturing_log_sink`; there
+  is no form without a stack, and `load_into` with a temporary one does not compile. Keep the stack as long as the model:
+  a layer holding bytes owns the files the model names.
+  - The document is looked up through the stack in layer order. A layer that fails on it while a lower one answers is a
+    located `unresolved_asset` warning.
+  - A relative mesh, texture or include in the document is asked of the layer that served it and of no other. A relative
+    `xacro.load_yaml` in a document served as bytes is not covered; write `package://` there.
+  - A malformed reference refuses with `malformed_asset_uri`, a document that leaves its package or its layer with
+    `uncontained_asset`, and one no layer holds or that cannot be read with `cannot_open`, each located at
+    `<package>/<relative>`.
 
 ### Changed
 
@@ -224,6 +236,10 @@ changes onwards to a stable `v1.0.0` release.
   - A path the operating system fails on beside the writing file, a link that loops say, logs a located
     `unresolved_asset` warning with the cause where a later place answers, which withdraws `deployment_complete`.
   - A path found nowhere is one `unresolved_asset`, whose message now names every place looked in.
+  - An included file that a source layer served has its relative meshes and textures asked of that layer alone before the
+    top-level document's directory is looked in. In a file served as bytes, by a `memory_source` say, a mesh of the
+    layer therefore resolves that did not before, and a path climbing out of the file's package refuses with
+    `uncontained_asset`, unless a relative root the program configured leads it to a file.
 
   A program that parses the text of `meios::expand` itself still gets the top-level document's directory alone.
 - **Breaking.** `meios::parse_context` gains a last member, `origins`, which `load` fills in, so a brace initializer
