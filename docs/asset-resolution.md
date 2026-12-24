@@ -50,17 +50,9 @@ note of a lower layer that also holds it, and the same refusals, whose messages 
 description wrote. What this page says of a `package://` mesh or texture holds for a `model://` one. A
 layer answers by its own rule for package names, so the ROS layer answers `model://name` by the name in
 `package.xml`. A directory holding Gazebo models, one directory per model, is added as a package root or
-as a `directory_source`:
-
-```cpp
-meios::log_sink silent;
-meios::capturing_log_sink log{silent};
-meios::source_stack sources{meios::directory_source{"/opt/models", log}};
-const auto loaded = meios::load("robot.urdf", meios::load_options{}, sources, log);
-```
-
-meios reads no Gazebo environment variable, `GZ_SIM_RESOURCE_PATH` and `SDF_PATH` included. Only a mesh or
-a texture reference takes the scheme: `xacro:include` and `xacro.load_yaml` do not accept it, and refuse a
+as a `directory_source`, as the [resource guide](resources-guide.md#gazebo-models) shows. meios reads no
+Gazebo environment variable, `GZ_SIM_RESOURCE_PATH` and `SDF_PATH` included. Only a mesh or a texture
+reference takes the scheme: `xacro:include` and `xacro.load_yaml` do not accept it, and refuse a
 `model://` name also where a configured root holds the file.
 
 **The test is `://` and never a bare colon before the first separator.** `C:/meshes/arm.dae` carries no
@@ -93,6 +85,12 @@ which is what lets a self-contained description work with no configuration at al
 file is the top-level document, or lies in the same directory once links are resolved, the first two
 places are one.
 
+**No reference falls back to the working directory.** A relative path found neither beside the file that
+writes it nor, with a warning, beside the top-level document is refused with a located diagnostic, or
+graded as the [missing-asset policy](#missing-resource-policy) says where you lowered it. A relative root is
+your program's own configuration: the third place is read against the working directory because your
+program spelled the root that way, and only for a path that root leads.
+
 **The file a path is written in is the one holding the `filename` attribute**, whatever its `${}` values
 came from. A mesh in a macro body is looked for beside the file that defines the macro, not the one that
 calls it. A mesh in a block handed to a macro is looked for beside the file the block is written in, and
@@ -118,43 +116,42 @@ leads the path to that very file. That is `$(find p)/meshes/a.stl` written in an
 file, or to nothing, does not silence the warning, and neither does an absolute root, which leads no
 relative path.
 
-**A path that exists beside the writing file and cannot be used is never passed over silently.** One
-that lands outside every admitted directory, a link leading out of the tree say, refuses under `uncontained_asset`, and no other copy is used, a valid one beside the
-top-level document included. A path the operating system fails on there, a link that loops or a
-permission denied say, is a located `unresolved_asset` warning with that failure as its cause where a
-later place answers, which withdraws the deployment-completeness claim, and an error with the same cause
-where none does. Anything there that is not a regular file, a directory say, counts as absent. A path
-found in no place is one `unresolved_asset`, graded by the missing-asset policy, and its message names
-every place looked in.
+**A path that exists beside the writing file and cannot be used is never passed over silently.** One that
+lands outside every admitted directory, a link leading out of the tree say, refuses under
+`uncontained_asset`, and no other copy is used, a valid one beside the top-level document included. A path
+the operating system fails on there, a link that loops or a permission denied say, is a located
+`unresolved_asset` warning with that failure as its cause where a later place answers, which withdraws the
+deployment-completeness claim, and an error with the same cause where none does. Anything there that is
+not a regular file, a directory say, counts as absent. A path found in no place is one `unresolved_asset`,
+graded by the missing-asset policy, and its message names every place looked in.
 
-**A relative mesh path a relative package root or a source layer's root leads is read under that root
-where nothing is beside the documents.** This place is tried last, and it is the lookup's only use of
-the working directory: with absolute roots and an absolute document path, a load gives the same result
-from any working directory. Where nothing is beside the writing file or the top-level document, and a
-package root configured as a relative path leads the mesh's path
-element by element, `.` and empty elements aside, the rest of the path is read under that root made
-absolute against the working directory, held to the containment below; the first configured relative
-root that leads the path answers, and a document loaded with no path goes straight to that read. That
-is the text `$(find p)/meshes/a.stl` writes under `--package-path R`, `R/p/meshes/a.stl`, so the mesh it
-names resolves from a document outside the working directory, while a copy beside the document still
-wins. Where no package root leads the path, the root of a source layer that joins packages under one
-root leads it the same way, as the caller spelled it when building the stack: a `directory_source`
-given `ws` or `./ws/../ws` makes the find write `ws/p/meshes/a.stl` or `./ws/../ws/p/meshes/a.stl`, and
-that path is read under the root made absolute and admitted through the layers' directories, as an
-absolute mesh is. The ROS layer leads it by each `ROS_PACKAGE_PATH` entry as configured and by each
-ament prefix joined with `share`, so the entry `ws/src` leads `ws/src/grp/p/meshes/a.stl`; an entry
-that is itself a package still leads the paths written under it, the finds of the packages below it
-among them, though its own find is written absolute. Under a
-root of dots alone, `.` or `./`, a mesh text written with a leading `.` is read under that root only
-where its leading elements reach a directory holding a `package.xml` or a `manifest.xml`; every other such text is read
-beside its document. So `./p/meshes/a.stl`, the text a find of that root writes, is led where `p` holds
-its `package.xml`, and for the ROS layer `./grp/p/meshes/a.stl` where `grp/p` holds it, while
+**A relative mesh or texture path that a relative package root or a source layer's root leads is read
+under that root where nothing is beside the documents.** This place is tried last, and it is the lookup's
+only use of the working directory: with absolute roots and an absolute document path, a load gives the
+same result from any working directory. Where nothing is beside the writing file or the top-level
+document, and a package root configured as a relative path leads the asset's path element by element, `.`
+and empty elements aside, the rest of the path is read under that root made absolute against the working
+directory, held to the containment below; the first configured relative root that leads the path answers,
+and a document loaded with no path goes straight to that read. That is the text `$(find p)/meshes/a.stl`
+writes under `--package-path R`, `R/p/meshes/a.stl`, so the file it names resolves from a document outside
+the working directory, while a copy beside the document still wins. Where no package root leads the path,
+the root of a source layer that joins packages under one root leads it the same way, as the caller spelled
+it when building the stack: a `directory_source` given `ws` or `./ws/../ws` makes the find write
+`ws/p/meshes/a.stl` or `./ws/../ws/p/meshes/a.stl`, and that path is read under the root made absolute and
+admitted through the layers' directories, as an absolute mesh is. The ROS layer leads it by each
+`ROS_PACKAGE_PATH` entry as configured and by each ament prefix joined with `share`, so the entry `ws/src`
+leads `ws/src/grp/p/meshes/a.stl`; an entry that is itself a package still leads the paths written under
+it, the finds of the packages below it among them, though its own find is written absolute. Under a root
+of dots alone, `.` or `./`, a mesh text written with a leading `.` is read under that root only where its
+leading elements reach a directory holding a `package.xml` or a `manifest.xml`; every other such text is
+read beside its document. So `./p/meshes/a.stl`, the text a find of that root writes, is led where `p`
+holds its `package.xml`, and for the ROS layer `./grp/p/meshes/a.stl` where `grp/p` holds it, while
 `./meshes/a.stl` stays relative to the document and refuses under `unresolved_asset` when nothing is
-there. A package directory without a `package.xml` or a `manifest.xml` under such a root is still found by `$(find)`, but
-the mesh text the find writes there is read beside the document, so give a package meant to be read
-that way its `package.xml`. It is an extension, and it reads only where the caller's own root spelling
-points, for a mesh alone: an auxiliary document of that text stays a path relative to the document that reads
-it, as the [evaluation guide](evaluation.md) states.
+there. A package directory without a `package.xml` or a `manifest.xml` under such a root is still found by
+`$(find)`, but the mesh text the find writes there is read beside the document, so give a package meant to
+be read that way its `package.xml`. It is an extension, and it reads only where the caller's own root
+spelling points, for a mesh or a texture alone: an auxiliary document of that text stays a path relative
+to the document that reads it, as the [evaluation guide](evaluation.md) states.
 
 An auxiliary document's relative path follows a rule of its own: `xacro.load_yaml` reads it beside the
 document that reads it and nowhere else.
@@ -170,8 +167,9 @@ const auto loaded = meios::load(document, meios::load_options{}, sources, captur
 ```
 
 The stack is asked in layer order, as for `package://arm_description/urdf/arm.urdf.xacro`. Name the type,
-as here: a bare `{"p", "a"}` would be ambiguous with a path. Keep the stack as long as the model, since a
-layer holding bytes, a `memory_source` say, owns the files the model names.
+as here: a bare `{"p", "a"}` would be ambiguous with a path. The [engine
+guide](engine-guide.md#loading-a-document-that-is-not-on-disk) holds a whole program. Keep the stack as
+long as the model, since a layer holding bytes, a `memory_source` say, owns the files the model names.
 
 **A relative path in a served document is asked of the layer that served it, and of no other layer.** That
 holds for the document `served_reference` names and for every included file a layer served, and for a mesh,
@@ -659,6 +657,10 @@ decides where the copy goes, and every other one is rewritten to it. Two differe
 destination. A bundle in which they would, or in which one reference text stands for two files, is
 refused with an error naming both.
 
+The last two rows of the table have a limit: a file that such a mesh names by a relative path, an OBJ's
+material library say, is reported as unresolved and not copied. A `package://` or `model://` mesh takes
+those files along. [Known limitations](known-limitations.md#sources-and-resolution) states it.
+
 ## Rules
 
 | Element | Situation | Verdict | Diagnostic code | Rule id |
@@ -721,6 +723,6 @@ document's recorded facts is a `file://` URI.
 
 So the corpus confirms that the rules on this page cause no regression on the package form, which is
 the form that matters most in practice, and it exercises the `file://` normalization through that one
-document. It does **not** exercise containment, the relative base, or any refusal on this page. Those
-are held by the case table and by nothing else, which is why the drift check between this page and
-that table is worth having.
+document. It does **not** exercise `model://`, containment, the relative base, or any refusal on this
+page. Those are held by the case table and by tests over crafted documents, which is why the drift check
+between this page and that table is worth having.

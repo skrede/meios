@@ -392,6 +392,19 @@ destination to its output directory and refuses one that escapes before anything
 not judge the files it copies against the roots again: they were contained when the load resolved
 them, and a file swapped in since is outside the [threat model](security.md).
 
+**A file that a mesh names by a relative path is left out of a bundle where the mesh itself is not
+referenced through a package.** With a scanner for the mesh's format built in, `bundle` follows what a
+mesh names, an OBJ's `.mtl` for example, and looks it up in the package of the mesh. A mesh referenced by
+a relative path, an absolute path or a `file://` URI has no package, so the bundler composes a name under
+the bundle's own, such as `package://<bundle>/meshes/a.mtl`, or `package://<bundle>-<hash>/a.mtl` for a
+path outside the document's directory, which no source holds. The mesh is copied, the file it names is
+not, an `unresolved_asset` warning names the composed reference, and the `bundle` verb exits 1; `deps`
+reports the same. Write the mesh as `package://` or `model://` and both are copied. A relative path in an
+included file that belongs to another package is usually held as `package://` already and is then
+unaffected. Measured with an OBJ and its `.mtl` in each form. One gap is left for a `package://` mesh: an
+image that the `.mtl` names by a relative path is copied below `textures/`, and the copied `.mtl` still
+names it as before, so that name does not lead to the copy.
+
 ## Diagnostics
 
 **A successful `load()` does not mean a clean load.** A value on the success arm tells you meios
@@ -1354,8 +1367,8 @@ other house style can still meet a refusal that nothing here would have caught.
 `package://` URI or a `$(find …)` substitution. The absolute `file://` form is covered by one
 document — the Universal Robots entry point loaded with `force_abs_paths=true`, whose recorded mesh
 rows are `file://` throughout — and no shipping document carries a relative reference at all. So
-what the corpus leaves to a case table of crafted documents is the containment rule and the
-relative base, not the whole URI contract.
+what the corpus leaves to crafted documents is the containment rule, the relative base and the
+`model://` form, not the whole URI contract.
 
 **The comparison against a fresh xacro render is confined to Linux, and so is the corpus that feeds
 it.** Every corpus document the built-in evaluator handles is expanded by it, with the interpreter
@@ -1600,6 +1613,7 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 | Whether containment over-refuses on Windows is unmeasured | Nothing, on any platform. A case would hand the containment check a candidate differing from its root only in case, or in short form, and assert the verdict. |
 | On Windows, the second open of a reparse point that is not a link runs in no test | **Nothing.** `text_reader_reparse.a file compressed behind a reparse point reads its content under a root` would carry it, and it skips on the `windows-2022` runner. |
 | The bundle checks where it writes, not what it copies | `bundle_writer_pkg.a destination escaping the bundle root is rejected with no write`, `bundle_writer_pkg.a relative output root writes under itself and still refuses an escape` and `load_containment.a bundle destination escaping the output directory refuses as uncontained, and one inside it names a path under it`. That the writer does not judge the files it copies again is carried by nothing, and that is the claim. |
+| A file that a mesh names by a relative path is left out of a bundle where the mesh is not referenced through a package | `bundle_closure.a file a relative mesh names by a relative path is reported and not bundled, where a package reference bundles both`, for a relative path below the document and one climbing above it. The exit code of `bundle` and `deps` is carried by `cli_exit_rule: deps and bundle over a mesh whose material library does not resolve exit 1 and say why`, which skips where the OBJ scanner is not built. The absolute and `file://` forms and the place of an image were measured with the tool while this page was written and are pinned by nothing. |
 
 ### Diagnostics
 

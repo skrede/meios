@@ -532,6 +532,48 @@ an inspection pass, a kinematics-only consumer. You still get an honest value: t
 reference that failed, one entry each. `missing_asset::skip` drops the diagnostics too, and with
 them any record that anything was missing.
 
+### Gazebo models
+
+A mesh or a texture may also be named `model://<name>/<path>`, as Gazebo writes it. It resolves exactly as
+`package://<name>/<path>` does, so a directory of Gazebo models, one directory per model, is configured as
+any directory of packages is. As a `directory_source` it stands in a stack beside your other layers:
+
+<!-- meios:snippet name=gazebo-models tu -->
+```cpp
+#include <meios/urdf.h>
+
+#include <meios/io/source_stack.h>
+#include <meios/io/directory_source.h>
+
+#include <meios/diagnostic/log_sink.h>
+#include <meios/diagnostic/capturing_log_sink.h>
+
+#include <iostream>
+
+int main()
+{
+    meios::log_sink silent;
+    meios::capturing_log_sink capture{silent};
+    meios::source_stack sources{meios::directory_source{"/opt/robots", capture},
+                                meios::directory_source{"/opt/gazebo/models", capture}};
+
+    // warehouse.urdf names its shelf model://shelf/meshes/shelf.dae
+    const auto loaded = meios::load("warehouse.urdf", meios::load_options{}, sources, capture);
+    if (!loaded)
+    {
+        std::cout << "load failed: " << loaded.error().message << '\n';
+        return 1;
+    }
+
+    std::cout << "loaded " << loaded->robot.links.size() << " links\n";
+}
+```
+
+The mesh is read from `/opt/gazebo/models/shelf/meshes/shelf.dae`, unless `/opt/robots`, the higher layer,
+holds a `shelf/meshes/shelf.dae` too. The name is that of the model's directory; a `model.config` is not
+read. meios reads no Gazebo environment variable, so a program that honors `GZ_SIM_RESOURCE_PATH` or
+`SDF_PATH` reads the variable itself and adds one `directory_source` per entry.
+
 ## Worked examples
 
 Two, covering the two halves of the story:

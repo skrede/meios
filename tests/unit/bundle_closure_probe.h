@@ -14,6 +14,7 @@
 #include <meios/io/package_source.h>
 
 #include <meios/diagnostic/log_sink.h>
+#include <meios/diagnostic/operation_failure.h>
 
 #include <map>
 #include <string>
@@ -23,6 +24,7 @@
 #include <filesystem>
 #include <functional>
 #include <string_view>
+#include <system_error>
 
 namespace asset_probe
 {
@@ -71,6 +73,24 @@ struct counting_source
         if(hit == table.end())
             return std::nullopt;
         return meios::resolved_asset{ hit->second };
+    }
+};
+
+struct failing_source
+{
+    meios::capability_descriptor capabilities() const
+    {
+        return meios::capability_descriptor{ meios::source_kind::directory, false };
+    }
+
+    std::optional<meios::resolved_asset> locate(std::string_view, std::string_view) const
+    {
+        return std::nullopt;
+    }
+
+    meios::source_lookup_result try_locate(std::string_view, std::string_view) const
+    {
+        return meios::unexpected<meios::operation_failure>({ meios::operation_kind::canonicalize, std::make_error_code(std::errc::io_error) });
     }
 };
 

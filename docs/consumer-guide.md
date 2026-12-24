@@ -61,6 +61,20 @@ int main()
 }
 ```
 
+## Opening a mesh or a texture
+
+Open `mesh::resolved_path`, and for a material `resolved_texture`. Each names the file the reference
+resolved to. It is empty where the file was not found and you lowered the missing-asset policy to let the
+load succeed all the same.
+
+`mesh::filename` and `material::texture` are the reference as text, for writing a document or showing to a
+person, and not a path to open. The text is the authored one in most cases, `package://` and `model://`
+references among them. A relative path that an included file writes, and that was found beside that file, is
+held as the top-level document would name the file: `meshes/a.stl` in `parts/part.xacro` becomes
+`parts/meshes/a.stl`, or a `package://` reference where the included file belongs to another package. Do
+not compare it with the text of the source files. The rule is in
+[asset resolution](asset-resolution.md#serialization).
+
 ## The failure channel is not optional
 
 `load()` returns `expected`, not a `load_result`, precisely so that a broken description cannot
@@ -79,4 +93,17 @@ channel and drops every `level::warn` diagnostic — an unresolved `package://` 
 `warn` policy. (A material name *collision* is not one of these: it fails the load outright at every
 setting.) If you need to see those
 warnings, inject a `log_sink` using the three-argument overload. The engine guide shows how to
-capture diagnostics into your own record type; the same sink works for a pure consumer.
+capture diagnostics into your own record type; the same sink works for a pure consumer. The result's
+`diagnostics` list holds them too, with no sink at all.
+
+Two warnings are about a load that found every asset, and are worth showing to whoever maintains the
+description, because the file used may not be the one they meant:
+
+- `ambiguous_asset_base`: a relative path in an included file was found beside the top-level document
+  instead, or names a different file in each of the two places. It withdraws no claim. The code has one
+  more use: no text is sure to lead a document written from the model to the same file.
+- `unresolved_asset` at warning level, with a message saying `passed over in layer`: a source layer failed
+  on the file, on a link that loops or a permission denied say, and a lower layer's copy was used. **This
+  withdraws `deployment_complete` although every asset resolved**, since the layer you configured could not
+  be read. A program that refuses to run without the claim refuses here too. A message saying
+  `cannot be resolved beside that file` reports the same of the directory of an included file.

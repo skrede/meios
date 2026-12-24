@@ -6,10 +6,12 @@ of it, you declare a type that satisfies the `model_sink` concept and meios driv
 and a final `finish()`. The resolved description lands in your own representation — a scene graph, a
 solver's body list, a renderer's node table — with no `model` left over for you to free.
 
-There are two entry points and the same sink serves both. `basic_parser<urdf_reader>::parse` drives
-a sink straight from a buffer you already hold. `load_into` takes a path and runs the whole pipeline
-behind it — file, xacro expansion, `package://` and `$(find)` resolution, diagnostics — then hands
-your sink the result. `load_into` is the one you want unless you are already holding bytes.
+There are two entry points and the same sink serves both. `basic_parser<urdf_reader>::parse` drives a sink
+straight from a buffer you already hold. `load_into` takes a path and runs the whole pipeline behind it —
+file, xacro expansion, `package://` and `$(find)` resolution, diagnostics — then hands your sink the
+result. `load_into` is the one you want, also for a document that is not on disk, which it [takes through
+a source layer](#loading-a-document-that-is-not-on-disk). `parse` reads a buffer as plain URDF, with no
+expansion.
 
 ## Satisfying the concept
 
@@ -101,7 +103,7 @@ int main()
     std::cout << "sink '" << scene.name << "' collected " << scene.bodies.size() << " bodies and "
               << summary.diagnostics.size() << " diagnostics\n";
     if (!has(summary.claims, meios::completeness::deployment_complete))
-        std::cout << "at least one asset did not resolve\n";
+        std::cout << "an asset or a material is missing, or a source layer failed on one\n";
 }
 ```
 
@@ -155,6 +157,59 @@ int main()
     std::cout << scene.bodies.size() << " bodies, " << summary.diagnostics.size() << " diagnostics\n";
 }
 ```
+
+### Loading a document that is not on disk
+
+`load` and `load_into` also take a `meios::served_reference`, a document named by its package and its path
+in that package, in place of a path. The stack finds it, so a description your program generates or
+receives loads from a `memory_source` without being written out first:
+
+<!-- meios:snippet name=served-load tu -->
+```cpp
+#include <meios/urdf.h>
+
+#include <meios/io/source_stack.h>
+#include <meios/io/memory_source.h>
+#include <meios/io/served_reference.h>
+
+#include <meios/diagnostic/log_sink.h>
+#include <meios/diagnostic/capturing_log_sink.h>
+
+#include <string>
+#include <utility>
+#include <iostream>
+
+int main()
+{
+    const std::string description = "<robot name=\"arm\"><link name=\"base\"><visual><geometry>"
+                                    "<mesh filename=\"../meshes/base.stl\"/>"
+                                    "</geometry></visual></link></robot>";
+    const std::string mesh_bytes = "solid base\nendsolid base\n";
+
+    meios::log_sink silent;
+    meios::capturing_log_sink capture{silent};
+    meios::memory_source held{capture};
+    held.add("arm_description", "urdf/arm.urdf", description);
+    held.add("arm_description", "meshes/base.stl", mesh_bytes);
+    meios::source_stack sources{std::move(held)};
+
+    const meios::served_reference document{"arm_description", "urdf/arm.urdf"};
+    const auto loaded = meios::load(document, meios::load_options{}, sources, capture);
+    if (!loaded)
+    {
+        std::cerr << meios::to_string(loaded.error().loc) << ": " << loaded.error().message << '\n';
+        return 1;
+    }
+    std::cout << loaded->robot.links.size() << " links\n";
+}
+```
+
+The relative path `../meshes/base.stl` is asked of the layer that served the document, and of no other
+layer. **Keep the stack for as long as you use the model.** A layer holding bytes writes each file it
+serves to a temporary directory, which the model's resolved paths name and which goes away with the
+layer. `load_into` takes the same reference and stack, followed by your sink. The rules, and one exception
+for a relative `xacro.load_yaml`, are in
+[asset resolution](asset-resolution.md#documents-a-source-layer-serves).
 
 ## Optional callbacks for the rest of the model
 
@@ -373,6 +428,13 @@ exactly as `load_result` does, so moving between `load()` and `load_into` teache
 `summary.claims` answers what the load established rather than what it logged: whether the document
 parsed, whether the topology holds, whether every referenced asset resolved. Branch on it with
 `has()` rather than counting warnings.
+
+One case withdraws `deployment_complete` although every asset resolved. Where a source layer fails on a
+file, on a link that loops or a permission denied say, and a lower layer holds it, the load uses the lower
+layer's copy, and the claim is withdrawn because that copy may not be the one you meant. An
+`unresolved_asset` warning in `summary.diagnostics` names the layer and the operation that failed. The same
+holds for a relative path that could not be read beside the included file it is written in and was found
+in a later place.
 
 ## A sink written against `parse` needs no edit
 

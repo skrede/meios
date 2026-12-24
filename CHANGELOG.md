@@ -100,13 +100,14 @@ changes onwards to a stable `v1.0.0` release.
   written to disk first. They take the `source_stack` your program owns, by reference, and a `capturing_log_sink`; there
   is no form without a stack, and `load_into` with a temporary one does not compile. Keep the stack as long as the model:
   a layer holding bytes owns the files the model names.
-  - The document is looked up through the stack in layer order. A layer that fails on it while a lower one answers is a
-    located `unresolved_asset` warning.
+  - The document is looked up through the stack in layer order.
   - A relative mesh, texture or include in the document is asked of the layer that served it and of no other. A relative
     `xacro.load_yaml` in a document served as bytes is not covered; write `package://` there.
   - A malformed reference refuses with `malformed_asset_uri`, a document that leaves its package or its layer with
     `uncontained_asset`, and one no layer holds or that cannot be read with `cannot_open`, each located at
     `<package>/<relative>`.
+- `meios::source_stack::try_locate` has an overload that takes the `source_location` at which to report a layer that
+  failed and was passed over. The one without it gives the same warning with no location.
 
 ### Changed
 
@@ -294,11 +295,11 @@ changes onwards to a stable `v1.0.0` release.
 - A source layer that fails on a file, on a link that loops or a permission denied for example, is no longer skipped
   without a record when a lower layer holds the file. The lower layer's file is still used and the load still succeeds,
   but each layer that failed is now reported with an `unresolved_asset` warning that names the layer's rank, the
-  operation and the package path and carries the operating system's error, and `deployment_complete` is withdrawn. This
-  holds for `package://` and `model://` meshes and textures, for `load_yaml`, and for the files a mesh names when
-  `bundle` follows them. A containment refusal still ends the lookup, and an include over a failing layer still refuses.
-- `meios::source_stack::try_locate` has an overload that takes the `source_location` to report such a layer at; the one
-  without it gives the same warning with no location.
+  operation and the package path and carries the operating system's error, and `deployment_complete` is withdrawn although
+  the asset resolved, so a program that requires the claim now refuses such a load. This holds for `package://` and
+  `model://` meshes and textures, for `load_yaml`, for a document loaded by a `served_reference`, and for the files a mesh
+  names when `bundle` follows them. A containment refusal still ends the lookup, and an include over a failing layer still
+  refuses.
 - `bundle` now locates the refusal of a file that a mesh names at that mesh file, where the record had no location.
 - A bundle of a description whose mesh or texture climbs above the document's directory, as `../meshes/a.stl` does, loads
   again; `bundle` exited 0 and wrote a reference that did not resolve. The file is copied to

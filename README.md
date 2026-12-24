@@ -9,7 +9,7 @@
 
 **meios** is a dependency-light C++20 library that reads, resolves, and flattens URDF/xacro across
 packages and hands the resolved robot model to your own code — no intermediate serialization format.
-xacro is expanded in process, `package://` and `$(find)` are resolved through a layered stack of
+xacro is expanded in process, `package://`, `model://` and `$(find)` are resolved through a layered stack of
 package sources, and every refusal comes back as a typed `file:line` diagnostic. Expression
 evaluation is native — the evaluator is compiled into the library — so a description resolves inside
 your own process with nothing installed beside your compiler and CMake.
@@ -48,10 +48,11 @@ the work that would close it.
   evaluator sees one. A trusted description needing generator expressions, tuples, sets or the other
   string methods can opt into a [documented backend](docs/evaluation.md) driving a *found* (never
   fetched) interpreter instead.
-- **Layered package resolution:** `package://` and `$(find)` resolve through an ordered stack of
-  package sources — a directory, a ROS package layout, an in-memory tree, a bundle. A
+- **Layered package resolution:** `package://`, `model://` and `$(find)` resolve through an ordered stack
+  of package sources — a directory, a ROS package layout, an in-memory tree, a bundle. A
   lower-precedence layer that could also have answered is reported as a shadow diagnostic instead of
-  being silently hidden.
+  being silently hidden. A description that a layer holds loads by package and path, with no file on
+  disk.
 - **Typed diagnostics, never a silent failure:** every diagnostic carries a `file:line:column`
   location and a `diagnostic_code`, so a caller branches on a code rather than matching message
   strings. Both arms of the result carry the full ordered list.
