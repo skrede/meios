@@ -1,7 +1,8 @@
 foreach(stem IN ITEMS load_error silent_default overload_resolution load_failure_propagation
         load_policy_refusal load_report load_arg_domain xacro_include_served load_include_options
         load_linked_install load_package_link load_layer_package load_linked_mesh load_linked_root load_beside_root load_package_anchor
-        load_find_spelling load_served_layer load_package_name load_relative_root_reads load_trailing_spelling load_containment)
+        load_find_spelling load_served_layer load_package_name load_relative_root_reads load_trailing_spelling load_containment
+        load_model_uri)
     set(load_test_src ${CMAKE_CURRENT_SOURCE_DIR}/unit/${stem}_test.cpp)
     if(EXISTS ${load_test_src})
         add_executable(${stem}_test ${load_test_src})
@@ -61,12 +62,17 @@ if(TARGET load_served_layer_test)
     target_sources(load_served_layer_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_served_layer_miss_test.cpp)
     target_sources(load_served_layer_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/load_served_layer_overlay_test.cpp)
 endif()
+# A ROS layer is a separate module, so the case pushing one is compiled only in a tree that builds it.
+if(TARGET load_model_uri_test AND TARGET meios_ros-package)
+    target_link_libraries(load_model_uri_test PRIVATE meios::ros-package)
+    target_compile_definitions(load_model_uri_test PRIVATE MEIOS_TEST_HAS_ROS_PACKAGE=1)
+endif()
 if(TARGET silent_default_test)
     target_sources(silent_default_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/silent_default_relative_test.cpp)
 endif()
 
 foreach(stem IN ITEMS bundle_writer bundle_writer_pkg bundle_scanner bundle_checked_assets bundle_closure
-        bundle_extension)
+        bundle_extension bundle_model_uri)
     set(bundle_test_src ${CMAKE_CURRENT_SOURCE_DIR}/unit/${stem}_test.cpp)
     if(EXISTS ${bundle_test_src})
         add_executable(${stem}_test ${bundle_test_src})

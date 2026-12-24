@@ -31,7 +31,9 @@ TEST_CASE("uri classification", "[urdf][uri]")
     CHECK(meios::detail::classify_asset_uri("package://pkg/meshes/base.stl") == asset_uri_form::package);
     CHECK(meios::detail::classify_asset_uri("file:///meshes/base.stl") == asset_uri_form::absolute);
     CHECK(meios::detail::classify_asset_uri("http://example.invalid/base.stl") == asset_uri_form::foreign_scheme);
-    CHECK(meios::detail::classify_asset_uri("model://pkg/base.stl") == asset_uri_form::foreign_scheme);
+    CHECK(meios::detail::classify_asset_uri("model://pkg/base.stl") == asset_uri_form::package);
+    CHECK(meios::detail::classify_asset_uri("MODEL://pkg/base.stl") == asset_uri_form::foreign_scheme);
+    CHECK(meios::detail::classify_asset_uri("models://pkg/base.stl") == asset_uri_form::foreign_scheme);
     CHECK_FALSE(meios::detail::scheme_of("3d://meshes/base.stl").has_value());
     CHECK(meios::detail::classify_asset_uri("3d://meshes/base.stl") == asset_uri_form::relative);
 

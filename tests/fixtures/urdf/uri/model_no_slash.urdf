@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<robot name="model_no_slash">
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <mesh filename="model://somepkg"/>
+      </geometry>
+    </visual>
+  </link>
+</robot>

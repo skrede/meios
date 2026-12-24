@@ -2,6 +2,8 @@
 
 #include "meios/bundle/manifest.h"
 
+#include "meios/urdf/asset_uri.h"
+
 #include "meios/io/source_stack.h"
 #include "meios/io/resolved_asset.h"
 
@@ -23,11 +25,9 @@ namespace meios::detail
 std::optional<parsed_reference> parse_reference(std::string_view original, bool is_texture,
                                                 std::string_view bundle_name)
 {
-    constexpr std::string_view prefix = "package://";
-    std::string_view uri = original;
-    if(!uri.starts_with(prefix))
+    if(classify_asset_uri(original) != asset_uri_form::package)
         return parsed_reference{ std::string(bundle_name), std::string(original), is_texture };
-    uri.remove_prefix(prefix.size());
+    const std::string_view uri = after_scheme(original);
     const std::size_t slash = uri.find('/');
     if(slash == std::string_view::npos)
         return std::nullopt;
@@ -58,7 +58,7 @@ std::filesystem::path source_root_of(const std::filesystem::path &resolved, std:
 std::string compose_child_reference(std::string_view ref, std::string_view pkg,
                                     std::string_view rel_dir)
 {
-    if(ref.starts_with("package://"))
+    if(classify_asset_uri(ref) == asset_uri_form::package)
         return std::string(ref);
     std::string uri = "package://" + std::string(pkg) + '/';
     if(!rel_dir.empty())
@@ -126,7 +126,7 @@ void manifest_builder::add_reference(const reference_record &ref)
     if(!parsed)
     {
         m_log.log(level::error, source_location{ ref.original, 0, 0 },
-                  "malformed package:// reference '" + ref.original + "'");
+                  "malformed " + std::string(detail::scheme_of(ref.original).value_or("")) + ":// reference '" + ref.original + "'");
         m_status = emit_status::malformed_reference;
         return;
     }

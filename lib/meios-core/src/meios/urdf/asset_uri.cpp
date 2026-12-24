@@ -54,12 +54,18 @@ std::optional<std::string_view> scheme_of(std::string_view uri)
     return head;
 }
 
+std::string_view after_scheme(std::string_view uri)
+{
+    const std::optional<std::string_view> scheme = scheme_of(uri);
+    return scheme ? uri.substr(scheme->size() + std::string_view("://").size()) : uri;
+}
+
 // A scheme needs two slashes, never a bare colon before the first separator: refusing on the colon would misread every
 // Windows drive path as a one-letter scheme.
 asset_uri_form classify_asset_uri(std::string_view uri)
 {
     const std::optional<std::string_view> scheme = scheme_of(uri);
-    if(scheme == "package")
+    if(scheme == "package" || scheme == "model")
         return asset_uri_form::package;
     if(scheme == "file")
         return asset_uri_form::absolute;

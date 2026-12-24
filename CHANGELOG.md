@@ -199,6 +199,13 @@ changes onwards to a stable `v1.0.0` release.
 - `meios tree --dot` draws every joint that has a degree of freedom as a solid edge, so a floating, a planar and a ball
   joint are drawn solid, where floating and planar joints used to be drawn dashed like a fixed joint. A fixed joint
   stays dashed, and a joint closing a loop stays dotted and red.
+- `model://name/rest` in a mesh or texture reference of a URDF resolves through the source stack exactly as
+  `package://name/rest`: the same layers in the same order, the same name rules and the same refusals. It was refused
+  with `unsupported_uri_scheme` before, so a program that relied on that refusal now sees a resolved path, or
+  `unresolved_asset` where no source holds the file. `xacro:include` and `xacro.load_yaml` still refuse `model://`. The
+  `resolve` verb accepts it, and `bundle` copies such a reference, in a description and inside a mesh file, as it does a
+  `package://` one. A directory of Gazebo models is configured as a package root or a `directory_source`; no environment
+  variable is read.
 
 ### Fixed
 

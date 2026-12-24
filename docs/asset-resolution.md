@@ -19,14 +19,15 @@ published here, is a red build rather than an omission nobody notices.
 
 ## Accepted forms
 
-Four forms are accepted, and a single test decides which one a string is: **a scheme followed by two
+Five forms are accepted, and a single test decides which one a string is: **a scheme followed by two
 slashes**.
 
 meios finds the first `://`. What stands before it is a scheme when it is non-empty, begins with an
 alphabetic character, and otherwise contains only letters, digits, `+`, `-` and `.` — RFC 3986 section
-3.1, read at its stricter end. `package` selects the package form, `file` the absolute one, and any
-other scheme is refused by name under `unsupported_uri_scheme`. A string with no scheme is an absolute
-path when the platform says it is one, and a relative path otherwise.
+3.1, read at its stricter end. `package` and `model` select the package form, `file` the absolute one,
+and any other scheme is refused by name under `unsupported_uri_scheme`. The scheme is matched in lower
+case, so `MODEL://` is refused too. A string with no scheme is an absolute path when the platform says it
+is one, and a relative path otherwise.
 
 **An empty reference is not one of the forms.** A `<mesh filename="">`, and a `<texture>` element
 carrying no `filename` attribute at all, name no asset, and both are refused by name under
@@ -38,9 +39,29 @@ directory rather than a diagnostic.
 | Form | Example | How it is resolved |
 |---|---|---|
 | `package://<package>/<path>` | `package://arm_description/meshes/base.stl` | handed to the source stack, which locates it inside the source carrying that package |
+| `model://<name>/<path>` | `model://arm_description/meshes/base.stl` | exactly as `package://<name>/<path>` |
 | relative path | `meshes/base.stl` | joined onto the input document's directory |
 | absolute path | `/opt/arm/meshes/base.stl` | taken as authored |
 | `file://` URI | `file:///opt/arm/meshes/base.stl` | stripped and decoded to a plain absolute path, then treated as one |
+
+**`model://` is a second spelling of `package://`, the one SDF and Gazebo use.** `model://name/rest` asks
+the same source layers in the same order, under the same name rules, and gives the same file, the same
+note of a lower layer that also holds it, and the same refusals, whose messages name the scheme the
+description wrote. What this page says of a `package://` mesh or texture holds for a `model://` one. A
+layer answers by its own rule for package names, so the ROS layer answers `model://name` by the name in
+`package.xml`. A directory holding Gazebo models, one directory per model, is added as a package root or
+as a `directory_source`:
+
+```cpp
+meios::log_sink silent;
+meios::capturing_log_sink log{silent};
+meios::source_stack sources{meios::directory_source{"/opt/models", log}};
+const auto loaded = meios::load("robot.urdf", meios::load_options{}, sources, log);
+```
+
+meios reads no Gazebo environment variable, `GZ_SIM_RESOURCE_PATH` and `SDF_PATH` included. Only a mesh or
+a texture reference takes the scheme: `xacro:include` and `xacro.load_yaml` do not accept it, and refuse a
+`model://` name also where a configured root holds the file.
 
 **The test is `://` and never a bare colon before the first separator.** `C:/meshes/arm.dae` carries no
 double slash after its colon, so it is not read as a one-letter scheme. Refusing on the colon alone
@@ -527,15 +548,18 @@ authored URI, not a resolved path leaking into a document.
 | `<mesh>` | a `file://` URI carrying a host name | refuse | `unsupported_uri_authority` | `rule:file-uri-authority-refused` |
 | `<mesh>` | a `file://` URI naming the local host explicitly | accept | — | `rule:file-uri-local-host-accepted` |
 | `<mesh>` | an `http://` URI | refuse | `unsupported_uri_scheme` | `rule:foreign-scheme-refused` |
-| `<mesh>` | a `model://` URI — the SDF spelling of a package reference | refuse | `unsupported_uri_scheme` | `rule:sdf-scheme-refused` |
+| `<mesh>` | `model://<name>/<path>` naming a file a configured source holds | accept | — | `rule:model-uri-resolves` |
+| `<mesh>` | `model://<name>` with nothing after the name | refuse | `malformed_asset_uri` | `rule:model-uri-names-a-path` |
+| `<mesh>` | `model://` naming a package no configured source holds | graded by the missing-asset policy | `unresolved_asset` | `rule:model-uri-backed-by-a-source` |
 | `<texture>` | `package://<pkg>/<path>` naming a file a configured source holds | accept | — | `rule:texture-uri-resolves` |
+| `<texture>` | `model://<name>/<path>` naming a file a configured source holds | accept | — | `rule:texture-model-uri-resolves` |
 | `<texture>` | a relative path climbing out of every root to a file that does not exist | graded by the missing-asset policy | `unresolved_asset` | `rule:texture-path-contained` |
 | `<texture>` | an `http://` URI | refuse | `unsupported_uri_scheme` | `rule:texture-foreign-scheme-refused` |
 | `<texture>` | a `<texture>` element carrying no `filename` attribute | refuse | `malformed_asset_uri` | `rule:texture-empty-reference-refused` |
 
 **A texture takes the mesh's vocabulary exactly.** The same classifier, the same base, the same
 normalization, the same containment rule, the same policy and the same claim consequence. Containment
-is a property of the path, so the element carrying it cannot change the answer; the four texture rows
+is a property of the path, so the element carrying it cannot change the answer; the five texture rows
 above exist to hold that claim rather than to state a different one.
 
 **There is no dropping situation in this contract, and the set is empty rather than unpopulated.** The

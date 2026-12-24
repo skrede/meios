@@ -71,7 +71,7 @@ TEST_CASE("cli_verbs: resolve answers for every form the asset matrix accepts")
     std::error_code error;
     const std::filesystem::path expected = std::filesystem::weakly_canonical(asset, error);
     REQUIRE_FALSE(error);
-    const std::vector<std::string> targets = {"package://somepkg/meshes/x.stl", "somepkg/meshes/x.stl", asset.string(), "file://" + asset.generic_string()};
+    const std::vector<std::string> targets = {"package://somepkg/meshes/x.stl", "model://somepkg/meshes/x.stl", "somepkg/meshes/x.stl", asset.string(), "file://" + asset.generic_string()};
 
     for(const std::string &target : targets)
     {
@@ -101,7 +101,6 @@ TEST_CASE("cli_verbs: resolve refuses every form the asset matrix refuses, under
     };
     const std::vector<row> rows = {
             {"http://example.invalid/arm.dae", diagnostic_code::unsupported_uri_scheme, "'http'"},
-            {"model://somepkg/meshes/x.stl", diagnostic_code::unsupported_uri_scheme, "'model'"},
             {(tree.path() / "outside" / "stray.stl").string(), diagnostic_code::uncontained_asset, "stray.stl"},
             {"../outside/stray.stl", diagnostic_code::uncontained_asset, "../outside/stray.stl"},
             {"package://somepkg", diagnostic_code::malformed_asset_uri, "package://somepkg"},

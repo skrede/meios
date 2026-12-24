@@ -37,8 +37,11 @@ file_scheme_encoded_space.urdf	accept	-	file-uri-percent-decoded	The directory n
 file_scheme_authority.urdf	refuse	unsupported_uri_authority	file-uri-authority-refused	The only row whose refusal is about the host half of a URI rather than about a path; read as a path component instead it would be measured against wherever the process happens to sit.
 file_scheme_localhost.urdf	accept	-	file-uri-local-host-accepted	The one row proving the authority decision does not refuse everything: the explicit local host reaches the same path the authority-less spelling names.
 scheme_http.urdf	refuse	unsupported_uri_scheme	foreign-scheme-refused	Nothing here fetches over a network, and a silent non-resolution was the old answer.
-scheme_model.urdf	refuse	unsupported_uri_scheme	sdf-scheme-refused	The SDF spelling of a package reference; near enough to package:// to be worth its own row.
+scheme_model.urdf	accept	-	model-uri-resolves	The spelling SDF and Gazebo use for a package reference; it asks the same sources by the same name as package:// does.
+model_no_slash.urdf	refuse	malformed_asset_uri	model-uri-names-a-path	A name with nothing after it names no asset, whichever of the two schemes carries it.
+model_unbacked.urdf	refuse	unresolved_asset	model-uri-backed-by-a-source	No configured root holds this name, and no environment variable or model path is asked for it.
 texture_resolves.urdf	accept	-	texture-uri-resolves	A texture takes the same vocabulary as a mesh; the bundle closure already resolved textures that load did not.
+texture_model_resolves.urdf	accept	-	texture-model-uri-resolves	The second spelling of a package reference reaches textures through the same classifier.
 texture_climb_out.urdf	refuse	unresolved_asset	texture-path-contained	Absence is a property of the path, so the element that carries it cannot change the answer.
 texture_scheme_http.urdf	refuse	unsupported_uri_scheme	texture-foreign-scheme-refused	The scheme rule reaches textures too, which is the half of the vocabulary that had no reader at all.
 texture_empty_reference.urdf	refuse	malformed_asset_uri	texture-empty-reference-refused	The texture element carries no filename attribute at all, which reads as an empty reference rather than as no texture.

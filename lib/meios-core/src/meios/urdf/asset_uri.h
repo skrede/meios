@@ -23,6 +23,8 @@ enum class asset_uri_form
 
 std::optional<std::string_view> scheme_of(std::string_view uri);
 
+std::string_view after_scheme(std::string_view uri);
+
 asset_uri_form classify_asset_uri(std::string_view uri);
 
 // Empty for the authority-less spelling and for the lenient drive spelling, which is a path rather than a host.
@@ -34,6 +36,8 @@ std::string file_uri_to_path(std::string_view uri);
 // A path no admitted root contains is unreachable, and one contained but not a regular file is absent; only the
 // latter is the missing-asset policy's.
 std::optional<std::string> resolve_contained(const std::filesystem::path &candidate, parse_context &ctx, const source_location &loc, const std::string &uri);
+
+std::optional<std::string> resolve_package(const std::string &uri, parse_context &ctx, const source_location &loc);
 
 // Empty only once a diagnostic has said why: no form a description can author leaves without a path or a diagnostic.
 std::optional<std::string> resolve_asset_uri(const std::string &uri, parse_context &ctx,

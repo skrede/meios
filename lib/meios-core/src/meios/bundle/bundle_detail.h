@@ -28,7 +28,7 @@ std::string layout_dest(bool is_texture, std::string_view pkg_dir, std::string_v
 std::string bundle_uri(std::string_view bundle_name, std::string_view dest);
 
 // A bare "material.mtl" beside package://pkg/dir/base.obj becomes package://pkg/dir/material.mtl; an explicit
-// package:// ref passes through.
+// package:// or model:// ref passes through.
 std::string compose_child_reference(std::string_view ref, std::string_view pkg,
                                     std::string_view rel_dir);
 
