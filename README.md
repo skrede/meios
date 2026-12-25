@@ -269,7 +269,7 @@ from that install tree, on all three platforms, by a project that lives outside 
 | The CLI builds and its unit tests pass | `tools` | ● | ● | ● |
 | Deploying and flattening work under the Xcode generator — the CMake integration cases for both, with every sub-configure generated for Xcode | `harness-xcode` | | ● | |
 | Generative properties of the xacro evaluator | `property-tests` (RapidCheck) | ● | ● | ● |
-| An optional dependency is absent as well as present | `eval-python` — Python found *and* absent | ● | | |
+| An optional dependency is absent as well as present | `eval-python`, `eval-python-absent` | ● | | |
 | The Python evaluator builds and its suite passes against a found Python | `eval-python` | ● | | |
 | The Python evaluator builds and its suite passes against Python 3.12 | `enrichments` | | ● | ● |
 | The Python evaluator built with MinGW against the UCRT keeps the standard streams' modes | `eval-python-mingw` | | | ● |

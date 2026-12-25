@@ -726,7 +726,7 @@ jobs:
 
   eval-python:
     runs-on: ubuntu-24.04
-    name: eval-python (Python found + absent)
+    name: eval-python (Python found)
     timeout-minutes: 180
 
     steps:
@@ -882,6 +882,28 @@ jobs:
               exit 1
             fi
           done
+
+  eval-python-absent:
+    runs-on: ubuntu-24.04
+    name: eval-python (Python absent)
+    timeout-minutes: 180
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # The same packages as the job above, so that only CMake's view of Python
+      # differs between the two.
+      - name: Install Python development headers and the yaml module
+        run: sudo apt-get update && sudo apt-get install -y python3-dev python3-yaml
+
+      - name: Install pugixml
+        run: |
+          git clone https://github.com/zeux/pugixml.git pugixml-src
+          git -C pugixml-src checkout c8033ce9d039e7f9d134877c363397b3cfe20816
+          cmake -S pugixml-src -B pugixml-build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="${{ github.workspace }}/deps"
+          cmake --build pugixml-build
+          cmake --install pugixml-build
 
       # Python absent: the eval-python target must be skipped and the always-on
       # core-evaluator eval_policy tests must stay green.
