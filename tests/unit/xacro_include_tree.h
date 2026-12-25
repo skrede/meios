@@ -77,10 +77,14 @@ inline std::string robot(std::string_view body)
     return "<robot name=\"probe\" xmlns:xacro=\"http://www.ros.org/wiki/xacro\">" + std::string(body) + "</robot>";
 }
 
+// Windows keeps a link to a directory apart from one to a file, and cannot walk through the wrong kind.
 inline bool linked(const std::filesystem::path &target, const std::filesystem::path &link)
 {
     std::error_code ec;
-    std::filesystem::create_symlink(target, link, ec);
+    if(std::filesystem::is_directory(target, ec))
+        std::filesystem::create_directory_symlink(target, link, ec);
+    else
+        std::filesystem::create_symlink(target, link, ec);
     return !ec;
 }
 
