@@ -199,13 +199,10 @@ document and not asked of the layer, so whether it finds a file depends on what 
 `package://` there, `xacro.load_yaml('package://arm_description/config/limits.yaml')`, which the stack
 answers.
 
-**`$(dirname)` in such a document is outside it too, and puts a temporary path into the model.** It gives
-the directory of the temporary copy. A mesh written `$(dirname)/meshes/a.stl` resolves only where an
-earlier lookup made the layer write that file, and is a missing asset otherwise. Where it resolves, the
-loaded model and a flattened document hold the path of the temporary directory. So does the text of an
-extension, a `<gazebo>` plugin's `$(dirname)/config/c.yaml` say, resolved or not, and so may a relative
-mesh in a file included through `$(dirname)`. No warning says so, and the path is gone with the source.
-Write `package://` instead, `package://arm_description/meshes/a.stl`.
+**`$(dirname)` refuses in such a document**, under `unknown_substitution`, since the only directory it
+could name is that of the temporary copy. That holds wherever the command is written: in a mesh, in the
+text of a `<gazebo>` plugin, or in a property that another file reads. Write `package://` instead,
+`package://arm_description/meshes/a.stl`.
 
 ## Normalization
 
@@ -647,11 +644,10 @@ one a layer served, at that place in the package, and give the load the same sou
 document you opened through a symbolic link also admitted the directory the link leads to. A flattened
 copy is no link, so give that directory as a package root if assets lie there.
 
-**The path of a temporary copy is not written for a relative reference.** A file that a layer serves as
-bytes lies in a temporary directory, valid on one machine for one run, so where such a reference needs
-another text it becomes a relative or a `package://` one. `$(dirname)` is not covered: in a document
-served as bytes it gives that directory itself, and [what is written with it](#documents-a-source-layer-serves),
-or in a file included through it, can hold the temporary path.
+**The path of a temporary copy is not written.** A file that a layer serves as bytes lies in a temporary
+directory, valid on one machine for one run. Where a relative reference to such a file needs another text
+it becomes a relative or a `package://` one, and `$(dirname)`
+[refuses](#documents-a-source-layer-serves) in a document served as bytes.
 
 A bundle goes further, and deliberately: it carries copies of the assets, so its writer
 rewrites every reference it copied a file for to `package://<bundle>/<copy>`, one URI for another and

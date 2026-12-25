@@ -1338,7 +1338,8 @@ reaches through the link. Inside
 an include it is the canonical directory of the file the include located, the same from any working
 directory. Inside a macro body, defined in an included file and called from another document, it names
 the calling document's directory, the anchor that body's relative includes use too. A document expanded
-under no name gives it no file to name, so it refuses there under `unknown_substitution`. This is a
+under no name gives it no file to name, and one that a layer serves as bytes only a temporary copy, so it
+refuses in both under `unknown_substitution`; the `load_served_document` cases pin the second. This is a
 reviewed divergence, the `dirname_command` row, so the comparison fails if it stops reproducing exactly
 as much as it fails if a new one appears; the `xacro_dirname_command` and `xacro_include_identity` cases
 pin the values.

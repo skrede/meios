@@ -8,10 +8,12 @@
 #include "meios/diagnostic/expansion_error.h"
 #include "meios/diagnostic/source_location.h"
 
+#include <set>
 #include <string>
 #include <vector>
 #include <cstddef>
 #include <optional>
+#include <filesystem>
 #include <functional>
 #include <string_view>
 
@@ -37,6 +39,7 @@ struct eval_session
             , failure(eval_failure_kind::none)
             , terminal()
             , anchors()
+            , served_as_bytes()
     {
     }
 
@@ -55,6 +58,8 @@ struct eval_session
     // Innermost last. A deferred property resolved beneath one names it as the read site and reports a refusal into its
     // sink, so the reading layer receives one record whichever depth refused.
     std::vector<read_anchor> anchors;
+    // Kept past a document's end, since a deferred property is evaluated later, against the document that wrote it.
+    std::set<std::filesystem::path> served_as_bytes;
 
     bool charge_bytes(std::size_t amount, log_sink &log, const source_location &at);
     bool charge_tokens(std::size_t amount, log_sink &log, const source_location &at);

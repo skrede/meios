@@ -61,6 +61,7 @@ bool descend(expand_ctx &ctx, pugi::xml_document &doc, const std::string &parked
     ctx.origins.push_back(emit_origin{ key, parked, ctx.writers.enter(writing_file{ found.named, found.served }) });
     std::filesystem::path enclosing = ctx.scope.set_active_document(std::move(found.named));
     std::optional<served_document> served = std::exchange(ctx.served, std::move(found.served));
+    note_served_bytes(ctx, key);
     const optional_include_scope nested(ctx, false);
     const pugi::xml_node root = doc.document_element();
     bool ok = expand_wrapper(ctx, root, out, key);

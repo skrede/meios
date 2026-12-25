@@ -131,6 +131,12 @@ bool include_missing(expand_ctx &ctx, pugi::xml_node in, const std::string &pack
 
 }
 
+void note_served_bytes(expand_ctx &ctx, const std::filesystem::path &document)
+{
+    if(ctx.served && serves_bytes(ctx.sources, *ctx.served))
+        ctx.session.served_as_bytes.insert(document);
+}
+
 bool include_from_sources(expand_ctx &ctx, pugi::xml_node in, const std::string &package, const std::string &normalized, const std::string &written, pugi::xml_node out)
 {
     const std::string relative = package_lookup(normalized, written);

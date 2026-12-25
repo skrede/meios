@@ -902,8 +902,9 @@ renders `<root>/doc` wherever `link` leads, even though the file read is the one
 reaches through the link. Inside
 an include, it is the canonical directory of the file the include located, whichever route found it,
 and it is the same from any working directory; an include reached through a linked directory names the
-real directory, not the link. A document expanded under no name gives the command no file to name, so it
-refuses there under `unknown_substitution`. Inside a macro body it names the directory of the document
+real directory, not the link. A document expanded under no name gives the command no file to name, and one
+that a source layer serves as bytes only a temporary copy, so it refuses in both under
+`unknown_substitution`. Inside a macro body it names the directory of the document
 that calls the macro, not the one that defines it: measured with a macro defined in `inc/m.xacro` and
 called from `t.xacro`, the body's `$(dirname)` renders `t.xacro`'s directory. The command takes the
 file from the expansion's own record of it, which is the meaning its name gives it, and the manifest

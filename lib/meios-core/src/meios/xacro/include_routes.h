@@ -14,6 +14,9 @@
 namespace meios::detail
 {
 
+// A document of a layer that names no paths is read from a scratch copy, whose directory no text may name.
+void note_served_bytes(expand_ctx &ctx, const std::filesystem::path &document);
+
 bool enter_include(expand_ctx &ctx, pugi::xml_node in, located_include found, pugi::xml_node out);
 
 std::filesystem::path beside_anchor(const expand_ctx &ctx, const std::string &package, const std::string &relative);

@@ -1,4 +1,5 @@
 #include "deferred_read.h"
+#include "include_routes.h"
 #include "namespace_lift.h"
 #include "expand_document.h"
 #include "structural_detail.h"
@@ -60,6 +61,7 @@ void seed_document(detail::expand_ctx &ctx, std::string_view source, const detai
     ctx.origins.push_back(detail::emit_origin{ document, source, ctx.writers.enter(top) });
     ctx.served   = top.served;
     ctx.admitted = expansion_roots(ctx, document);
+    detail::note_served_bytes(ctx, document);
 }
 
 unexpected<expansion_error> refuse(const detail::expand_ctx &ctx,
