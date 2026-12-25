@@ -11,9 +11,7 @@
 
 #include "meios/xacro/detail/table_chain.h"
 
-#include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
-#include "meios/diagnostic/diagnostic_code.h"
 #include "meios/diagnostic/source_location.h"
 
 #include <memory>
@@ -49,6 +47,7 @@ public:
             , m_parse_yaml_cb()
             , m_arguments()
             , m_chain()
+            , m_active_served_as_bytes()
             , m_active_document()
             , m_unnamed_document_directory()
     {
@@ -135,14 +134,21 @@ public:
     }
 
     // Set on entering an include, restored on leaving; a macro call leaves it, so a macro body sees the caller's file.
-    std::filesystem::path set_active_document(std::filesystem::path document)
+    std::filesystem::path set_active_document(std::filesystem::path document, bool served_as_bytes = false)
     {
+        m_active_served_as_bytes = served_as_bytes;
         return std::exchange(m_active_document, std::move(document));
     }
 
     const std::filesystem::path &active_document() const
     {
         return m_active_document;
+    }
+
+    // The active document is then a temporary copy, whose directory no text may name.
+    bool active_document_served_as_bytes() const
+    {
+        return m_active_served_as_bytes;
     }
 
     // The directory a document expanded under no name reads beside, set from the expansion's include options.
@@ -165,13 +171,13 @@ public:
 
     yaml_outcome parse_yaml(std::string_view bytes, const evaluator_limits &limits, evaluator_counters &counters, log_sink &log, const source_location &at) const
     {
-        return m_parse_yaml_cb && m_parse_yaml_cb->valid() ? (*m_parse_yaml_cb)(bytes, limits, counters, log, at) : refuse_without_yaml_parser(log, at);
+        return m_parse_yaml_cb && m_parse_yaml_cb->valid() ? (*m_parse_yaml_cb)(bytes, limits, counters, log, at) : detail::refuse_without_yaml_parser(log, at);
     }
 
     yaml_outcome parse_yaml(std::string_view bytes, const evaluator_limits &limits, evaluator_counters &counters, log_sink &log, const source_location &at,
                             const unit_operand_evaluator &operands) const
     {
-        return m_parse_yaml_cb && m_parse_yaml_cb->valid() ? (*m_parse_yaml_cb)(bytes, limits, counters, log, at, operands) : refuse_without_yaml_parser(log, at);
+        return m_parse_yaml_cb && m_parse_yaml_cb->valid() ? (*m_parse_yaml_cb)(bytes, limits, counters, log, at, operands) : detail::refuse_without_yaml_parser(log, at);
     }
 
 private:
@@ -181,14 +187,9 @@ private:
     // Single-threaded: a read may evaluate a property's deferred text and cache it in place. Once expand returns only
     // plain values remain, so contains and lookup agree.
     mutable detail::table_chain m_chain;
+    bool m_active_served_as_bytes;
     std::filesystem::path m_active_document;
     std::filesystem::path m_unnamed_document_directory;
-
-    static yaml_outcome refuse_without_yaml_parser(log_sink &log, const source_location &at)
-    {
-        log.log(level::error, diagnostic_code::unsupported_expression, at, "this build resolves no auxiliary document format — use eval-python");
-        return yaml_outcome{ std::nullopt, yaml_failure::unavailable };
-    }
 };
 
 }

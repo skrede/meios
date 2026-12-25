@@ -1537,6 +1537,8 @@ guide](evaluation.md#where-meios-and-xacro-differ) instead.
   refuses here, `${1e13 ** 1}` among them, where xacro renders it.
 - `xacro.abs_filename` over a `package://` spelling refuses here, since that spelling names a file in a
   package rather than beside the document, where xacro joins it onto the document's directory as text.
+  A relative name refuses in a document that a source layer serves as bytes, since the only directory
+  there is a temporary copy's; xacro reads no such document.
 - A `xacro.tokenize` separator set that a regular-expression class reads as syntax, such as a range, a
   `]` or a leading `^`, refuses under the built-in evaluator, where xacro splits on it as a class.
 - `${'%s%s' % ((1, 2))}` refuses under the built-in evaluator, which reads the doubled parentheses as a

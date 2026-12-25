@@ -59,6 +59,9 @@ inline std::string joined_filename(yaml_context &ctx, const std::string &spec)
     const std::filesystem::path spelled(spec);
     if(spelled.is_absolute())
         return spec;
+    if(ctx.scope.active_document_served_as_bytes())
+        throw refused_helper(ctx, diagnostic_code::expression_error,
+                             "a document served as bytes has no directory to join '" + spec + "' with; name a file of its package as package://<package>/<path>");
     const std::filesystem::path base = document_directory(ctx.scope);
     if(base.empty())
         throw refused_helper(ctx, diagnostic_code::expression_error, "a document read under no name has no directory to join '" + spec + "' with");

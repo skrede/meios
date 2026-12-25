@@ -4,7 +4,9 @@
 #include "meios/xacro/value.h"
 #include "meios/xacro/evaluator_limits.h"
 
+#include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
+#include "meios/diagnostic/diagnostic_code.h"
 #include "meios/diagnostic/source_location.h"
 
 #include <memory>
@@ -121,6 +123,17 @@ public:
 private:
     std::unique_ptr<parser> m_impl;
 };
+
+namespace detail
+{
+
+inline yaml_outcome refuse_without_yaml_parser(log_sink &log, const source_location &at)
+{
+    log.log(level::error, diagnostic_code::unsupported_expression, at, "this build resolves no auxiliary document format — use eval-python");
+    return yaml_outcome{ std::nullopt, yaml_failure::unavailable };
+}
+
+}
 
 }
 

@@ -69,12 +69,17 @@ inline std::string wrapped(std::string_view body)
     return "<robot xmlns:xacro=\"http://www.ros.org/wiki/xacro\" name=\"probe\">\n\n" + std::string(body) + "\n</robot>";
 }
 
-inline expansion_result expanded(std::string_view body, meios::log_sink &log)
+inline expansion_result expanded(std::string_view body, meios::source_stack &sources, meios::log_sink &log)
 {
     meios::eval_scope scope;
-    meios::source_stack sources{};
     const auto python = std::make_shared<meios::evaluator_handle>(meios::python_evaluator{});
     return meios::expand(wrapped(body), scope, sources, beside() / "d.xacro", meios::expansion_limits{}, meios::eval_policy::fail, python, log);
+}
+
+inline expansion_result expanded(std::string_view body, meios::log_sink &log)
+{
+    meios::source_stack sources{};
+    return expanded(body, sources, log);
 }
 
 inline loaded load(std::string_view body)

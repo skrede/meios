@@ -1,8 +1,18 @@
 #include "eval_python_helper_fixture.h"
 
+#include <meios/io/source_stack.h>
+#include <meios/io/memory_source.h>
+#include <meios/io/source_handle.h>
+
+#include <meios/diagnostic/log_sink.h>
+#include <meios/diagnostic/diagnostic_code.h>
+#include <meios/diagnostic/capturing_log_sink.h>
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
+#include <utility>
+#include <functional>
 
 using helper_probe::declared;
 using helper_probe::link_of;
@@ -53,6 +63,22 @@ TEST_CASE("abs_filename refuses a package-locating name and a name that is not t
     REQUIRE_FALSE(located.out.has_value());
     CHECK(located.out.error().code == meios::diagnostic_code::unsupported_expression);
     CHECK(refuses("abs_filename(1)"));
+}
+
+TEST_CASE("abs_filename refuses a relative name in a file served as bytes under the python evaluator", "[eval_python][helper]")
+{
+    helper_probe::recorder heard;
+    meios::log_sink_f sink{std::ref(heard)};
+    meios::capturing_log_sink log(sink);
+    meios::memory_source layer{log};
+    layer.add("p", "asks.xacro", helper_probe::wrapped(link_of("xacro.abs_filename('x.yaml')")));
+    meios::source_stack sources;
+    sources.push_back(meios::source_handle(std::move(layer)));
+
+    const helper_probe::expansion_result out = helper_probe::expanded("<xacro:include filename=\"package://p/asks.xacro\"/>", sources, log);
+    REQUIRE_FALSE(out.has_value());
+    CHECK(out.error().code == meios::diagnostic_code::expression_error);
+    CHECK(out.error().message.find("served as bytes") != std::string::npos);
 }
 
 TEST_CASE("dotify opens a mapping's keys to dotted access at every depth under the python evaluator", "[eval_python][helper]")

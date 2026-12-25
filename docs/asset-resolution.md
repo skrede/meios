@@ -204,6 +204,11 @@ could name is that of the temporary copy. That holds wherever the command is wri
 text of a `<gazebo>` plugin, or in a property that another file reads. Write `package://` instead,
 `package://arm_description/meshes/a.stl`.
 
+**`xacro.abs_filename` of a relative name refuses there too**, under `expression_error` and for the same
+reason. The document that decides is the one being read when the name is joined: a property or a macro
+written in a served document joins with the directory of a file on disk that uses it, and one written on
+disk refuses in a served document. An absolute name is answered as it is.
+
 ## Normalization
 
 The `file://` form is normalized before anything else looks at it, and after normalization it is
@@ -646,8 +651,8 @@ copy is no link, so give that directory as a package root if assets lie there.
 
 **The path of a temporary copy is not written.** A file that a layer serves as bytes lies in a temporary
 directory, valid on one machine for one run. Where a relative reference to such a file needs another text
-it becomes a relative or a `package://` one, and `$(dirname)`
-[refuses](#documents-a-source-layer-serves) in a document served as bytes.
+it becomes a relative or a `package://` one, and `$(dirname)` and `xacro.abs_filename` of a relative name
+[refuse](#documents-a-source-layer-serves) in a document served as bytes.
 
 A bundle goes further, and deliberately: it carries copies of the assets, so its writer
 rewrites every reference it copied a file for to `package://<bundle>/<copy>`, one URI for another and

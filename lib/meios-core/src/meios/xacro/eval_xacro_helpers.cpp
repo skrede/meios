@@ -137,6 +137,8 @@ value joined_filename(parser &p, const value &argument)
     const std::filesystem::path spelled(*spec);
     if(spelled.is_absolute())
         return text_result(p, *spec);
+    if(p.scope.active_document_served_as_bytes())
+        return p.fail("a document served as bytes has no directory to join '" + *spec + "' with; name a file of its package as package://<package>/<path>");
     const std::filesystem::path base = document_directory(p.scope);
     if(base.empty())
         return p.fail("a document read under no name has no directory to join '" + *spec + "' with");

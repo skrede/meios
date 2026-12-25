@@ -56,10 +56,10 @@ void seed_document(detail::expand_ctx &ctx, std::string_view source, const detai
     std::error_code canon_ec;
     std::filesystem::path canonical_key = std::filesystem::weakly_canonical(document, canon_ec);
     ctx.include_stack.push_back(canon_ec ? document : canonical_key);
-    ctx.scope.set_active_document(document);
     ctx.scope.set_unnamed_document_directory(ctx.includes.unnamed_document_directory);
     ctx.origins.push_back(detail::emit_origin{ document, source, ctx.writers.enter(top) });
     ctx.served   = top.served;
+    ctx.scope.set_active_document(document, detail::reads_served_bytes(ctx));
     ctx.admitted = expansion_roots(ctx, document);
     detail::note_served_bytes(ctx, document);
 }

@@ -90,7 +90,8 @@ end.
 - `xacro.load_yaml(spec)`, where `spec` is any expression yielding text, under the rules in [the
   resource helper](#the-resource-helper).
 - xacro's other helpers, under the same head: `xacro.arg(name)` reads an argument's text,
-  `xacro.abs_filename(name)` joins a relative name with the reading document's directory,
+  `xacro.abs_filename(name)` joins a relative name with the reading document's directory, and refuses it
+  in a document that a layer serves as bytes, which has only a temporary copy's,
   `xacro.dotify(mapping)` opens a mapping to dotted reads, `xacro.tokenize(text)` splits text into a
   sequence at commas, semicolons and white space, `xacro.message`, `xacro.warning`, `xacro.error` and
   `xacro.print_location` log and render nothing, and `xacro.fatal` stops the expansion under

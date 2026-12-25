@@ -102,7 +102,8 @@ changes onwards to a stable `v1.0.0` release.
   a layer holding bytes owns the files the model names.
   - The document is looked up through the stack in layer order.
   - A relative mesh, texture or include in the document is asked of the layer that served it and of no other. A relative
-    `xacro.load_yaml` in a document served as bytes is not covered, and `$(dirname)` refuses there; write `package://`.
+    `xacro.load_yaml` in a document served as bytes is not covered, and `$(dirname)` and
+    `xacro.abs_filename` of a relative name refuse there; write `package://`.
   - A malformed reference refuses with `malformed_asset_uri`, a document that leaves its package or its layer with
     `uncontained_asset`, and one no layer holds or that cannot be read with `cannot_open`, each located at
     `<package>/<relative>`.
@@ -132,6 +133,10 @@ changes onwards to a stable `v1.0.0` release.
 - **Breaking.** `$(dirname)` in a document that a source layer serves as bytes, such as an include a memory source answers,
   refuses with `unknown_substitution`. It rendered the directory of a temporary copy, which then stood in the model and in
   a flattened document. Write `package://` there instead. A document on disk is unaffected.
+- **Breaking.** `xacro.abs_filename`, and the bare `abs_filename`, of a relative name refuses with `expression_error` where
+  the document that reads it is one a source layer serves as bytes, under both evaluators. It joined the name with the
+  directory of a temporary copy, with no warning. Write `package://` there instead. An absolute name is still answered as
+  it is.
 - **Breaking.** `meios::diagnostic_code` gains twenty-one enumerators after `unmatched_include_glob`, so no earlier value
   moves, and a consumer's exhaustive `switch` over the enumeration needs an arm for each. The readers and sources that
   raise most of them are still to come; the codes arrive together so the enumeration breaks once:
