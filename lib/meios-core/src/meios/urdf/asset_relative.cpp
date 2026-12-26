@@ -39,7 +39,7 @@ resolved_reference use_later(const std::string &uri, const asset_place &writing,
         warn_unread_beside(ctx, loc, uri, writing, *here.cause);
     if(!caller_leads_to(*later.found.file, uri, ctx))
         warn_found_elsewhere(ctx, loc, uri, writing, later.found);
-    return {later.found.file->string(), uri};
+    return {path_text(*later.found.file, ctx, loc, uri), uri};
 }
 
 std::optional<std::string> refuse_everywhere(const std::string &uri, const asset_place &writing, const asset_place &top, const place_answer &here, const later_answer &later,
@@ -63,7 +63,7 @@ std::optional<std::string> resolve_outside(const std::string &uri, const asset_p
     if(writing.layer_alone)
         if(const std::optional<std::filesystem::path> led = led_candidate(uri, ctx))
             if(const place_answer granted = probe_candidate(*led, writing.document.named, ctx); granted.file)
-                return granted.file->string();
+                return path_text(*granted.file, ctx, loc, uri);
     report_unreachable_beside(ctx, loc, uri, writing);
     return std::nullopt;
 }
@@ -80,7 +80,7 @@ resolved_reference resolve_between(const std::string &uri, const asset_place &wr
     {
         if(const std::optional<place_answer> passed = other_copy(top, uri, *here.file, ctx))
             warn_two_copies(ctx, loc, uri, writing, here, *passed);
-        return {here.file->string(), rebased_text({uri, writing, *here.file, writing.layer_alone}, top, ctx, loc)};
+        return {path_text(*here.file, ctx, loc, uri), rebased_text({uri, writing, *here.file, writing.layer_alone}, top, ctx, loc)};
     }
     const later_answer later = probe_top_level(top, uri, ctx);
     if(later.found.file)
@@ -94,7 +94,7 @@ std::optional<std::string> resolve_alone(const std::string &uri, const asset_pla
         return resolve_contained(place.directory / uri, ctx, loc, uri);
     const place_answer served = probe_layer(place, uri, ctx);
     if(served.file)
-        return served.file->string();
+        return path_text(*served.file, ctx, loc, uri);
     if(served.cause)
         return report_cause(ctx, loc, uri, *served.cause);
     if(served.outside)

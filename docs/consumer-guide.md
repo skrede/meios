@@ -64,8 +64,8 @@ int main()
 ## Opening a mesh or a texture
 
 Open `mesh::resolved_path`, and for a material `resolved_texture`. Each names the file the reference
-resolved to. It is empty where the file was not found and you lowered the missing-asset policy to let the
-load succeed all the same.
+resolved to. It is empty where the file was not found, or on Windows where the active code page cannot spell
+its path, and you lowered the missing-asset policy to let the load succeed all the same.
 
 `mesh::filename` and `material::texture` are the reference as text, for writing a document or showing to a
 person, and not a path to open. The text is the authored one in most cases, `package://` and `model://`

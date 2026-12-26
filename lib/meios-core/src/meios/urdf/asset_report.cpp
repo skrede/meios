@@ -55,8 +55,19 @@ std::optional<std::string> asset_or_missing(const std::filesystem::path &real, p
 {
     std::error_code ec;
     if(std::filesystem::is_regular_file(status_as_kept(real, ec)))
-        return real.string();
+        return path_text(real, ctx, loc, uri);
     report_missing(ctx, loc, uri);
+    return std::nullopt;
+}
+
+std::optional<std::string> path_text(const std::filesystem::path &file, parse_context &ctx, const source_location &loc, const std::string &uri)
+try
+{
+    return file.string();
+}
+catch(const std::system_error &)
+{
+    grade_missing(ctx, loc, "could not resolve asset '" + uri + "': its file is '" + narrow_text(file) + "', a path the active code page cannot spell");
     return std::nullopt;
 }
 

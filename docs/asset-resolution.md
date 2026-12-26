@@ -489,9 +489,9 @@ thread through its own types.
 
 ## Missing-resource policy
 
-The missing-asset policy governs one situation: a path that meios is *allowed* to reach and that the
-filesystem does not hold, plus a `package://` reference no configured source can supply. Nothing else
-is routed through it.
+The missing-asset policy governs a path that meios is *allowed* to reach and that the filesystem does
+not hold, a `package://` reference no configured source can supply, and, on Windows, a file whose path the
+active code page cannot spell. Nothing else is routed through it.
 
 | Setting | What happens to an absent asset | Claim consequence |
 |---|---|---|
@@ -516,6 +516,11 @@ existence is what stops a directory from becoming a resolved path that a later f
 and read as empty geometry. **The `package://` form is held to this too**: a path a source answers with
 is put to the same test before it leaves the resolver, so the same directory is graded absent whether
 it was named relatively or through a package.
+
+**On Windows, a file whose path the active code page cannot spell is graded as absent.** A resolved path is
+a narrow string, and none spells that file. The message names the path in UTF-8 and says that the
+code page cannot spell it. Under `warn` and `skip` the reference still carries the text
+[Serialization](#serialization) gives it, so a flattened document may load where the path can be spelled.
 
 **Absent is not the same as meios failing.** When a byte-backed source cannot create its scratch
 directory or cannot write an asset into it, that is meios's own environment failing — a full disk, a
@@ -641,7 +646,7 @@ on disk that no reload may reach, it is the absolute path.
 
 **The rewriting happens while the description loads**, so a loaded model's `mesh::filename` and
 `material::texture`, and what a sink receives, already hold that text, beside the resolved path. An asset
-that did not resolve keeps the authored text, and so does a reference inside an extension, which meios
+that was not found keeps the authored text, and so does a reference inside an extension, which meios
 does not interpret.
 
 To load a flattened document again, put it in the directory of the top-level document it came from, or for

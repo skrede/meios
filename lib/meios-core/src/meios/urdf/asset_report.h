@@ -20,6 +20,10 @@ namespace meios::detail
 // directory, a device and a broken link are deliberately alike: none is an asset.
 std::optional<std::string> asset_or_missing(const std::filesystem::path &real, parse_context &ctx, const source_location &loc, const std::string &uri);
 
+// The path as a record carries it. On Windows a name the active code page cannot spell has no such text, and
+// the asset is then graded as a missing one.
+std::optional<std::string> path_text(const std::filesystem::path &file, parse_context &ctx, const source_location &loc, const std::string &uri);
+
 // Records what a silenced diagnostic would have withdrawn, so the claim answers for the document rather than the log.
 void report_missing(parse_context &ctx, const source_location &loc, const std::string &uri);
 
