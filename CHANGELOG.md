@@ -267,9 +267,10 @@ changes onwards to a stable `v1.0.0` release.
 ### Fixed
 
 - On Windows, a mesh or a texture in a directory whose name the active code page cannot spell no longer ends `load`
-  with a `std::system_error`. It is reported under `unresolved_asset`, as the missing-asset policy grades it, with a
-  message that names the path. `to_string` of a `source_location` no longer throws for a file under such a directory
-  either, so the text sink prints a record located there, with the path in UTF-8.
+  with a `std::system_error` where the reference is a relative path, an absolute path or a URI. It is reported under
+  `unresolved_asset`, as the missing-asset policy grades it, with a message that names the path. `$(find)`, `$(dirname)`
+  and `abs_filename` still throw where they would write the path of such a directory. `to_string` of a `source_location`
+  no longer throws for a file under one, so the text sink prints a record located there, with the path in UTF-8.
 - A namespace prefix that an included file's root or a macro definition binds to another value than the element its
   content lands in is now declared on each element the include or the call inserts, so that content keeps the URI its own
   file gave it. The content used to take the outer value, as it does under xacro. The warning that names the prefix and

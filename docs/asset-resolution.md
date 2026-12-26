@@ -521,6 +521,9 @@ it was named relatively or through a package.
 a narrow string, and none spells that file. The message names the path in UTF-8 and says that the
 code page cannot spell it. Under `warn` and `skip` the reference still carries the text
 [Serialization](#serialization) gives it, so a flattened document may load where the path can be spelled.
+This holds for a relative path, an absolute path and a URI. `$(find)`, `$(dirname)` and `abs_filename`
+write the directory into the text before any asset is looked up, and `load` ends with a `std::system_error`
+there, as [known limitations](known-limitations.md#sources-and-resolution) says.
 
 **Absent is not the same as meios failing.** When a byte-backed source cannot create its scratch
 directory or cannot write an asset into it, that is meios's own environment failing — a full disk, a

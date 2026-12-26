@@ -408,6 +408,18 @@ unaffected. Measured with an OBJ and its `.mtl` in each form. One gap is left fo
 image that the `.mtl` names by a relative path is copied below `textures/`, and the copied `.mtl` still
 names it as before, so that name does not lead to the copy.
 
+**A bundle of a document served as bytes can name a directory differently on every run.** A reference that
+climbs above the document's directory, `../a.stl` say, bundles under `<bundle>-<hash>/`, and the hash is taken
+from the path of the file. For a source that serves bytes that file is a temporary copy in a directory with a
+random name, so two runs write two names. The bundle holds no temporary path and loads, but two such bundles do
+not compare equal. Only a program that loads through a `served_reference` meets this, not the command line.
+
+**On Windows, `$(find)`, `$(dirname)` and `abs_filename` throw where the active code page cannot spell the
+directory they write.** `load` then ends with a `std::system_error` instead of a diagnostic, whether the text
+names a mesh or an include. Write the reference as `package://` or as a relative path: an include is then read,
+and a mesh is [reported as absent](asset-resolution.md#missing-resource-policy). Measured on Linux with a
+standard library changed to throw as the Windows one does, not on Windows.
+
 ## Diagnostics
 
 **A successful `load()` does not mean a clean load.** A value on the success arm tells you meios
@@ -1580,7 +1592,7 @@ guide](evaluation.md#where-meios-and-xacro-differ) instead.
 
 ## What carries each claim
 
-This page makes one hundred and six claims — the bold sentence that opens each entry above — and this
+This page makes one hundred and eight claims — the bold sentence that opens each entry above — and this
 table says, for every one of them, what would fail if the claim stopped being true. A claim is carried
 by a case (named by the stem it lives in and its own wording), by a row in a committed record, or by
 nothing at all. **Nothing at all is a legitimate answer here and it is written as one**, because a good
@@ -1620,6 +1632,8 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 | On Windows, the second open of a reparse point that is not a link runs in no test | **Nothing.** `text_reader_reparse.a file compressed behind a reparse point reads its content under a root` would carry it, and it skips on the `windows-2022` runner. |
 | The bundle checks where it writes, not what it copies | `bundle_writer_pkg.a destination escaping the bundle root is rejected with no write`, `bundle_writer_pkg.a relative output root writes under itself and still refuses an escape` and `load_containment.a bundle destination escaping the output directory refuses as uncontained, and one inside it names a path under it`. That the writer does not judge the files it copies again is carried by nothing, and that is the claim. |
 | A file that a mesh names by a relative path is left out of a bundle where the mesh is not referenced through a package | `bundle_closure.a file a relative mesh names by a relative path is reported and not bundled, where a package reference bundles both`, for a relative path below the document and one climbing above it. The exit code of `bundle` and `deps` is carried by `cli_exit_rule: deps and bundle over a mesh whose material library does not resolve exit 1 and say why`, which skips where the OBJ scanner is not built. The absolute and `file://` forms and the place of an image were measured with the tool while this page was written and are pinned by nothing. |
+| A bundle of a document served as bytes can name a directory differently on every run | **Nothing.** A case would bundle one served document twice and compare the two directory names. |
+| On Windows, `$(find)`, `$(dirname)` and `abs_filename` throw where the active code page cannot spell the directory they write | **Nothing.** The cases in `flatten_rebased` that use such a directory name the mesh by a relative path or a package reference. |
 
 ### Diagnostics
 
