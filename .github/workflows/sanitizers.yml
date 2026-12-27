@@ -68,6 +68,7 @@ jobs:
             -DMEIOS_BUILD_TESTS=ON \
             -DMEIOS_FETCH_CORPUS=${{ matrix.corpus }} \
             -DMEIOS_CMAKE_FETCH_DEPS=ON \
+            -DMEIOS_SOURCE_ZIP_SUPPORT=ON \
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             -DCMAKE_CXX_FLAGS="${{ matrix.flags }}" \
             -DCMAKE_C_FLAGS="${{ matrix.flags }}" \
@@ -187,6 +188,7 @@ jobs:
           cmake . -B build -DCMAKE_BUILD_TYPE=Debug \
             -DMEIOS_BUILD_FUZZERS=ON \
             -DMEIOS_CMAKE_FETCH_DEPS=ON \
+            -DMEIOS_SOURCE_ZIP_SUPPORT=ON \
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             -DCMAKE_CXX_FLAGS="-fsanitize=fuzzer-no-link,address -fno-omit-frame-pointer -g" \
             -DCMAKE_C_FLAGS="-fsanitize=fuzzer-no-link,address -fno-omit-frame-pointer -g"
@@ -207,12 +209,13 @@ jobs:
       - name: Build
         run: cmake --build build
 
-      # The fuzz CMakeLists globs *_fuzz.cpp, so a deleted harness silently drops
-      # the count. Assert all four by exact name so a missing binary fails the job
-      # instead of quietly fuzzing fewer entry points.
-      - name: Assert all four fuzz harnesses were built
+      # The fuzz CMakeLists globs *_fuzz.cpp and leaves the zip source's harness out
+      # where that target is not built, so a missing one silently drops the count.
+      # Assert all five by exact name so a missing binary fails the job instead of
+      # quietly fuzzing fewer entry points.
+      - name: Assert all five fuzz harnesses were built
         run: |
-          for n in bundle_writer_fuzz evaluator_fuzz structural_fuzz urdf_reader_fuzz; do
+          for n in bundle_writer_fuzz evaluator_fuzz structural_fuzz urdf_reader_fuzz zip_source_fuzz; do
             matches=$(find build -type f -name "$n" -perm -u+x)
             count=$(printf '%s' "$matches" | grep -c .)
             if [ "$count" -ne 1 ]; then
@@ -227,7 +230,7 @@ jobs:
       # first harness runs or the finding is written into a workspace that is
       # destroyed with the runner.
       - name: Prepare work directories
-        run: mkdir -p work/artifacts work/logs work/bundle_writer work/evaluator work/structural work/urdf_reader
+        run: mkdir -p work/artifacts work/logs work/bundle_writer work/evaluator work/structural work/urdf_reader work/zip_source
 
       # The committed corpus was only ever a mutation seed set: nothing replayed it,
       # so an input committed as a reproducer after a crash guarded nothing. Each
@@ -235,7 +238,7 @@ jobs:
       # exits rather than mutating) and asserts the directory is non-empty first, in
       # the shape the harness-count check above uses: a leg that replays an empty
       # directory reports success having asserted nothing. Each step runs even after
-      # an earlier one failed, so four harnesses report four results instead of the
+      # an earlier one failed, so five harnesses report five results instead of the
       # first failure standing for all of them; pipefail is set because the run is
       # piped to tee and would otherwise be reported by tee's exit status.
       - name: Replay the committed corpus (evaluator)
@@ -294,9 +297,33 @@ jobs:
           "$bin" tests/fixtures/urdf -runs=0 -timeout=25 \
             -artifact_prefix=work/artifacts/ 2>&1 | tee work/logs/bundle_writer-replay.log
 
+      # The harness lists the temporary directory to see what a source left there, so
+      # it is given one of its own, in memory, since every input is unpacked to it.
+      - name: Replay the committed corpus (zip_source)
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          bin=$(find build -type f -name zip_source_fuzz -perm -u+x | head -n1)
+          units=$(find tests/fuzz/corpus/zip_source -type f | wc -l)
+          if [ "$units" -eq 0 ]; then
+            echo "FAIL: tests/fuzz/corpus/zip_source is empty; replaying it would assert nothing" >&2
+            exit 1
+          fi
+          archives=$(find tests/fixtures/zip -type f -name '*.zip' | wc -l)
+          if [ "$archives" -eq 0 ]; then
+            echo "FAIL: tests/fixtures/zip holds no archive; replaying it would assert nothing" >&2
+            exit 1
+          fi
+          echo "replaying $units seeds and $archives fixture archives through zip_source_fuzz"
+          scratch=$(mktemp -d /dev/shm/zip_source.XXXXXX)
+          trap 'rm -rf "$scratch"' EXIT
+          TMPDIR="$scratch" "$bin" tests/fuzz/corpus/zip_source tests/fixtures/zip -runs=0 -timeout=25 \
+            -artifact_prefix=work/artifacts/ 2>&1 | tee work/logs/zip_source-replay.log
+
       # Each harness gets a fresh writable work corpus as its first positional arg
       # and a read-only seed directory as the second. evaluator_fuzz consumes bare
-      # expression strings so it seeds from the dedicated corpus; the other three
+      # expression strings so it seeds from the dedicated corpus, and zip_source_fuzz
+      # whole archives, from its own corpus and the test fixtures; the other three
       # consume whole documents so they seed from the URDF/xacro fixtures, which
       # libFuzzer reads recursively. -max_total_time=60 bounds the mutation budget,
       # but only -timeout=25 bounds a SINGLE input: without it one pathological unit
@@ -350,6 +377,17 @@ jobs:
           bin=$(find build -type f -name bundle_writer_fuzz -perm -u+x | head -n1)
           "$bin" work/bundle_writer tests/fixtures/urdf -max_total_time=60 -timeout=25 \
             -artifact_prefix=work/artifacts/ 2>&1 | tee work/logs/bundle_writer-campaign.log
+
+      - name: Fuzz zip_source_fuzz (advisory, 60s)
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          bin=$(find build -type f -name zip_source_fuzz -perm -u+x | head -n1)
+          scratch=$(mktemp -d /dev/shm/zip_source.XXXXXX)
+          trap 'rm -rf "$scratch"' EXIT
+          TMPDIR="$scratch" "$bin" work/zip_source tests/fuzz/corpus/zip_source tests/fixtures/zip \
+            -max_total_time=60 -timeout=25 \
+            -artifact_prefix=work/artifacts/ 2>&1 | tee work/logs/zip_source-campaign.log
 
       # Without this the answer to "can a finding be reproduced" is no, permanently
       # and for every future finding: the crash unit lives in the workspace and the

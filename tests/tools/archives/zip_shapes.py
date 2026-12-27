@@ -61,6 +61,10 @@ def zip64_sizes(size, stored):
     return struct.pack("<HHQQ", 1, 16, size, stored)
 
 
+def descriptor(one):
+    return b"PK\7\x08" + struct.pack("<III", one.crc, one.stored, one.size)
+
+
 def zip64_descriptor(one):
     return b"PK\7\x08" + struct.pack("<IQQ", one.crc, one.stored, one.size)
 
@@ -70,10 +74,27 @@ def zip64_end(count, size, offset):
     return end + b"PK\6\7" + struct.pack("<IQI", 0, offset + size, 1)
 
 
+def end_record(count, size, offset):
+    return b"PK\5\6" + struct.pack("<HHHHIIH", 0, 0, count, count, size, offset, 0)
+
+
 def archive(entries, zip64=False):
     body, directory = b"", b""
     for one in entries:
         directory += central_record(one, len(body))
         body += local_part(one)
-    end = b"PK\5\6" + struct.pack("<HHHHIIH", 0, 0, len(entries), len(entries), len(directory), len(body), 0)
-    return body + directory + (zip64_end(len(entries), len(directory), len(body)) if zip64 else b"") + end
+    told = len(entries), len(directory), len(body)
+    return body + directory + (zip64_end(*told) if zip64 else b"") + end_record(*told)
+
+
+# As a writer of large archives does: the last record leaves everything to the zip64 one.
+def only_in_zip64(entries):
+    whole = archive(entries, zip64=True)
+    return whole[:-len(end_record(0, 0, 0))] + end_record(0xFFFF, IN_ZIP64, IN_ZIP64)
+
+
+# The records share one place, as in D. Fifield, "A better zip bomb", so that many fit into few bytes.
+def overlapping(entries):
+    body = local_part(entries[0])
+    directory = b"".join(central_record(one, 0) for one in entries)
+    return body + directory + end_record(len(entries), len(directory), len(body))

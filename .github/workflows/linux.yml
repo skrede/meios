@@ -628,7 +628,7 @@ jobs:
 
   enrichments:
     runs-on: ubuntu-24.04
-    name: enrichments (scanners + archive-zip + ros)
+    name: enrichments (scanners + archive-zip + source-zip + ros)
 
     steps:
       - uses: actions/checkout@v4
@@ -642,9 +642,9 @@ jobs:
           cmake --build pugixml-build
           cmake --install pugixml-build
 
-      # scan-gltf's nlohmann/json is header-only and archive-zip's miniz is a
-      # single-file C library, both FetchContent-acquired, so no extra install
-      # step is needed. ros depends only on the already-installed pugixml.
+      # scan-gltf's nlohmann/json is header-only and the miniz of archive-zip and
+      # source-zip is a single-file C library, both FetchContent-acquired, so no
+      # extra install step is needed. ros depends only on the already-installed pugixml.
       # Building examples/ also fetches the pinned upstream description the
       # manifest-resolution example resolves against, so this cell needs the network.
       - name: Configure
@@ -662,6 +662,7 @@ jobs:
             -DMEIOS_SCAN_STL_SUPPORT=ON \
             -DMEIOS_SCAN_GLTF_SUPPORT=ON \
             -DMEIOS_ARCHIVE_ZIP_SUPPORT=ON \
+            -DMEIOS_SOURCE_ZIP_SUPPORT=ON \
             -DMEIOS_BUILD_EXAMPLES=ON \
             -DMEIOS_ROS_PACKAGE_SUPPORT=ON
 
@@ -720,6 +721,18 @@ jobs:
           fi
           echo "scan_gltf registered $registered test(s)"
           ctest -R '^scan_gltf\.' --output-on-failure --no-tests=error
+
+      - name: Focus zip_source tests
+        run: |
+          cd build
+          echo "ctest -N -R '^zip_source\.'"
+          registered=$(ctest -N -R '^zip_source\.' | grep -c 'Test *#' || true)
+          if [ "$registered" -eq 0 ]; then
+            echo "zip_source registered no tests"
+            exit 1
+          fi
+          echo "zip_source registered $registered test(s)"
+          ctest -R '^zip_source\.' --output-on-failure --no-tests=error
 
       - name: Test
         run: cd build && ctest --output-on-failure --no-tests=error

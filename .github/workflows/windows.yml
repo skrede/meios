@@ -404,7 +404,7 @@ jobs:
 
   enrichments:
     runs-on: windows-2022
-    name: enrichments (scanners + archive-zip + ros + eval-python, Windows)
+    name: enrichments (scanners + archive-zip + source-zip + ros + eval-python, Windows)
     steps:
       - uses: actions/checkout@v4
 
@@ -428,6 +428,7 @@ jobs:
 
       # Building examples/ fetches the pinned upstream description the
       # manifest-resolution example resolves against, so this cell needs the network.
+      # It is also where source-zip unpacks under the names, lengths and locks of Windows.
       - name: Configure
         run: |
           cmake . -B build -A x64 `
@@ -440,6 +441,7 @@ jobs:
             -DMEIOS_SCAN_STL_SUPPORT=ON `
             -DMEIOS_SCAN_GLTF_SUPPORT=ON `
             -DMEIOS_ARCHIVE_ZIP_SUPPORT=ON `
+            -DMEIOS_SOURCE_ZIP_SUPPORT=ON `
             -DMEIOS_BUILD_EXAMPLES=ON `
             -DMEIOS_ROS_PACKAGE_SUPPORT=ON `
             -DMEIOS_EVAL_PYTHON_SUPPORT=ON `
@@ -523,6 +525,20 @@ jobs:
           if ($count -eq 0) { throw "No scan_gltf tests discovered" }
           Write-Host "ctest --output-on-failure --no-tests=error -R '^scan_gltf\.' -C Release --timeout 60"
           & ctest --output-on-failure --no-tests=error -R '^scan_gltf\.' -C Release --timeout 60
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Focus zip_source tests
+        working-directory: build
+        shell: pwsh
+        run: |
+          Write-Host "ctest -N -R '^zip_source\.' -C Release"
+          $discovery = & ctest -N -R '^zip_source\.' -C Release
+          $discovery | ForEach-Object { Write-Host $_ }
+          $count = @($discovery | Select-String -Pattern 'Test #[0-9]+:').Count
+          Write-Host "Discovered tests: $count"
+          if ($count -eq 0) { throw "No zip_source tests discovered" }
+          Write-Host "ctest --output-on-failure --no-tests=error -R '^zip_source\.' -C Release --timeout 60"
+          & ctest --output-on-failure --no-tests=error -R '^zip_source\.' -C Release --timeout 60
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # The evaluator's stems register only where the backend is built, and a -R filter selecting

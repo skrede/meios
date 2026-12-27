@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Writes the archives the zip source is tested with: hostile ones, damaged ones, and odd ones it has to accept.
+"""Writes the archives the zip source is tested with: hostile ones, damaged ones, odd ones it has to accept, and seeds.
 
+The seeds are those the fuzz harness starts from beside the others; they stand apart, since no table test judges them.
 Holds no compressor, so the same bytes come out under any Python and any zlib."""
 import sys
 import argparse
@@ -16,6 +17,11 @@ MESH = file(b"arm/meshes/link.stl", b"solid link")
 TEXTURE = b"arm/materials/textures/wood.png"
 GRAIN = b"wood grain, wood grain, wood, grain, ring, ring and ring"
 GRAIN_DEFLATED = bytes.fromhex("2bcfcf4f51482f4accccd351284763ebc038459979e9105221312f05cc0000")
+URDF_DEFLATED = bytes.fromhex("454d6d0a80200cbd8a7880f63fd6eeb262953433d4826e9f19d2afc7fbc618c690cdce5e06cbd15b4275fbd684422f97"
+                              "4e56c24582971c6f422f6935b353f942074f1b2fd203943ebca6247847ba94d50221fc55686b3550a0ded303")
+MANIFEST = b"<package><name>%s</name></package>"
+ARM_MANIFEST_DEFLATED = bytes.fromhex("b329484cce4e4c4fb5b3c94bcc4db54b2ccab5d107b36cf4613200")
+HAND_MANIFEST_DEFLATED = bytes.fromhex("b329484cce4e4c4fb5b3c94bcc4db5cb48cc4bb1d107336df4615200")
 LONG = b"wood " * 1000
 LONG_DEFLATED = bytes.fromhex("edc4210100000803b02a84c35fbe3e29709b58939d4a922449922449faec00")
 
@@ -89,14 +95,38 @@ def accepted():
             "bytes_after": archive(arm()) + b"signed\n"}
 
 
+# As a tool writing to a pipe does for small files.
+def described(one):
+    return replace(one, flags=shapes.DESCRIPTOR, trailer=shapes.descriptor(one),
+                   local=replace(one, flags=shapes.DESCRIPTOR, crc=0, size=0, stored=0))
+
+
+def seeds():
+    grain = [deflated(name, GRAIN_DEFLATED, GRAIN) for name in (b"arm/meshes/link.stl", b"arm/meshes/x.stl", b"robots/hand/meshes/palm.stl")]
+    manifests = [deflated(b"arm/package.xml", ARM_MANIFEST_DEFLATED, MANIFEST % b"arm"),
+                 deflated(b"robots/hand/package.xml", HAND_MANIFEST_DEFLATED, MANIFEST % b"hand")]
+    return {"two_manifests": archive([*manifests, deflated(b"arm/urdf/arm.urdf", URDF_DEFLATED, URDF), *grain]),
+            "data_descriptors": archive([described(one) for one in arm(grain[1])]),
+            "zip64_end": shapes.only_in_zip64(arm(file(b"arm/meshes/x.stl"))),
+            "many_entries": shapes.overlapping([file(b"a/%d" % number, b"") for number in range(65)])}
+
+
+def written(archives, folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    for case, data in archives.items():
+        (folder / (case + ".zip")).write_bytes(data)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--out", type=Path, required=True, help="directory the archives are written below")
-    out = parser.parse_args(argv).out
-    for kind, archives in (("hostile", hostile()), ("damaged", damaged()), ("accepted", accepted())):
-        (out / kind).mkdir(parents=True, exist_ok=True)
-        for case, data in archives.items():
-            (out / kind / (case + ".zip")).write_bytes(data)
+    parser.add_argument("--out", type=Path, help="directory the archives are written below")
+    parser.add_argument("--seeds", type=Path, help="directory the seeds are written into")
+    asked = parser.parse_args(argv)
+    if asked.out:
+        for kind, archives in (("hostile", hostile()), ("damaged", damaged()), ("accepted", accepted())):
+            written(archives, asked.out / kind)
+    if asked.seeds:
+        written(seeds(), asked.seeds)
     return 0
 
 
