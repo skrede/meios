@@ -44,8 +44,8 @@ to widen them are stated in [asset resolution](asset-resolution.md#containment).
 
 ### Zip archives
 
-**A zip archive given to `zip_source` is untrusted.** You may open one from anyone. Whatever its bytes are,
-the archive:
+**A zip archive given to `zip_source` is untrusted.** Whoever wrote it and whatever its bytes are, the
+archive:
 
 - writes nothing outside the source's own scratch directory. A name that is absolute, climbs, or holds a
   backslash or a drive letter refuses the archive before anything is written, and a file is only ever
@@ -68,11 +68,13 @@ is fixed. Two things are outside the promise: another program running as you tha
 directory or the archive file meanwhile, and the memory that the list of entries takes, which is bounded by
 the size of the archive and not by a ceiling.
 
-The promise is held by tests. `tests/fixtures/zip/hostile` holds one archive for each kind of entry that is
-refused, and `zip_source_hostile` requires each refusal. `zip_source_limits` judges every ceiling at its
-value and one above. `zip_source_fuzz` opens arbitrary bytes under the address and undefined-behavior
-sanitizers and checks after each run that nothing was written elsewhere, that no link and no file over a
-ceiling was made, and that nothing is left behind. What is refused, and how to change the ceilings, is in
+The promise is held by tests. `tests/fixtures/zip/hostile` holds archives with an escaping name, a link and
+the other kinds of refused entry, and `zip_source_hostile` requires each refusal. `zip_source_limits`
+judges every ceiling at its value and one above. `zip_source_fuzz` opens arbitrary bytes under the address
+and undefined-behavior sanitizers. It requires that nothing appears in the temporary directory beside the
+source's scratch directory, that a package holds no link and nothing over a ceiling, and that nothing is
+left behind. `zip_source_stack` and `zip_source_damage` hold a whole copy of the package below a refused one
+and require that the load refuses. What is refused, and how to change the ceilings, is in
 [loading from a zip archive](zip-source.md#what-is-refused).
 
 ### Accepted risks

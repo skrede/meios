@@ -251,5 +251,6 @@ The details of what is written are in [asset resolution](asset-resolution.md#ser
 
 ## Whom you trust
 
-The archive may come from anyone. The robot description in it is trusted as any other description is, and
-an archive makes it no safer. The [security page](security.md#zip-archives) says what that means.
+The archive is not trusted, whoever wrote it. The robot description in it is trusted as any other
+description is, and coming out of an archive makes it no safer. The
+[security page](security.md#zip-archives) says what that means.
