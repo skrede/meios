@@ -1,6 +1,6 @@
 # Example programs
 
-Eighteen small programs, each one a complete `main` that runs, checks what it claimed, and exits
+Nineteen small programs, each one a complete `main` that runs, checks what it claimed, and exits
 non-zero if it did not get it. Configure with `-DMEIOS_BUILD_EXAMPLES=ON`, build, and run the set
 with `ctest -R '^example_'`. Every option named on this page, and everything else the build accepts,
 is in the [build reference](../docs/cmake-integration.md).
@@ -46,6 +46,9 @@ How `package://` and `$(find)` are answered, one layer at a time.
 - **`stacked_sources`** — stack a memory layer over a directory layer, show which one wins a
   reference both carry, count the shadow diagnostic the loser raises, and fall through to the layer
   only the lower one holds.
+- **`zip_source`** — load a robot out of a `.zip`, made from `description/` while building. It prints
+  the archive entry each link is written in, and the file its mesh is while the source lives. **Needs
+  `MEIOS_SOURCE_ZIP_SUPPORT`.**
 - **`ros_resolve`** — crawl ROS package manifests under a directory deployed beside the executable
   and resolve every reference named on the command line. **Needs `MEIOS_ROS_PACKAGE_SUPPORT`**, which
   is on by default. On the default path it also resolves a pinned, hashed upstream package fetched at

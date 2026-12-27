@@ -1,8 +1,12 @@
 # The archives are written with miniz itself, so a stem links it beside the source it tests.
 if(TARGET meios_source-zip)
-    foreach(aspect IN ITEMS load exact lifetime stack damage lenient lenient_load lenient_report glob hostile accepted
-                            folding limits bytes layout manifest tree xacro display display_records display_success
-                            display_direct display_remembered flatten flatten_extension flatten_relative)
+    set(zip_source_aspects load exact lifetime stack damage lenient lenient_load lenient_report glob hostile accepted
+                           folding limits bytes layout manifest tree xacro display display_records display_success
+                           display_direct display_remembered flatten flatten_extension flatten_relative equivalence)
+    if(TARGET meios_archive-zip)
+        list(APPEND zip_source_aspects bundle)
+    endif()
+    foreach(aspect IN LISTS zip_source_aspects)
         set(zip_source_src ${CMAKE_CURRENT_SOURCE_DIR}/unit/zip_source_${aspect}_test.cpp)
         if(EXISTS ${zip_source_src})
             add_executable(zip_source_${aspect}_test ${zip_source_src})

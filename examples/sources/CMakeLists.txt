@@ -13,6 +13,23 @@ target_link_libraries(stacked_sources PRIVATE meios::core meios::model meios::io
 meios_warnings(stacked_sources)
 add_test(NAME example_stacked_sources COMMAND stacked_sources)
 
+if(TARGET meios_source-zip)
+    set(_zip_archive ${CMAKE_CURRENT_BINARY_DIR}/example_arm.zip)
+    set(_zip_tree ${PROJECT_SOURCE_DIR}/examples/description)
+    file(GLOB_RECURSE _zip_files CONFIGURE_DEPENDS ${_zip_tree}/*)
+    add_custom_command(OUTPUT ${_zip_archive}
+        COMMAND ${CMAKE_COMMAND} -E tar cf ${_zip_archive} --format=zip example_arm
+        WORKING_DIRECTORY ${_zip_tree}
+        DEPENDS ${_zip_files}
+        VERBATIM)
+    add_custom_target(zip_source_archive DEPENDS ${_zip_archive})
+    add_executable(zip_source zip_source.cpp)
+    add_dependencies(zip_source zip_source_archive)
+    target_link_libraries(zip_source PRIVATE meios::urdf meios::source-zip)
+    meios_warnings(zip_source)
+    add_test(NAME example_zip_source COMMAND zip_source ${_zip_archive})
+endif()
+
 if(TARGET meios_ros-package)
     add_executable(ros_resolve ros_resolve.cpp)
     target_link_libraries(ros_resolve PRIVATE meios::urdf meios::ros-package)

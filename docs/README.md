@@ -46,6 +46,9 @@ were trying to do.
   description and prints what is in it, assuming no prior knowledge of the library.
 - [Consumer guide](consumer-guide.md) — `load()` a description and read the resolved `model`.
 - [Engine guide](engine-guide.md) — receive the resolved robot into your own types via `model_sink`.
+- [Loading from a zip archive](zip-source.md) — put a `.zip` in the source stack: which folders are
+  packages, how long the paths live, what is refused, the ceilings, damaged files, and how to write such a
+  robot back out.
 - [CMake integration](cmake-integration.md) — the build reference: the target you link, both
   acquisition paths, every option and its default, and what an installed package carries and what it
   needs from your machine.
@@ -58,8 +61,8 @@ were trying to do.
   what a relative path is measured against, the containment rule, how long a resolved path is valid,
   what happens when an asset is absent, and what a written document carries.
 - [Security](security.md) — the threat model for paths: what containment defends for an include, an
-  auxiliary document, a mesh and a bundle, what it accepts as out of scope, and how a review finding
-  outside the model is answered.
+  auxiliary document, a mesh and a bundle, what a zip archive from a stranger can and cannot do, what is
+  accepted as out of scope, and how a review finding outside the model is answered.
 - [URDF profile](urdf-profile.md) — the expanded URDF document meios reads: every rule, the
   diagnostic code each refusal carries, and the frame and unit conventions the numbers follow. It
   starts where expansion ends, so what a `${…}` may evaluate to is not here — that is

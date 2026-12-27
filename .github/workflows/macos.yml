@@ -281,14 +281,16 @@ jobs:
           cmake --install pugixml-build
 
       # The gate compiles the documented snippets against the build-tree
-      # meios::urdf target with every enrichment OFF, so it exercises the core
-      # consumer surface and FATALs at configure on a zero or malformed snippet.
+      # meios::urdf target, so it exercises the core consumer surface and FATALs at
+      # configure on a zero or malformed snippet. The zip source is the one
+      # enrichment turned on here, for the snippet of its guide.
       - name: Configure
         run: |
           cmake . -B build -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_PREFIX_PATH="${{ github.workspace }}/deps" \
             -DMEIOS_WERROR=ON \
             -DMEIOS_CMAKE_FETCH_DEPS=ON \
+            -DMEIOS_SOURCE_ZIP_SUPPORT=ON \
             -DMEIOS_BUILD_DOCS=ON
 
       - name: Build

@@ -49,10 +49,10 @@ the work that would close it.
   string methods can opt into a [documented backend](docs/evaluation.md) driving a *found* (never
   fetched) interpreter instead.
 - **Layered package resolution:** `package://`, `model://` and `$(find)` resolve through an ordered stack
-  of package sources — a directory, a ROS package layout, an in-memory tree, a bundle. A
-  lower-precedence layer that could also have answered is reported as a shadow diagnostic instead of
-  being silently hidden. A description that a layer holds loads by package and path, with no file on
-  disk.
+  of package sources — a directory, a ROS package layout, an in-memory tree, a bundle, a
+  [zip archive](docs/zip-source.md). A lower-precedence layer that could also have answered is reported
+  as a shadow diagnostic instead of being silently hidden. A description that a layer holds loads by
+  package and path, with no file on disk.
 - **Typed diagnostics, never a silent failure:** every diagnostic carries a `file:line:column`
   location and a `diagnostic_code`, so a caller branches on a code rather than matching message
   strings. Both arms of the result carry the full ordered list.
@@ -242,7 +242,7 @@ base_to_upper origin z = 0.3
 The `0.3` was written in the description as `${upper_length}`, and the root-first order is topology
 meios computed while reading rather than something you reconstruct afterwards.
 
-Eighteen more programs, each one runnable and each listed with what it shows, are indexed in
+Nineteen more programs, each one runnable and each listed with what it shows, are indexed in
 [`examples/`](examples/README.md).
 
 ## Continuous integration

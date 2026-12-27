@@ -1,9 +1,10 @@
-# Security: what path containment defends, and what it does not
+# Security: what path containment and the zip reader defend, and what they do not
 
 meios reads the files a robot description names: the documents an `<xacro:include>` pulls in, the
 auxiliary documents `xacro.load_yaml` reads, and the meshes and textures a URDF references. The bundle
 writer then copies those files into an output directory. This page states what the library promises
-about which files those paths can reach, and what it leaves to you. It covers paths only. What an
+about which files those paths can reach, and what it leaves to you. It also states what holds for a
+[zip archive](#zip-archives) from someone you do not trust. It covers no more than that. What an
 expression may run, `$(env)` and `$(optenv)`, the command layer and the Python evaluator, is a separate
 surface this page does not cover; the [evaluation guide](evaluation.md) states those rules.
 
@@ -41,6 +42,41 @@ When the bundle writer writes, every destination must lie inside the output dire
 not is refused with a located diagnostic and nothing is written. The rule, the roots and the one way
 to widen them are stated in [asset resolution](asset-resolution.md#containment).
 
+### Zip archives
+
+**A zip archive given to `zip_source` is untrusted.** You may open one from anyone. Whatever its bytes are,
+the archive:
+
+- writes nothing outside the source's own scratch directory. A name that is absolute, climbs, or holds a
+  backslash or a drive letter refuses the archive before anything is written, and a file is only ever
+  created new, never written over another;
+- plants no link. An entry that is anything but a plain file or a folder refuses the archive;
+- unpacks no more than your ceilings allow: 1 GiB for one file, 4 GiB in total and 65,536 entries, unless
+  you set others. A file is stopped at the size it declares, whatever its data holds. With `by_manifest()`
+  a file below two nested packages is written for each, so the disk can take twice the total.
+
+A load that needs a refused archive, or a package that could not be unpacked, refuses too. No other copy of
+the package is quietly used in its place.
+
+**The description inside is not made safer by this. It is trusted as any other description is.** Its
+expressions are evaluated under the same [rules](evaluation.md), its paths are held to the same
+containment, and everything under "What is not defended" below applies to it. Do not load a robot from an
+archive whose author you would not trust with a plain directory.
+
+A crash, a hang or a write outside the scratch directory that an archive's bytes can cause is a defect and
+is fixed. Two things are outside the promise: another program running as you that changes the scratch
+directory or the archive file meanwhile, and the memory that the list of entries takes, which is bounded by
+the size of the archive and not by a ceiling.
+
+The promise is held by tests. `tests/fixtures/zip/hostile` holds one archive for each kind of entry that is
+refused, and `zip_source_hostile` requires each refusal. `zip_source_limits` judges every ceiling at its
+value and one above. `zip_source_fuzz` opens arbitrary bytes under the address and undefined-behavior
+sanitizers and checks after each run that nothing was written elsewhere, that no link and no file over a
+ceiling was made, and that nothing is left behind. What is refused, and how to change the ceilings, is in
+[loading from a zip archive](zip-source.md#what-is-refused).
+
+### Accepted risks
+
 **What is not defended.** Each of these is an accepted risk, not a defect:
 
 - **Time of check to time of use.** A path is judged when it is resolved and opened afterwards, and a
@@ -70,7 +106,8 @@ to widen them are stated in [asset resolution](asset-resolution.md#containment).
 **A finding outside this model is recorded as accepted, not fixed.** A review that reports a way to
 reach a file through a race, a swapped link, a hostile filesystem or a description built to escape is
 answered by pointing here. A finding inside the model, an accidental `../`, absolute path or link
-that loads a file under no admitted root, is a defect and is fixed.
+that loads a file under no admitted root, is a defect and is fixed. So is any way for the bytes of a zip
+archive to break the promise [above](#zip-archives).
 
 **A file v0.2.2 loaded that now refuses as uncontained is refused on purpose.** Such a file, refused
 under `uncontained_asset` only because its path reaches outside every admitted root, is the rule at

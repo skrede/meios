@@ -211,6 +211,9 @@ layer. `load_into` takes the same reference and stack, followed by your sink. Th
 for a relative `xacro.load_yaml`, are in
 [asset resolution](asset-resolution.md#documents-a-source-layer-serves).
 
+A description inside a zip archive loads the same way, with a `meios::zip_source` in the stack in place of
+the `memory_source`. It has a [guide of its own](zip-source.md).
+
 ## Optional callbacks for the rest of the model
 
 A model can hold more than robot, materials, links and joints. Four more streams reach a sink that

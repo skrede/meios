@@ -110,67 +110,37 @@ changes onwards to a stable `v1.0.0` release.
 - `meios::source_stack::try_locate` has an overload that takes the `source_location` at which to report a layer that
   failed and was passed over. The one without it gives the same warning with no location.
 - `meios::zip_source` in `meios/source_zip/zip_source.h`, a read-only source layer that serves the packages of a zip
-  archive: `zip_source{zip_input::file("robot.zip"), zip_layout::by_folder(), log}`. The `zip_layout`
-  (`meios/source_zip/zip_layout.h`) says what the archive's packages are; there is no default, and nothing about the
-  archive is guessed. `by_folder()` makes each folder at the top a package, and `by_folder("inner")` each folder directly
-  inside the one named. `one_package("arm")` serves the whole archive as the package `arm`, and
-  `one_package("arm", "arm-1a2b")` the folder `arm-1a2b`, which is how the zip a source host makes of a repository loads
-  under the package's real name. `by_manifest()` makes each folder holding a `package.xml` a package of the name that
-  file gives, at any depth: as with `ros_package_source`, nothing below a package is listed except below one at the
-  archive's root, `CATKIN_IGNORE` hides a folder, and a manifest that does not parse or gives no name is one warning. An
-  inner folder the archive does not hold by its exact name, a package name that cannot name a folder on every operating
-  system, and two manifests giving one name, or names differing only in ASCII letter case, refuse the archive with
-  `archive_entry_refused`; a `package.xml` over 8 MiB refuses it with `archive_limit_exceeded`, and a damaged one with
-  `unreadable_archive`. The first lookup into a package unpacks the whole of it to a scratch directory, so every file
-  reaches your sink as a filesystem path, which stays readable until the source, or the stack holding it, is destroyed.
-  xacro in a zip works as in a directory: `$(find arm)` gives the unpacked package's directory, and an include led by it
-  or by `package://`, a relative include, a mesh named by any of these and a `load_yaml` relative to its document are all
-  read. Names are found by their exact bytes on every operating system, also where a path is opened below that directory
-  rather than looked up by package. An include pattern such as `parts/*.xacro` matches the names the archive holds, those
-  of a package not unpacked yet included. `opened()` says whether the archive could be read; one that could not is
-  reported at construction and fails every lookup. So is an archive holding one entry that is refused, with
-  `archive_entry_refused` naming the archive and the entry, and the answer is the same on every operating system: a
-  name that is absolute, holds a `..`, `.` or empty element, a backslash, a drive letter, a control character or invalid
-  UTF-8, or that Windows cannot store; two names that are equal or differ only in ASCII letter case, folders included, or
-  one that is both a file and a folder; an encrypted entry, or one stored by a method other than deflate or none; and
-  anything but a plain file or a folder. A symbolic link is refused among the last, so a repository archive holding one
-  does not open. A leading `./` is dropped from a name. One damaged file refuses its whole package, whether or not the
-  description names it, and so do two names that the disk the package is unpacked to takes for one. Either way the load
-  refuses, through an include marked optional too, and a lower layer's copy of the package or a file of the same name
-  beside the top-level document is never used instead; the archive's other packages are still served.
-  To use an archive with a damaged file in it, set `damage` in `meios::zip_options` to `zip_damage::refuses_entry`; the
-  default is `zip_damage::refuses_package`. Its package is then served without that file. Unpacking logs one warning with
-  `unreadable_archive` for each damaged file, located at its name in the archive, and the load that unpacks the package
-  returns the warning too and no longer claims `completeness::parsed`. A load that uses the file still refuses, with
-  `zip_errc::damaged_entry`: through an optional include, a pattern that matches it, and options that let a missing asset
-  pass, too. In a `by_manifest()` archive a damaged `package.xml` is then a warning and lists no package, so a lower
-  layer may answer for it. Damage means data that does not inflate, ends early or fails its checksum; everything else an
-  archive or a package is refused for refuses as before, a file holding more data than it declares among it.
-  An archive in memory opens with `zip_input::bytes(data, "robot.zip")` in place of `zip_input::file`; it behaves as the
-  same archive in a file, and the name stands for it in every diagnostic. A diagnostic about a file from the archive, one
-  your log hears or one a load, an expansion or a substitution returns, names it as `robot.zip!/arm/urdf/arm.xacro` with
-  its line where it has one, by its whole name in the archive and never by the unpacked copy. So does every location in a
-  delivered record: it is a name to show, not a path to open, while the resolved paths of meshes and textures stay files
-  to open. This holds for `load` and `load_into`, the two bundle functions, and a `basic_parser`, an `expand`, a
-  `substitute` or a `manifest_builder` a program drives itself over a stack holding the source. A piece handed a path and
-  no such stack, as `package_writer` is, repeats the path it was given. A load that meets a refused archive or package again
-  names what is at fault each time. An archive that declares more than 1 GiB for
-  one file, 4 GiB in total or 65,536 entries is refused with `archive_limit_exceeded` before anything is written;
-  `meios::zip_options` (`meios/source_zip/zip_options.h`), passed to the constructor before the log, holds the three
-  ceilings as `file_bytes`, `total_bytes` and `entries`. A ceiling set to zero takes its default, so none can be turned
-  off. A file holding more data than it declares is stopped there and refuses its package with the same code. The
-  failure a lookup answers carries a `meios::zip_errc` (`meios/source_zip/zip_errc.h`), or the operating system's code
-  where a file could not be written. It is its own target and installed component, `meios::source-zip`, built with
-  `MEIOS_SOURCE_ZIP_SUPPORT` (default `OFF`), and needs miniz and no other meios target than the core ones. An installed
-  build is requested as `find_package(meios COMPONENTS source-zip)` and needs miniz found there too. A build that fetched
-  miniz installs only with miniz's own option `INSTALL_PROJECT` on; otherwise it installs nothing and says why.
-- `meios::flatten(robot, sources, out, log)`, an overload taking the source stack the model was loaded with. A description
-  that uses files out of a `zip_source` is flattened with it: every mesh, texture and extension content that leads to an
-  unpacked file is written as `package://<package>/<path>`, also where a document in the archive names it by a relative
-  path, so the text can be saved anywhere and loads again with the same archive in the stack. Where another source answers
-  that text with another file, a located `ambiguous_asset_base` warning says so. `bundle_to_folder` and `bundle_to_zip`
-  write extension content the same way. A parameter that an extension hands to another program then reads `package://`,
-  which that program has to understand.
+  archive: `zip_source{zip_input::file("robot.zip"), zip_layout::by_folder(), log}`. xacro, URDF, YAML and every asset in
+  it load as from a directory of packages. The guide is [docs/zip-source.md](docs/zip-source.md).
+  - It is a target and an installed component of its own, `meios::source-zip`, built with `MEIOS_SOURCE_ZIP_SUPPORT`
+    (default `OFF`), and needs miniz and no other meios target than the core ones. An installed build is requested as
+    `find_package(meios COMPONENTS source-zip)` and needs miniz found there too. A build that fetched miniz installs only
+    with miniz's own option `INSTALL_PROJECT` on; otherwise it installs nothing and says why.
+  - A required `zip_layout` says what the packages are; nothing is guessed. `by_folder()` takes each folder at the top, or
+    inside one named; `one_package("arm", "arm-1a2b")` takes a folder, or the whole archive, under the name you give, as
+    the archive a source host makes of a repository needs; `by_manifest()` takes each folder holding a `package.xml`.
+  - `zip_input::bytes(data, "robot.zip")` opens an archive in memory, which behaves as the same archive in a file.
+  - The first lookup into a package unpacks the whole of it to a scratch directory, so your sink receives real file paths.
+    They are readable until the source, or the stack holding it, is destroyed.
+  - Names are found by their exact bytes on every operating system, in an include pattern such as `parts/*.xacro` too.
+  - A location in a diagnostic or a delivered record reads `robot.zip!/arm/urdf/arm.xacro`, with its line. It is a name to
+    show, not a path to open. A piece you drive yourself with a path and no stack holding the source, `package_writer`
+    say, repeats the path it was given.
+  - The archive is not trusted: [docs/security.md](docs/security.md#zip-archives) says what is promised about it. One bad
+    entry refuses it whole, with `archive_entry_refused`. A symbolic link is such an entry, so a repository archive
+    holding one does not open. An archive over 1 GiB for a file, 4 GiB in total or 65,536 entries refuses with
+    `archive_limit_exceeded`; `meios::zip_options` changes the three ceilings.
+  - A damaged file refuses its package, unless `zip_options::damage` is `zip_damage::refuses_entry`: then the package is
+    served without it, with a warning, and only a load that uses the file refuses.
+  - A refused archive or package refuses the load, through an optional include too, and no lower layer's copy is used
+    instead. `opened()` says whether the archive could be read, and a failed lookup carries a `meios::zip_errc`, or the
+    operating system's code where a file could not be written.
+- `meios::flatten(robot, sources, out, log)`, an overload taking the source stack the model was loaded with, which a
+  description that uses files out of a `zip_source` needs. Each reference and each path in an extension that leads to an
+  unpacked file is written as `package://<package>/<path>`, so the text can be saved anywhere and loads again with the
+  same archive in the stack. Where another source answers that text with another file, a located `ambiguous_asset_base`
+  warning says so. `bundle_to_folder` and `bundle_to_zip` write extension content the same way. A parameter that an
+  extension hands to another program then reads `package://`, which that program has to understand.
   - `flatten(robot, out, log)`, and a `urdf_writer` a program drives itself, refuse such a model where the document would
     hold a path of an unpacked archive, or a relative reference that a file out of one answered: status `unwritable`, one
     `unwritable_model` error, nothing written. A name of a link or a joint holding such a path is refused by every writer.

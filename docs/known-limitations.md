@@ -415,13 +415,72 @@ names it as before, so that name does not lead to the copy.
 climbs above the document's directory, `../a.stl` say, bundles under `<bundle>-<hash>/`, and the hash is taken
 from the path of the file. For a source that serves bytes that file is a temporary copy in a directory with a
 random name, so two runs write two names. The bundle holds no temporary path and loads, but two such bundles do
-not compare equal. Only a program that loads through a `served_reference` meets this, not the command line.
+not compare equal. Such a reference in a document out of a zip does the same. Only a program that loads
+through a source stack of its own meets this, not the command line.
 
 **On Windows, `$(find)`, `$(dirname)` and `abs_filename` throw where the active code page cannot spell the
 directory they write.** `load` then ends with a `std::system_error` instead of a diagnostic, whether the text
 names a mesh or an include. Write the reference as `package://` or as a relative path: an include is then read,
 and a mesh is [reported as absent](asset-resolution.md#missing-resource-policy). Measured on Linux with a
 standard library changed to throw as the Windows one does, not on Windows.
+
+**An archive holding a symbolic link is refused whole.** The [zip source](zip-source.md#what-is-refused) opens
+no archive with a link in it, wherever the link lies and whether or not your description leads there. The
+archives that source hosts make of some public repositories hold links, so those do not open. Unpack such an
+archive yourself and serve the directory.
+
+**A refused archive, or a damaged package in one, is not replaced by a lower layer's copy.** The lookup ends
+there and the load refuses, also where a layer below holds the same package whole. Put the layer you trust
+more above the zip, or take the zip out of the stack.
+
+**On Windows an unpacked path can pass the length the system allows, and its package then refuses.** A
+package is unpacked below the temporary directory, under a name of some fifty characters, so an entry whose
+name is long in the archive can pass 260 characters on disk. The package refuses with `asset_write_failed`,
+naming the entry. A package name longer than a file system stores refuses the same way on any system, at the
+first lookup and not when the archive opens. Point `TMP` at a shorter directory, or unpack the archive
+yourself. The Windows half is read from the code.
+
+**An archive opened from a file stays open while its source lives, which on Windows can keep it from being
+replaced.** The source reads a package when it is first asked for it. A file rewritten in between is read as
+damaged where the two do not agree. Destroy the source before you replace the file, or open the archive from
+bytes. That Windows holds on to the file is read from the code.
+
+**By manifest, a file inside two nested packages is unpacked for each.** Only a package at the archive's root
+can hold another, and its directory then holds that package's files too. `total_bytes` bounds what the
+archive declares, each file once, so the disk can take up to twice as much.
+
+**Two names of an archive that differ only in Unicode normalization are served or refused as the temporary
+disk keeps them.** `é` can be written as one character or as two. meios compares names by their bytes and
+does not normalize them, so such an archive opens. On a disk that keeps the two apart both are served. On one
+that takes them for one file, their package refuses with `archive_entry_refused`, or with
+`asset_write_failed` where the two are the names of packages. Letters outside ASCII that differ in case
+behave alike.
+
+**On Windows a reference passes through the code page before it is compared with an entry's name.** The text
+of a document becomes a path there, as it does for a directory, and a path is narrowed in the active code
+page. A reference holding a character the code page cannot spell can so miss an entry whose bytes it matches.
+Name the files of an archive in ASCII, or run your program under the UTF-8 code page. Read from the code.
+
+**A location that names an entry of an archive is a name to show, and opens no file.** It reads
+`robot.zip!/arm/urdf/arm.xacro:12`, in a diagnostic and in a delivered record alike, so a program that opens
+`origin_loc.file` finds nothing. It also differs from the location the same description gives from a
+directory: in the part before the package, and for xacro input in the column, which counts in the expanded
+text and so moves with the length of a directory a `$(find)` wrote before it.
+
+**A piece you drive yourself without the sources shows the path it was given.** `package_writer`,
+`zip_writer`, `scan_args`, `read_asset_text`, a scanner and an evaluator are handed a path and no source
+stack, and cannot tell that it came out of an archive. What they log names that path, which for a file out of
+a zip lies in the temporary directory.
+
+**A bundle whose file names hold a colon does not open again from its zip.** The writer allows a colon that is
+not part of a drive letter, and the zip source refuses every colon, since Windows cannot store one. Rename the
+file, or unpack the bundle and serve the directory.
+
+**By manifest, a `../` from one package into another follows the packages' names, not the archive's folders.**
+Packages are unpacked side by side, each under the name its manifest gives. `../../hand/a.stl` in a package
+therefore finds the package `hand` wherever it lies in the archive, and misses a folder that lies beside this
+one in the archive but is no package, or is one under another name. Write `package://` between packages, or
+open the archive by folder.
 
 ## Diagnostics
 
@@ -1595,7 +1654,7 @@ guide](evaluation.md#where-meios-and-xacro-differ) instead.
 
 ## What carries each claim
 
-This page makes one hundred and eight claims — the bold sentence that opens each entry above — and this
+This page makes one hundred and nineteen claims — the bold sentence that opens each entry above — and this
 table says, for every one of them, what would fail if the claim stopped being true. A claim is carried
 by a case (named by the stem it lives in and its own wording), by a row in a committed record, or by
 nothing at all. **Nothing at all is a legitimate answer here and it is written as one**, because a good
@@ -1637,6 +1696,17 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 | A file that a mesh names by a relative path is left out of a bundle where the mesh is not referenced through a package | `bundle_closure.a file a relative mesh names by a relative path is reported and not bundled, where a package reference bundles both`, for a relative path below the document and one climbing above it. The exit code of `bundle` and `deps` is carried by `cli_exit_rule: deps and bundle over a mesh whose material library does not resolve exit 1 and say why`, which skips where the OBJ scanner is not built. The absolute and `file://` forms and the place of an image were measured with the tool while this page was written and are pinned by nothing. |
 | A bundle of a document served as bytes can name a directory differently on every run | **Nothing.** A case would bundle one served document twice and compare the two directory names. |
 | On Windows, `$(find)`, `$(dirname)` and `abs_filename` throw where the active code page cannot spell the directory they write | **Nothing.** The cases in `flatten_rebased` that use such a directory name the mesh by a relative path or a package reference. |
+| An archive holding a symbolic link is refused whole | `zip_source_hostile.a hostile archive is refused whole at open, naming the entry`, whose rows hold a link stored as one and a link declared by an archive of a DOS host, and `zip_source_hostile.one hostile entry refuses the archive wherever it stands and whichever package holds it`. That archives of public repositories hold links is an observation and carried by nothing. |
+| A refused archive, or a damaged package in one, is not replaced by a lower layer's copy | `zip_source_stack.a refused archive refuses every load above a directory layer that holds the package complete`, `zip_source_hostile.a hostile archive refuses the load above a complete copy of the package` and `zip_source_damage.one damaged entry no document names refuses its package above a complete copy, and leaves nothing on disk`. |
+| On Windows an unpacked path can pass the length the system allows, and its package then refuses | `zip_source_accepted.two names that differ past their first 511 bytes are two files` asks the disk first whether it takes such a name and asserts the outcome that goes with its answer, the files served or the package refused; which one a platform gave is not kept. The refusal's own code and cause: `zip_source_damage.a package that cannot be written is refused with the system's cause and not as damage`. The over-long package name is carried by nothing. |
+| An archive opened from a file stays open while its source lives, which on Windows can keep it from being replaced | **Nothing.** A case would open a source, rename another file over its archive, and assert what each platform answers. |
+| By manifest, a file inside two nested packages is unpacked for each | That one below a package at the root is listed: `zip_source_manifest.a manifest below a package makes no package, except below one at the archive's root`. The bytes on disk are carried by nothing. |
+| Two names that differ only in Unicode normalization are served or refused as the temporary disk keeps them | `zip_source_folding.two names a disk takes for one refuse their package there and are two elsewhere`, which asks the disk first and asserts the outcome that goes with its answer, for the two spellings of one letter and for the two cases of a letter outside ASCII. Two packages of such names are carried by nothing. |
+| On Windows a reference passes through the code page before it is compared with an entry's name | **Nothing.** A case would name an entry outside the code page from a document and assert the miss. |
+| A location that names an entry of an archive is a name to show, and opens no file | `zip_source_display_records.every location of a model from a zip names the entry, and its assets are files to open` and `zip_source_display.each record of a load from a zip names the archive, the entry and the line`. The difference from a directory's: `zip_source_equivalence.a description gives equal records from a directory and from its zip, in every layout`, which compares file and line; the moved column is carried by nothing. |
+| A piece you drive yourself without the sources shows the path it was given | `zip_source_display_direct.a manifest builder a caller drives names the entries, and a writer handed a path alone names that path`, for `package_writer`. The others are carried by nothing. |
+| A bundle whose file names hold a colon does not open again from its zip | The two halves apart: the `colon` row of `zip_source_hostile.a hostile archive is refused whole at open, naming the entry`, and `zip_writer.an entry name with a colon past its first two bytes is written as spelled`. |
+| By manifest, a `../` from one package into another follows the packages' names, not the archive's folders | `zip_source_tree.a zip's tree answers for a path from the archive's names, stepping between packages`, by folder. That packages by manifest lie under the names their manifests give: `zip_source_manifest.a folder with a manifest is a package of the name it gives, at any depth`. |
 
 ### Diagnostics
 

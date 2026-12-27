@@ -181,9 +181,10 @@ for it. Under *beside the file* a layer means this:
   or a texture under `uncontained_asset`, whatever the other package holds. The one exception is a mesh or
   texture path that a relative root your program configured leads to a file, which is what
   `$(find p)/meshes/a.stl` writes under a root such as `../ws`.
-- A layer that names paths, a directory, a bundle or a ROS layer, is read on disk beside the document,
-  under the [containment](#containment) below, so a `..` may reach any admitted directory. Where nothing is
-  there and the path holds no `..`, the layer is asked for it.
+- A layer that names paths, a directory, a bundle, a ROS layer or a [zip](zip-source.md), is read on disk
+  beside the document, under the [containment](#containment) below, so a `..` may reach any admitted
+  directory. Where nothing is there and the path holds no `..`, the layer is asked for it. For a zip,
+  whether a file is there is judged by the archive's names, never by the disk it was unpacked to.
 
 A mesh or texture of an *included* served file that its layer lacks is then looked for beside the
 top-level document, with the `ambiguous_asset_base` warning, and is refused only where neither place holds
@@ -292,7 +293,8 @@ for a relative mesh or texture is the file the path is written in, for the looku
 alone, and the top-level document's; each configured package root, `load_options::package_roots` under
 `meios::load` and the trailing `package_roots` of `meios::expand`; and each directory a source layer
 was configured with: a directory or bundle layer's root, each `ROS_PACKAGE_PATH` entry and each ament
-prefix's `share`. A layer that lists its directories is judged by them alone; a source your program
+prefix's `share`. A [zip source](zip-source.md) admits the directory it unpacks its packages into, as a
+directory layer admits its root. A layer that lists its directories is judged by them alone; a source your program
 writes against the `package_source` concept lists none, so it admits only the directory its find
 located, for the include that find leads. A document expanded under no name has a directory only
 where `include_options::unnamed_document_directory` gives one; left empty, nothing is beside it. A
@@ -377,7 +379,8 @@ it copies again, since the load already contained them.
 
 **A resolved path is valid for exactly as long as the source stack you constructed is alive.** That is
 the whole lifetime rule. Sources that name files already on disk hand back paths that outlive
-everything; a source with no file on disk is what makes the rule necessary.
+everything; a source with no file on disk is what makes the rule necessary. That is a source holding bytes,
+and a [zip source](zip-source.md#how-long-a-path-lives), whose files go away with it.
 
 **A source holding bytes materializes them into a scratch area it owns.** It creates a directory under
 the system temporary directory with an unpredictable name, narrows it to its owner, and writes the
@@ -421,8 +424,8 @@ description's.
 
 **A lookup whose relative half is empty asks where a package is**, not which file inside it, which is
 what `$(find <pkg>)` asks. A source rooted at a directory answers it with the package directory
-beneath that root, which already exists and already holds whatever was put there. **A source holding
-bytes declines it.** Such a source writes an entry only when that entry is asked for by name, so a
+beneath that root, which already exists and already holds whatever was put there. A zip source answers it
+too, with the directory it unpacked the whole package into. **A source holding bytes declines it.** Such a source writes an entry only when that entry is asked for by name, so a
 directory it named would be empty at the moment it named it, and every path a description composed
 beneath that answer would name nothing. Declining sends the lookup on to a layer that really holds the
 package; where no layer does, the `$(find)` fails loudly under `unresolved_find` rather than
@@ -594,8 +597,9 @@ separator; a name that is empty, that leads out with `..` once normalized, or th
 normalized, as `x/..` is; and a name that ends in a separator once normalized, as `x/`, `x/.` and
 `a/b/..` do, since such a name is a directory entry and an extractor would create an empty directory in
 place of the file. A refusal fails the write as a whole: the other entries are still checked, the writer
-reports `io_error`, and a real write leaves no archive. A colon later in a name is not refused. The
-writer's own cases "an entry name holding a backslash is rejected on every platform, in a write and in a
+reports `io_error`, and a real write leaves no archive. A colon later in a name is not refused, though the
+[zip source](zip-source.md#the-whole-archive) refuses one, so a bundle holding such a name does not open
+there again. The writer's own cases "an entry name holding a backslash is rejected on every platform, in a write and in a
 dry run" and "an entry name beginning with a drive letter and colon is rejected on every platform, in a
 write and in a dry run" assert the first two on every host, Linux included, and "an entry name with a
 root as the platform reads it is rejected by the containment guard, in a write and in a dry run" pins the
@@ -625,7 +629,8 @@ beside that file alone. Where the description was one file, or the reference doe
 that writes it, the text is written byte for byte as authored: that holds for every path the top-level
 document writes, for every `package://`, `model://`, `file://` and absolute reference, and for a relative
 path that was found beside the top-level document, or under a relative root your program configured where
-the top-level document would find it there too.
+the top-level document would find it there too. The one exception is a file out of a
+[zip archive](#a-robot-from-a-zip-archive).
 
 **A relative path that an included file writes, and that was found beside that file, is written as the
 top-level document would name the file.** `parts/part.xacro` writing `meshes/a.stl` becomes
@@ -663,6 +668,32 @@ directory, valid on one machine for one run. Where a relative reference to such 
 it becomes a relative or a `package://` one, and `$(dirname)` and `xacro.abs_filename` of a relative name
 [refuse](#documents-a-source-layer-serves) in a document served as bytes.
 
+### A robot from a zip archive
+
+A file out of a [zip source](zip-source.md) lies in the source's scratch directory, which is gone with the
+source. So no written document names it there: a reference to it is written as `package://<package>/<path>`,
+which the same archive answers when the document is loaded again.
+
+- **An absolute path or a `file://` URI into an unpacked package** becomes a `package://` reference while
+  the description loads, which is what `$(find arm)/meshes/a.stl` amounts to. The model and your sink hold
+  that text already, beside the resolved path. The path of a `file://` URI is decoded on the way.
+- **A relative reference that a file of the archive answered** keeps its text in the model. `flatten` with
+  the sources, `flatten(robot, sources, out, log)`, writes it as `package://`.
+- **An extension** keeps its text in the model too, the scratch path included, since meios does not
+  interpret it. `flatten` with the sources and both bundle writers write each such path in it as
+  `package://`. What follows a `file://` there stays percent-encoded, as meios does not know what the text
+  is.
+
+`flatten` without the sources refuses a robot for which one of the last two is needed, with
+`unwritable_model`, and writes nothing. Give it the stack the robot was loaded with: another source over the
+same archive unpacks somewhere else and does not know the paths.
+
+Where another layer answers the written text with another file, an `ambiguous_asset_base` warning says so.
+There is no such warning for a file that was missing when the robot was loaded: its `package://` text may
+be answered by a lower layer on the next load.
+
+### What a bundle writes
+
 A bundle goes further, and deliberately: it carries copies of the assets, so its writer
 rewrites every reference it copied a file for to `package://<bundle>/<copy>`, one URI for another and
 still no resolved path. The copy's place under the bundle's directory follows from how the file is
@@ -674,8 +705,8 @@ referenced, below `meshes/` for a mesh and `textures/` for a texture:
 | a relative path below the document's directory | `<bundle>/<path>`, with `.` and inner `..` elements resolved; `<bundle>-<hash>/<path>` where a symbolic link leads it elsewhere than an earlier one |
 | a relative path climbing above the document's directory, an absolute path or a `file://` URI | `<bundle>-<hash>/<file name>`, the hash being eight hexadecimal digits taken from the path of the resolved file |
 
-For a file that a layer serves as bytes that path is a temporary one, so the digits, and with them the
-bundled URDF, differ from one run to the next.
+For a file that a layer serves as bytes, or that comes out of a zip, that path is a temporary one, so the
+digits, and with them the bundled URDF, differ from one run to the next.
 
 One file is copied once, however often and in whatever forms it is referenced: the first reference
 decides where the copy goes, and every other one is rewritten to it. Two different files never share a
