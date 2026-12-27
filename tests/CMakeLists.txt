@@ -170,6 +170,7 @@ if(TARGET meios_cli)
 endif()
 
 include(cmake/enrichment_tests.cmake)
+include(cmake/source_zip_tests.cmake)
 include(cmake/alias_tests.cmake)
 include(cmake/eval_python_tests.cmake)
 include(cmake/eval_python_start_tests.cmake)

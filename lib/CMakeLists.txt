@@ -105,6 +105,14 @@ if(MEIOS_ARCHIVE_ZIP_SUPPORT)
         set(MEIOS_ARCHIVE_ZIP_INSTALLED TRUE PARENT_SCOPE)
     endif()
 endif()
+if(MEIOS_SOURCE_ZIP_SUPPORT)
+    meios_add_enrichment(source-zip
+        LINK_PUBLIC meios::io
+        LINK_PRIVATE miniz::miniz)
+    if(TARGET meios_source-zip)
+        set(MEIOS_SOURCE_ZIP_INSTALLED TRUE PARENT_SCOPE)
+    endif()
+endif()
 
 # eval-python drives a found (never fetched) interpreter, searched for in dependencies.cmake; if
 # Python3's embed component is absent the target is skipped rather than failing the configure.

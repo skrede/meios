@@ -26,7 +26,7 @@ public:
             , m_setup()
             , m_paths()
     {
-        const expected<std::filesystem::path, operation_failure> root = open_root();
+        const expected<std::filesystem::path, operation_failure> root = open_scratch_root();
         if(root)
             m_dir = scratch_dir{*root};
         else
@@ -88,20 +88,6 @@ private:
                 return operation_failure{operation_kind::publish, std::make_error_code(std::errc::file_exists)};
         }
         return std::nullopt;
-    }
-
-    // Resolved once, since this root is reported beside resolved paths and must relate to them lexically; weakly, so a
-    // temporary directory that survives the status step refuses at the creation step.
-    static expected<std::filesystem::path, operation_failure> open_root()
-    {
-        std::error_code ec;
-        const std::filesystem::path named = std::filesystem::temp_directory_path(ec);
-        if(ec)
-            return unexpected<operation_failure>({operation_kind::status, ec});
-        const std::filesystem::path parent = std::filesystem::weakly_canonical(named, ec);
-        if(ec)
-            return unexpected<operation_failure>({operation_kind::canonicalize, ec});
-        return create_scratch_root(parent);
     }
 };
 

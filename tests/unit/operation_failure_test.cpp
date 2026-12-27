@@ -115,6 +115,7 @@ TEST_CASE("operation names are stable presentation", "[operation_failure]")
     REQUIRE(meios::to_string(meios::operation_kind::write) == "write");
     REQUIRE(meios::to_string(meios::operation_kind::publish) == "publish");
     REQUIRE(meios::to_string(meios::operation_kind::contain) == "contain");
+    REQUIRE(meios::to_string(meios::operation_kind::unpack) == "unpack");
 }
 
 TEST_CASE("a status refusal retains its complete native cause", "[operation_failure]")

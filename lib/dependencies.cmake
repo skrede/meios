@@ -77,7 +77,7 @@ if(MEIOS_SCAN_GLTF_SUPPORT)
     FetchContent_MakeAvailable(nlohmann_json)
     _meios_record_dependency_install(nlohmann_json JSON_Install "${nlohmann_json_SOURCE_DIR}")
 endif()
-if(MEIOS_ARCHIVE_ZIP_SUPPORT)
+if(MEIOS_ARCHIVE_ZIP_SUPPORT OR MEIOS_SOURCE_ZIP_SUPPORT)
     FetchContent_MakeAvailable(miniz)
     # A found miniz arrives namespaced from its own config package and the fetched project
     # declares no alias at all, so one spelling serves both paths. Without it a link site is

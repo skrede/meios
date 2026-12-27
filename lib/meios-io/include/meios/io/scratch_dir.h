@@ -82,6 +82,10 @@ std::optional<std::string> unservable_offer(std::string_view package, std::strin
 // step and carries its native code.
 expected<std::filesystem::path, operation_failure> create_scratch_root(const std::filesystem::path &parent);
 
+// A scratch root in the temporary directory. That directory is resolved once, since the root is reported beside resolved
+// paths and must relate to them lexically; weakly, so one that survives the status step refuses at the creation step.
+expected<std::filesystem::path, operation_failure> open_scratch_root();
+
 // Stages beneath root and renames onto the target, so a reader sees the previous bytes or the new ones, never a partial
 // file. A refusal names the failing step and its native code and leaves every file as the last publication left it.
 expected<void, operation_failure> publish_scratch_entry(const std::filesystem::path &root, const std::filesystem::path &target, std::string_view bytes);

@@ -53,4 +53,16 @@ scratch_root_result create_scratch_root(const std::filesystem::path &parent)
     return create_scratch_root(parent, default_scratch_operations());
 }
 
+scratch_root_result open_scratch_root()
+{
+    std::error_code ec;
+    const std::filesystem::path named = std::filesystem::temp_directory_path(ec);
+    if(ec)
+        return unexpected<operation_failure>({operation_kind::status, ec});
+    const std::filesystem::path parent = std::filesystem::weakly_canonical(named, ec);
+    if(ec)
+        return unexpected<operation_failure>({operation_kind::canonicalize, ec});
+    return create_scratch_root(parent);
+}
+
 }

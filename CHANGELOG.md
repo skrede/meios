@@ -109,6 +109,16 @@ changes onwards to a stable `v1.0.0` release.
     `<package>/<relative>`.
 - `meios::source_stack::try_locate` has an overload that takes the `source_location` at which to report a layer that
   failed and was passed over. The one without it gives the same warning with no location.
+- `meios::zip_source` in `meios/source_zip/zip_source.h`, a read-only source layer that serves the packages of a zip
+  archive: `zip_source{zip_input::file("robot.zip"), zip_layout::by_folder(), log}`, where each folder at the top of the
+  archive is a package. The first lookup into a package unpacks the whole of it to a scratch directory, so every file
+  reaches your sink as a filesystem path, which stays readable until the source, or the stack holding it, is destroyed.
+  Names are found by their exact bytes on every operating system. `opened()` says whether the archive could be read; one
+  that could not is reported once, at construction, and serves nothing. It is its own target and installed component,
+  `meios::source-zip`, built with `MEIOS_SOURCE_ZIP_SUPPORT` (default `OFF`), and needs miniz and no other meios target
+  than the core ones.
+- `meios::operation_kind::unpack`, the operation a source reports when an archive or a package in it could not be
+  unpacked. **Breaking** for an exhaustive `switch` over the enumeration, which needs an arm for it.
 
 ### Changed
 

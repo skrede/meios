@@ -19,6 +19,7 @@ enum class operation_kind
     write,
     publish,
     contain,
+    unpack,
 };
 
 constexpr std::string_view to_string(operation_kind operation) noexcept
@@ -45,6 +46,8 @@ constexpr std::string_view to_string(operation_kind operation) noexcept
             return "publish";
         case operation_kind::contain:
             return "contain";
+        case operation_kind::unpack:
+            return "unpack";
     }
     return "unknown";
 }
