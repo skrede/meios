@@ -15,6 +15,7 @@
 #include "meios/io/directory_source.h"
 
 #include "meios/diagnostic/diagnostic_code.h"
+#include "meios/diagnostic/operation_failure.h"
 
 #include <pugixml.hpp>
 
@@ -57,7 +58,7 @@ root_set admitting(const expand_ctx &ctx, const include_target &target)
 // A name the platform refuses to look up is globbed, as one naming nothing is.
 bool literal_missed(const beside_probe &probe)
 {
-    return probe.cause || (!probe.hit && !probe.uncontained);
+    return probe.cause ? !ends_lookup(*probe.cause) : !probe.hit && !probe.uncontained;
 }
 
 }

@@ -4,6 +4,7 @@
 #include "meios/io/package_source.h"
 #include "meios/io/source_lookup.h"
 #include "meios/io/resolved_asset.h"
+#include "meios/io/source_erasure.h"
 
 #include <string>
 #include <memory>
@@ -23,7 +24,7 @@ class source_handle
 public:
     template<package_source S>
     explicit source_handle(S s)
-            : m_self(std::make_unique<model<S>>(std::move(s)))
+            : m_self(std::make_unique<detail::source_model<S>>(std::move(s)))
     {
     }
 
@@ -85,105 +86,20 @@ public:
     }
 
 private:
-    // A hidden friend, reached only by argument-dependent lookup, for the library's own layer questions.
+    std::unique_ptr<detail::erased_source> m_self;
+
+    // Hidden friends, reached only by argument-dependent lookup, for the library's own layer questions.
     friend detail::layer_statement statement_of(const source_handle &layer)
     {
         assert(layer.valid() && "statement_of() on a moved-from source_handle");
         return layer.m_self->do_statement();
     }
 
-    struct concept_t
+    friend detail::held_tree unpacked_by(const source_handle &layer)
     {
-        concept_t()                             = default;
-        concept_t(const concept_t &)            = default;
-        concept_t &operator=(const concept_t &) = default;
-        concept_t(concept_t &&)                 = default;
-        concept_t &operator=(concept_t &&)      = default;
-        virtual ~concept_t()                    = default;
-
-        virtual capability_descriptor do_caps() const                                                  = 0;
-        virtual std::optional<resolved_asset> do_locate(std::string_view, std::string_view)            = 0;
-        virtual source_lookup_result do_try_locate(std::string_view, std::string_view)                 = 0;
-        virtual std::optional<std::filesystem::path> do_path(std::string_view, std::string_view) const = 0;
-        virtual bool do_answers(std::string_view, std::string_view)                                    = 0;
-        virtual bool do_names_paths() const                                                            = 0;
-        virtual std::vector<std::string> do_enumerate() const                                          = 0;
-        virtual detail::layer_statement do_statement() const                                           = 0;
-    };
-
-    template<package_source S>
-    struct model final : concept_t
-    {
-        explicit model(S s)
-                : m_src(std::move(s))
-        {
-        }
-
-        capability_descriptor do_caps() const override
-        {
-            return m_src.capabilities();
-        }
-
-        std::optional<resolved_asset> do_locate(std::string_view pkg, std::string_view rel) override
-        {
-            return m_src.locate(pkg, rel);
-        }
-
-        source_lookup_result do_try_locate(std::string_view pkg, std::string_view rel) override
-        {
-            if constexpr(provides_typed_lookup<S>)
-                return m_src.try_locate(pkg, rel);
-            else
-                return m_src.locate(pkg, rel);
-        }
-
-        std::optional<std::filesystem::path> do_path(std::string_view pkg, std::string_view rel) const override
-        {
-            if constexpr(provides_path<S>)
-            {
-                return m_src.path_of(pkg, rel);
-            }
-            else
-            {
-                (void)pkg;
-                (void)rel;
-                return std::nullopt;
-            }
-        }
-
-        bool do_answers(std::string_view pkg, std::string_view rel) override
-        {
-            if constexpr(answers_quietly<S>)
-                return m_src.answers(pkg, rel);
-            else
-                return m_src.locate(pkg, rel).has_value();
-        }
-
-        bool do_names_paths() const override
-        {
-            return provides_path<S>;
-        }
-
-        std::vector<std::string> do_enumerate() const override
-        {
-            if constexpr(enumerates_packages<S>)
-                return m_src.packages();
-            else
-                return {};
-        }
-
-        detail::layer_statement do_statement() const override
-        {
-            if constexpr(detail::states_itself<S>)
-                return detail::layer_traits<S>::statement(m_src);
-            else
-                return {};
-        }
-
-        S m_src;
-    };
-
-    std::unique_ptr<concept_t> m_self;
+        assert(layer.valid() && "unpacked_by() on a moved-from source_handle");
+        return layer.m_self->do_unpacked();
+    }
 };
 
 }

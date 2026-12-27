@@ -7,6 +7,7 @@
 #include <variant>
 #include <optional>
 #include <algorithm>
+#include <functional>
 #include <string_view>
 
 namespace meios::detail
@@ -15,10 +16,8 @@ namespace meios::detail
 namespace
 {
 
-bool step(const zip_package &package, std::string &at, std::string_view element)
+bool step(std::string &at, std::string_view element)
 {
-    if(!package.holds_folder(at))
-        return false;
     if(element.empty() || element == ".")
         return true;
     if(element == "..")
@@ -53,6 +52,25 @@ expected<std::string, entry_refusal> closed_folder(const zip_package &whole, std
     return refused("it holds no folder of the exact name '" + shown_entry(inner) + "'");
 }
 
+}
+
+tree_rest cut_rest(std::string_view rest)
+{
+    const std::size_t end = std::min(rest.find('/'), rest.size());
+    return {rest.substr(0, end), rest.substr(std::min(end + 1, rest.size()))};
+}
+
+std::optional<std::string> walked(std::string_view requested, const std::function<bool(std::string_view)> &holds_folder)
+{
+    std::string at;
+    for(std::size_t from = 0; from <= requested.size();)
+    {
+        const std::size_t end = std::min(requested.find('/', from), requested.size());
+        if(!holds_folder(at) || !step(at, requested.substr(from, end - from)))
+            return std::nullopt;
+        from = end + 1;
+    }
+    return at;
 }
 
 expected<zip_index, entry_refusal> zip_index::read(zip_reader &archive, std::vector<zip_entry> entries, const zip_layout &layout)
@@ -90,15 +108,36 @@ std::optional<std::string> zip_index::rest_of(std::string_view package, std::str
     const zip_package *held = this->package(package);
     if(held == nullptr || relative.starts_with('/'))
         return std::nullopt;
-    std::string at;
-    for(std::size_t from = 0; from <= relative.size();)
-    {
-        const std::size_t end = std::min(relative.find('/', from), relative.size());
-        if(!step(*held, at, relative.substr(from, end - from)))
-            return std::nullopt;
-        from = end + 1;
-    }
-    return held->holds_folder(at) || held->holds_file(at) ? std::optional{at} : std::nullopt;
+    std::optional<std::string> at = walked(relative, [held](std::string_view folder) { return held->holds_folder(folder); });
+    return at && (held->holds_folder(*at) || held->holds_file(*at)) ? at : std::nullopt;
+}
+
+unpacked_kind zip_index::kind_of(std::string_view rest) const
+{
+    if(rest.empty())
+        return unpacked_kind::directory;
+    const auto [name, path] = cut_rest(rest);
+    const zip_package *held = package(name);
+    if(held == nullptr)
+        return unpacked_kind::missing;
+    if(held->holds_folder(path))
+        return unpacked_kind::directory;
+    return held->holds_file(path) ? unpacked_kind::file : unpacked_kind::missing;
+}
+
+std::string zip_index::stored_name(std::string_view rest) const
+{
+    const auto [name, path] = cut_rest(rest);
+    const zip_package *held = package(name);
+    if(held == nullptr || held->entries.empty())
+        return std::string(rest);
+    if(const auto entry = held->entries.find(path); entry != held->entries.end())
+        return entry->second.name;
+    const auto &[key, first] = *held->entries.begin();
+    std::string stored       = first.name.substr(0, first.name.size() - key.size()) + std::string(path);
+    if(path.empty() && stored.ends_with('/'))
+        stored.pop_back();
+    return stored;
 }
 
 expected<zip_index, entry_refusal> zip_index::by_folder(const zip_package &whole, std::string_view inner)

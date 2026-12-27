@@ -35,7 +35,7 @@ source_lookup_result served(detail::zip_state &state, std::string_view package, 
     std::filesystem::path inside = detail::entry_path(package);
     if(!rest->empty())
         inside /= detail::entry_path(*rest);
-    return std::optional{resolved_asset{state.tree_root() / inside, state.tree_root(), inside}};
+    return std::optional{resolved_asset{state.root() / inside, state.root(), inside}};
 }
 
 }
@@ -96,7 +96,14 @@ detail::layer_statement detail::layer_traits<zip_source>::statement(const zip_so
 {
     if(!source.opened())
         return {};
-    return {{source.m_state->tree_root()}, {source.m_state->tree_root()}};
+    return {{source.m_state->root()}, {source.m_state->root()}};
+}
+
+detail::held_tree detail::layer_traits<zip_source>::unpacked(const zip_source &source)
+{
+    if(!source.opened())
+        return std::nullopt;
+    return *source.m_state;
 }
 
 }

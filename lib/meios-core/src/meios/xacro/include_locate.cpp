@@ -84,7 +84,8 @@ bool declined_by_containment(source_stack &sources, std::string_view package, st
 {
     for(source_handle &layer : sources.layers())
     {
-        if(!layer.names_paths() || !layer.answers(package, ""))
+        // A layer with a tree tells a missing file from a refused one itself, and its disk may fold the case of a name.
+        if(unpacked_by(layer) || !layer.names_paths() || !layer.answers(package, ""))
             continue;
         const std::optional<std::filesystem::path> directory = layer.path_of(package, "");
         std::error_code error;

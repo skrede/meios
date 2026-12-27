@@ -72,6 +72,8 @@ template<>
 struct layer_traits<zip_source>
 {
     static layer_statement statement(const zip_source &source);
+
+    static held_tree unpacked(const zip_source &source);
 };
 
 }

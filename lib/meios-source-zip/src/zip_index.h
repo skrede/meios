@@ -8,6 +8,8 @@
 
 #include "meios/source_zip/zip_layout.h"
 
+#include "meios/io/unpacked_tree.h"
+
 #include "meios/expected.h"
 
 #include <map>
@@ -19,6 +21,18 @@
 
 namespace meios::detail
 {
+
+// A path below the tree the packages unpack into, cut after its package.
+struct tree_rest
+{
+    std::string_view package;
+    std::string_view path;
+};
+
+tree_rest cut_rest(std::string_view rest);
+
+// Where a requested path leads, if every element steps out of a folder; what lies there is not asked.
+std::optional<std::string> walked(std::string_view requested, const std::function<bool(std::string_view)> &holds_folder);
 
 // The only authority on names: a disk that folds case would answer for a name the archive does not hold.
 class zip_index
@@ -35,6 +49,12 @@ public:
 
     // Where a requested path leads below its package, walked over the folders the archive holds.
     std::optional<std::string> rest_of(std::string_view package, std::string_view relative) const;
+
+    // For a path below the tree that `walked` answered.
+    unpacked_kind kind_of(std::string_view rest) const;
+
+    // The whole name in the archive of a path below the tree, or of where one its package does not hold would lie.
+    std::string stored_name(std::string_view rest) const;
 
 private:
     std::vector<unlisted_manifest> m_unlisted;

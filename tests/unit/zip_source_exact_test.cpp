@@ -167,3 +167,27 @@ TEST_CASE("an empty package name is a miss and an archive given as an empty path
     REQUIRE(heard.errors.size() == 1);
     CHECK(heard.errors.front().code == meios::diagnostic_code::unreadable_archive);
 }
+
+TEST_CASE("another case is missing on every road a document reads a file by", "[io][zip][xacro]")
+{
+    std::vector<std::string> bodies;
+    for(const std::string at : {"$(find arm)/", "", "../arm/", "package://arm/"})
+    {
+        bodies.push_back(include_tree::include(at + "Part.xacro"));
+        bodies.push_back(asset_origin_fixture::link_of("a", asset_origin_fixture::mesh(at + "meshes/Link.stl")));
+        bodies.push_back("<link name=\"${xacro.load_yaml('" + at + "Name.yaml')['name']}\"/>");
+    }
+    meios::load_options opts;
+    opts.on_missing = meios::missing_asset::fail;
+    for(const std::string &body : bodies)
+    {
+        CAPTURE(body);
+        const include_tree::tree held;
+        layered stack;
+        stack.source(opened(held, {{"arm/top.xacro", include_tree::robot(body)}, {"arm/part.xacro", include_tree::robot("")}, {"arm/name.yaml", "name: a"}, {"arm/meshes/link.stl", ""}},
+                            stack.log()));
+        const asset_places_fixture::attempt made = stack.load(meios::served_reference{"arm", "top.xacro"}, opts);
+        REQUIRE_FALSE(made.loaded.has_value());
+        CHECK(made.loaded.error().code != meios::diagnostic_code::uncontained_asset);
+    }
+}

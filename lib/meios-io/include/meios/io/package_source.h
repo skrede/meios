@@ -2,6 +2,7 @@
 #define HPP_GUARD_MEIOS_IO_PACKAGE_SOURCE_H
 
 #include "meios/io/source_lookup.h"
+#include "meios/io/unpacked_tree.h"
 #include "meios/io/resolved_asset.h"
 
 #include <string>
@@ -9,6 +10,7 @@
 #include <concepts>
 #include <optional>
 #include <filesystem>
+#include <functional>
 #include <string_view>
 
 namespace meios
@@ -86,6 +88,14 @@ struct layer_traits
 template<typename S>
 concept states_itself = requires(const S s) {
     { layer_traits<S>::statement(s) } -> std::convertible_to<layer_statement>;
+};
+
+// Empty for a layer with no tree at present. A tree answered stays where it is while its layer lives.
+using held_tree = std::optional<std::reference_wrapper<unpacked_tree>>;
+
+template<typename S>
+concept unpacks_to_disk = requires(const S s) {
+    { layer_traits<S>::unpacked(s) } -> std::convertible_to<held_tree>;
 };
 
 }

@@ -6,6 +6,8 @@
 
 #include "meios/detail/asset_origins.h"
 
+#include "meios/diagnostic/operation_failure.h"
+
 #include <pugixml.hpp>
 
 #include <string>
@@ -71,6 +73,8 @@ std::optional<std::string> resolve_outside(const std::string &uri, const asset_p
 resolved_reference resolve_between(const std::string &uri, const asset_place &writing, const asset_place &top, parse_context &ctx, const source_location &loc)
 {
     const place_answer here = probe_place(writing, uri, ctx);
+    if(here.cause && ends_lookup(*here.cause))
+        return {report_cause(ctx, loc, uri, *here.cause), uri};
     if(here.outside)
     {
         const std::optional<std::string> granted = resolve_outside(uri, writing, ctx, loc);

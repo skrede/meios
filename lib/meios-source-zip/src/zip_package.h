@@ -3,6 +3,8 @@
 
 #include "zip_reader.h"
 
+#include "meios/io/unpacked_tree.h"
+
 #include <map>
 #include <string>
 #include <vector>
@@ -20,6 +22,8 @@ struct zip_package
 
     bool holds_file(std::string_view path) const;
     bool holds_folder(std::string_view path) const;
+
+    std::vector<unpacked_name> names_in(std::string_view folder) const;
 
     // What lies below a folder given with its closing slash, keyed from there. An empty folder gives everything.
     zip_package below(std::string_view folder) const;

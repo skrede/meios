@@ -45,11 +45,6 @@ bool zip_state::opened() const
     return !m_refusal;
 }
 
-const std::filesystem::path &zip_state::tree_root() const
-{
-    return m_tree_root;
-}
-
 expected<void, operation_failure> zip_state::unpacked(std::string_view package)
 {
     if(m_refusal)
@@ -109,7 +104,7 @@ void zip_state::open_tree()
         refuse(diagnostic_code::asset_write_failed, m_name, native, "could not create a scratch directory for archive '" + m_name + "': " + native.message());
 }
 
-std::string zip_state::shown(std::string_view entry) const
+std::string zip_state::display(std::string_view entry) const
 {
     return m_name + "!/" + shown_entry(entry);
 }
@@ -122,7 +117,7 @@ void zip_state::log(const zip_failure &failure) const
 void zip_state::warn_unlisted(const unlisted_manifest &manifest) const
 {
     const bool unparsed     = manifest.fault == manifest_fault::unparsed;
-    const std::string entry = shown(manifest.entry);
+    const std::string entry = display(manifest.entry);
     const std::string what  = unparsed ? "could not parse the package manifest '" + entry + '\'' : "the package manifest '" + entry + "' holds no <name>";
     m_log.get().log(level::warn, {entry_path(entry), 0, 0}, what + "; its folder is not listed");
 }
@@ -136,7 +131,7 @@ void zip_state::refuse_unreadable()
 
 void zip_state::refuse(const entry_refusal &why)
 {
-    const std::string location = why.entry ? shown(*why.entry) : m_name;
+    const std::string location = why.entry ? display(*why.entry) : m_name;
     const std::string at_fault = why.entry ? " for its entry '" + location + '\'' : "";
     refuse(why.code, location, make_error_code(zip_errc::refused_archive), "refused archive '" + m_name + '\'' + at_fault + ": " + why.reason);
 }
@@ -153,7 +148,7 @@ std::optional<zip_failure> zip_state::unpack(const std::string &package)
     if(done)
         return std::nullopt;
     const unpack_fault &fault = done.error();
-    const std::string entry   = shown(fault.entry);
+    const std::string entry   = display(fault.entry);
     zip_failure failure{{operation_kind::unpack, fault.native},
                         fault.code,
                         {entry_path(entry), 0, 0},

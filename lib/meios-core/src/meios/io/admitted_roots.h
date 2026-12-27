@@ -23,6 +23,9 @@ void admit_package_roots(root_set &set, const std::vector<std::filesystem::path>
 
 void admit_layers(root_set &set, source_stack &sources);
 
+// Only the trees of the layers that unpack to disk, which admit nothing. A set holds the trees of one stack, each once.
+void admit_unpacked(root_set &set, source_stack &sources);
+
 root_set joined(root_set first, const root_set &second);
 
 // A layer's root and the root as it was spelled, when the layer joins packages under one, and every directory its

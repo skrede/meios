@@ -21,6 +21,7 @@ contained_read_result first_container(const std::filesystem::path &candidate, co
     if(document != ctx.document)
         admit_document(roots, ctx.document);
     admit_package_roots(roots, ctx.package_roots, false);
+    admit_unpacked(roots, ctx.sources);
     contained_read_result near = contain(candidate, roots);
     if(near && *near && !(*near)->absent)
         return near;

@@ -2,6 +2,7 @@
 
 #include "meios/io/source_stack.h"
 #include "meios/io/source_handle.h"
+#include "meios/io/package_source.h"
 #include "meios/io/directory_source.h"
 
 #include <filesystem>
@@ -41,12 +42,22 @@ void admit_layers(root_set &set, source_stack &sources)
         if(layer.names_paths())
             for(const std::filesystem::path &directory : stated_directories(layer))
                 admit(set, directory);
+    admit_unpacked(set, sources);
+}
+
+void admit_unpacked(root_set &set, source_stack &sources)
+{
+    set.trees.clear();
+    for(const source_handle &layer : sources.layers())
+        if(const held_tree tree = unpacked_by(layer))
+            set.trees.push_back(*tree);
 }
 
 root_set joined(root_set first, const root_set &second)
 {
     first.roots.insert(first.roots.end(), second.roots.begin(), second.roots.end());
     first.failures.insert(first.failures.end(), second.failures.begin(), second.failures.end());
+    first.trees.insert(first.trees.end(), second.trees.begin(), second.trees.end());
     return first;
 }
 

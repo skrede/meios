@@ -61,6 +61,31 @@ expected<judged_path, operation_failure> judge(const std::filesystem::path &cand
     return judged_path{std::move(weak), candidate, true};
 }
 
+bool holds(const unpacked_answer &answer)
+{
+    return answer && *answer && **answer != unpacked_kind::missing;
+}
+
+contained_read_result withheld(const unpacked_answer &answer, const std::filesystem::path &candidate)
+{
+    if(!*answer)
+        return unexpected<operation_failure>(answer->error());
+    return std::optional{contained_read{candidate, {}, false, true}};
+}
+
+contained_read_result judged_by_roots(const judged_path &judged, const std::filesystem::path &candidate, const root_set &set)
+{
+    for(const admitted_root &root : set.roots)
+        if(!escapes(root.real, judged.judged))
+            return std::optional{contained_read{judged.real, root.real, root.named_directory, false}};
+    for(const failed_root &root : set.failures)
+        if(!escapes(root.lexical, judged.judged) || !escapes(root.lexical, candidate.lexically_normal()))
+            return unexpected<operation_failure>(root.cause);
+    if(judged.absent)
+        return std::optional{contained_read{judged.real, {}, false, true}};
+    return std::optional<contained_read>{};
+}
+
 }
 
 void admit(root_set &set, const std::filesystem::path &directory, bool named_directory)
@@ -80,18 +105,21 @@ contained_read_result contain(const std::filesystem::path &candidate, const root
 {
     if(!candidate.is_absolute())
         return std::optional<contained_read>{};
-    const expected<judged_path, operation_failure> judged = judge(candidate, trims);
+    const unpacked_answer written = ask_trees(set.trees, candidate);
+    if(written && !holds(written))
+        return withheld(written, candidate);
+    expected<judged_path, operation_failure> judged = judge(candidate, trims);
+    if(!written && judged)
+        if(const unpacked_answer linked = ask_trees(set.trees, judged->judged))
+        {
+            if(!holds(linked))
+                return withheld(linked, candidate);
+            // The question may have unpacked what the first judgement did not find.
+            judged = judge(candidate, trims);
+        }
     if(!judged)
         return unexpected<operation_failure>(judged.error());
-    for(const admitted_root &root : set.roots)
-        if(!escapes(root.real, judged->judged))
-            return std::optional{contained_read{judged->real, root.real, root.named_directory, false}};
-    for(const failed_root &root : set.failures)
-        if(!escapes(root.lexical, judged->judged) || !escapes(root.lexical, candidate.lexically_normal()))
-            return unexpected<operation_failure>(root.cause);
-    if(judged->absent)
-        return std::optional{contained_read{judged->real, {}, false, true}};
-    return std::optional<contained_read>{};
+    return judged_by_roots(*judged, candidate, set);
 }
 
 contained_read_result contain(const std::filesystem::path &candidate, const root_set &set)

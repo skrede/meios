@@ -12,6 +12,7 @@
 #include "meios/source_zip/zip_options.h"
 
 #include "meios/io/scratch_dir.h"
+#include "meios/io/unpacked_tree.h"
 
 #include "meios/expected.h"
 
@@ -22,6 +23,7 @@
 
 #include <map>
 #include <string>
+#include <vector>
 #include <optional>
 #include <filesystem>
 #include <functional>
@@ -39,7 +41,7 @@ struct zip_failure
     std::string message;
 };
 
-class zip_state
+class zip_state final : public unpacked_tree
 {
 public:
     zip_state(zip_input input, const zip_layout &layout, const zip_options &options, log_sink &log);
@@ -50,7 +52,13 @@ public:
     bool opened() const;
 
     // Holds one directory per unpacked package. Empty for an archive that did not open.
-    const std::filesystem::path &tree_root() const;
+    const std::filesystem::path &root() const override;
+
+    expected<unpacked_kind, operation_failure> at(std::string_view rest) override;
+
+    std::vector<unpacked_name> listed(std::string_view rest) const override;
+
+    std::string shown(std::string_view rest) const override;
 
     // Unpacks a package of the index on the first call and remembers the outcome; a failure is logged by that call alone.
     expected<void, operation_failure> unpacked(std::string_view package);
@@ -71,7 +79,7 @@ private:
 
     void read_index(const zip_layout &layout, const zip_options &options);
     void open_tree();
-    std::string shown(std::string_view entry) const;
+    std::string display(std::string_view entry) const;
     void log(const zip_failure &failure) const;
     void warn_unlisted(const unlisted_manifest &manifest) const;
     void refuse_unreadable();

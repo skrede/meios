@@ -123,8 +123,11 @@ changes onwards to a stable `v1.0.0` release.
   `archive_entry_refused`; a `package.xml` over 8 MiB refuses it with `archive_limit_exceeded`, and a damaged one with
   `unreadable_archive`. The first lookup into a package unpacks the whole of it to a scratch directory, so every file
   reaches your sink as a filesystem path, which stays readable until the source, or the stack holding it, is destroyed.
-  Names are found by their exact bytes on every operating system. `opened()` says whether the archive could be read; one
-  that could not is reported at construction and fails every lookup. So is an archive holding one entry that is refused,
+  xacro in a zip works as in a directory: `$(find arm)` gives the unpacked package's directory, and an include led by it
+  or by `package://`, a relative include, a mesh named by any of these and a `load_yaml` relative to its document are all
+  read. Names are found by their exact bytes on every operating system, also where a path is opened below that directory
+  rather than looked up by package. `opened()` says whether the archive could be read; one that could not is reported at
+  construction and fails every lookup. So is an archive holding one entry that is refused,
   with `archive_entry_refused` naming the archive and the entry, and the answer is the same on every operating system: a
   name that is absolute, holds a `..`, `.` or empty element, a backslash, a drive letter, a control character or invalid
   UTF-8, or that Windows cannot store; two names that are equal or differ only in ASCII letter case, folders included, or
@@ -132,7 +135,8 @@ changes onwards to a stable `v1.0.0` release.
   anything but a plain file or a folder. A symbolic link is refused among the last, so a repository archive holding one
   does not open. A leading `./` is dropped from a name. One damaged file refuses its whole package, whether or not the
   description names it, and so do two names that the disk the package is unpacked to takes for one. Either way the load
-  refuses, and a lower layer's copy of the package is never used instead; the archive's other packages are still served.
+  refuses, through an include marked optional too, and a lower layer's copy of the package or a file of the same name
+  beside the top-level document is never used instead; the archive's other packages are still served.
   An archive in memory opens with `zip_input::bytes(data, "robot.zip")` in place of `zip_input::file`; it behaves as the
   same archive in a file, and the name stands for it in every diagnostic. An archive that declares more than 1 GiB for
   one file, 4 GiB in total or 65,536 entries is refused with `archive_limit_exceeded` before anything is written;

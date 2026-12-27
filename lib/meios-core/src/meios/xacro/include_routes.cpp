@@ -37,8 +37,11 @@ std::filesystem::path beside_anchor(const expand_ctx &ctx, const std::string &pa
 
 bool refuse_probe(expand_ctx &ctx, pugi::xml_node in, const std::string &spelling, const std::filesystem::path &looked, const operation_failure &cause)
 {
-    const std::string reason = std::string(to_string(cause.operation)) + " failed: " + cause.native.message();
-    return missing_include(ctx, in, "xacro:include could not look for \"" + spelling + "\" at \"" + looked.string() + "\": " + reason, cause, reason);
+    const std::string reason  = std::string(to_string(cause.operation)) + " failed: " + cause.native.message();
+    const std::string message = "xacro:include could not look for \"" + spelling + "\" at \"" + looked.string() + "\": " + reason;
+    if(ends_lookup(cause))
+        return fail(ctx, locate(ctx, in), diagnostic_code::unresolved_include, cause, message);
+    return missing_include(ctx, in, message, cause, reason);
 }
 
 bool refuse_uncontained(expand_ctx &ctx, pugi::xml_node in, const std::string &written)
@@ -169,7 +172,7 @@ bool include_probed(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::p
                     bool pattern, pugi::xml_node out)
 {
     if(probe.cause)
-        return pattern ? glob_beside(ctx, in, anchor, written, out) : refuse_probe(ctx, in, written, anchor / written, *probe.cause);
+        return pattern && !ends_lookup(*probe.cause) ? glob_beside(ctx, in, anchor, written, out) : refuse_probe(ctx, in, written, anchor / written, *probe.cause);
     if(probe.uncontained)
         return refuse_uncontained(ctx, in, written);
     const std::optional<served_document> sibling = served_sibling(ctx, normalized, written);
