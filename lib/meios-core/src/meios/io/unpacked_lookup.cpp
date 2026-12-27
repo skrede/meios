@@ -5,11 +5,13 @@
 #include "meios/io/package_source.h"
 
 #include <string>
+#include <vector>
 #include <cstdint>
 #include <utility>
 #include <optional>
 #include <algorithm>
 #include <filesystem>
+#include <functional>
 
 namespace meios::detail
 {
@@ -53,6 +55,20 @@ std::optional<std::string> rest_below(const std::filesystem::path &root, const s
     return generic_utf8(written_rest(root, candidate).value_or(*folded));
 }
 
+struct held_path
+{
+    std::reference_wrapper<unpacked_tree> tree;
+    std::string rest;
+};
+
+std::optional<held_path> held_in(const unpacked_trees &trees, const std::filesystem::path &path)
+{
+    for(unpacked_tree &tree : trees)
+        if(std::optional<std::string> rest = rest_below(tree.root(), path))
+            return held_path{tree, std::move(*rest)};
+    return std::nullopt;
+}
+
 }
 
 std::optional<std::filesystem::path> folded_rest(const std::filesystem::path &root, const std::filesystem::path &candidate)
@@ -84,12 +100,22 @@ std::optional<std::filesystem::path> tree_root_of(const unpacked_trees &trees, c
     return std::nullopt;
 }
 
+std::optional<unpacked_kind> kind_in(const unpacked_trees &trees, const std::filesystem::path &path)
+{
+    const std::optional<held_path> held = held_in(trees, path);
+    return held ? std::optional{held->tree.get().kind_of(held->rest)} : std::nullopt;
+}
+
+std::optional<std::vector<unpacked_name>> names_in(const unpacked_trees &trees, const std::filesystem::path &folder)
+{
+    const std::optional<held_path> held = held_in(trees, folder);
+    return held ? std::optional{held->tree.get().listed(held->rest)} : std::nullopt;
+}
+
 unpacked_answer ask_trees(const unpacked_trees &trees, const std::filesystem::path &candidate)
 {
-    for(unpacked_tree &tree : trees)
-        if(const std::optional<std::string> rest = rest_below(tree.root(), candidate))
-            return tree.at(*rest);
-    return std::nullopt;
+    const std::optional<held_path> held = held_in(trees, candidate);
+    return held ? unpacked_answer{held->tree.get().at(held->rest)} : std::nullopt;
 }
 
 }

@@ -4,11 +4,14 @@
 #include "zip_reader.h"
 #include "zip_package.h"
 
+#include "meios/source_zip/zip_options.h"
+
 #include "meios/expected.h"
 
 #include "meios/diagnostic/diagnostic_code.h"
 
 #include <string>
+#include <vector>
 #include <filesystem>
 #include <system_error>
 
@@ -25,8 +28,10 @@ struct unpack_fault
 };
 
 // Stages the package beside the tree and renames it into place whole, so a failure or an interrupted process leaves
-// nothing where the package would be served.
-expected<void, unpack_fault> unpack_package(zip_reader &archive, const std::string &name, const zip_package &package, const std::filesystem::path &scratch_root);
+// nothing where the package would be served. Where damage refuses its entry alone, answers the paths in the package of
+// the entries left out for it, in archive order.
+expected<std::vector<std::string>, unpack_fault> unpack_package(zip_reader &archive, const std::string &name, const zip_package &package, const std::filesystem::path &scratch_root,
+                                                                zip_damage damage);
 
 }
 

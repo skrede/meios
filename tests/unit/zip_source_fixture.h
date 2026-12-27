@@ -125,9 +125,16 @@ inline std::string deflated(const std::vector<entry> &entries)
     return archived(entries, MZ_BEST_COMPRESSION);
 }
 
-inline meios::zip_source opened_at(const std::filesystem::path &archive, meios::log_sink &log)
+inline meios::zip_options accepting_damage()
 {
-    return meios::zip_source{meios::zip_input::file(archive), meios::zip_layout::by_folder(), log};
+    meios::zip_options options;
+    options.damage = meios::zip_damage::refuses_entry;
+    return options;
+}
+
+inline meios::zip_source opened_at(const std::filesystem::path &archive, meios::log_sink &log, const meios::zip_options &options = {})
+{
+    return meios::zip_source{meios::zip_input::file(archive), meios::zip_layout::by_folder(), options, log};
 }
 
 inline meios::zip_source opened(const include_tree::tree &held, const std::vector<entry> &entries, meios::log_sink &log)

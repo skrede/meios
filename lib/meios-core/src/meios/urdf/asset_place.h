@@ -51,8 +51,9 @@ asset_place place_of(const writing_file &document, const parse_context &ctx);
 // layer alone is asked.
 bool same_place(const asset_place &one, const asset_place &other);
 
-// Whether the disk holds anything there; a link to nothing and a status the filesystem could not answer both count.
-bool occupied(const asset_place &place, const std::string &uri);
+// Whether anything is there, on the disk or by the index of the tree the place lies in; a link to nothing and a status
+// the filesystem could not answer both count, and so does a file that could not be unpacked.
+bool occupied(const asset_place &place, const std::string &uri, const parse_context &ctx);
 
 // The probes log nothing, so that the order of the places alone decides what is reported.
 place_answer probe_candidate(const std::filesystem::path &candidate, const std::filesystem::path &document, const parse_context &ctx);

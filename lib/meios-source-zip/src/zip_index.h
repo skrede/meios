@@ -7,6 +7,7 @@
 #include "zip_manifests.h"
 
 #include "meios/source_zip/zip_layout.h"
+#include "meios/source_zip/zip_options.h"
 
 #include "meios/io/unpacked_tree.h"
 
@@ -39,7 +40,7 @@ class zip_index
 {
 public:
     // The entries are the archive's, validated. Only a layout by manifest reads the data of any.
-    static expected<zip_index, entry_refusal> read(zip_reader &archive, std::vector<zip_entry> entries, const zip_layout &layout);
+    static expected<zip_index, entry_refusal> read(zip_reader &archive, std::vector<zip_entry> entries, const zip_layout &layout, zip_damage damage);
 
     std::vector<std::string> packages() const;
 
@@ -62,7 +63,7 @@ private:
 
     static expected<zip_index, entry_refusal> by_folder(const zip_package &whole, std::string_view inner);
     static expected<zip_index, entry_refusal> one_package(const zip_package &whole, const std::string &name, std::string_view inner);
-    static expected<zip_index, entry_refusal> by_manifest(zip_reader &archive, const zip_package &whole);
+    static expected<zip_index, entry_refusal> by_manifest(zip_reader &archive, const zip_package &whole, zip_damage damage);
 };
 
 }

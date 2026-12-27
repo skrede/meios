@@ -32,6 +32,8 @@ source_lookup_result served(detail::zip_state &state, std::string_view package, 
     const std::optional<std::string> rest = state.index().rest_of(package, relative);
     if(!rest)
         return std::optional<resolved_asset>{};
+    if(const expected<void, operation_failure> sound = state.sound(package, *rest); !sound)
+        return unexpected<operation_failure>(sound.error());
     std::filesystem::path inside = detail::entry_path(package);
     if(!rest->empty())
         inside /= detail::entry_path(*rest);
@@ -68,7 +70,12 @@ std::optional<resolved_asset> zip_source::locate(std::string_view package, std::
 {
     m_state->log_remembered(package);
     source_lookup_result found = served(*m_state, package, relative);
-    return found ? std::move(*found) : std::nullopt;
+    if(found)
+        return std::move(*found);
+    if(const std::optional<std::string> rest = m_state->index().rest_of(package, relative))
+        if(const detail::zip_failure *damage = m_state->damage_of(package, *rest))
+            m_state->log(*damage);
+    return std::nullopt;
 }
 
 source_lookup_result zip_source::try_locate(std::string_view package, std::string_view relative)
@@ -78,7 +85,8 @@ source_lookup_result zip_source::try_locate(std::string_view package, std::strin
 
 bool zip_source::answers(std::string_view package, std::string_view relative) const
 {
-    return m_state->index().rest_of(package, relative).has_value();
+    const std::optional<std::string> rest = m_state->index().rest_of(package, relative);
+    return rest && m_state->damage_of(package, *rest) == nullptr;
 }
 
 std::optional<std::filesystem::path> zip_source::path_of(std::string_view package, std::string_view relative) const

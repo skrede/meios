@@ -34,9 +34,17 @@ expected<unpacked_kind, operation_failure> zip_state::at(std::string_view rest)
     };
     const std::optional<std::string> end = walked(rest, [&kind_on_disk](std::string_view folder) { return kind_on_disk(folder) == unpacked_kind::directory; });
     const unpacked_kind kind             = end ? kind_on_disk(*end) : unpacked_kind::missing;
+    if(ready && kind == unpacked_kind::file)
+        ready = sound(cut_rest(*end).package, cut_rest(*end).path);
     if(!ready)
         return unexpected<operation_failure>(ready.error());
     return kind;
+}
+
+unpacked_kind zip_state::kind_of(std::string_view rest) const
+{
+    const std::optional<std::string> end = walked(rest, [this](std::string_view folder) { return m_index.kind_of(folder) == unpacked_kind::directory; });
+    return end ? m_index.kind_of(*end) : unpacked_kind::missing;
 }
 
 std::vector<unpacked_name> zip_state::listed(std::string_view rest) const

@@ -36,6 +36,10 @@ unpacked_trees trees_of(const source_stack &sources);
 // Empty where no tree holds the path.
 std::optional<std::filesystem::path> tree_root_of(const unpacked_trees &trees, const std::filesystem::path &path);
 
+// By the index of the tree that holds the path, unpacking nothing; empty where none does.
+std::optional<unpacked_kind> kind_in(const unpacked_trees &trees, const std::filesystem::path &path);
+std::optional<std::vector<unpacked_name>> names_in(const unpacked_trees &trees, const std::filesystem::path &folder);
+
 unpacked_answer ask_trees(const unpacked_trees &trees, const std::filesystem::path &candidate);
 
 }

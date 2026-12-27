@@ -49,6 +49,9 @@ public:
     // of a folder the index holds and of nothing else.
     virtual expected<unpacked_kind, operation_failure> at(std::string_view rest) = 0;
 
+    // As the index alone tells it, unpacking nothing: a file there may still fail to unpack.
+    virtual unpacked_kind kind_of(std::string_view rest) const = 0;
+
     // The names in one folder, unpacking nothing.
     virtual std::vector<unpacked_name> listed(std::string_view rest) const = 0;
 

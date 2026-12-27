@@ -1,4 +1,5 @@
 #include "glob_walk.h"
+#include "glob_listing.h"
 #include "include_glob.h"
 #include "include_locate.h"
 #include "include_routes.h"
@@ -51,7 +52,7 @@ std::optional<bool> refusal(expand_ctx &ctx, pugi::xml_node in, const judged_mat
 template<typename Judge, typename Enter>
 bool include_glob(expand_ctx &ctx, pugi::xml_node in, const std::filesystem::path &base, const std::string &pattern, const std::string &written, const Judge &judge, const Enter &enter)
 {
-    const std::optional<std::vector<std::string>> matches = glob_walk(base, pattern, [&ctx, in] { return ctx.charge_work(in); });
+    const std::optional<std::vector<std::string>> matches = glob_walk(glob_listing(base, ctx.admitted.trees), pattern, [&ctx, in] { return ctx.charge_work(in); });
     if(!matches)
         return false;
     if(matches->empty())

@@ -73,14 +73,14 @@ std::optional<std::string> walked(std::string_view requested, const std::functio
     return at;
 }
 
-expected<zip_index, entry_refusal> zip_index::read(zip_reader &archive, std::vector<zip_entry> entries, const zip_layout &layout)
+expected<zip_index, entry_refusal> zip_index::read(zip_reader &archive, std::vector<zip_entry> entries, const zip_layout &layout, zip_damage damage)
 {
     const zip_package whole = whole_archive(std::move(entries));
     if(const auto *folders = std::get_if<zip_layout::folders>(&layout.m_mode))
         return by_folder(whole, folders->inner);
     if(const auto *single = std::get_if<zip_layout::single>(&layout.m_mode))
         return one_package(whole, single->name, single->inner);
-    return by_manifest(archive, whole);
+    return by_manifest(archive, whole, damage);
 }
 
 std::vector<std::string> zip_index::packages() const
@@ -171,9 +171,9 @@ expected<zip_index, entry_refusal> zip_index::one_package(const zip_package &who
     return index;
 }
 
-expected<zip_index, entry_refusal> zip_index::by_manifest(zip_reader &archive, const zip_package &whole)
+expected<zip_index, entry_refusal> zip_index::by_manifest(zip_reader &archive, const zip_package &whole, zip_damage damage)
 {
-    expected<zip_manifests, entry_refusal> manifests = read_manifests(archive, whole);
+    expected<zip_manifests, entry_refusal> manifests = read_manifests(archive, whole, damage);
     if(!manifests)
         return unexpected<entry_refusal>(manifests.error());
     zip_index index;

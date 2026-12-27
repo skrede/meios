@@ -10,7 +10,9 @@
 #include <cstdio>
 #include <memory>
 #include <string>
+#include <vector>
 #include <cstddef>
+#include <algorithm>
 #include <filesystem>
 #include <string_view>
 #include <system_error>
@@ -80,21 +82,22 @@ private:
     std::error_code m_error;
 };
 
-using unpack_result = expected<void, unpack_fault>;
+using unpack_result   = expected<void, unpack_fault>;
+using unpacked_result = expected<std::vector<std::string>, unpack_fault>;
 
-unpack_result unwritten(const std::string &entry, const std::error_code &native)
+unexpected<unpack_fault> unwritten(const std::string &entry, const std::error_code &native)
 {
     return unexpected<unpack_fault>({diagnostic_code::asset_write_failed, entry, native.message(), native});
 }
 
 // Validation passed the two as different names, so the disk folds more letters than ASCII ones or normalizes names.
-unpack_result collided(const std::string &entry)
+unexpected<unpack_fault> collided(const std::string &entry)
 {
     return unexpected<unpack_fault>(
             {diagnostic_code::archive_entry_refused, entry, "on this disk it is one file with another entry of the archive", make_error_code(zip_errc::colliding_entry)});
 }
 
-unpack_result oversized(const zip_entry &entry)
+unexpected<unpack_fault> oversized(const zip_entry &entry)
 {
     return unexpected<unpack_fault>({diagnostic_code::archive_limit_exceeded, entry.name, oversized_reason(entry), make_error_code(zip_errc::oversized_entry)});
 }
@@ -133,36 +136,58 @@ unpack_result write_file(zip_reader &archive, const zip_entry &entry, const std:
     return {};
 }
 
-unpack_result stage(zip_reader &archive, const std::string &name, const zip_package &package, const std::filesystem::path &staged)
+unpacked_result stage(zip_reader &archive, const std::string &name, const zip_package &package, const std::filesystem::path &staged, zip_damage damage)
 {
     std::error_code error;
     std::filesystem::create_directories(staged, error);
     if(error)
         return unwritten(name, error);
+    std::vector<std::string> damaged;
     std::string_view before;
     for(const auto &[rest, entry] : package.entries)
     {
         if(unpack_result made = create_folders(entry.name, rest, before, staged); !made)
-            return made;
+            return unexpected<unpack_fault>(made.error());
         if(package.holds_file(rest))
             if(unpack_result wrote = write_file(archive, entry, staged / entry_path(rest)); !wrote)
-                return wrote;
+            {
+                if(damage == zip_damage::refuses_package || wrote.error().native != zip_errc::damaged_package)
+                    return unexpected<unpack_fault>(wrote.error());
+                damaged.push_back(rest);
+            }
         before = rest;
     }
+    return damaged;
+}
+
+// Only once everything is staged: until then the file keeps its name taken, so that another entry which is the same file
+// on this disk is still refused.
+unpack_result drop(const std::vector<std::string> &damaged, const zip_package &package, const std::filesystem::path &staged)
+{
+    std::error_code error;
+    for(const std::string &rest : damaged)
+        if(std::filesystem::remove(staged / entry_path(rest), error); error)
+            return unwritten(package.entries.at(rest).name, error);
     return {};
 }
 
 }
 
-unpack_result unpack_package(zip_reader &archive, const std::string &name, const zip_package &package, const std::filesystem::path &scratch_root)
+unpacked_result unpack_package(zip_reader &archive, const std::string &name, const zip_package &package, const std::filesystem::path &scratch_root, zip_damage damage)
 {
     const scratch_dir staging(scratch_root / scratch_staging_dir);
     const std::filesystem::path staged = staging.path() / entry_path(name);
-    if(unpack_result filled = stage(archive, name, package, staged); !filled)
-        return filled;
+    unpacked_result damaged            = stage(archive, name, package, staged, damage);
+    if(!damaged)
+        return damaged;
+    if(const unpack_result dropped = drop(*damaged, package, staged); !dropped)
+        return unexpected<unpack_fault>(dropped.error());
     std::error_code error;
     std::filesystem::rename(staged, scratch_root / unpacked_tree_dir / entry_path(name), error);
-    return error ? unwritten(name, error) : unpack_result{};
+    if(error)
+        return unwritten(name, error);
+    std::ranges::sort(*damaged, {}, [&package](const std::string &rest) { return package.entries.at(rest).number; });
+    return damaged;
 }
 
 }

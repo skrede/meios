@@ -99,6 +99,24 @@ expected<std::string, entry_refusal> text_of(zip_reader &archive, const zip_entr
     return refused(entry, "its data is damaged", diagnostic_code::unreadable_archive);
 }
 
+// Empty for a manifest noted as naming no package.
+expected<std::optional<std::string>, entry_refusal> name_in(zip_reader &archive, const zip_entry &entry, zip_damage damage, std::vector<unlisted_manifest> &unlisted)
+{
+    const expected<std::string, entry_refusal> text = text_of(archive, entry);
+    if(!text && damage == zip_damage::refuses_entry && text.error().code == diagnostic_code::unreadable_archive)
+    {
+        unlisted.push_back({entry.name, std::nullopt});
+        return std::optional<std::string>{};
+    }
+    if(!text)
+        return unexpected<entry_refusal>(text.error());
+    expected<std::string, manifest_fault> name = manifest_name(*text);
+    if(name)
+        return std::optional{std::move(*name)};
+    unlisted.push_back({entry.name, name.error()});
+    return std::optional<std::string>{};
+}
+
 std::string placed(const manifest_package &package)
 {
     const std::string where = package.folder.empty() ? "at the archive's root" : "in the folder '" + shown_entry(package.folder.substr(0, package.folder.size() - 1)) + '\'';
@@ -140,25 +158,21 @@ private:
 
 }
 
-expected<zip_manifests, entry_refusal> read_manifests(zip_reader &archive, const zip_package &whole)
+expected<zip_manifests, entry_refusal> read_manifests(zip_reader &archive, const zip_package &whole, zip_damage damage)
 {
     package_list packages;
     std::vector<unlisted_manifest> unlisted;
     for(const auto &[folder, held] : package_manifests(whole))
     {
-        const zip_entry &entry                          = held;
-        const expected<std::string, entry_refusal> text = text_of(archive, entry);
-        if(!text)
-            return unexpected<entry_refusal>(text.error());
-        const expected<std::string, manifest_fault> name = manifest_name(*text);
+        const zip_entry &entry                                         = held;
+        const expected<std::optional<std::string>, entry_refusal> name = name_in(archive, entry, damage, unlisted);
         if(!name)
-        {
-            unlisted.push_back({entry.name, name.error()});
+            return unexpected<entry_refusal>(name.error());
+        if(!*name)
             continue;
-        }
-        if(std::optional<std::string> fault = package_fault(*name))
+        if(std::optional<std::string> fault = package_fault(**name))
             return refused(entry, std::move(*fault));
-        if(std::optional<std::string> clash = packages.add({*name, std::string(folder)}))
+        if(std::optional<std::string> clash = packages.add({**name, std::string(folder)}))
             return refused(entry, std::move(*clash));
     }
     return zip_manifests{packages.take(), std::move(unlisted)};

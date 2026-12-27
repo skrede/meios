@@ -31,7 +31,7 @@ bool caller_leads_to(const std::filesystem::path &file, const std::string &uri, 
 // Asked first whether anything is there, since a probe that misses canonicalizes every directory the layers state.
 std::optional<place_answer> other_copy(const asset_place &top, const std::string &uri, const std::filesystem::path &used, const parse_context &ctx)
 {
-    place_answer there = occupied(top, uri) ? probe_candidate(top.directory / uri, top.document.named, ctx) : probe_layer(top, uri, ctx);
+    place_answer there = occupied(top, uri, ctx) ? probe_candidate(top.directory / uri, top.document.named, ctx) : probe_layer(top, uri, ctx);
     return !there.file || there.file == used ? std::nullopt : std::optional{std::move(there)};
 }
 
@@ -94,7 +94,7 @@ resolved_reference resolve_between(const std::string &uri, const asset_place &wr
 
 std::optional<std::string> resolve_alone(const std::string &uri, const asset_place &place, parse_context &ctx, const source_location &loc)
 {
-    if(occupied(place, uri))
+    if(occupied(place, uri, ctx))
         return resolve_contained(place.directory / uri, ctx, loc, uri);
     const place_answer served = probe_layer(place, uri, ctx);
     if(served.file)
@@ -135,7 +135,7 @@ resolved_reference resolve_relative(const std::string &uri, const writing_file &
         return resolve_between(uri, writing, top, ctx, loc);
     // A layer that served an included file in the same directory is asked too, which a reload of the top-level document
     // alone does not repeat.
-    const bool borrowed = !top.document.served && writer.served && !occupied(top, uri);
+    const bool borrowed = !top.document.served && writer.served && !occupied(top, uri, ctx);
     const writing_file asked{top.document.named, borrowed ? writer.served : top.document.served};
     const std::optional<std::string> path = resolve_alone(uri, {asked, top.directory, top.layer_alone}, ctx, loc);
     return {path, path && borrowed ? text_from_top({uri, writing, *path, false}, top, ctx, loc) : uri};

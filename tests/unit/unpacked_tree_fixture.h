@@ -63,6 +63,16 @@ public:
         return kind_of(path);
     }
 
+    meios::detail::unpacked_kind kind_of(std::string_view rest) const override
+    {
+        const std::string path = folded(rest);
+        const auto names       = [&path](const entry &one) { return one.at == shelf::listed && one.rest == path; };
+        const auto within      = [&path](const entry &one) { return one.at == shelf::listed && one.rest.starts_with(path + '/'); };
+        if(path.empty() || std::ranges::any_of(m_entries, within))
+            return meios::detail::unpacked_kind::directory;
+        return std::ranges::any_of(m_entries, names) ? meios::detail::unpacked_kind::file : meios::detail::unpacked_kind::missing;
+    }
+
     std::vector<meios::detail::unpacked_name> listed(std::string_view rest) const override
     {
         const std::string folder = folded(rest).empty() ? "" : folded(rest) + '/';
@@ -111,15 +121,6 @@ private:
                 std::filesystem::create_directories((m_root / one.rest).parent_path());
                 std::ofstream(m_root / one.rest, std::ios::binary) << one.bytes;
             }
-    }
-
-    meios::detail::unpacked_kind kind_of(const std::string &path) const
-    {
-        const auto names  = [&path](const entry &one) { return one.at == shelf::listed && one.rest == path; };
-        const auto within = [&path](const entry &one) { return one.at == shelf::listed && one.rest.starts_with(path + '/'); };
-        if(path.empty() || std::ranges::any_of(m_entries, within))
-            return meios::detail::unpacked_kind::directory;
-        return std::ranges::any_of(m_entries, names) ? meios::detail::unpacked_kind::file : meios::detail::unpacked_kind::missing;
     }
 };
 

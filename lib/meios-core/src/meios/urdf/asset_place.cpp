@@ -8,6 +8,7 @@
 #include "meios/io/source_lookup.h"
 #include "meios/io/admitted_roots.h"
 #include "meios/io/trimmed_element.h"
+#include "meios/io/unpacked_lookup.h"
 #include "meios/io/directory_source.h"
 
 #include "meios/xacro/include_locate.h"
@@ -72,11 +73,15 @@ bool same_place(const asset_place &one, const asset_place &other)
     return one.directory == other.directory || std::filesystem::equivalent(one.directory, other.directory, error);
 }
 
-bool occupied(const asset_place &place, const std::string &uri)
+bool occupied(const asset_place &place, const std::string &uri, const parse_context &ctx)
 {
+    if(place.layer_alone || place.directory.empty())
+        return false;
+    const std::filesystem::path candidate = place.directory / uri;
+    if(const std::optional<unpacked_kind> kind = kind_in(trees_of(ctx.sources), candidate))
+        return *kind != unpacked_kind::missing;
     std::error_code error;
-    return !place.layer_alone && !place.directory.empty() &&
-            std::filesystem::symlink_status(place.directory / uri, error).type() != std::filesystem::file_type::not_found;
+    return std::filesystem::symlink_status(candidate, error).type() != std::filesystem::file_type::not_found;
 }
 
 place_answer probe_candidate(const std::filesystem::path &candidate, const std::filesystem::path &document, const parse_context &ctx)
@@ -105,7 +110,7 @@ place_answer probe_place(const asset_place &place, const std::string &uri, const
     if(place.layer_alone)
         return probe_layer(place, uri, ctx);
     place_answer beside = probe_candidate(place.directory / uri, place.document.named, ctx);
-    if(beside.file || beside.cause || beside.outside || occupied(place, uri))
+    if(beside.file || beside.cause || beside.outside || occupied(place, uri, ctx))
         return beside;
     return probe_layer(place, uri, ctx);
 }
@@ -119,7 +124,7 @@ std::optional<std::filesystem::path> led_candidate(const std::string &uri, const
 
 later_answer probe_top_level(const asset_place &top, const std::string &uri, const parse_context &ctx)
 {
-    if(occupied(top, uri))
+    if(occupied(top, uri, ctx))
         return {probe_candidate(top.directory / uri, top.document.named, ctx), std::nullopt};
     place_answer served = probe_layer(top, uri, ctx);
     if(served.file || served.cause || (served.outside && !top.layer_alone))

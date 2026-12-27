@@ -42,6 +42,14 @@ struct zip_failure
     std::string message;
 };
 
+// What unpacking a package left: the failure of the whole, or those of the entries it is served without, by their paths in
+// it.
+struct zip_outcome
+{
+    std::optional<zip_failure> failure;
+    std::map<std::string, zip_failure, std::less<>> damaged;
+};
+
 class zip_state final : public unpacked_tree
 {
 public:
@@ -57,21 +65,33 @@ public:
 
     expected<unpacked_kind, operation_failure> at(std::string_view rest) override;
 
+    unpacked_kind kind_of(std::string_view rest) const override;
+
     std::vector<unpacked_name> listed(std::string_view rest) const override;
 
     std::string shown(std::string_view rest) const override;
 
-    // Unpacks a package of the index on the first call and remembers the outcome; a failure is logged by that call alone.
+    // Unpacks a package of the index on the first call and remembers the outcome; a failure, and a warning for each entry
+    // the package is served without, is logged by that call alone.
     expected<void, operation_failure> unpacked(std::string_view package);
+
+    // Fails for a file, by its path in an unpacked package, that the package is served without.
+    expected<void, operation_failure> sound(std::string_view package, std::string_view path);
+
+    // Null for a file that is there, and for any in a package not unpacked yet.
+    const zip_failure *damage_of(std::string_view package, std::string_view path) const;
 
     const std::optional<blamed_failure> &blamed() const;
 
     // Logs again the failure, if any, that unpacked would answer from memory.
     void log_remembered(std::string_view package) const;
 
+    void log(const zip_failure &failure) const;
+
 private:
     zip_input m_input;
     std::string m_name;
+    zip_damage m_damage;
     zip_index m_index;
     zip_reader m_reader;
     scratch_dir m_scratch;
@@ -79,18 +99,19 @@ private:
     std::reference_wrapper<log_sink> m_log;
     std::optional<blamed_failure> m_latest;
     std::optional<zip_failure> m_refusal;
-    std::map<std::string, std::optional<zip_failure>, std::less<>> m_outcomes;
+    std::map<std::string, zip_outcome, std::less<>> m_outcomes;
 
     void read_index(const zip_layout &layout, const zip_options &options);
     void open_tree();
     unexpected<operation_failure> answer(const zip_failure &failure);
     std::string display(std::string_view entry) const;
-    void log(const zip_failure &failure) const;
     void warn_unlisted(const unlisted_manifest &manifest) const;
     void refuse_unreadable();
     void refuse(const entry_refusal &why);
     void refuse(diagnostic_code code, const std::string &location, const std::error_code &native, const std::string &message);
-    std::optional<zip_failure> unpack(const std::string &package);
+    zip_outcome unpack(const std::string &package);
+    zip_failure refused_package(const std::string &package, const unpack_fault &fault) const;
+    zip_failure damaged_entry(const std::string &package, const std::string &path) const;
 };
 
 }

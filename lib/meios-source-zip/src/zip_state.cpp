@@ -25,6 +25,7 @@ namespace meios::detail
 zip_state::zip_state(zip_input input, const zip_layout &layout, const zip_options &options, log_sink &log)
         : m_input(std::move(input))
         , m_name(m_input.name())
+        , m_damage(options.damage)
         , m_index()
         , m_reader(m_input.open())
         , m_scratch()
@@ -49,33 +50,9 @@ bool zip_state::opened() const
     return !m_refusal;
 }
 
-expected<void, operation_failure> zip_state::unpacked(std::string_view package)
-{
-    if(m_refusal)
-        return answer(*m_refusal);
-    auto known = m_outcomes.find(package);
-    if(known == m_outcomes.end())
-    {
-        const std::string name(package);
-        known = m_outcomes.emplace(name, unpack(name)).first;
-    }
-    if(known->second)
-        return answer(*known->second);
-    return {};
-}
-
 const std::optional<blamed_failure> &zip_state::blamed() const
 {
     return m_latest;
-}
-
-void zip_state::log_remembered(std::string_view package) const
-{
-    if(m_refusal)
-        return log(*m_refusal);
-    const auto known = m_outcomes.find(package);
-    if(known != m_outcomes.end() && known->second)
-        log(*known->second);
 }
 
 void zip_state::read_index(const zip_layout &layout, const zip_options &options)
@@ -91,7 +68,7 @@ void zip_state::read_index(const zip_layout &layout, const zip_options &options)
         return refuse_unreadable();
     if(const expected<void, entry_refusal> valid = validate_entries(*entries, options); !valid)
         return refuse(valid.error());
-    expected<zip_index, entry_refusal> index = zip_index::read(m_reader, std::move(*entries), layout);
+    expected<zip_index, entry_refusal> index = zip_index::read(m_reader, std::move(*entries), layout, m_damage);
     if(!index)
         return refuse(index.error());
     m_index = std::move(*index);
@@ -131,10 +108,14 @@ void zip_state::log(const zip_failure &failure) const
 
 void zip_state::warn_unlisted(const unlisted_manifest &manifest) const
 {
-    const bool unparsed     = manifest.fault == manifest_fault::unparsed;
     const std::string entry = display(manifest.entry);
-    const std::string what  = unparsed ? "could not parse the package manifest '" + entry + '\'' : "the package manifest '" + entry + "' holds no <name>";
-    m_log.get().log(level::warn, {entry_path(entry), 0, 0}, what + "; its folder is not listed");
+    const source_location where{entry_path(entry), 0, 0};
+    if(!manifest.fault)
+        return m_log.get().log(level::warn, diagnostic_code::unreadable_archive, where,
+                               "could not unpack the package manifest '" + entry + "': its data is damaged; its folder is not listed");
+    const bool unparsed    = *manifest.fault == manifest_fault::unparsed;
+    const std::string what = unparsed ? "could not parse the package manifest '" + entry + '\'' : "the package manifest '" + entry + "' holds no <name>";
+    m_log.get().log(level::warn, where, what + "; its folder is not listed");
 }
 
 void zip_state::refuse_unreadable()
@@ -155,21 +136,6 @@ void zip_state::refuse(diagnostic_code code, const std::string &location, const 
 {
     m_refusal = zip_failure{{operation_kind::unpack, native}, code, {entry_path(location), 0, 0}, message};
     log(*m_refusal);
-}
-
-std::optional<zip_failure> zip_state::unpack(const std::string &package)
-{
-    const expected<void, unpack_fault> done = unpack_package(m_reader, package, *m_index.package(package), m_scratch.path());
-    if(done)
-        return std::nullopt;
-    const unpack_fault &fault = done.error();
-    const std::string entry   = display(fault.entry);
-    zip_failure failure{{operation_kind::unpack, fault.native},
-                        fault.code,
-                        {entry_path(entry), 0, 0},
-                        "could not unpack '" + entry + "': " + fault.reason + "; nothing of package '" + shown_entry(package) + "' is served"};
-    log(failure);
-    return failure;
 }
 
 }

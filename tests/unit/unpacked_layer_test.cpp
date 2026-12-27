@@ -158,3 +158,30 @@ TEST_CASE("a link leading into an unpacked tree is judged by the index too", "[u
     CHECK(mesh_bytes(load_by_path(held, through + "link.stl"), "a") == "listed");
     CHECK_FALSE(load_by_path(held, through + "hidden.stl").loaded.has_value());
 }
+
+TEST_CASE("a file only the disk holds beside its document does not keep a relative package root from being tried", "[urdf][load][mesh][source]")
+{
+    const include_tree::tree held;
+    held.write("meshes/hidden.stl", "elsewhere");
+    std::filesystem::create_directories(held.root() / "here");
+    const include_tree::working_directory here(held.root() / "here");
+    layered stack;
+    stack.source(layer(held, with(meshes, "p/urdf/robot.xacro", writing("../meshes/hidden.stl"))));
+    meios::load_options opts;
+    opts.package_roots = {"../meshes"};
+    CHECK(mesh_bytes(stack.load(meios::served_reference{"p", "urdf/robot.xacro"}, opts), "a") == "elsewhere");
+}
+
+TEST_CASE("a second copy of a mesh is warned of where nothing unpacked its package yet", "[urdf][load][mesh][source]")
+{
+    const include_tree::tree held;
+    layered stack;
+    stack.source(layer(held,
+                       {{"p/urdf/robot.xacro", include_tree::robot(include_tree::include("$(find t)/urdf/deep/part.xacro")), shelf::listed},
+                        {"t/urdf/deep/part.xacro", writing("../../q/link.stl"), shelf::listed},
+                        {"t/q/link.stl", "beside the part", shelf::listed},
+                        {"q/link.stl", "beside the top", shelf::listed}}));
+    const attempt made = stack.load(meios::served_reference{"p", "urdf/robot.xacro"}, strict());
+    CHECK(mesh_bytes(made, "a") == "beside the part");
+    CHECK(asset_places_fixture::warns_of_place(made));
+}

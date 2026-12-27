@@ -126,9 +126,10 @@ changes onwards to a stable `v1.0.0` release.
   xacro in a zip works as in a directory: `$(find arm)` gives the unpacked package's directory, and an include led by it
   or by `package://`, a relative include, a mesh named by any of these and a `load_yaml` relative to its document are all
   read. Names are found by their exact bytes on every operating system, also where a path is opened below that directory
-  rather than looked up by package. `opened()` says whether the archive could be read; one that could not is reported at
-  construction and fails every lookup. So is an archive holding one entry that is refused,
-  with `archive_entry_refused` naming the archive and the entry, and the answer is the same on every operating system: a
+  rather than looked up by package. An include pattern such as `parts/*.xacro` matches the names the archive holds, those
+  of a package not unpacked yet included. `opened()` says whether the archive could be read; one that could not is
+  reported at construction and fails every lookup. So is an archive holding one entry that is refused, with
+  `archive_entry_refused` naming the archive and the entry, and the answer is the same on every operating system: a
   name that is absolute, holds a `..`, `.` or empty element, a backslash, a drive letter, a control character or invalid
   UTF-8, or that Windows cannot store; two names that are equal or differ only in ASCII letter case, folders included, or
   one that is both a file and a folder; an encrypted entry, or one stored by a method other than deflate or none; and
@@ -137,6 +138,14 @@ changes onwards to a stable `v1.0.0` release.
   description names it, and so do two names that the disk the package is unpacked to takes for one. Either way the load
   refuses, through an include marked optional too, and a lower layer's copy of the package or a file of the same name
   beside the top-level document is never used instead; the archive's other packages are still served.
+  To use an archive with a damaged file in it, set `damage` in `meios::zip_options` to `zip_damage::refuses_entry`; the
+  default is `zip_damage::refuses_package`. Its package is then served without that file. Unpacking logs one warning with
+  `unreadable_archive` for each damaged file, located at its name in the archive, and the load that unpacks the package
+  returns the warning too and no longer claims `completeness::parsed`. A load that uses the file still refuses, with
+  `zip_errc::damaged_entry`: through an optional include, a pattern that matches it, and options that let a missing asset
+  pass, too. In a `by_manifest()` archive a damaged `package.xml` is then a warning and lists no package, so a lower
+  layer may answer for it. Damage means data that does not inflate, ends early or fails its checksum; everything else an
+  archive or a package is refused for refuses as before, a file holding more data than it declares among it.
   An archive in memory opens with `zip_input::bytes(data, "robot.zip")` in place of `zip_input::file`; it behaves as the
   same archive in a file, and the name stands for it in every diagnostic. A diagnostic about a file from the archive, one
   your log hears or one a load, an expansion or a substitution returns, names it as `robot.zip!/arm/urdf/arm.xacro` with
