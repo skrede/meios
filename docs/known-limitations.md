@@ -158,8 +158,11 @@ its place, and with none a `package://` mesh or auxiliary document it declines r
 `unresolved_asset` rather than `uncontained_asset`. Give the source `try_locate` as well, failing with
 `operation_kind::contain` for a file it refuses, and it ends the lookup as the library's own layers
 do: a `package://` include, mesh or auxiliary document through it refuses under `uncontained_asset` at
-its `file:line`. The built-in lookups end at a refusal: where the first layer naming a package `p`
-finds `p`'s directory outside every directory it admits, a `$(find p)` anywhere but in an include's
+its `file:line`. A failure with `operation_kind::unpack`, for an archive or a package that could not be
+unpacked, ends the lookup too, as `ends_lookup` answers for both; the load then refuses with the
+failure's own words, under `unresolved_asset` for a mesh, `cannot_open` for an auxiliary document and
+`unresolved_include` for an include. The built-in lookups end at a refusal: where the first layer naming
+a package `p` finds `p`'s directory outside every directory it admits, a `$(find p)` anywhere but in an include's
 filename fails under `unresolved_find` at its line, and an include there, find-led or `package://p/…`,
 refuses under `uncontained_asset` at its `file:line`, optional or not and whether or not the file is
 there, and no lower layer's copy is read; a package directory that is a link to nothing is not found,

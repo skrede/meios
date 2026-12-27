@@ -542,8 +542,9 @@ texture reference, at the loaded document for an auxiliary document, and at the 
 mesh names, which `bundle` follows. The
 deployment-completeness claim is withdrawn although the asset resolved, because a layer you configured
 could not be read and the copy used may not be the one you meant. Where no layer answers, the first
-failure refuses the reference. A containment refusal is never passed over: it ends the lookup and no
-lower layer's file is used. An `xacro:include` does not pass a failing layer over either, and refuses.
+failure refuses the reference. A containment refusal is never passed over, nor is an archive or a
+package in one that could not be unpacked: either ends the lookup and no lower layer's file is used. An
+`xacro:include` does not pass a failing layer over either, and refuses.
 
 **A refusal that is the offering program's own doing carries its own code.** `asset_write_failed` is
 for a filesystem failure. An entry offered a second time to a source built to reject the second offer

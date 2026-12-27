@@ -13,6 +13,7 @@
 
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/diagnostic_code.h"
+#include "meios/diagnostic/source_location.h"
 #include "meios/diagnostic/operation_failure.h"
 
 #include <map>
@@ -25,6 +26,15 @@
 namespace meios::detail
 {
 
+// A failure as it was logged, kept so that a later load meeting it can report it again.
+struct zip_failure
+{
+    operation_failure cause;
+    diagnostic_code code;
+    source_location where;
+    std::string message;
+};
+
 class zip_state
 {
 public:
@@ -32,14 +42,17 @@ public:
 
     const zip_index &index() const;
 
-    // Set for an archive that did not open; every lookup then fails with it.
-    const std::optional<operation_failure> &refusal() const;
+    // False for an archive that was refused; every lookup then fails.
+    bool opened() const;
 
     // Holds one directory per unpacked package. Empty for an archive that did not open.
     const std::filesystem::path &tree_root() const;
 
-    // Unpacks a package of the index on the first call and remembers the outcome, a failure too.
+    // Unpacks a package of the index on the first call and remembers the outcome; a failure is logged by that call alone.
     expected<void, operation_failure> unpacked(std::string_view package);
+
+    // Logs again the failure, if any, that unpacked would answer from memory.
+    void log_remembered(std::string_view package) const;
 
 private:
     zip_input m_input;
@@ -49,14 +62,15 @@ private:
     scratch_dir m_scratch;
     std::filesystem::path m_tree_root;
     std::reference_wrapper<log_sink> m_log;
-    std::optional<operation_failure> m_refusal;
-    std::map<std::string, std::optional<operation_failure>, std::less<>> m_outcomes;
+    std::optional<zip_failure> m_refusal;
+    std::map<std::string, std::optional<zip_failure>, std::less<>> m_outcomes;
 
     void read_index();
     void open_tree();
     std::string shown(std::string_view entry) const;
+    void log(const zip_failure &failure) const;
     void refuse(diagnostic_code code, const std::string &location, const std::error_code &native, const std::string &message);
-    std::optional<operation_failure> unpack(const std::string &package);
+    std::optional<zip_failure> unpack(const std::string &package);
 };
 
 }

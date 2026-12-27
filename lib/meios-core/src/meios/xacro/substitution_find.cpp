@@ -48,14 +48,10 @@ std::optional<found_package> path_named(source_stack &sources, std::string_view 
         source_handle &layer = sources.layers()[rank];
         if(!layer.names_paths())
             continue;
-        if(!layer.answers(package, ""))
-        {
-            if(package_directory_refusal(layer, package))
-                return found_package{ std::string(package), {}, false, true, in_span, rank, {} };
-            continue;
-        }
-        if(const std::optional<resolved_asset> hit = layer.locate(package, ""))
-            return found_package{ std::string(package), named_text(*hit), false, false, in_span, rank, absolute_base(hit->named().value_or(hit->path())) };
+        if(const std::optional<resolved_asset> hit = layer.answers(package, "") ? layer.locate(package, "") : std::nullopt)
+            return found_package{ std::string(package), named_text(*hit), false, std::nullopt, in_span, rank, absolute_base(hit->named().value_or(hit->path())) };
+        if(const std::optional<operation_failure> refusal = package_directory_refusal(layer, package))
+            return found_package{ std::string(package), {}, false, refusal, in_span, rank, {} };
     }
     return std::nullopt;
 }
@@ -77,7 +73,7 @@ std::optional<std::string> find_for_include(subst_ctx &ctx, include_record &reco
         return unresolved(ctx, package);
     if(in_span)
         return refuse(ctx, diagnostic_code::unresolved_include, names_no_directory(package));
-    record.found.push_back(found_package{ std::string(package), {}, true, false, false, 0, {} });
+    record.found.push_back(found_package{ std::string(package), {}, true, std::nullopt, false, 0, {} });
     return std::string{};
 }
 

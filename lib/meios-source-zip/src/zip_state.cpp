@@ -1,5 +1,7 @@
 #include "zip_state.h"
 
+#include "meios/source_zip/zip_errc.h"
+
 #include "meios/io/entry_name.h"
 
 #include "meios/detail/narrow_text.h"
@@ -66,9 +68,9 @@ const zip_index &zip_state::index() const
     return m_index;
 }
 
-const std::optional<operation_failure> &zip_state::refusal() const
+bool zip_state::opened() const
 {
-    return m_refusal;
+    return !m_refusal;
 }
 
 const std::filesystem::path &zip_state::tree_root() const
@@ -78,6 +80,8 @@ const std::filesystem::path &zip_state::tree_root() const
 
 expected<void, operation_failure> zip_state::unpacked(std::string_view package)
 {
+    if(m_refusal)
+        return unexpected<operation_failure>(m_refusal->cause);
     auto known = m_outcomes.find(package);
     if(known == m_outcomes.end())
     {
@@ -85,8 +89,17 @@ expected<void, operation_failure> zip_state::unpacked(std::string_view package)
         known = m_outcomes.emplace(name, unpack(name)).first;
     }
     if(known->second)
-        return unexpected<operation_failure>(*known->second);
+        return unexpected<operation_failure>(known->second->cause);
     return {};
+}
+
+void zip_state::log_remembered(std::string_view package) const
+{
+    if(m_refusal)
+        return log(*m_refusal);
+    const auto known = m_outcomes.find(package);
+    if(known != m_outcomes.end() && known->second)
+        log(*known->second);
 }
 
 void zip_state::read_index()
@@ -96,13 +109,13 @@ void zip_state::read_index()
     {
         const std::error_code native = open_error(m_input.path());
         const std::string reason     = native ? native.message() : "it is not a readable zip archive";
-        return refuse(diagnostic_code::unreadable_archive, m_name, native ? native : make_error_code(std::errc::io_error), "cannot open archive '" + m_name + "': " + reason);
+        return refuse(diagnostic_code::unreadable_archive, m_name, make_error_code(zip_errc::refused_archive), "cannot open archive '" + m_name + "': " + reason);
     }
     expected<zip_index, misnamed_entry> built = zip_index::by_folder(std::move(*entries));
     if(built)
         m_index = std::move(*built);
     else
-        refuse(diagnostic_code::archive_entry_refused, shown(built.error().name), make_error_code(std::errc::io_error),
+        refuse(diagnostic_code::archive_entry_refused, shown(built.error().name), make_error_code(zip_errc::refused_archive),
                "refused archive '" + m_name + "': the name of its entry '" + shown(built.error().name) + "' " + std::string(to_string(built.error().fault)));
 }
 
@@ -125,23 +138,30 @@ std::string zip_state::shown(std::string_view entry) const
     return m_name + "!/" + std::string(entry);
 }
 
-void zip_state::refuse(diagnostic_code code, const std::string &location, const std::error_code &native, const std::string &message)
+void zip_state::log(const zip_failure &failure) const
 {
-    m_refusal = operation_failure{operation_kind::unpack, native};
-    m_log.get().log(level::error, code, source_location{entry_path(location), 0, 0}, *m_refusal, message);
+    m_log.get().log(level::error, failure.code, failure.where, failure.cause, failure.message);
 }
 
-std::optional<operation_failure> zip_state::unpack(const std::string &package)
+void zip_state::refuse(diagnostic_code code, const std::string &location, const std::error_code &native, const std::string &message)
+{
+    m_refusal = zip_failure{{operation_kind::unpack, native}, code, {entry_path(location), 0, 0}, message};
+    log(*m_refusal);
+}
+
+std::optional<zip_failure> zip_state::unpack(const std::string &package)
 {
     const expected<void, unpack_fault> done = unpack_package(m_reader, package, *m_index.package(package), m_scratch.path());
     if(done)
         return std::nullopt;
     const unpack_fault &fault = done.error();
-    const operation_failure cause{operation_kind::unpack, fault.native};
-    const std::string entry = shown(fault.entry);
-    m_log.get().log(level::error, fault.code, source_location{entry_path(entry), 0, 0}, cause,
-                    "could not unpack '" + entry + "': " + fault.reason + "; nothing of package '" + package + "' is served");
-    return cause;
+    const std::string entry   = shown(fault.entry);
+    zip_failure failure{{operation_kind::unpack, fault.native},
+                        fault.code,
+                        {entry_path(entry), 0, 0},
+                        "could not unpack '" + entry + "': " + fault.reason + "; nothing of package '" + package + "' is served"};
+    log(failure);
+    return failure;
 }
 
 }

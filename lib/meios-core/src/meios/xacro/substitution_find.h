@@ -1,6 +1,8 @@
 #ifndef HPP_GUARD_MEIOS_XACRO_SUBSTITUTION_FIND_H
 #define HPP_GUARD_MEIOS_XACRO_SUBSTITUTION_FIND_H
 
+#include "meios/diagnostic/operation_failure.h"
+
 #include <string>
 #include <vector>
 #include <cstddef>
@@ -20,7 +22,7 @@ struct found_package
     std::string package;
     std::string directory;
     bool byte_served;
-    bool refused;
+    std::optional<operation_failure> refusal;
     bool in_span;
     std::size_t layer;
     std::filesystem::path located;

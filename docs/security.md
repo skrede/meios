@@ -30,9 +30,12 @@ still refused.
 
 One lookup falls short of this. A source your program writes with `locate` alone has no way to report a
 refusal, so what it declines is a miss: a lower layer holding the name answers, and with none a mesh or
-an auxiliary document refuses under `unresolved_asset`. Give such a source `try_locate`, failing with
-`operation_kind::contain` for a file it refuses, and the lookup ends there; [known
-limitations](known-limitations.md#sources-and-resolution) states it.
+an auxiliary document refuses under `unresolved_asset`. Give such a source `try_locate`, and the lookup
+ends where it fails with a refusal: `operation_kind::contain` for a file outside its directories,
+`operation_kind::unpack` for an archive, or a package in one, that could not be unpacked. A source or a
+driver of your own that asks layers in turn asks `ends_lookup` whether a failure is one of these; after
+any other failure the next layer is asked. [Known limitations](known-limitations.md#sources-and-resolution)
+states it.
 
 When the bundle writer writes, every destination must lie inside the output directory; one that does
 not is refused with a located diagnostic and nothing is written. The rule, the roots and the one way

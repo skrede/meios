@@ -118,6 +118,14 @@ bool refuse_package_uncontained(expand_ctx &ctx, pugi::xml_node in, const std::s
     return fail(ctx, in, diagnostic_code::uncontained_asset, "xacro:include target \"package://" + package + '/' + written + "\" leads out of every directory its source admits");
 }
 
+bool refuse_package(expand_ctx &ctx, pugi::xml_node in, const std::string &package, const std::string &written, const operation_failure &cause)
+{
+    if(cause.operation == operation_kind::contain)
+        return refuse_package_uncontained(ctx, in, package, written);
+    return fail(ctx, locate(ctx, in), diagnostic_code::unresolved_include, cause,
+                "xacro:include target \"package://" + package + '/' + written + "\" is in " + refused_by_source(package, cause));
+}
+
 bool include_missing(expand_ctx &ctx, pugi::xml_node in, const std::string &package, const std::string &normalized, const std::string &written, const std::string &relative)
 {
     if(declined_by_containment(ctx.sources, package, relative))
@@ -147,7 +155,7 @@ bool include_from_sources(expand_ctx &ctx, pugi::xml_node in, const std::string 
     const std::string relative = package_lookup(normalized, written);
     served_lookup found        = locate_served(ctx.sources, package, relative, ctx.log);
     if(!found)
-        return refuse_package_uncontained(ctx, in, package, written);
+        return refuse_package(ctx, in, package, written, found.error());
     if(!*found)
         return include_missing(ctx, in, package, normalized, written, relative);
     served_hit &hit = **found;

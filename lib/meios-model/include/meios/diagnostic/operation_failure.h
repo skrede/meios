@@ -58,6 +58,13 @@ struct operation_failure
     std::error_code native;
 };
 
+// Whether a layer refused what it was asked for, so that no lower layer's copy may stand in; after any other failure the
+// next layer is asked.
+constexpr bool ends_lookup(const operation_failure &failure) noexcept
+{
+    return failure.operation == operation_kind::contain || failure.operation == operation_kind::unpack;
+}
+
 }
 
 #endif

@@ -1,5 +1,7 @@
 #include "zip_unpack.h"
 
+#include "meios/source_zip/zip_errc.h"
+
 #include "meios/io/entry_name.h"
 #include "meios/io/scratch_dir.h"
 
@@ -109,7 +111,7 @@ unpack_result write_file(zip_reader &archive, const zip_entry &entry, const std:
     if(file.error())
         return unwritten(entry.name, file.error());
     if(!extracted || file.written() != entry.bytes)
-        return unexpected<unpack_fault>({diagnostic_code::unreadable_archive, entry.name, "its data is damaged", make_error_code(std::errc::io_error)});
+        return unexpected<unpack_fault>({diagnostic_code::unreadable_archive, entry.name, "its data is damaged", make_error_code(zip_errc::damaged_package)});
     return {};
 }
 

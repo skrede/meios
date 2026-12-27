@@ -42,9 +42,14 @@ std::optional<operation_failure> package_directory_refusal(source_handle &layer,
     if(!layer.names_paths())
         return std::nullopt;
     const source_lookup_result found = layer.try_locate(package, "");
-    if(!found && found.error().operation == operation_kind::contain)
+    if(!found && ends_lookup(found.error()))
         return found.error();
     return std::nullopt;
+}
+
+std::string refused_by_source(std::string_view package, const operation_failure &cause)
+{
+    return "package \"" + std::string(package) + "\", which its source could not " + std::string(to_string(cause.operation)) + ": " + cause.native.message();
 }
 
 beside_probe probe_contained(const contained_read_result &contained)

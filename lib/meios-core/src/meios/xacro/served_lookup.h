@@ -31,7 +31,7 @@ using served_lookup = expected<std::optional<served_hit>, operation_failure>;
 
 // The stack asks its layers in rank order and keeps the first answer, so the first to answer served
 // it; each is asked once, since a layer reports through its own sink and a repeat repeats its records.
-// The error arm is the containment refusal the stack ended at; every other failure moves the stack on.
+// The error arm is the refusal the stack ended at; every other failure moves the stack on.
 served_lookup locate_served(source_stack &sources, std::string_view package, std::string_view relative, log_sink &log);
 
 // Through the stack's typed lookup: the error arm is any failure it ended at, and a layer passed over is warned about at

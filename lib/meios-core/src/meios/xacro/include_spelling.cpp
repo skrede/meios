@@ -1,5 +1,6 @@
 #include "eval_equality.h"
 #include "expand_context.h"
+#include "include_locate.h"
 #include "include_target.h"
 #include "include_spelling.h"
 #include "structural_detail.h"
@@ -18,6 +19,7 @@
 
 #include "meios/diagnostic/expansion_error.h"
 #include "meios/diagnostic/diagnostic_code.h"
+#include "meios/diagnostic/operation_failure.h"
 
 #include <pugixml.hpp>
 
@@ -143,8 +145,12 @@ std::optional<include_target> refused_route(expand_ctx &ctx, pugi::xml_node in, 
     if(whole.found.size() == 1 && (whole.text.empty() || is_separator(whole.text.front())))
         if(std::optional<include_target> above = overlaid(ctx, package_hit{ refused, 0 }, whole.text))
             return above;
-    fail(ctx, in, diagnostic_code::uncontained_asset,
-         "xacro:include target \"" + std::string(raw) + "\" names package \"" + refused.package + "\", whose directory lies outside every directory its source admits");
+    if(refused.refusal->operation != operation_kind::contain)
+        fail(ctx, locate(ctx, in), diagnostic_code::unresolved_include, *refused.refusal,
+             "xacro:include target \"" + std::string(raw) + "\" names " + refused_by_source(refused.package, *refused.refusal));
+    else
+        fail(ctx, in, diagnostic_code::uncontained_asset,
+             "xacro:include target \"" + std::string(raw) + "\" names package \"" + refused.package + "\", whose directory lies outside every directory its source admits");
     return std::nullopt;
 }
 
@@ -152,7 +158,7 @@ std::optional<include_target> refused_route(expand_ctx &ctx, pugi::xml_node in, 
 // under the directory that find's own layer located, so no lower layer's copy of the package stands in.
 std::optional<include_target> route(expand_ctx &ctx, pugi::xml_node in, std::string_view raw, spelled whole)
 {
-    const std::vector<found_package>::const_iterator refused = std::ranges::find_if(whole.found, &found_package::refused);
+    const std::vector<found_package>::const_iterator refused = std::ranges::find_if(whole.found, [](const found_package &each) { return each.refusal.has_value(); });
     if(refused != whole.found.end())
         return refused_route(ctx, in, raw, whole, *refused);
     const std::vector<found_package>::const_iterator served = std::ranges::find_if(whole.found, &found_package::byte_served);

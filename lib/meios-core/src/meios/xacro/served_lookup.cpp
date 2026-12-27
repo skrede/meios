@@ -46,7 +46,7 @@ struct observed_layer
                 found = unexpected<operation_failure>(*directory);
         if(found && *found && !served.get())
             served.get() = rank;
-        if(!found && found.error().operation == operation_kind::contain)
+        if(!found && ends_lookup(found.error()))
             refusal.get() = found.error();
         return found;
     }

@@ -114,11 +114,17 @@ changes onwards to a stable `v1.0.0` release.
   archive is a package. The first lookup into a package unpacks the whole of it to a scratch directory, so every file
   reaches your sink as a filesystem path, which stays readable until the source, or the stack holding it, is destroyed.
   Names are found by their exact bytes on every operating system. `opened()` says whether the archive could be read; one
-  that could not is reported once, at construction, and serves nothing. It is its own target and installed component,
-  `meios::source-zip`, built with `MEIOS_SOURCE_ZIP_SUPPORT` (default `OFF`), and needs miniz and no other meios target
-  than the core ones.
+  that could not is reported at construction and fails every lookup. One damaged file refuses its whole package, whether
+  or not the description names it. Either way the load refuses, and a lower layer's copy of the package is never used
+  instead; the archive's other packages are still served. The failure a lookup answers carries a `meios::zip_errc`
+  (`meios/source_zip/zip_errc.h`), or the operating system's code where a file could not be written. It is its own
+  target and installed component, `meios::source-zip`, built with `MEIOS_SOURCE_ZIP_SUPPORT` (default `OFF`), and needs
+  miniz and no other meios target than the core ones.
 - `meios::operation_kind::unpack`, the operation a source reports when an archive or a package in it could not be
   unpacked. **Breaking** for an exhaustive `switch` over the enumeration, which needs an arm for it.
+- `meios::ends_lookup(const operation_failure &)`, in `meios/diagnostic/operation_failure.h`: whether a layer's failure
+  is a refusal that ends a lookup, true for `operation_kind::contain` and `operation_kind::unpack`. A program that asks
+  layers in turn itself asks it where it compared with `contain`.
 
 ### Changed
 
@@ -273,6 +279,9 @@ changes onwards to a stable `v1.0.0` release.
   A program that parses the text of `meios::expand` itself still gets the top-level document's directory alone.
 - **Breaking.** `meios::parse_context` gains a last member, `origins`, which `load` fills in, so a brace initializer
   listing every earlier member warns under `-Wextra` (`-Wmissing-field-initializers`). Leave it empty.
+- A lookup through a `source_stack` ends at a layer that fails with `operation_kind::unpack`, as it does at one that
+  fails with `operation_kind::contain`: no lower layer is asked and the load refuses. This concerns a source of your own
+  that answers it; no source of the library did before the zip source. Any other failure is passed over as before.
 
 ### Fixed
 

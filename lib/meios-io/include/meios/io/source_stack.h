@@ -23,10 +23,10 @@ namespace meios
 
 // Index 0 has the highest precedence; a lower layer that could also answer is reported as an info shadow diagnostic. A
 // layer modeling answers is asked through it alone, so its refusal cannot fail a lookup a higher layer answered; any
-// other through locate, with whatever that logs or writes. Either lookup ends at a layer's containment refusal, so no
-// lower layer's copy of a file it refused is read; the logging lookup asks a layer's typed lookup first and its logging
-// lookup only after a failure, so the layer logs its own record of it. A layer that fails otherwise is passed over; the
-// typed lookup warns about it once a lower layer answers, and returns the first such failure where none does.
+// other through locate, with whatever that logs or writes. Either lookup ends at a layer's refusal, as ends_lookup tells
+// it, so no lower layer's copy of what it refused is read; the logging lookup asks a layer's typed lookup first and its
+// logging lookup only after a failure, so the layer logs its own record of it. A layer that fails otherwise is passed
+// over; the typed lookup warns about it once a lower layer answers, and returns the first such failure where none does.
 class source_stack
 {
     struct layer_failure
@@ -113,7 +113,7 @@ private:
 
     static bool refused(const std::vector<layer_failure> &failures)
     {
-        return !failures.empty() && failures.back().cause.operation == operation_kind::contain;
+        return !failures.empty() && ends_lookup(failures.back().cause);
     }
 
     static std::optional<resolved_asset> ask(source_handle &layer, std::string_view pkg, std::string_view rel, bool &refused)
@@ -121,7 +121,7 @@ private:
         source_lookup_result found = layer.try_locate(pkg, rel);
         if(found)
             return std::move(*found);
-        refused = found.error().operation == operation_kind::contain;
+        refused = ends_lookup(found.error());
         return layer.locate(pkg, rel);
     }
 

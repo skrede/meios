@@ -4,11 +4,13 @@
 #include "xacro_include_tree.h"
 #include "load_asset_places_fixture.h"
 
+#include <meios/source_zip/zip_errc.h>
 #include <meios/source_zip/zip_input.h>
 #include <meios/source_zip/zip_layout.h>
 #include <meios/source_zip/zip_source.h>
 
 #include <meios/diagnostic/log_sink.h>
+#include <meios/diagnostic/operation_failure.h>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -17,6 +19,8 @@
 #include <string>
 #include <vector>
 #include <cstddef>
+#include <optional>
+#include <algorithm>
 #include <filesystem>
 
 namespace zip_source_fixture
@@ -44,6 +48,41 @@ inline std::string archived(const std::vector<entry> &entries, mz_uint level = M
     return bytes;
 }
 
+// Where the entry's stored bytes begin: APPNOTE 4.3.7 puts the name and an extra field after a fixed 30 bytes.
+inline std::size_t data_of(const std::string &archive, const std::string &name)
+{
+    std::size_t header = archive.find("PK\3\4");
+    while(header != std::string::npos && archive.compare(header + 30, name.size(), name) != 0)
+        header = archive.find("PK\3\4", header + 1);
+    REQUIRE(header != std::string::npos);
+    const auto byte = [&archive, header](std::size_t at) { return static_cast<std::size_t>(static_cast<unsigned char>(archive[header + at])); };
+    return header + 30 + byte(26) + 256 * byte(27) + byte(28) + 256 * byte(29);
+}
+
+inline std::string flipped(std::string archive, const std::string &name)
+{
+    const std::size_t at = data_of(archive, name);
+    archive[at]          = static_cast<char>(~archive[at]);
+    return archive;
+}
+
+// The central directory then declares one byte more than the entry's data holds. APPNOTE 4.3.12: the declared size
+// stands at byte 24 of the record, the name at byte 46.
+inline std::string cut_short(std::string archive, const std::string &name)
+{
+    std::size_t record = archive.find("PK\1\2");
+    while(record != std::string::npos && archive.compare(record + 46, name.size(), name) != 0)
+        record = archive.find("PK\1\2", record + 1);
+    REQUIRE(record != std::string::npos);
+    ++archive[record + 24];
+    return archive;
+}
+
+inline std::string deflated(const std::vector<entry> &entries)
+{
+    return archived(entries, MZ_BEST_COMPRESSION);
+}
+
 inline meios::zip_source opened_at(const std::filesystem::path &archive, meios::log_sink &log)
 {
     return meios::zip_source{meios::zip_input::file(archive), meios::zip_layout::by_folder(), log};
@@ -59,6 +98,13 @@ inline std::vector<entry> arm()
     return {{"arm/urdf/arm.urdf", asset_places_fixture::part_writing("package://arm/meshes/link.stl")},
             {"arm/meshes/link.stl", std::string("solid\0link", 10)},
             {"arm/materials/textures/wood.png", "wood"}};
+}
+
+// A find's own error carries no cause, so there the source's record gives it.
+inline bool blames(const asset_places_fixture::attempt &made, meios::zip_errc error)
+{
+    const auto caused = [error](const std::optional<meios::operation_failure> &cause) { return cause && cause->operation == meios::operation_kind::unpack && cause->native == error; };
+    return !made.loaded && (caused(made.loaded.error().cause) || std::ranges::any_of(made.records, caused, &asset_places_fixture::noted::cause));
 }
 
 }

@@ -25,9 +25,7 @@ namespace
 // The package is unpacked before the path is looked up, so one that failed fails a lookup of a file it does not hold.
 source_lookup_result served(detail::zip_state &state, std::string_view package, std::string_view relative)
 {
-    if(state.refusal())
-        return unexpected<operation_failure>(*state.refusal());
-    if(state.index().package(package) == nullptr)
+    if(state.opened() && state.index().package(package) == nullptr)
         return std::optional<resolved_asset>{};
     if(const expected<void, operation_failure> unpacked = state.unpacked(package); !unpacked)
         return unexpected<operation_failure>(unpacked.error());
@@ -53,7 +51,7 @@ zip_source::~zip_source()                                 = default;
 
 bool zip_source::opened() const
 {
-    return !m_state->refusal();
+    return m_state->opened();
 }
 
 capability_descriptor zip_source::capabilities()
@@ -63,6 +61,7 @@ capability_descriptor zip_source::capabilities()
 
 std::optional<resolved_asset> zip_source::locate(std::string_view package, std::string_view relative)
 {
+    m_state->log_remembered(package);
     source_lookup_result found = served(*m_state, package, relative);
     return found ? std::move(*found) : std::nullopt;
 }
