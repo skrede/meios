@@ -56,4 +56,16 @@ void append_geometry(pugi::xml_node parent, const geometry<double> &geom,
         append_sphere(node, *sphere_shape);
 }
 
+void rewrite_references(pugi::xml_node node, const std::map<std::string, std::string> &remap)
+{
+    if(pugi::xml_attribute file = node.attribute("filename"))
+    {
+        const auto hit = remap.find(file.value());
+        if(hit != remap.end())
+            file.set_value(hit->second.c_str());
+    }
+    for(pugi::xml_node child : node.children())
+        rewrite_references(child, remap);
+}
+
 }

@@ -2,7 +2,7 @@
 if(TARGET meios_source-zip)
     foreach(aspect IN ITEMS load exact lifetime stack damage hostile accepted folding limits bytes layout manifest tree xacro display
                             display_records display_success display_direct
-                            display_remembered)
+                            display_remembered flatten flatten_extension flatten_relative)
         set(zip_source_src ${CMAKE_CURRENT_SOURCE_DIR}/unit/zip_source_${aspect}_test.cpp)
         if(EXISTS ${zip_source_src})
             add_executable(zip_source_${aspect}_test ${zip_source_src})

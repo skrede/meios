@@ -106,7 +106,7 @@ void zip_state::open_tree()
     if(root)
     {
         m_scratch   = scratch_dir(*root);
-        m_tree_root = *root / zip_tree_dir;
+        m_tree_root = *root / unpacked_tree_dir;
         std::filesystem::create_directory(m_tree_root, native);
     }
     if(native)

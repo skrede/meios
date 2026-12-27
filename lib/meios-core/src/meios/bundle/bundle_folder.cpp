@@ -2,6 +2,7 @@
 #include "meios/bundle/manifest.h"
 #include "meios/bundle/urdf_writer.h"
 #include "meios/bundle/package_writer.h"
+#include "meios/bundle/packaged_model.h"
 #include "meios/bundle/scanner_registry.h"
 
 #include "meios/io/source_stack.h"
@@ -80,7 +81,9 @@ asset_manifest bundle_to_folder(const model<double> &robot, source_stack &source
                                 scanner_registry &registry, const folder_request &request,
                                 emit_result &out, log_sink &log)
 {
-    return bundle_impl(robot, sources, registry, request, out, log);
+    detail::showing_log_sink showing(sources, log);
+    const detail::packaged_model packaged(robot, detail::packaged_scope::extensions, sources, showing);
+    return bundle_impl(packaged.robot(), sources, registry, request, out, log);
 }
 
 }

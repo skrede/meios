@@ -2,7 +2,6 @@
 
 #include "meios/io/source_stack.h"
 #include "meios/io/source_handle.h"
-#include "meios/io/package_source.h"
 #include "meios/io/directory_source.h"
 
 #include <filesystem>
@@ -47,10 +46,7 @@ void admit_layers(root_set &set, source_stack &sources)
 
 void admit_unpacked(root_set &set, source_stack &sources)
 {
-    set.trees.clear();
-    for(const source_handle &layer : sources.layers())
-        if(const held_tree tree = unpacked_by(layer))
-            set.trees.push_back(*tree);
+    set.trees = trees_of(sources);
 }
 
 root_set joined(root_set first, const root_set &second)

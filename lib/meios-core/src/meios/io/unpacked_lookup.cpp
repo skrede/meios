@@ -1,5 +1,9 @@
 #include "unpacked_lookup.h"
 
+#include "meios/io/source_stack.h"
+#include "meios/io/source_handle.h"
+#include "meios/io/package_source.h"
+
 #include <string>
 #include <cstdint>
 #include <utility>
@@ -61,6 +65,23 @@ std::string generic_utf8(const std::filesystem::path &path)
 {
     const std::u8string text = path.generic_u8string();
     return {text.begin(), text.end()};
+}
+
+unpacked_trees trees_of(const source_stack &sources)
+{
+    unpacked_trees trees;
+    for(const source_handle &layer : sources.layers())
+        if(const held_tree tree = unpacked_by(layer))
+            trees.push_back(*tree);
+    return trees;
+}
+
+std::optional<std::filesystem::path> tree_root_of(const unpacked_trees &trees, const std::filesystem::path &path)
+{
+    for(const unpacked_tree &tree : trees)
+        if(folded_rest(tree.root(), path))
+            return tree.root();
+    return std::nullopt;
 }
 
 unpacked_answer ask_trees(const unpacked_trees &trees, const std::filesystem::path &candidate)

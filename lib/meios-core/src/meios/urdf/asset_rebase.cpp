@@ -3,6 +3,8 @@
 #include "asset_rebase.h"
 #include "asset_report.h"
 
+#include "meios/bundle/packaged_text.h"
+
 #include "meios/io/source_stack.h"
 #include "meios/io/source_lookup.h"
 #include "meios/io/directory_source.h"
@@ -38,6 +40,19 @@ std::optional<std::string> spelled(const std::filesystem::path &path)
     {
         return std::nullopt;
     }
+}
+
+std::optional<std::string> text_of_file(const std::filesystem::path &file, const parse_context &ctx)
+{
+    const std::optional<std::string> packaged = packaged_file(trees_of(ctx.sources), file);
+    return packaged ? packaged : spelled(file);
+}
+
+// A relative path from one side of an unpacked tree's edge to the other climbs through the temporary directory.
+bool crosses_a_tree(const std::filesystem::path &file, const asset_place &top, const parse_context &ctx)
+{
+    const unpacked_trees trees = trees_of(ctx.sources);
+    return !trees.empty() && tree_root_of(trees, file) != tree_root_of(trees, located_key(top.directory));
 }
 
 // Empty where the two have no root in common, such as on two drives.
@@ -102,8 +117,10 @@ std::optional<std::string> package_text(const answered_reference &answered)
 
 // The path as named comes first, since it keeps the names the author knows; through a linked directory it may lead
 // elsewhere, and there the canonical one does not.
-std::vector<std::optional<std::string>> relative_texts(const answered_reference &answered, const asset_place &top)
+std::vector<std::optional<std::string>> relative_texts(const answered_reference &answered, const asset_place &top, const parse_context &ctx)
 {
+    if(!answered.scratch && crosses_a_tree(answered.file, top, ctx))
+        return {};
     const std::optional<std::string> canonical = path_from(located_key(top.directory), answered.file);
     if(!answered.scratch && !top.layer_alone && answered.writing.layer_alone)
         return {canonical};
@@ -115,12 +132,12 @@ std::vector<std::optional<std::string>> relative_texts(const answered_reference 
     return {path_from(under, sibling_spelled(*answered.writing.document.served, answered.uri)->relative)};
 }
 
-std::vector<std::optional<std::string>> candidate_texts(const answered_reference &answered, const asset_place &top)
+std::vector<std::optional<std::string>> candidate_texts(const answered_reference &answered, const asset_place &top, const parse_context &ctx)
 {
-    std::vector<std::optional<std::string>> texts = relative_texts(answered, top);
+    std::vector<std::optional<std::string>> texts = relative_texts(answered, top, ctx);
     texts.insert(in_package_of(top, answered.writing) ? texts.end() : texts.begin(), package_text(answered));
     if(!answered.scratch)
-        texts.push_back(spelled(answered.file));
+        texts.push_back(text_of_file(answered.file, ctx));
     return texts;
 }
 
@@ -134,11 +151,11 @@ bool reaches(const std::string &text, const std::filesystem::path &file, const a
 
 std::string rebased_text(const answered_reference &answered, const asset_place &top, parse_context &ctx, const source_location &loc)
 {
-    const std::vector<std::optional<std::string>> texts = candidate_texts(answered, top);
+    const std::vector<std::optional<std::string>> texts = candidate_texts(answered, top, ctx);
     const auto faithful = std::ranges::find_if(texts, [&](const std::optional<std::string> &text) { return text && reaches(*text, answered.file, top, ctx); });
     if(faithful != texts.end())
         return **faithful;
-    const std::string text = (answered.scratch ? package_text(answered) : spelled(answered.file)).value_or(answered.uri);
+    const std::string text = (answered.scratch ? package_text(answered) : text_of_file(answered.file, ctx)).value_or(answered.uri);
     warn_unfaithful(ctx, loc, answered.uri, answered.writing, text);
     return text;
 }

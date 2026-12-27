@@ -13,6 +13,11 @@
 #include <filesystem>
 #include <functional>
 
+namespace meios
+{
+class source_stack;
+}
+
 namespace meios::detail
 {
 
@@ -25,6 +30,11 @@ using unpacked_answer = std::optional<expected<unpacked_kind, operation_failure>
 std::optional<std::filesystem::path> folded_rest(const std::filesystem::path &root, const std::filesystem::path &candidate);
 
 std::string generic_utf8(const std::filesystem::path &path);
+
+unpacked_trees trees_of(const source_stack &sources);
+
+// Empty where no tree holds the path.
+std::optional<std::filesystem::path> tree_root_of(const unpacked_trees &trees, const std::filesystem::path &path);
 
 unpacked_answer ask_trees(const unpacked_trees &trees, const std::filesystem::path &candidate);
 

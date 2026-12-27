@@ -27,7 +27,8 @@ struct answered_reference
 bool reaches(const std::string &text, const std::filesystem::path &file, const asset_place &top, const parse_context &ctx);
 
 // The text under which the top-level document names the file: a path from its directory, a package:// reference or an
-// absolute path. Each is used only where a reload reaches the file by it; where none does, a warning says so.
+// absolute path; a file in an unpacked tree gets no path that names or climbs through its scratch directory. Each is used
+// only where a reload reaches the file by it; where none does, a warning says so.
 std::string rebased_text(const answered_reference &answered, const asset_place &top, parse_context &ctx, const source_location &loc);
 
 // The text as written where it reaches the file from the top-level document too.

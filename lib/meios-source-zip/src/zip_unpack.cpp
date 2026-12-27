@@ -4,6 +4,7 @@
 
 #include "meios/io/entry_name.h"
 #include "meios/io/scratch_dir.h"
+#include "meios/io/unpacked_tree.h"
 
 #include <cerrno>
 #include <cstdio>
@@ -160,7 +161,7 @@ unpack_result unpack_package(zip_reader &archive, const std::string &name, const
     if(unpack_result filled = stage(archive, name, package, staged); !filled)
         return filled;
     std::error_code error;
-    std::filesystem::rename(staged, scratch_root / zip_tree_dir / entry_path(name), error);
+    std::filesystem::rename(staged, scratch_root / unpacked_tree_dir / entry_path(name), error);
     return error ? unwritten(name, error) : unpack_result{};
 }
 

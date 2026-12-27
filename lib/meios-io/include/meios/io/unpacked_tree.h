@@ -14,6 +14,10 @@
 namespace meios::detail
 {
 
+// The directory of its own scratch directory a layer unpacks into. A layer serving bytes puts its packages' directories in
+// the same place, so the name is one no package is likely to have: an unpacked path is told by its text alone.
+inline constexpr std::string_view unpacked_tree_dir = "meios-zip";
+
 enum class unpacked_kind : std::uint8_t
 {
     missing,

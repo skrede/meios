@@ -35,21 +35,26 @@ struct urdf_writer::document
 namespace
 {
 
-void rewrite_node(pugi::xml_node node, const std::map<std::string, std::string> &remap)
-{
-    if(pugi::xml_attribute file = node.attribute("filename"))
-    {
-        const auto hit = remap.find(file.value());
-        if(hit != remap.end())
-            file.set_value(hit->second.c_str());
-    }
-    for(pugi::xml_node child : node.children())
-        rewrite_node(child, remap);
-}
-
 source_location located(const source_location &loc, const std::string &bundle_name)
 {
     return loc.file.empty() ? source_location{ bundle_name, 0, 0 } : loc;
+}
+
+// A planner has rewritten each reference that resolved, so none is stranded behind one.
+emit_status judged(pugi::xml_node root, const std::vector<reference_record> &refs, bool planned, const source_location &at, log_sink &log)
+{
+    if(const std::optional<std::string> holder = detail::unencodable_holder(root))
+    {
+        log.log(level::error, at, *holder + " holds a character XML 1.0 cannot encode");
+        return emit_status::xml_unencodable;
+    }
+    std::optional<std::string> fault = detail::scratch_holder(root);
+    if(!fault && !planned)
+        fault = detail::stranded_reference(refs);
+    if(!fault)
+        return emit_status::ok;
+    log.log(level::error, diagnostic_code::unwritable_model, at, *fault + "; pass the sources to flatten to have references and extensions name it as package://");
+    return emit_status::unwritable;
 }
 
 }
@@ -130,7 +135,7 @@ void urdf_writer::apply_rewrite()
     if(!m_plan_cb.valid())
         return;
     const std::map<std::string, std::string> remap = m_plan_cb(m_refs);
-    rewrite_node(m_doc->root, remap);
+    detail::rewrite_references(m_doc->root, remap);
 }
 
 void urdf_writer::warn_unplaced(const extension &item)
@@ -173,15 +178,9 @@ void urdf_writer::finish()
     if(m_result.status == emit_status::unwritable)
         return;
     m_result.assets_seen = m_refs.size();
-    if(const std::optional<std::string> holder = detail::unencodable_holder(m_doc->root))
-    {
-        m_log.log(level::error, source_location{ m_bundle_name, 0, 0 },
-                  *holder + " holds a character XML 1.0 cannot encode");
-        m_result.status = emit_status::xml_unencodable;
-        return;
-    }
-    detail::save_document(m_doc->doc, m_out);
-    m_result.status = emit_status::ok;
+    m_result.status = judged(m_doc->root, m_refs, m_plan_cb.valid(), { m_bundle_name, 0, 0 }, m_log);
+    if(m_result.status == emit_status::ok)
+        detail::save_document(m_doc->doc, m_out);
 }
 
 const emit_result &urdf_writer::status() const

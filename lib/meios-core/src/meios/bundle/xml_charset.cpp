@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <ostream>
 #include <optional>
+#include <functional>
 #include <string_view>
 
 namespace meios::detail
@@ -118,22 +119,30 @@ void set_record_text(pugi::xml_node text_node, std::string_view text)
 
 // Pre-order with an explicit stack, so the first holder reported is the first in the document and an extension tree
 // costs no call stack.
-std::optional<std::string> unencodable_holder(pugi::xml_node root)
+std::optional<text_holder> first_holder(pugi::xml_node root, const std::function<bool(std::string_view)> &holds)
 {
     std::vector<pugi::xml_node> open{ root };
     while(!open.empty())
     {
         const pugi::xml_node node = open.back();
         open.pop_back();
-        if(node.type() == pugi::node_pcdata && !xml10_char_ok(node.value()))
-            return "the text of <" + std::string(node.parent().name()) + ">";
+        if(node.type() == pugi::node_pcdata && holds(node.value()))
+            return text_holder{ node.parent(), {} };
         for(pugi::xml_attribute attr : node.attributes())
-            if(!xml10_char_ok(attr.value()))
-                return "attribute '" + std::string(attr.name()) + "'";
+            if(holds(attr.value()))
+                return text_holder{ node, attr };
         for(pugi::xml_node child = node.last_child(); child; child = child.previous_sibling())
             open.push_back(child);
     }
     return std::nullopt;
+}
+
+std::optional<std::string> unencodable_holder(pugi::xml_node root)
+{
+    const std::optional<text_holder> held = first_holder(root, [](std::string_view text) { return !xml10_char_ok(text); });
+    if(!held)
+        return std::nullopt;
+    return held->attribute ? "attribute '" + std::string(held->attribute.name()) + "'" : "the text of <" + std::string(held->element.name()) + ">";
 }
 
 void save_document(const pugi::xml_document &doc, std::ostream &out)

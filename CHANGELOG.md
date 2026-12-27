@@ -153,6 +153,20 @@ changes onwards to a stable `v1.0.0` release.
   failure a lookup answers carries a `meios::zip_errc` (`meios/source_zip/zip_errc.h`), or the operating system's code
   where a file could not be written. It is its own target and installed component, `meios::source-zip`, built with
   `MEIOS_SOURCE_ZIP_SUPPORT` (default `OFF`), and needs miniz and no other meios target than the core ones.
+- `meios::flatten(robot, sources, out, log)`, an overload taking the source stack the model was loaded with. A description
+  that uses files out of a `zip_source` is flattened with it: every mesh, texture and extension content that leads to an
+  unpacked file is written as `package://<package>/<path>`, also where a document in the archive names it by a relative
+  path, so the text can be saved anywhere and loads again with the same archive in the stack. Where another source answers
+  that text with another file, a located `ambiguous_asset_base` warning says so. `bundle_to_folder` and `bundle_to_zip`
+  write extension content the same way. A parameter that an extension hands to another program then reads `package://`,
+  which that program has to understand.
+  - `flatten(robot, out, log)`, and a `urdf_writer` a program drives itself, refuse such a model where the document would
+    hold a path of an unpacked archive, or a relative reference that a file out of one answered: status `unwritable`, one
+    `unwritable_model` error, nothing written. A name of a link or a joint holding such a path is refused by every writer.
+    A model loaded without a zip source is written as before.
+  - A mesh or texture that a description names by `$(find arm)`, by `file://` or by an absolute path into an unpacked
+    package is already carried as `package://arm/<path>` in the loaded model and in what your sink receives, beside its
+    resolved path.
 - `meios::operation_kind::unpack`, the operation a source reports when an archive or a package in it could not be
   unpacked. **Breaking** for an exhaustive `switch` over the enumeration, which needs an arm for it.
 - `meios::ends_lookup(const operation_failure &)`, in `meios/diagnostic/operation_failure.h`: whether a layer's failure

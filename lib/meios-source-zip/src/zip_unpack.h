@@ -10,14 +10,10 @@
 
 #include <string>
 #include <filesystem>
-#include <string_view>
 #include <system_error>
 
 namespace meios::detail
 {
-
-// Only a zip source's scratch root holds a directory of this name.
-inline constexpr std::string_view zip_tree_dir = "zip";
 
 // The entry is the stored name, or the package's where no one entry is at fault.
 struct unpack_fault
