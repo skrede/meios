@@ -19,7 +19,7 @@
 namespace meios::detail
 {
 
-zip_state::zip_state(zip_input input, const zip_options &options, log_sink &log)
+zip_state::zip_state(zip_input input, const zip_layout &layout, const zip_options &options, log_sink &log)
         : m_input(std::move(input))
         , m_name(m_input.name())
         , m_index()
@@ -30,7 +30,7 @@ zip_state::zip_state(zip_input input, const zip_options &options, log_sink &log)
         , m_refusal()
         , m_outcomes()
 {
-    read_index(options);
+    read_index(layout, options);
     if(!m_refusal)
         open_tree();
 }
@@ -74,7 +74,7 @@ void zip_state::log_remembered(std::string_view package) const
         log(*known->second);
 }
 
-void zip_state::read_index(const zip_options &options)
+void zip_state::read_index(const zip_layout &layout, const zip_options &options)
 {
     const std::optional<std::uint64_t> count = m_reader.count();
     if(!count)
@@ -87,7 +87,12 @@ void zip_state::read_index(const zip_options &options)
         return refuse_unreadable();
     if(const expected<void, entry_refusal> valid = validate_entries(*entries, options); !valid)
         return refuse(valid.error());
-    m_index = zip_index::by_folder(std::move(*entries));
+    expected<zip_index, entry_refusal> index = zip_index::read(m_reader, std::move(*entries), layout);
+    if(!index)
+        return refuse(index.error());
+    m_index = std::move(*index);
+    for(const unlisted_manifest &manifest : m_index.unlisted())
+        warn_unlisted(manifest);
 }
 
 void zip_state::open_tree()
@@ -112,6 +117,14 @@ std::string zip_state::shown(std::string_view entry) const
 void zip_state::log(const zip_failure &failure) const
 {
     m_log.get().log(level::error, failure.code, failure.where, failure.cause, failure.message);
+}
+
+void zip_state::warn_unlisted(const unlisted_manifest &manifest) const
+{
+    const bool unparsed     = manifest.fault == manifest_fault::unparsed;
+    const std::string entry = shown(manifest.entry);
+    const std::string what  = unparsed ? "could not parse the package manifest '" + entry + '\'' : "the package manifest '" + entry + "' holds no <name>";
+    m_log.get().log(level::warn, {entry_path(entry), 0, 0}, what + "; its folder is not listed");
 }
 
 void zip_state::refuse_unreadable()

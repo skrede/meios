@@ -93,9 +93,7 @@ if(MEIOS_YAML_SUPPORT)
     endif()
 endif()
 if(MEIOS_ROS_PACKAGE_SUPPORT)
-    meios_add_enrichment(ros-package
-        LINK_PUBLIC meios::io
-        LINK_PRIVATE pugixml::pugixml)
+    meios_add_enrichment(ros-package LINK_PUBLIC meios::io)
 endif()
 if(MEIOS_ARCHIVE_ZIP_SUPPORT)
     meios_add_enrichment(archive-zip
@@ -109,7 +107,10 @@ if(MEIOS_SOURCE_ZIP_SUPPORT)
     meios_add_enrichment(source-zip
         LINK_PUBLIC meios::io
         LINK_PRIVATE miniz::miniz)
+    # It judges a package name by the core's own private rule, which is not installed API.
     if(TARGET meios_source-zip)
+        target_include_directories(meios_source-zip PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/meios-core/src)
         set(MEIOS_SOURCE_ZIP_INSTALLED TRUE PARENT_SCOPE)
     endif()
 endif()

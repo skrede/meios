@@ -11,6 +11,7 @@
 #include <istream>
 #include <utility>
 #include <optional>
+#include <string_view>
 
 namespace meios::detail
 {
@@ -50,6 +51,11 @@ std::string full_name(mz_zip_archive &zip, mz_uint number)
     return name;
 }
 
+}
+
+std::string oversized_reason(const zip_entry &entry)
+{
+    return "it holds more data than the " + std::to_string(entry.bytes) + " bytes it declares";
 }
 
 struct zip_reader::archive
@@ -108,9 +114,22 @@ std::optional<std::vector<zip_entry>> zip_reader::entries()
     return listed;
 }
 
-bool zip_reader::extract(const zip_entry &entry, chunk_cb take_cb)
+read_outcome zip_reader::read(const zip_entry &entry, const chunk_cb &take_cb)
 {
-    return mz_zip_reader_extract_to_callback(&m_archive->zip, entry.number, hand_on, &take_cb, 0) != MZ_FALSE;
+    bool within          = true;
+    std::uint64_t taken  = 0;
+    chunk_cb counting_cb = [&](std::string_view bytes)
+    {
+        within = bytes.size() <= entry.bytes - taken;
+        if(within)
+            taken += bytes.size();
+        return within && take_cb(bytes);
+    };
+    const bool extracted = mz_zip_reader_extract_to_callback(&m_archive->zip, entry.number, hand_on, &counting_cb, 0) != MZ_FALSE;
+    if(!within)
+        return read_outcome::oversized;
+    // A success is not proof of data: for some malformed records miniz reports one and delivers nothing.
+    return extracted && taken == entry.bytes ? read_outcome::whole : read_outcome::damaged;
 }
 
 }

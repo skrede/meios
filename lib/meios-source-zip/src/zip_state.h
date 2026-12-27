@@ -5,8 +5,10 @@
 #include "zip_reader.h"
 #include "zip_unpack.h"
 #include "zip_validate.h"
+#include "zip_manifests.h"
 
 #include "meios/source_zip/zip_input.h"
+#include "meios/source_zip/zip_layout.h"
 #include "meios/source_zip/zip_options.h"
 
 #include "meios/io/scratch_dir.h"
@@ -40,7 +42,7 @@ struct zip_failure
 class zip_state
 {
 public:
-    zip_state(zip_input input, const zip_options &options, log_sink &log);
+    zip_state(zip_input input, const zip_layout &layout, const zip_options &options, log_sink &log);
 
     const zip_index &index() const;
 
@@ -67,10 +69,11 @@ private:
     std::optional<zip_failure> m_refusal;
     std::map<std::string, std::optional<zip_failure>, std::less<>> m_outcomes;
 
-    void read_index(const zip_options &options);
+    void read_index(const zip_layout &layout, const zip_options &options);
     void open_tree();
     std::string shown(std::string_view entry) const;
     void log(const zip_failure &failure) const;
+    void warn_unlisted(const unlisted_manifest &manifest) const;
     void refuse_unreadable();
     void refuse(const entry_refusal &why);
     void refuse(diagnostic_code code, const std::string &location, const std::error_code &native, const std::string &message);

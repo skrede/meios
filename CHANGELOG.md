@@ -110,8 +110,18 @@ changes onwards to a stable `v1.0.0` release.
 - `meios::source_stack::try_locate` has an overload that takes the `source_location` at which to report a layer that
   failed and was passed over. The one without it gives the same warning with no location.
 - `meios::zip_source` in `meios/source_zip/zip_source.h`, a read-only source layer that serves the packages of a zip
-  archive: `zip_source{zip_input::file("robot.zip"), zip_layout::by_folder(), log}`, where each folder at the top of the
-  archive is a package. The first lookup into a package unpacks the whole of it to a scratch directory, so every file
+  archive: `zip_source{zip_input::file("robot.zip"), zip_layout::by_folder(), log}`. The `zip_layout`
+  (`meios/source_zip/zip_layout.h`) says what the archive's packages are; there is no default, and nothing about the
+  archive is guessed. `by_folder()` makes each folder at the top a package, and `by_folder("inner")` each folder directly
+  inside the one named. `one_package("arm")` serves the whole archive as the package `arm`, and
+  `one_package("arm", "arm-1a2b")` the folder `arm-1a2b`, which is how the zip a source host makes of a repository loads
+  under the package's real name. `by_manifest()` makes each folder holding a `package.xml` a package of the name that
+  file gives, at any depth: as with `ros_package_source`, nothing below a package is listed except below one at the
+  archive's root, `CATKIN_IGNORE` hides a folder, and a manifest that does not parse or gives no name is one warning. An
+  inner folder the archive does not hold by its exact name, a package name that cannot name a folder on every operating
+  system, and two manifests giving one name, or names differing only in ASCII letter case, refuse the archive with
+  `archive_entry_refused`; a `package.xml` over 8 MiB refuses it with `archive_limit_exceeded`, and a damaged one with
+  `unreadable_archive`. The first lookup into a package unpacks the whole of it to a scratch directory, so every file
   reaches your sink as a filesystem path, which stays readable until the source, or the stack holding it, is destroyed.
   Names are found by their exact bytes on every operating system. `opened()` says whether the archive could be read; one
   that could not is reported at construction and fails every lookup. So is an archive holding one entry that is refused,

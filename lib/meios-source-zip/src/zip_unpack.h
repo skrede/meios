@@ -1,8 +1,8 @@
 #ifndef HPP_GUARD_MEIOS_SOURCE_ZIP_ZIP_UNPACK_H
 #define HPP_GUARD_MEIOS_SOURCE_ZIP_ZIP_UNPACK_H
 
-#include "zip_index.h"
 #include "zip_reader.h"
+#include "zip_package.h"
 
 #include "meios/expected.h"
 

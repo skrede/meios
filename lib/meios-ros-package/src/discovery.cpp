@@ -2,16 +2,18 @@
 
 #include "meios/ros/ros_package_source.h"
 
+#include "meios/io/manifest_name.h"
 #include "meios/io/directory_source.h"
+
+#include "meios/expected.h"
 
 #include "meios/diagnostic/level.h"
 
-#include <pugixml.hpp>
-
 #include <map>
-#include <cctype>
 #include <string>
 #include <vector>
+#include <fstream>
+#include <sstream>
 #include <utility>
 #include <optional>
 #include <string_view>
@@ -22,16 +24,6 @@ namespace meios
 
 namespace
 {
-
-std::string trimmed(std::string text)
-{
-    auto is_space = [](char c) { return std::isspace(static_cast<unsigned char>(c)) != 0; };
-    while(!text.empty() && is_space(text.front()))
-        text.erase(text.begin());
-    while(!text.empty() && is_space(text.back()))
-        text.pop_back();
-    return text;
-}
 
 std::filesystem::path package_manifest(const std::filesystem::path &dir)
 {
@@ -49,26 +41,34 @@ std::string unspellable(log_sink &log, std::string_view what, const std::filesys
     return {};
 }
 
-std::string element_name(const pugi::xml_document &doc, const std::filesystem::path &manifest, log_sink &log)
+// Empty where the file cannot be read, which then counts as one that does not parse.
+std::string manifest_bytes(const std::filesystem::path &manifest)
 {
-    std::string name = trimmed(doc.document_element().child("name").text().as_string());
-    if(name.empty())
-        log.log(level::warn, "the ROS package manifest \"" + detail::narrow(manifest).value_or("?") + "\" holds no <name>; its directory is not listed");
-    return name;
+    std::ifstream in(manifest, std::ios::binary);
+    std::ostringstream bytes;
+    bytes << in.rdbuf();
+    return bytes ? bytes.str() : std::string();
+}
+
+std::string unnamed(detail::manifest_fault fault, const std::filesystem::path &manifest, log_sink &log)
+{
+    const std::string shown = '"' + detail::narrow(manifest).value_or("?") + '"';
+    if(fault == detail::manifest_fault::unparsed)
+        log.log(level::warn, "could not parse the ROS package manifest " + shown + "; its directory is not listed");
+    else
+        log.log(level::warn, "the ROS package manifest " + shown + " holds no <name>; its directory is not listed");
+    return {};
 }
 
 // A package found by its manifest.xml is named after its directory, as rospkg names it; a <name> is read only from a package.xml.
 std::string package_name(const std::filesystem::path &manifest, const std::filesystem::path &directory, log_sink &log)
 {
-    pugi::xml_document doc;
-    if(!doc.load_file(manifest.c_str()))
-    {
-        log.log(level::warn, "could not parse the ROS package manifest \"" + detail::narrow(manifest).value_or("?") + "\"; its directory is not listed");
-        return {};
-    }
-    if(manifest.filename() != "manifest.xml")
-        return element_name(doc, manifest, log);
-    return detail::directory_name(directory, log);
+    const expected<std::string, detail::manifest_fault> name = detail::manifest_name(manifest_bytes(manifest));
+    if(!name && name.error() == detail::manifest_fault::unparsed)
+        return unnamed(name.error(), manifest, log);
+    if(manifest.filename() == "manifest.xml")
+        return detail::directory_name(directory, log);
+    return name ? *name : unnamed(name.error(), manifest, log);
 }
 
 // rospkg's os.path.abspath collapses "." and ".." textually, so an entry spelled "." or "x/.." is read and named at the

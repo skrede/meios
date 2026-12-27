@@ -140,6 +140,11 @@ inline meios::zip_source opened(const include_tree::tree &held, const std::strin
     return meios::zip_source{meios::zip_input::file(held.write("robot.zip", archive)), meios::zip_layout::by_folder(), options, log};
 }
 
+inline meios::zip_source opened(const include_tree::tree &held, const std::string &archive, const meios::zip_layout &layout, meios::log_sink &log)
+{
+    return meios::zip_source{meios::zip_input::file(held.write("robot.zip", archive)), layout, log};
+}
+
 // Where the source serves its packages from.
 inline std::filesystem::path tree_of(const meios::zip_source &zip)
 {

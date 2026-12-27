@@ -1,10 +1,10 @@
 #include "zip_index.h"
-#include "zip_validate.h"
 
 #include <string>
 #include <vector>
 #include <cstddef>
 #include <utility>
+#include <variant>
 #include <optional>
 #include <algorithm>
 #include <string_view>
@@ -35,28 +35,34 @@ bool step(const zip_package &package, std::string &at, std::string_view element)
     return true;
 }
 
+unexpected<entry_refusal> refused(std::string reason)
+{
+    return unexpected<entry_refusal>({diagnostic_code::archive_entry_refused, std::nullopt, std::move(reason)});
 }
 
-bool zip_package::holds_file(std::string_view path) const
+// An inner folder as the caller gave it, with its closing slash; the archive's root stays empty.
+expected<std::string, entry_refusal> closed_folder(const zip_package &whole, std::string_view inner)
 {
-    return !path.ends_with('/') && entries.contains(path);
+    if(inner.empty())
+        return std::string();
+    const std::string folder(inner.substr(0, inner.size() - (inner.ends_with('/') ? 1 : 0)));
+    if(!folder.empty() && whole.holds_folder(folder))
+        return folder + '/';
+    if(whole.holds_file(folder))
+        return refused("the inner folder asked for, '" + shown_entry(inner) + "', is a file in it");
+    return refused("it holds no folder of the exact name '" + shown_entry(inner) + "'");
 }
 
-bool zip_package::holds_folder(std::string_view path) const
-{
-    if(path.empty())
-        return true;
-    const std::string inside = std::string(path) + '/';
-    const auto first         = entries.lower_bound(inside);
-    return first != entries.end() && first->first.starts_with(inside);
 }
 
-zip_index zip_index::by_folder(std::vector<zip_entry> entries)
+expected<zip_index, entry_refusal> zip_index::read(zip_reader &archive, std::vector<zip_entry> entries, const zip_layout &layout)
 {
-    zip_index index;
-    for(zip_entry &entry : entries)
-        index.add(std::move(entry));
-    return index;
+    const zip_package whole = whole_archive(std::move(entries));
+    if(const auto *folders = std::get_if<zip_layout::folders>(&layout.m_mode))
+        return by_folder(whole, folders->inner);
+    if(const auto *single = std::get_if<zip_layout::single>(&layout.m_mode))
+        return one_package(whole, single->name, single->inner);
+    return by_manifest(archive, whole);
 }
 
 std::vector<std::string> zip_index::packages() const
@@ -72,6 +78,11 @@ const zip_package *zip_index::package(std::string_view name) const
 {
     const auto held = m_packages.find(name);
     return held == m_packages.end() ? nullptr : &held->second;
+}
+
+const std::vector<unlisted_manifest> &zip_index::unlisted() const
+{
+    return m_unlisted;
 }
 
 std::optional<std::string> zip_index::rest_of(std::string_view package, std::string_view relative) const
@@ -90,15 +101,47 @@ std::optional<std::string> zip_index::rest_of(std::string_view package, std::str
     return held->holds_folder(at) || held->holds_file(at) ? std::optional{at} : std::nullopt;
 }
 
-void zip_index::add(zip_entry entry)
+expected<zip_index, entry_refusal> zip_index::by_folder(const zip_package &whole, std::string_view inner)
 {
-    const std::string name(plain_name(entry.name));
-    const std::size_t top = name.find('/');
-    if(top == std::string::npos)
-        return;
-    zip_package &package = m_packages[name.substr(0, top)];
-    if(top + 1 < name.size())
-        package.entries.emplace(name.substr(top + 1), std::move(entry));
+    const expected<std::string, entry_refusal> folder = closed_folder(whole, inner);
+    if(!folder)
+        return unexpected<entry_refusal>(folder.error());
+    zip_index index;
+    zip_package inside = whole.below(*folder);
+    for(auto &[path, entry] : inside.entries)
+    {
+        const std::size_t top = path.find('/');
+        if(top == std::string::npos)
+            continue;
+        zip_package &package = index.m_packages[path.substr(0, top)];
+        if(top + 1 < path.size())
+            package.entries.emplace_hint(package.entries.end(), path.substr(top + 1), std::move(entry));
+    }
+    return index;
+}
+
+expected<zip_index, entry_refusal> zip_index::one_package(const zip_package &whole, const std::string &name, std::string_view inner)
+{
+    if(std::optional<std::string> fault = package_fault(name))
+        return refused(std::move(*fault));
+    const expected<std::string, entry_refusal> folder = closed_folder(whole, inner);
+    if(!folder)
+        return unexpected<entry_refusal>(folder.error());
+    zip_index index;
+    index.m_packages.emplace(name, whole.below(*folder));
+    return index;
+}
+
+expected<zip_index, entry_refusal> zip_index::by_manifest(zip_reader &archive, const zip_package &whole)
+{
+    expected<zip_manifests, entry_refusal> manifests = read_manifests(archive, whole);
+    if(!manifests)
+        return unexpected<entry_refusal>(manifests.error());
+    zip_index index;
+    index.m_unlisted = std::move(manifests->unlisted);
+    for(const manifest_package &package : manifests->packages)
+        index.m_packages.emplace(package.name, whole.below(package.folder));
+    return index;
 }
 
 }

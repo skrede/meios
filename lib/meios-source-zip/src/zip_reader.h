@@ -24,6 +24,15 @@ struct zip_entry
     bool supported;
 };
 
+enum class read_outcome
+{
+    whole,
+    oversized,
+    damaged,
+};
+
+std::string oversized_reason(const zip_entry &entry);
+
 class zip_reader
 {
     struct archive;
@@ -45,8 +54,9 @@ public:
     // Empty where one of them cannot be read, or none can.
     std::optional<std::vector<zip_entry>> entries();
 
-    // A success is not proof of data: for some malformed records miniz reports one and delivers nothing.
-    bool extract(const zip_entry &entry, chunk_cb take_cb);
+    // Hands on no more than the entry declares: the chunk that would pass its size is dropped whole and ends the read. A
+    // chunk not taken ends it too, as damaged.
+    read_outcome read(const zip_entry &entry, const chunk_cb &take_cb);
 
 private:
     std::unique_ptr<archive> m_archive;

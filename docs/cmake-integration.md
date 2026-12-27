@@ -128,7 +128,7 @@ Every default below is the default the declaration states.
 | `MEIOS_SCAN_STL_SUPPORT` | `OFF` | Build `meios::scan-stl` (dependency-free). |
 | `MEIOS_SCAN_COLLADA_SUPPORT` | `OFF` | Build `meios::scan-collada` (pugixml). |
 | `MEIOS_SCAN_GLTF_SUPPORT` | `OFF` | Build `meios::scan-gltf` (nlohmann/json). |
-| `MEIOS_ROS_PACKAGE_SUPPORT` | **`ON`** | Resolve `package://` through ROS package manifests (pugixml). |
+| `MEIOS_ROS_PACKAGE_SUPPORT` | **`ON`** | Resolve `package://` through ROS package manifests. |
 | `MEIOS_YAML_SUPPORT` | **`ON`** | Build `meios::yaml`, which reads an auxiliary configuration document from an expression (yaml-cpp). |
 | `MEIOS_ARCHIVE_ZIP_SUPPORT` | `OFF` | Build `meios::archive-zip` (miniz). |
 | `MEIOS_EVAL_PYTHON_SUPPORT` | `OFF` | Build `meios::eval-python` (pybind11 + found Python3, 3.11 or later). |

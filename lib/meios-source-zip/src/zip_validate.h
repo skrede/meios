@@ -33,6 +33,9 @@ std::string_view plain_name(std::string_view stored);
 // line of its own in a log nor drive a terminal.
 std::string shown_entry(std::string_view stored);
 
+// Why a caller or a manifest cannot give a package this name. It becomes the name of one folder on disk.
+std::optional<std::string> package_fault(std::string_view name);
+
 // Asked before the names are read, which costs time and memory for each.
 expected<void, entry_refusal> validate_count(std::uint64_t entries, const zip_options &options);
 

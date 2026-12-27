@@ -2,6 +2,7 @@
 #include "zip_collisions.h"
 
 #include "meios/io/entry_name.h"
+#include "meios/io/path_grammar.h"
 
 #include "meios/detail/utf8.h"
 #include "meios/detail/escaped_controls.h"
@@ -52,11 +53,15 @@ private:
     std::uint64_t m_total_ceiling;
 };
 
+std::optional<entry_name_fault> portable_fault(std::string_view name)
+{
+    const std::optional<entry_name_fault> fault = escaping_fault(name);
+    return fault ? fault : unportable_fault(name);
+}
+
 std::optional<std::string> name_fault(std::string_view name)
 {
-    std::optional<entry_name_fault> fault = escaping_fault(name);
-    if(!fault)
-        fault = unportable_fault(name);
+    const std::optional<entry_name_fault> fault = portable_fault(name);
     return fault ? std::optional{"its name " + std::string(to_string(*fault))} : std::nullopt;
 }
 
@@ -115,6 +120,14 @@ std::string shown_entry(std::string_view stored)
         at += point.length;
     }
     return shown;
+}
+
+std::optional<std::string> package_fault(std::string_view name)
+{
+    std::string why(package_name_fault(name));
+    if(const std::optional<entry_name_fault> fault = portable_fault(name); fault && why.empty())
+        why = "this name " + std::string(to_string(*fault));
+    return why.empty() ? std::nullopt : std::optional{"no package can be named '" + shown_entry(name) + "': " + why};
 }
 
 expected<void, entry_refusal> validate_count(std::uint64_t entries, const zip_options &options)

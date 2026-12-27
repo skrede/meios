@@ -10,7 +10,6 @@
 #include <memory>
 #include <string>
 #include <cstddef>
-#include <cstdint>
 #include <filesystem>
 #include <string_view>
 #include <system_error>
@@ -49,8 +48,7 @@ class fresh_file
 {
 public:
     explicit fresh_file(const std::filesystem::path &path)
-            : m_written(0)
-            , m_file(create_exclusive(path))
+            : m_file(create_exclusive(path))
             , m_error(m_file ? std::error_code{} : last_error())
     {
     }
@@ -60,17 +58,11 @@ public:
         return m_error;
     }
 
-    std::uint64_t written() const
-    {
-        return m_written;
-    }
-
     bool write(std::string_view bytes)
     {
         errno = 0;
         if(std::fwrite(bytes.data(), 1, bytes.size(), m_file.get()) != bytes.size())
             m_error = last_error();
-        m_written += bytes.size();
         return !m_error;
     }
 
@@ -83,7 +75,6 @@ public:
     }
 
 private:
-    std::uint64_t m_written;
     std::unique_ptr<std::FILE, file_closer> m_file;
     std::error_code m_error;
 };
@@ -104,8 +95,7 @@ unpack_result collided(const std::string &entry)
 
 unpack_result oversized(const zip_entry &entry)
 {
-    return unexpected<unpack_fault>({diagnostic_code::archive_limit_exceeded, entry.name, "it holds more data than the " + std::to_string(entry.bytes) + " bytes it declares",
-                                     make_error_code(zip_errc::oversized_entry)});
+    return unexpected<unpack_fault>({diagnostic_code::archive_limit_exceeded, entry.name, oversized_reason(entry), make_error_code(zip_errc::oversized_entry)});
 }
 
 unpack_result create_folder(const std::string &entry, const std::filesystem::path &folder)
@@ -131,19 +121,13 @@ unpack_result write_file(zip_reader &archive, const zip_entry &entry, const std:
     fresh_file file(target);
     if(file.error())
         return file.error() == std::errc::file_exists ? collided(entry.name) : unwritten(entry.name, file.error());
-    bool within     = true;
-    const auto take = [&](std::string_view bytes)
-    {
-        within = bytes.size() <= entry.bytes - file.written();
-        return within && file.write(bytes);
-    };
-    const bool extracted = archive.extract(entry, take);
+    const read_outcome read = archive.read(entry, [&file](std::string_view bytes) { return file.write(bytes); });
     file.close();
-    if(!within)
+    if(read == read_outcome::oversized)
         return oversized(entry);
     if(file.error())
         return unwritten(entry.name, file.error());
-    if(!extracted || file.written() != entry.bytes)
+    if(read == read_outcome::damaged)
         return unexpected<unpack_fault>({diagnostic_code::unreadable_archive, entry.name, "its data is damaged", make_error_code(zip_errc::damaged_package)});
     return {};
 }
