@@ -114,8 +114,14 @@ changes onwards to a stable `v1.0.0` release.
   archive is a package. The first lookup into a package unpacks the whole of it to a scratch directory, so every file
   reaches your sink as a filesystem path, which stays readable until the source, or the stack holding it, is destroyed.
   Names are found by their exact bytes on every operating system. `opened()` says whether the archive could be read; one
-  that could not is reported at construction and fails every lookup. One damaged file refuses its whole package, whether
-  or not the description names it. Either way the load refuses, and a lower layer's copy of the package is never used
+  that could not is reported at construction and fails every lookup. So is an archive holding one entry that is refused,
+  with `archive_entry_refused` naming the archive and the entry, and the answer is the same on every operating system: a
+  name that is absolute, holds a `..`, `.` or empty element, a backslash, a drive letter, a control character or invalid
+  UTF-8, or that Windows cannot store; two names that are equal or differ only in ASCII letter case, folders included, or
+  one that is both a file and a folder; an encrypted entry, or one stored by a method other than deflate or none; and
+  anything but a plain file or a folder. A symbolic link is refused among the last, so a repository archive holding one
+  does not open. A leading `./` is dropped from a name. One damaged file refuses its whole package, whether or not the
+  description names it, and so do two names that the disk the package is unpacked to takes for one. Either way the load refuses, and a lower layer's copy of the package is never used
   instead; the archive's other packages are still served. The failure a lookup answers carries a `meios::zip_errc`
   (`meios/source_zip/zip_errc.h`), or the operating system's code where a file could not be written. It is its own
   target and installed component, `meios::source-zip`, built with `MEIOS_SOURCE_ZIP_SUPPORT` (default `OFF`), and needs
@@ -170,7 +176,7 @@ changes onwards to a stable `v1.0.0` release.
   - `missing_axis`: a joint kind that needs an axis, given none.
   - `unbound_prefix`: a namespace prefix with no declaration in scope.
   - `duplicate_expanded_attribute`: two attributes with the same namespace and local name.
-  - `archive_entry_refused`: an archive entry refused for its name or its kind.
+  - `archive_entry_refused`: an archive entry refused for its name, its kind or the way it is stored.
   - `archive_limit_exceeded`: an archive entry over the stated size ceiling.
   - `unreadable_archive`: an archive that cannot be read.
   - `unwritable_model`: a model the URDF writer cannot express.

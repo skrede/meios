@@ -13,11 +13,15 @@
 namespace meios::detail
 {
 
+// As the central directory states it; no field is checked.
 struct zip_entry
 {
-    std::uint32_t number;
-    std::uint64_t bytes;
     std::string name;
+    std::uint64_t bytes;
+    std::uint32_t number;
+    std::uint32_t attributes;
+    bool encrypted;
+    bool supported;
 };
 
 class zip_reader

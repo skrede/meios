@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <memory>
 #include <string>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <string_view>
@@ -94,18 +95,36 @@ unpack_result unwritten(const std::string &entry, const std::error_code &native)
     return unexpected<unpack_fault>({diagnostic_code::asset_write_failed, entry, native.message(), native});
 }
 
+// Validation passed the two as different names, so the disk folds more letters than ASCII ones or normalizes names.
+unpack_result collided(const std::string &entry)
+{
+    return unexpected<unpack_fault>(
+            {diagnostic_code::archive_entry_refused, entry, "on this disk it is one file with another entry of the archive", make_error_code(zip_errc::colliding_entry)});
+}
+
 unpack_result create_folder(const std::string &entry, const std::filesystem::path &folder)
 {
     std::error_code error;
-    std::filesystem::create_directories(folder, error);
-    return error ? unwritten(entry, error) : unpack_result{};
+    if(std::filesystem::create_directory(folder, error))
+        return {};
+    return !error || error == std::errc::file_exists ? collided(entry) : unwritten(entry, error);
+}
+
+// The keys are sorted, so all below one folder stand together: a folder is new where the key before lies outside it.
+unpack_result create_folders(const std::string &entry, std::string_view rest, std::string_view before, const std::filesystem::path &staged)
+{
+    for(std::size_t slash = rest.find('/'); slash != std::string_view::npos; slash = rest.find('/', slash + 1))
+        if(!before.starts_with(rest.substr(0, slash + 1)))
+            if(unpack_result made = create_folder(entry, staged / entry_path(rest.substr(0, slash))); !made)
+                return made;
+    return {};
 }
 
 unpack_result write_file(zip_reader &archive, const zip_entry &entry, const std::filesystem::path &target)
 {
     fresh_file file(target);
     if(file.error())
-        return unwritten(entry.name, file.error());
+        return file.error() == std::errc::file_exists ? collided(entry.name) : unwritten(entry.name, file.error());
     const bool extracted = archive.extract(entry, [&file](std::string_view bytes) { return file.write(bytes); });
     file.close();
     if(file.error())
@@ -117,12 +136,20 @@ unpack_result write_file(zip_reader &archive, const zip_entry &entry, const std:
 
 unpack_result stage(zip_reader &archive, const std::string &name, const zip_package &package, const std::filesystem::path &staged)
 {
-    for(const std::string &folder : package.folders)
-        if(unpack_result made = create_folder(name, staged / entry_path(folder)); !made)
+    std::error_code error;
+    std::filesystem::create_directories(staged, error);
+    if(error)
+        return unwritten(name, error);
+    std::string_view before;
+    for(const auto &[rest, entry] : package.entries)
+    {
+        if(unpack_result made = create_folders(entry.name, rest, before, staged); !made)
             return made;
-    for(const auto &[rest, entry] : package.files)
-        if(unpack_result wrote = write_file(archive, entry, staged / entry_path(rest)); !wrote)
-            return wrote;
+        if(package.holds_file(rest))
+            if(unpack_result wrote = write_file(archive, entry, staged / entry_path(rest)); !wrote)
+                return wrote;
+        before = rest;
+    }
     return {};
 }
 

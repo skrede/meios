@@ -1,4 +1,5 @@
 #include "zip_index.h"
+#include "zip_validate.h"
 
 #include <string>
 #include <vector>
@@ -14,16 +15,9 @@ namespace meios::detail
 namespace
 {
 
-void hold_folders_above(zip_package &package, const std::string &rest)
-{
-    package.folders.emplace();
-    for(std::size_t slash = rest.find('/'); slash != std::string::npos; slash = rest.find('/', slash + 1))
-        package.folders.insert(rest.substr(0, slash));
-}
-
 bool step(const zip_package &package, std::string &at, std::string_view element)
 {
-    if(!package.folders.contains(at))
+    if(!package.holds_folder(at))
         return false;
     if(element.empty() || element == ".")
         return true;
@@ -43,15 +37,25 @@ bool step(const zip_package &package, std::string &at, std::string_view element)
 
 }
 
-expected<zip_index, misnamed_entry> zip_index::by_folder(std::vector<zip_entry> entries)
+bool zip_package::holds_file(std::string_view path) const
+{
+    return !path.ends_with('/') && entries.contains(path);
+}
+
+bool zip_package::holds_folder(std::string_view path) const
+{
+    if(path.empty())
+        return true;
+    const std::string inside = std::string(path) + '/';
+    const auto first         = entries.lower_bound(inside);
+    return first != entries.end() && first->first.starts_with(inside);
+}
+
+zip_index zip_index::by_folder(std::vector<zip_entry> entries)
 {
     zip_index index;
     for(zip_entry &entry : entries)
-    {
-        if(const std::optional<entry_name_fault> fault = escaping_fault(entry.name))
-            return unexpected<misnamed_entry>({std::move(entry.name), *fault});
         index.add(std::move(entry));
-    }
     return index;
 }
 
@@ -83,19 +87,18 @@ std::optional<std::string> zip_index::rest_of(std::string_view package, std::str
             return std::nullopt;
         from = end + 1;
     }
-    return held->folders.contains(at) || held->files.contains(at) ? std::optional{at} : std::nullopt;
+    return held->holds_folder(at) || held->holds_file(at) ? std::optional{at} : std::nullopt;
 }
 
 void zip_index::add(zip_entry entry)
 {
-    const std::size_t top = entry.name.find('/');
+    const std::string name(plain_name(entry.name));
+    const std::size_t top = name.find('/');
     if(top == std::string::npos)
         return;
-    zip_package &package = m_packages[entry.name.substr(0, top)];
-    std::string rest     = entry.name.substr(top + 1);
-    hold_folders_above(package, rest);
-    if(!entry.name.ends_with('/'))
-        package.files.emplace(std::move(rest), std::move(entry));
+    zip_package &package = m_packages[name.substr(0, top)];
+    if(top + 1 < name.size())
+        package.entries.emplace(name.substr(top + 1), std::move(entry));
 }
 
 }

@@ -22,6 +22,7 @@
 #include <iterator>
 #include <algorithm>
 #include <filesystem>
+#include <string_view>
 
 using zip_source_fixture::arm;
 using zip_source_fixture::blames;
@@ -78,11 +79,10 @@ void refuses_damaged(const include_tree::tree &held, const attempt &made)
     CHECK(blames(made, meios::zip_errc::damaged_package));
 }
 
-void counts_as_damage(const std::string &archive)
+void counts_as_damage(const std::filesystem::path &archive)
 {
-    const include_tree::tree held;
     error_sink_test::error_sink heard;
-    meios::zip_source zip = opened_at(held.write("robot.zip", archive), heard);
+    meios::zip_source zip = opened_at(archive, heard);
     REQUIRE(zip.opened());
 
     const meios::source_lookup_result failed = zip.try_locate("arm", "urdf/arm.urdf");
@@ -91,8 +91,33 @@ void counts_as_damage(const std::string &archive)
     CHECK(failed.error().native.message().find("damaged") != std::string::npos);
     REQUIRE(heard.errors.size() == 1);
     CHECK(heard.errors.front().code == meios::diagnostic_code::unreadable_archive);
-    CHECK(heard.errors.front().message.find(texture) != std::string::npos);
+    CHECK(heard.errors.front().message.find(archive.filename().string() + "!/" + texture + '\'') != std::string::npos);
+    CHECK(std::filesystem::is_empty(zip_source_fixture::tree_of(zip)));
 }
+
+void counts_as_damage(const std::string &archive)
+{
+    const include_tree::tree held;
+    counts_as_damage(held.write("robot.zip", archive));
+}
+
+void does_not_open(const std::filesystem::path &archive)
+{
+    error_sink_test::error_sink heard;
+    const meios::zip_source zip = opened_at(archive, heard);
+    CHECK_FALSE(zip.opened());
+    REQUIRE(heard.errors.size() == 1);
+    CHECK(heard.errors.front().code == meios::diagnostic_code::unreadable_archive);
+}
+
+struct row
+{
+    std::string_view file;
+    bool opens;
+};
+
+constexpr row rows[] = {{"wrong_checksum", true}, {"corrupt_deflate", true}, {"ends_early", true},  {"zip64_zero_stored", true},
+                        {"truncated", false},     {"not_a_zip", false},      {"empty_file", false}, {"bytes_before", false}};
 
 }
 
@@ -141,6 +166,17 @@ TEST_CASE("a wrong checksum, a corrupt compressed stream and data that ends earl
     counts_as_damage(flipped(archived(two_packages()), texture));
     counts_as_damage(flipped(deflated(two_packages()), texture));
     counts_as_damage(cut_short(deflated(two_packages()), texture));
+}
+
+TEST_CASE("every committed damaged archive refuses its package, or does not open at all", "[io][zip][source]")
+{
+    zip_source_fixture::covers_every_archive(rows, "damaged");
+    for(const row &each : rows)
+    {
+        CAPTURE(each.file);
+        const std::filesystem::path archive = zip_source_fixture::committed("damaged", each.file);
+        each.opens ? counts_as_damage(archive) : does_not_open(archive);
+    }
 }
 
 TEST_CASE("a package that cannot be written is refused with the system's cause and not as damage", "[io][zip][source]")

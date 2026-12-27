@@ -22,3 +22,6 @@ tests/fixtures/**/*.urdf text eol=lf
 # A generated Unicode table is diffed byte for byte against a fresh regeneration, so a CRLF checkout
 # must not make the two differ.
 lib/meios-core/src/meios/xacro/unicode_*_data.cpp text eol=lf
+
+# An archive the suite reads carries one chosen defect; altered on checkout, it would test another one.
+tests/**/*.zip binary

@@ -97,7 +97,7 @@ std::optional<std::vector<zip_entry>> zip_reader::entries()
         mz_zip_archive_file_stat stat;
         if(!mz_zip_reader_file_stat(&m_archive->zip, number, &stat))
             return std::nullopt;
-        listed.push_back({number, stat.m_uncomp_size, full_name(m_archive->zip, number)});
+        listed.push_back({full_name(m_archive->zip, number), stat.m_uncomp_size, number, stat.m_external_attr, stat.m_is_encrypted != MZ_FALSE, stat.m_is_supported != MZ_FALSE});
     }
     return listed;
 }

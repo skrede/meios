@@ -3,12 +3,7 @@
 
 #include "zip_reader.h"
 
-#include "meios/io/entry_name.h"
-
-#include "meios/expected.h"
-
 #include <map>
-#include <set>
 #include <string>
 #include <vector>
 #include <optional>
@@ -18,24 +13,22 @@
 namespace meios::detail
 {
 
-// Keyed by the path below the package; the package's own folder is the empty one.
+// Keyed by the path below the package, that of a stored folder ending in a slash. A folder is there where any key lies
+// below it, stored or not; the package's own is the empty path.
 struct zip_package
 {
-    std::set<std::string, std::less<>> folders;
-    std::map<std::string, zip_entry, std::less<>> files;
-};
+    std::map<std::string, zip_entry, std::less<>> entries;
 
-struct misnamed_entry
-{
-    std::string name;
-    entry_name_fault fault;
+    bool holds_file(std::string_view path) const;
+    bool holds_folder(std::string_view path) const;
 };
 
 // The only authority on names: a disk that folds case would answer for a name the archive does not hold.
 class zip_index
 {
 public:
-    static expected<zip_index, misnamed_entry> by_folder(std::vector<zip_entry> entries);
+    // The entries have been validated.
+    static zip_index by_folder(std::vector<zip_entry> entries);
 
     std::vector<std::string> packages() const;
 

@@ -1,4 +1,5 @@
 #include "zip_state.h"
+#include "zip_validate.h"
 
 #include "meios/source_zip/zip_errc.h"
 
@@ -111,12 +112,12 @@ void zip_state::read_index()
         const std::string reason     = native ? native.message() : "it is not a readable zip archive";
         return refuse(diagnostic_code::unreadable_archive, m_name, make_error_code(zip_errc::refused_archive), "cannot open archive '" + m_name + "': " + reason);
     }
-    expected<zip_index, misnamed_entry> built = zip_index::by_folder(std::move(*entries));
-    if(built)
-        m_index = std::move(*built);
+    const expected<void, entry_refusal> valid = validate_entries(*entries);
+    if(valid)
+        m_index = zip_index::by_folder(std::move(*entries));
     else
-        refuse(diagnostic_code::archive_entry_refused, shown(built.error().name), make_error_code(zip_errc::refused_archive),
-               "refused archive '" + m_name + "': the name of its entry '" + shown(built.error().name) + "' " + std::string(to_string(built.error().fault)));
+        refuse(valid.error().code, shown(valid.error().entry), make_error_code(zip_errc::refused_archive),
+               "refused archive '" + m_name + "' for its entry '" + shown(valid.error().entry) + "': " + valid.error().reason);
 }
 
 void zip_state::open_tree()
@@ -135,7 +136,7 @@ void zip_state::open_tree()
 
 std::string zip_state::shown(std::string_view entry) const
 {
-    return m_name + "!/" + std::string(entry);
+    return m_name + "!/" + shown_entry(entry);
 }
 
 void zip_state::log(const zip_failure &failure) const
@@ -159,7 +160,7 @@ std::optional<zip_failure> zip_state::unpack(const std::string &package)
     zip_failure failure{{operation_kind::unpack, fault.native},
                         fault.code,
                         {entry_path(entry), 0, 0},
-                        "could not unpack '" + entry + "': " + fault.reason + "; nothing of package '" + package + "' is served"};
+                        "could not unpack '" + entry + "': " + fault.reason + "; nothing of package '" + shown_entry(package) + "' is served"};
     log(failure);
     return failure;
 }

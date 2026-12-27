@@ -1,12 +1,14 @@
 # The archives are written with miniz itself, so a stem links it beside the source it tests.
 if(TARGET meios_source-zip)
-    foreach(aspect IN ITEMS load exact lifetime stack damage)
+    foreach(aspect IN ITEMS load exact lifetime stack damage hostile accepted folding)
         set(zip_source_src ${CMAKE_CURRENT_SOURCE_DIR}/unit/zip_source_${aspect}_test.cpp)
         if(EXISTS ${zip_source_src})
             add_executable(zip_source_${aspect}_test ${zip_source_src})
             target_link_libraries(zip_source_${aspect}_test
                 PRIVATE meios::core meios::model meios::io meios::xacro meios::urdf meios::bundle meios::source-zip
                     miniz::miniz Catch2::Catch2WithMain)
+            target_compile_definitions(zip_source_${aspect}_test PRIVATE
+                MEIOS_ZIP_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/zip")
             meios_enable_coverage(zip_source_${aspect}_test)
             meios_warnings(zip_source_${aspect}_test)
             catch_discover_tests(zip_source_${aspect}_test TEST_PREFIX "zip_source.${aspect}.")

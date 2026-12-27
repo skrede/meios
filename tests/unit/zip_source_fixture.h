@@ -16,12 +16,14 @@
 
 #include <miniz.h>
 
+#include <set>
 #include <string>
 #include <vector>
 #include <cstddef>
 #include <optional>
 #include <algorithm>
 #include <filesystem>
+#include <string_view>
 
 namespace zip_source_fixture
 {
@@ -31,6 +33,24 @@ struct entry
     std::string name;
     std::string bytes;
 };
+
+inline std::filesystem::path committed(std::string_view kind, std::string_view name)
+{
+    return std::filesystem::path(MEIOS_ZIP_FIXTURE_DIR) / kind / (std::string(name) + ".zip");
+}
+
+// Holds a table to its directory: an archive no row judges fails, as a row without an archive does.
+template<typename Rows>
+void covers_every_archive(const Rows &rows, std::string_view kind)
+{
+    std::set<std::string> held;
+    for(const std::filesystem::directory_entry &each : std::filesystem::directory_iterator(std::filesystem::path(MEIOS_ZIP_FIXTURE_DIR) / kind))
+        held.insert(each.path().stem().string());
+    std::set<std::string> judged;
+    for(const auto &row : rows)
+        judged.insert(std::string(row.file));
+    CHECK(judged == held);
+}
 
 inline std::string archived(const std::vector<entry> &entries, mz_uint level = MZ_NO_COMPRESSION)
 {
@@ -91,6 +111,12 @@ inline meios::zip_source opened_at(const std::filesystem::path &archive, meios::
 inline meios::zip_source opened(const include_tree::tree &held, const std::vector<entry> &entries, meios::log_sink &log)
 {
     return opened_at(held.write("robot.zip", archived(entries)), log);
+}
+
+// Where the source serves its packages from.
+inline std::filesystem::path tree_of(const meios::zip_source &zip)
+{
+    return meios::detail::layer_traits<meios::zip_source>::statement(zip).directories.at(0);
 }
 
 inline std::vector<entry> arm()
