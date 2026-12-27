@@ -20,6 +20,38 @@ namespace meios::detail
 namespace
 {
 
+std::uint64_t finite(std::uint64_t asked, std::uint64_t fallback)
+{
+    return asked == 0 ? fallback : asked;
+}
+
+class declared_sizes
+{
+public:
+    explicit declared_sizes(const zip_options &options)
+            : m_total(0)
+            , m_file_ceiling(finite(options.file_bytes, default_zip_file_bytes))
+            , m_total_ceiling(finite(options.total_bytes, default_zip_total_bytes))
+    {
+    }
+
+    // The total never passes its ceiling, so what is left of it cannot wrap, as a sum of declared sizes could.
+    std::optional<std::string> fault_of(std::uint64_t bytes)
+    {
+        if(bytes > m_file_ceiling)
+            return "it declares " + std::to_string(bytes) + " bytes, over the ceiling of " + std::to_string(m_file_ceiling) + " bytes for one file";
+        if(bytes > m_total_ceiling - m_total)
+            return "with it the archive declares more than the ceiling of " + std::to_string(m_total_ceiling) + " bytes in total";
+        m_total += bytes;
+        return std::nullopt;
+    }
+
+private:
+    std::uint64_t m_total;
+    std::uint64_t m_file_ceiling;
+    std::uint64_t m_total_ceiling;
+};
+
 std::optional<std::string> name_fault(std::string_view name)
 {
     std::optional<entry_name_fault> fault = escaping_fault(name);
@@ -85,14 +117,26 @@ std::string shown_entry(std::string_view stored)
     return shown;
 }
 
-expected<void, entry_refusal> validate_entries(const std::vector<zip_entry> &entries)
+expected<void, entry_refusal> validate_count(std::uint64_t entries, const zip_options &options)
 {
+    const std::uint64_t ceiling = finite(options.entries, default_zip_entries);
+    if(entries <= ceiling)
+        return {};
+    return unexpected<entry_refusal>(
+            {diagnostic_code::archive_limit_exceeded, std::nullopt, "it holds " + std::to_string(entries) + " entries, over the ceiling of " + std::to_string(ceiling)});
+}
+
+expected<void, entry_refusal> validate_entries(const std::vector<zip_entry> &entries, const zip_options &options)
+{
+    declared_sizes sizes(options);
     for(const zip_entry &entry : entries)
     {
         if(entry.name == "./")
             continue;
         if(std::optional<std::string> fault = entry_fault(entry))
             return unexpected<entry_refusal>({diagnostic_code::archive_entry_refused, entry.name, std::move(*fault)});
+        if(std::optional<std::string> fault = sizes.fault_of(entry.bytes))
+            return unexpected<entry_refusal>({diagnostic_code::archive_limit_exceeded, entry.name, std::move(*fault)});
     }
     if(std::optional<entry_refusal> collision = find_collision(entries))
         return unexpected<entry_refusal>(std::move(*collision));

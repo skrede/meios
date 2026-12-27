@@ -1,24 +1,17 @@
 #include "zip_state.h"
-#include "zip_validate.h"
 
 #include "meios/source_zip/zip_errc.h"
 
 #include "meios/io/entry_name.h"
 
-#include "meios/detail/narrow_text.h"
-
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/source_location.h"
 
-#include <ios>
-#include <cerrno>
-#include <memory>
 #include <string>
 #include <vector>
-#include <fstream>
+#include <cstdint>
 #include <utility>
 #include <optional>
-#include <algorithm>
 #include <filesystem>
 #include <string_view>
 #include <system_error>
@@ -26,40 +19,18 @@
 namespace meios::detail
 {
 
-namespace
-{
-
-std::string display_name(const std::filesystem::path &path)
-{
-    std::string name = utf8_text(path);
-    if constexpr(std::filesystem::path::preferred_separator == '\\')
-        std::ranges::replace(name, '\\', '/');
-    return name;
-}
-
-// Asked only after a refusal, to tell a file that does not open from one that is no archive.
-std::error_code open_error(const std::filesystem::path &path)
-{
-    errno = 0;
-    if(std::ifstream(path, std::ios::binary).is_open())
-        return {};
-    return errno != 0 ? std::error_code(errno, std::generic_category()) : make_error_code(std::errc::io_error);
-}
-
-}
-
-zip_state::zip_state(zip_input input, log_sink &log)
+zip_state::zip_state(zip_input input, const zip_options &options, log_sink &log)
         : m_input(std::move(input))
-        , m_name(display_name(m_input.path()))
+        , m_name(m_input.name())
         , m_index()
-        , m_reader(std::make_unique<std::ifstream>(m_input.path(), std::ios::binary))
+        , m_reader(m_input.open())
         , m_scratch()
         , m_tree_root()
         , m_log(log)
         , m_refusal()
         , m_outcomes()
 {
-    read_index();
+    read_index(options);
     if(!m_refusal)
         open_tree();
 }
@@ -103,21 +74,20 @@ void zip_state::log_remembered(std::string_view package) const
         log(*known->second);
 }
 
-void zip_state::read_index()
+void zip_state::read_index(const zip_options &options)
 {
+    const std::optional<std::uint64_t> count = m_reader.count();
+    if(!count)
+        return refuse_unreadable();
+    if(const expected<void, entry_refusal> valid = validate_count(*count, options); !valid)
+        return refuse(valid.error());
+
     std::optional<std::vector<zip_entry>> entries = m_reader.entries();
     if(!entries)
-    {
-        const std::error_code native = open_error(m_input.path());
-        const std::string reason     = native ? native.message() : "it is not a readable zip archive";
-        return refuse(diagnostic_code::unreadable_archive, m_name, make_error_code(zip_errc::refused_archive), "cannot open archive '" + m_name + "': " + reason);
-    }
-    const expected<void, entry_refusal> valid = validate_entries(*entries);
-    if(valid)
-        m_index = zip_index::by_folder(std::move(*entries));
-    else
-        refuse(valid.error().code, shown(valid.error().entry), make_error_code(zip_errc::refused_archive),
-               "refused archive '" + m_name + "' for its entry '" + shown(valid.error().entry) + "': " + valid.error().reason);
+        return refuse_unreadable();
+    if(const expected<void, entry_refusal> valid = validate_entries(*entries, options); !valid)
+        return refuse(valid.error());
+    m_index = zip_index::by_folder(std::move(*entries));
 }
 
 void zip_state::open_tree()
@@ -142,6 +112,20 @@ std::string zip_state::shown(std::string_view entry) const
 void zip_state::log(const zip_failure &failure) const
 {
     m_log.get().log(level::error, failure.code, failure.where, failure.cause, failure.message);
+}
+
+void zip_state::refuse_unreadable()
+{
+    const std::error_code native = m_input.open_error();
+    const std::string reason     = native ? native.message() : "it is not a readable zip archive";
+    refuse(diagnostic_code::unreadable_archive, m_name, make_error_code(zip_errc::refused_archive), "cannot open archive '" + m_name + "': " + reason);
+}
+
+void zip_state::refuse(const entry_refusal &why)
+{
+    const std::string location = why.entry ? shown(*why.entry) : m_name;
+    const std::string at_fault = why.entry ? " for its entry '" + location + '\'' : "";
+    refuse(why.code, location, make_error_code(zip_errc::refused_archive), "refused archive '" + m_name + '\'' + at_fault + ": " + why.reason);
 }
 
 void zip_state::refuse(diagnostic_code code, const std::string &location, const std::error_code &native, const std::string &message)

@@ -3,6 +3,7 @@
 
 #include "meios/source_zip/zip_input.h"
 #include "meios/source_zip/zip_layout.h"
+#include "meios/source_zip/zip_options.h"
 
 #include "meios/io/source_lookup.h"
 #include "meios/io/package_source.h"
@@ -35,6 +36,7 @@ class zip_source
 {
 public:
     zip_source(zip_input input, zip_layout layout, log_sink &log);
+    zip_source(zip_input input, zip_layout layout, const zip_options &options, log_sink &log);
 
     zip_source(zip_source &&) noexcept;
     zip_source &operator=(zip_source &&) noexcept;

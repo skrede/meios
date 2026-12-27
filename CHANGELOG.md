@@ -121,11 +121,17 @@ changes onwards to a stable `v1.0.0` release.
   one that is both a file and a folder; an encrypted entry, or one stored by a method other than deflate or none; and
   anything but a plain file or a folder. A symbolic link is refused among the last, so a repository archive holding one
   does not open. A leading `./` is dropped from a name. One damaged file refuses its whole package, whether or not the
-  description names it, and so do two names that the disk the package is unpacked to takes for one. Either way the load refuses, and a lower layer's copy of the package is never used
-  instead; the archive's other packages are still served. The failure a lookup answers carries a `meios::zip_errc`
-  (`meios/source_zip/zip_errc.h`), or the operating system's code where a file could not be written. It is its own
-  target and installed component, `meios::source-zip`, built with `MEIOS_SOURCE_ZIP_SUPPORT` (default `OFF`), and needs
-  miniz and no other meios target than the core ones.
+  description names it, and so do two names that the disk the package is unpacked to takes for one. Either way the load
+  refuses, and a lower layer's copy of the package is never used instead; the archive's other packages are still served.
+  An archive in memory opens with `zip_input::bytes(data, "robot.zip")` in place of `zip_input::file`; it behaves as the
+  same archive in a file, and the name stands for it in every diagnostic. An archive that declares more than 1 GiB for
+  one file, 4 GiB in total or 65,536 entries is refused with `archive_limit_exceeded` before anything is written;
+  `meios::zip_options` (`meios/source_zip/zip_options.h`), passed to the constructor before the log, holds the three
+  ceilings as `file_bytes`, `total_bytes` and `entries`. A ceiling set to zero takes its default, so none can be turned
+  off. A file holding more data than it declares is stopped there and refuses its package with the same code. The
+  failure a lookup answers carries a `meios::zip_errc` (`meios/source_zip/zip_errc.h`), or the operating system's code
+  where a file could not be written. It is its own target and installed component, `meios::source-zip`, built with
+  `MEIOS_SOURCE_ZIP_SUPPORT` (default `OFF`), and needs miniz and no other meios target than the core ones.
 - `meios::operation_kind::unpack`, the operation a source reports when an archive or a package in it could not be
   unpacked. **Breaking** for an exhaustive `switch` over the enumeration, which needs an arm for it.
 - `meios::ends_lookup(const operation_failure &)`, in `meios/diagnostic/operation_failure.h`: whether a layer's failure
@@ -177,7 +183,8 @@ changes onwards to a stable `v1.0.0` release.
   - `unbound_prefix`: a namespace prefix with no declaration in scope.
   - `duplicate_expanded_attribute`: two attributes with the same namespace and local name.
   - `archive_entry_refused`: an archive entry refused for its name, its kind or the way it is stored.
-  - `archive_limit_exceeded`: an archive entry over the stated size ceiling.
+  - `archive_limit_exceeded`: an archive entry or the archive's total over its size ceiling, too many entries, or data
+    past the size its entry declares.
   - `unreadable_archive`: an archive that cannot be read.
   - `unwritable_model`: a model the URDF writer cannot express.
   - `unwritable_joint_kind`: a joint kind URDF cannot express.

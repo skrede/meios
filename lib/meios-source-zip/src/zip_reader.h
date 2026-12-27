@@ -39,7 +39,10 @@ public:
 
     ~zip_reader();
 
-    // Empty where the stream holds no readable archive.
+    // As the end of the archive states it, and empty where the stream holds no readable archive.
+    std::optional<std::uint64_t> count() const;
+
+    // Empty where one of them cannot be read, or none can.
     std::optional<std::vector<zip_entry>> entries();
 
     // A success is not proof of data: for some malformed records miniz reports one and delivers nothing.

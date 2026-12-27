@@ -16,6 +16,8 @@ MESH = file(b"arm/meshes/link.stl", b"solid link")
 TEXTURE = b"arm/materials/textures/wood.png"
 GRAIN = b"wood grain, wood grain, wood, grain, ring, ring and ring"
 GRAIN_DEFLATED = bytes.fromhex("2bcfcf4f51482f4accccd351284763ebc038459979e9105221312f05cc0000")
+LONG = b"wood " * 1000
+LONG_DEFLATED = bytes.fromhex("edc4210100000803b02a84c35fbe3e29709b58939d4a922449922449faec00")
 
 
 # A complete package of its own, so a reader that passed over the entry at fault would load it.
@@ -42,7 +44,8 @@ def refused_kinds():
             "directory_with_data": folder(b"arm/extra/", data=b"data", size=4, stored=4),
             "encrypted": file(name, flags=shapes.ENCRYPTED),
             "unsupported_method": file(name, method=shapes.BZIP2),
-            "invalid_utf8": file(b"arm/\xc0\xae\xc0\xae/extra.stl", flags=shapes.UTF8)}
+            "invalid_utf8": file(b"arm/\xc0\xae\xc0\xae/extra.stl", flags=shapes.UTF8),
+            "over_file_ceiling": deflated(name, GRAIN_DEFLATED, GRAIN, size=(1 << 30) + 1)}
 
 
 def hostile():
@@ -57,7 +60,8 @@ def damaged():
     entries = {"wrong_checksum": file(TEXTURE, GRAIN, crc=1),
                "corrupt_deflate": replace(grain, data=b"\xff" + GRAIN_DEFLATED[1:]),
                "ends_early": replace(grain, data=GRAIN_DEFLATED[:12], stored=12),
-               "zip64_zero_stored": in_zip64}
+               "zip64_zero_stored": in_zip64,
+               "holds_more_than_declared": deflated(TEXTURE, LONG_DEFLATED, LONG, size=10)}
     unreadable = {"truncated": whole[:len(whole) // 2], "not_a_zip": b"solid text\n", "empty_file": b"",
                   "bytes_before": b"#!/bin/sh\n" + whole}
     return {**{case: archive(arm(one)) for case, one in entries.items()}, **unreadable}

@@ -3,11 +3,13 @@
 
 #include "xacro_include_tree.h"
 #include "load_asset_places_fixture.h"
+#include "load_served_document_fixture.h"
 
 #include <meios/source_zip/zip_errc.h>
 #include <meios/source_zip/zip_input.h>
 #include <meios/source_zip/zip_layout.h>
 #include <meios/source_zip/zip_source.h>
+#include <meios/source_zip/zip_options.h>
 
 #include <meios/diagnostic/log_sink.h>
 #include <meios/diagnostic/operation_failure.h>
@@ -20,6 +22,7 @@
 #include <string>
 #include <vector>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <algorithm>
 #include <filesystem>
@@ -52,13 +55,8 @@ void covers_every_archive(const Rows &rows, std::string_view kind)
     CHECK(judged == held);
 }
 
-inline std::string archived(const std::vector<entry> &entries, mz_uint level = MZ_NO_COMPRESSION)
+inline std::string finished(mz_zip_archive &zip)
 {
-    mz_zip_archive zip;
-    mz_zip_zero_struct(&zip);
-    REQUIRE(mz_zip_writer_init_heap(&zip, 0, 0));
-    for(const entry &one : entries)
-        REQUIRE(mz_zip_writer_add_mem(&zip, one.name.c_str(), one.bytes.data(), one.bytes.size(), level));
     void *held       = nullptr;
     std::size_t size = 0;
     REQUIRE(mz_zip_writer_finalize_heap_archive(&zip, &held, &size));
@@ -66,6 +64,16 @@ inline std::string archived(const std::vector<entry> &entries, mz_uint level = M
     mz_free(held);
     mz_zip_writer_end(&zip);
     return bytes;
+}
+
+inline std::string archived(const std::vector<entry> &entries, mz_uint level = MZ_NO_COMPRESSION)
+{
+    mz_zip_archive zip;
+    mz_zip_zero_struct(&zip);
+    REQUIRE(mz_zip_writer_init_heap(&zip, 0, 0));
+    for(const entry &one : entries)
+        REQUIRE(mz_zip_writer_add_mem(&zip, one.name.c_str(), one.bytes.data(), one.bytes.size(), level));
+    return finished(zip);
 }
 
 // Where the entry's stored bytes begin: APPNOTE 4.3.7 puts the name and an extra field after a fixed 30 bytes.
@@ -86,15 +94,29 @@ inline std::string flipped(std::string archive, const std::string &name)
     return archive;
 }
 
-// The central directory then declares one byte more than the entry's data holds. APPNOTE 4.3.12: the declared size
-// stands at byte 24 of the record, the name at byte 46.
-inline std::string cut_short(std::string archive, const std::string &name)
+// Where the entry's record in the central directory begins: APPNOTE 4.3.12 puts the name at its byte 46.
+inline std::size_t record_of(const std::string &archive, const std::string &name)
 {
     std::size_t record = archive.find("PK\1\2");
     while(record != std::string::npos && archive.compare(record + 46, name.size(), name) != 0)
         record = archive.find("PK\1\2", record + 1);
     REQUIRE(record != std::string::npos);
-    ++archive[record + 24];
+    return record;
+}
+
+// The declared size stands at byte 24 of the record.
+inline std::string declaring(std::string archive, const std::string &name, std::uint32_t bytes)
+{
+    const std::size_t field = record_of(archive, name) + 24;
+    for(std::size_t at = 0; at < 4; ++at)
+        archive[field + at] = static_cast<char>(bytes >> (8 * at) & 0xff);
+    return archive;
+}
+
+// The central directory then declares one byte more than the entry's data holds.
+inline std::string cut_short(std::string archive, const std::string &name)
+{
+    ++archive[record_of(archive, name) + 24];
     return archive;
 }
 
@@ -113,6 +135,11 @@ inline meios::zip_source opened(const include_tree::tree &held, const std::vecto
     return opened_at(held.write("robot.zip", archived(entries)), log);
 }
 
+inline meios::zip_source opened(const include_tree::tree &held, const std::string &archive, const meios::zip_options &options, meios::log_sink &log)
+{
+    return meios::zip_source{meios::zip_input::file(held.write("robot.zip", archive)), meios::zip_layout::by_folder(), options, log};
+}
+
 // Where the source serves its packages from.
 inline std::filesystem::path tree_of(const meios::zip_source &zip)
 {
@@ -124,6 +151,13 @@ inline std::vector<entry> arm()
     return {{"arm/urdf/arm.urdf", asset_places_fixture::part_writing("package://arm/meshes/link.stl")},
             {"arm/meshes/link.stl", std::string("solid\0link", 10)},
             {"arm/materials/textures/wood.png", "wood"}};
+}
+
+// Of the package arm, for a lower layer that must not stand in for a refused one.
+inline std::filesystem::path complete_copy(const include_tree::tree &held)
+{
+    return served_document_fixture::written(held, "low",
+                                            {{"arm", "urdf/arm.urdf", asset_places_fixture::part_writing("package://arm/meshes/link.stl")}, {"arm", "meshes/link.stl", "low"}});
 }
 
 // A find's own error carries no cause, so there the source's record gives it.

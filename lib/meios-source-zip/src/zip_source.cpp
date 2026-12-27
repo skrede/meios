@@ -40,8 +40,13 @@ source_lookup_result served(detail::zip_state &state, std::string_view package, 
 
 }
 
-zip_source::zip_source(zip_input input, zip_layout, log_sink &log)
-        : m_state(std::make_unique<detail::zip_state>(std::move(input), log))
+zip_source::zip_source(zip_input input, zip_layout layout, log_sink &log)
+        : zip_source(std::move(input), layout, zip_options(), log)
+{
+}
+
+zip_source::zip_source(zip_input input, zip_layout, const zip_options &options, log_sink &log)
+        : m_state(std::make_unique<detail::zip_state>(std::move(input), options, log))
 {
 }
 

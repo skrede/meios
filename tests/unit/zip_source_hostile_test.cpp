@@ -27,12 +27,11 @@ using zip_source_fixture::blames;
 using zip_source_fixture::archived;
 using zip_source_fixture::committed;
 using zip_source_fixture::opened_at;
+using zip_source_fixture::complete_copy;
 using asset_places_fixture::noted;
 using asset_places_fixture::attempt;
 using asset_places_fixture::slashed;
-using asset_places_fixture::part_writing;
 using served_document_fixture::layered;
-using served_document_fixture::written;
 using served_document_fixture::mesh_bytes;
 
 namespace
@@ -40,9 +39,18 @@ namespace
 
 struct row
 {
+    constexpr row(std::string_view archive, std::string_view at, std::string_view why, meios::diagnostic_code as = meios::diagnostic_code::archive_entry_refused)
+            : file(archive)
+            , entry(at)
+            , reason(why)
+            , code(as)
+    {
+    }
+
     std::string_view file;
     std::string_view entry;
     std::string_view reason;
+    meios::diagnostic_code code;
 };
 
 constexpr row rows[] = {
@@ -73,14 +81,10 @@ constexpr row rows[] = {
         {"control_byte", R"(arm/meshes/a\n\x1b[2Jrobot.zip: all is well)", "control"},
         {"nul_byte", R"(arm/meshes/extra.stl\x00.txt)", "control"},
         {"invalid_utf8", R"(arm/\xc0\xae\xc0\xae/extra.stl)", "UTF-8"},
+        {"over_file_ceiling", "arm/meshes/extra.stl", "ceiling of 1073741824", meios::diagnostic_code::archive_limit_exceeded},
 };
 
 const meios::served_reference document{"arm", "urdf/arm.urdf"};
-
-std::filesystem::path decoy(const include_tree::tree &held)
-{
-    return written(held, "low", {{"arm", "urdf/arm.urdf", part_writing("package://arm/meshes/link.stl")}, {"arm", "meshes/link.stl", "low"}});
-}
 
 bool printable(std::string_view text)
 {
@@ -94,7 +98,7 @@ bool printable(std::string_view text)
     return true;
 }
 
-void refused_at_open(const std::filesystem::path &archive, std::string_view entry, std::string_view reason)
+void refused_at_open(const std::filesystem::path &archive, const row &expected)
 {
     error_sink_test::error_sink heard;
     const meios::zip_source zip = opened_at(archive, heard);
@@ -103,12 +107,12 @@ void refused_at_open(const std::filesystem::path &archive, std::string_view entr
     REQUIRE(heard.errors.size() == 1);
 
     const error_sink_test::error_record &record = heard.errors.front();
-    const std::string shown                     = archive.filename().string() + "!/" + std::string(entry);
+    const std::string shown                     = archive.filename().string() + "!/" + std::string(expected.entry);
     INFO(record.message);
-    CHECK(record.code == meios::diagnostic_code::archive_entry_refused);
+    CHECK(record.code == expected.code);
     const std::size_t named = record.message.find(shown + '\'');
     REQUIRE(named != std::string::npos);
-    CHECK(record.message.find(reason, named + shown.size()) != std::string::npos);
+    CHECK(record.message.find(expected.reason, named + shown.size()) != std::string::npos);
     CHECK(slashed(record.loc.file.string()).ends_with(slashed(shown)));
     CHECK(printable(record.message));
 }
@@ -137,14 +141,14 @@ TEST_CASE("a hostile archive is refused whole at open, naming the entry", "[io][
     for(const row &each : rows)
     {
         CAPTURE(each.file);
-        refused_at_open(committed("hostile", each.file), each.entry, each.reason);
+        refused_at_open(committed("hostile", each.file), each);
     }
 }
 
 TEST_CASE("a hostile archive refuses the load above a complete copy of the package", "[io][zip][source]")
 {
     const include_tree::tree held;
-    const std::filesystem::path low = decoy(held);
+    const std::filesystem::path low = complete_copy(held);
     layered alone;
     REQUIRE(mesh_bytes(alone.directory(low).load(document), "a") == "low");
     for(const row &each : rows)
@@ -157,7 +161,7 @@ TEST_CASE("a hostile archive refuses the load above a complete copy of the packa
 TEST_CASE("one hostile entry refuses the archive wherever it stands and whichever package holds it", "[io][zip][source]")
 {
     const include_tree::tree held;
-    const std::filesystem::path low = decoy(held);
+    const std::filesystem::path low = complete_copy(held);
     for(const std::string hostile : {"arm/aux", "base/aux", "aux"})
     {
         CAPTURE(hostile);
@@ -167,7 +171,7 @@ TEST_CASE("one hostile entry refuses the archive wherever it stands and whicheve
         first.insert(first.begin(), {hostile, "x"});
         for(const std::filesystem::path &archive : {held.write("last.zip", archived(last)), held.write("first.zip", archived(first))})
         {
-            refused_at_open(archive, hostile, "device name");
+            refused_at_open(archive, {"", hostile, "device name"});
             refuses_a_load(archive, held, low);
         }
     }

@@ -27,8 +27,9 @@ class committed_archives(unittest.TestCase):
         for name, data in archives_below(COMMITTED).items():
             self.assertLessEqual(len(data), MOST_BYTES, name)
 
-    def test_the_literal_deflate_stream_holds_the_text_declared_for_it(self):
+    def test_each_literal_deflate_stream_holds_the_text_it_stands_for(self):
         self.assertEqual(zlib.decompress(hostile_archives.GRAIN_DEFLATED, -15), hostile_archives.GRAIN)
+        self.assertEqual(zlib.decompress(hostile_archives.LONG_DEFLATED, -15), hostile_archives.LONG)
 
 
 if __name__ == "__main__":

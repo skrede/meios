@@ -102,6 +102,12 @@ unpack_result collided(const std::string &entry)
             {diagnostic_code::archive_entry_refused, entry, "on this disk it is one file with another entry of the archive", make_error_code(zip_errc::colliding_entry)});
 }
 
+unpack_result oversized(const zip_entry &entry)
+{
+    return unexpected<unpack_fault>({diagnostic_code::archive_limit_exceeded, entry.name, "it holds more data than the " + std::to_string(entry.bytes) + " bytes it declares",
+                                     make_error_code(zip_errc::oversized_entry)});
+}
+
 unpack_result create_folder(const std::string &entry, const std::filesystem::path &folder)
 {
     std::error_code error;
@@ -125,8 +131,16 @@ unpack_result write_file(zip_reader &archive, const zip_entry &entry, const std:
     fresh_file file(target);
     if(file.error())
         return file.error() == std::errc::file_exists ? collided(entry.name) : unwritten(entry.name, file.error());
-    const bool extracted = archive.extract(entry, [&file](std::string_view bytes) { return file.write(bytes); });
+    bool within     = true;
+    const auto take = [&](std::string_view bytes)
+    {
+        within = bytes.size() <= entry.bytes - file.written();
+        return within && file.write(bytes);
+    };
+    const bool extracted = archive.extract(entry, take);
     file.close();
+    if(!within)
+        return oversized(entry);
     if(file.error())
         return unwritten(entry.name, file.error());
     if(!extracted || file.written() != entry.bytes)

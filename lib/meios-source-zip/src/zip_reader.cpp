@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 #include <cstddef>
+#include <cstdint>
 #include <istream>
 #include <utility>
 #include <optional>
@@ -84,6 +85,11 @@ zip_reader::zip_reader(std::unique_ptr<std::istream> in)
 }
 
 zip_reader::~zip_reader() = default;
+
+std::optional<std::uint64_t> zip_reader::count() const
+{
+    return m_archive->opened ? std::optional<std::uint64_t>{mz_zip_reader_get_num_files(&m_archive->zip)} : std::nullopt;
+}
 
 std::optional<std::vector<zip_entry>> zip_reader::entries()
 {
