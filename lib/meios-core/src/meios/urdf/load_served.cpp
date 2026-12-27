@@ -1,4 +1,5 @@
 #include "load_stage.h"
+#include "load_display.h"
 
 #include "meios/urdf/load.h"
 
@@ -6,6 +7,7 @@
 #include "meios/io/path_grammar.h"
 #include "meios/io/source_stack.h"
 #include "meios/io/served_reference.h"
+#include "meios/io/unpacked_display.h"
 
 #include "meios/xacro/served_lookup.h"
 #include "meios/xacro/include_locate.h"
@@ -14,6 +16,7 @@
 #include "meios/detail/read_located.h"
 #include "meios/detail/writing_file.h"
 
+#include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/diagnostic_code.h"
 #include "meios/diagnostic/source_location.h"
 #include "meios/diagnostic/operation_failure.h"
@@ -94,7 +97,7 @@ writing_file writer_from(const served_hit &hit, const served_reference &document
     return {hit.asset.named().value_or(hit.asset.path()), keeps_record ? std::optional{std::move(record)} : std::nullopt};
 }
 
-expected<served_text, fault> acquire(const served_reference &document, source_stack &sources, capture_window &window)
+expected<served_text, fault> acquire(const served_reference &document, source_stack &sources, log_sink &log)
 {
     if(std::optional<fault> wrong = misnamed(document))
         return unexpected<fault>(std::move(*wrong));
@@ -102,7 +105,7 @@ expected<served_text, fault> acquire(const served_reference &document, source_st
     std::string normalized = normalize_relative(document.relative, escaped);
     if(escaped)
         return unexpected<fault>(uncontained(document, "leaves its package"));
-    const served_lookup found = try_locate_served(sources, document.package, document.relative, source_location{spelled(document), 0, 0}, window.log());
+    const served_lookup found = try_locate_served(sources, document.package, document.relative, source_location{spelled(document), 0, 0}, log);
     if(!found)
         return unexpected<fault>(failed_lookup(document, found.error()));
     if(!*found)
@@ -117,12 +120,13 @@ expected<served_text, fault> acquire(const served_reference &document, source_st
 
 // The refusal is recorded in the error alone, as for a path that cannot be read: a caller that relays it would otherwise
 // print it twice.
-unexpected<load_error> refuse(const served_reference &document, const fault &why, const capture_window &window)
+unexpected<load_error> refuse(const served_reference &document, const fault &why, const source_stack &sources, const capture_window &window)
 {
     const source_location loc{spelled(document), 0, 0};
     std::vector<captured_diagnostic> records = anchored(window.records(), loc.file);
-    records.push_back({why.code, loc, why.message, why.cause});
-    return unexpected<load_error>({loc, why.message, why.code, std::move(records), why.cause});
+    const std::string message                = shown_names(sources).text(why.message, why.cause);
+    records.push_back({why.code, loc, message, why.cause});
+    return unexpected<load_error>({loc, message, why.code, std::move(records), why.cause});
 }
 
 }
@@ -135,10 +139,11 @@ namespace meios
 expected<load_result, load_error> load(const served_reference &document, const load_options &opts, source_stack &sources, capturing_log_sink &log)
 {
     capture_window window(log);
-    const expected<detail::served_text, detail::fault> acquired = detail::acquire(document, sources, window);
+    detail::showing_log_sink showing(sources, window.log());
+    const expected<detail::served_text, detail::fault> acquired = detail::acquire(document, sources, showing);
     if(!acquired)
-        return detail::refuse(document, acquired.error(), window);
-    return detail::drive_text(acquired->text, acquired->document, opts, sources, window);
+        return detail::shown_outcome(detail::refuse(document, acquired.error(), sources, window), sources);
+    return detail::shown_outcome(detail::drive_text(acquired->text, acquired->document, opts, sources, window, showing), sources);
 }
 
 }

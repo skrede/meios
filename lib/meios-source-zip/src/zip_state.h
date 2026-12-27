@@ -13,6 +13,7 @@
 
 #include "meios/io/scratch_dir.h"
 #include "meios/io/unpacked_tree.h"
+#include "meios/io/package_source.h"
 
 #include "meios/expected.h"
 
@@ -63,6 +64,8 @@ public:
     // Unpacks a package of the index on the first call and remembers the outcome; a failure is logged by that call alone.
     expected<void, operation_failure> unpacked(std::string_view package);
 
+    const std::optional<blamed_failure> &blamed() const;
+
     // Logs again the failure, if any, that unpacked would answer from memory.
     void log_remembered(std::string_view package) const;
 
@@ -74,11 +77,13 @@ private:
     scratch_dir m_scratch;
     std::filesystem::path m_tree_root;
     std::reference_wrapper<log_sink> m_log;
+    std::optional<blamed_failure> m_latest;
     std::optional<zip_failure> m_refusal;
     std::map<std::string, std::optional<zip_failure>, std::less<>> m_outcomes;
 
     void read_index(const zip_layout &layout, const zip_options &options);
     void open_tree();
+    unexpected<operation_failure> answer(const zip_failure &failure);
     std::string display(std::string_view entry) const;
     void log(const zip_failure &failure) const;
     void warn_unlisted(const unlisted_manifest &manifest) const;

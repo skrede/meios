@@ -48,7 +48,7 @@ public:
     // The names in one folder, unpacking nothing.
     virtual std::vector<unpacked_name> listed(std::string_view rest) const = 0;
 
-    // The path as a diagnostic names it.
+    // The path as a diagnostic names it; the archive alone for the root.
     virtual std::string shown(std::string_view rest) const = 0;
 };
 

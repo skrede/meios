@@ -1,6 +1,7 @@
 #include "load_sniff.h"
 #include "load_stage.h"
 #include "load_acquire.h"
+#include "load_display.h"
 #include "yaml_resource.h"
 
 #include "meios/io/text_reader_operations.h"
@@ -26,6 +27,7 @@
 #include "meios/detail/asset_origins.h"
 
 #include "meios/diagnostic/claims.h"
+#include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/expansion_error.h"
 #include "meios/diagnostic/diagnostic_code.h"
 #include "meios/diagnostic/source_location.h"
@@ -69,7 +71,7 @@ std::optional<expansion_error> drive(std::string_view text, const writing_file &
     expected<document_expansion, expansion_error> expanded =
             expand_document(text, scope, ctx.sources, document, expansion_limits{}, opts.eval, opts.backend, ctx.log, opts.includes, opts.package_roots);
     if(!expanded)
-        return expanded.error();
+        return shown_error(std::move(expanded.error()), ctx.sources);
     ctx.origins->get() = std::move(expanded->origins);
     parser.parse(expanded->expanded.document, recorder);
     return std::nullopt;
@@ -112,7 +114,7 @@ std::vector<captured_diagnostic> anchored(std::vector<captured_diagnostic> recor
     return records;
 }
 
-expected<load_result, load_error> drive_text(std::string_view text, const writing_file &document, const load_options &opts, source_stack &sources, capture_window &window,
+expected<load_result, load_error> drive_text(std::string_view text, const writing_file &document, const load_options &opts, source_stack &sources, capture_window &window, log_sink &log,
                                              load_stage_probe &probe)
 {
     const std::filesystem::path &path = document.named;
@@ -121,10 +123,10 @@ expected<load_result, load_error> drive_text(std::string_view text, const writin
     if(sniff.error)
         return make_error(sniff.error->loc, sniff.error->message, sniff.error->code, anchored(window.records(), path));
 
-    world_recorder recorder(window.log(), opts.topology);
+    world_recorder recorder(log, opts.topology);
     core_evaluator eval;
     asset_origins origins(document);
-    parse_context ctx{sources, eval, window.log(), opts.on_missing, opts.topology, opts.materials, opts.strict, path, completeness::none, opts.package_roots, opts.includes, std::ref(origins)};
+    parse_context ctx{sources, eval, log, opts.on_missing, opts.topology, opts.materials, opts.strict, path, completeness::none, opts.package_roots, opts.includes, std::ref(origins)};
     probe.entered(load_stage_point::drive);
     const std::optional<expansion_error> refused = drive(text, document, sniff.expandable, opts, ctx, recorder);
     probe.entered(load_stage_point::assemble);
@@ -133,25 +135,25 @@ expected<load_result, load_error> drive_text(std::string_view text, const writin
     return assemble(recorder, window, path, ctx.withheld);
 }
 
-expected<load_result, load_error> drive_text(std::string_view text, const writing_file &document, const load_options &opts, source_stack &sources, capture_window &window)
+expected<load_result, load_error> drive_text(std::string_view text, const writing_file &document, const load_options &opts, source_stack &sources, capture_window &window, log_sink &log)
 {
     null_stage_probe probe;
-    return drive_text(text, document, opts, sources, window, probe);
+    return drive_text(text, document, opts, sources, window, log, probe);
 }
 
-expected<load_result, load_error> drive_load(const std::filesystem::path &path, const load_options &opts, source_stack &sources, capture_window &window,
+expected<load_result, load_error> drive_load(const std::filesystem::path &path, const load_options &opts, source_stack &sources, capture_window &window, log_sink &log,
                                              const text_reader_operations &operations, load_stage_probe &probe)
 {
     expected<std::string, load_error> text = acquire_load_text(path, window, operations);
     if(!text)
         return unexpected<load_error>(std::move(text.error()));
-    return drive_text(*text, writing_file{path, std::nullopt}, opts, sources, window, probe);
+    return drive_text(*text, writing_file{path, std::nullopt}, opts, sources, window, log, probe);
 }
 
-expected<load_result, load_error> drive_load(const std::filesystem::path &path, const load_options &opts, source_stack &sources, capture_window &window)
+expected<load_result, load_error> drive_load(const std::filesystem::path &path, const load_options &opts, source_stack &sources, capture_window &window, log_sink &log)
 {
     null_stage_probe probe;
-    return drive_load(path, opts, sources, window, default_text_reader_operations(), probe);
+    return drive_load(path, opts, sources, window, log, default_text_reader_operations(), probe);
 }
 
 }

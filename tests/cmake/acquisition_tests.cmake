@@ -39,7 +39,7 @@ foreach(stem IN ITEMS operation_failure operation_adapter text_reader io_source_
                       io_package_locate load_acquisition yaml_acquisition scratch_setup scratch_publish
                       scratch_replace scratch_alias scratch_exhaustion scratch_case_fold
                       scratch_teardown scratch_foreign asset_origins narrow_text entry_name
-                      manifest_name unpacked_layer)
+                      manifest_name unpacked_layer unpacked_display)
     meios_add_acquisition_test(${stem})
 endforeach()
 
@@ -60,6 +60,9 @@ if(TARGET io_source_lookup_test)
 endif()
 if(TARGET unpacked_layer_test)
     target_sources(unpacked_layer_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/unpacked_layer_xacro_test.cpp)
+endif()
+if(TARGET unpacked_display_test)
+    target_sources(unpacked_display_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/unpacked_display_records_test.cpp)
 endif()
 
 # Windows models directory permissions as a read-only attribute that denies nothing, so there is

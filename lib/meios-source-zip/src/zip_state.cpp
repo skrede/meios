@@ -4,9 +4,12 @@
 
 #include "meios/io/entry_name.h"
 
+#include "meios/detail/narrow_text.h"
+
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/source_location.h"
 
+#include <chrono>
 #include <string>
 #include <vector>
 #include <cstdint>
@@ -27,6 +30,7 @@ zip_state::zip_state(zip_input input, const zip_layout &layout, const zip_option
         , m_scratch()
         , m_tree_root()
         , m_log(log)
+        , m_latest()
         , m_refusal()
         , m_outcomes()
 {
@@ -48,7 +52,7 @@ bool zip_state::opened() const
 expected<void, operation_failure> zip_state::unpacked(std::string_view package)
 {
     if(m_refusal)
-        return unexpected<operation_failure>(m_refusal->cause);
+        return answer(*m_refusal);
     auto known = m_outcomes.find(package);
     if(known == m_outcomes.end())
     {
@@ -56,8 +60,13 @@ expected<void, operation_failure> zip_state::unpacked(std::string_view package)
         known = m_outcomes.emplace(name, unpack(name)).first;
     }
     if(known->second)
-        return unexpected<operation_failure>(known->second->cause);
+        return answer(*known->second);
     return {};
+}
+
+const std::optional<blamed_failure> &zip_state::blamed() const
+{
+    return m_latest;
 }
 
 void zip_state::log_remembered(std::string_view package) const
@@ -102,6 +111,12 @@ void zip_state::open_tree()
     }
     if(native)
         refuse(diagnostic_code::asset_write_failed, m_name, native, "could not create a scratch directory for archive '" + m_name + "': " + native.message());
+}
+
+unexpected<operation_failure> zip_state::answer(const zip_failure &failure)
+{
+    m_latest = blamed_failure{failure.cause, utf8_text(failure.where.file), std::chrono::steady_clock::now()};
+    return unexpected<operation_failure>(failure.cause);
 }
 
 std::string zip_state::display(std::string_view entry) const

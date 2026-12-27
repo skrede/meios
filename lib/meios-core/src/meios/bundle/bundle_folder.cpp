@@ -5,6 +5,7 @@
 #include "meios/bundle/scanner_registry.h"
 
 #include "meios/io/source_stack.h"
+#include "meios/io/unpacked_display.h"
 
 #include "meios/diagnostic/log_sink.h"
 
@@ -46,18 +47,19 @@ template <typename Robot>
 asset_manifest bundle_impl(const Robot &robot, source_stack &sources, scanner_registry &registry,
                            const folder_request &request, emit_result &out, log_sink &log)
 {
+    detail::showing_log_sink showing(sources, log);
     manifest_builder builder(request.bundle_name, request.collisions, sources, log);
     reference_planner hook(std::make_unique<manifest_planner>(builder, registry));
     std::ostringstream buffer;
-    urdf_writer writer(buffer, log, request.bundle_name, std::move(hook));
-    replay(robot, writer, log);
+    urdf_writer writer(buffer, showing, request.bundle_name, std::move(hook));
+    replay(robot, writer, showing);
 
     const emit_result emitted = writer.status();
     const asset_manifest &manifest = builder.manifest();
     out = emit_result{ emitted.status, manifest.entries.size(), manifest.unresolved.size() };
     if(emitted.status == emit_status::ok)
     {
-        package_writer disk(request.root, log);
+        package_writer disk(request.root, showing);
         out = disk.write(request.bundle_name + ".urdf", buffer.str(), manifest, request.dry_run);
     }
     if(out.status == emit_status::ok && builder.status() != emit_status::ok)

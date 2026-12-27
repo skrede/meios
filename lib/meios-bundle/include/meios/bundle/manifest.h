@@ -6,6 +6,7 @@
 #include "meios/bundle/scanner_registry.h"
 
 #include "meios/io/source_stack.h"
+#include "meios/io/unpacked_display.h"
 
 #include "meios/diagnostic/log_sink.h"
 
@@ -59,12 +60,12 @@ public:
     emit_status status() const noexcept { return m_status; }
 
 private:
-    log_sink &m_log;
     emit_status m_status;
     collision_options m_opts;
     source_stack &m_sources;
     std::string m_bundle_name;
     asset_manifest m_manifest;
+    detail::showing_log_sink m_log;
     std::map<std::string, std::string> m_uris;
     std::map<std::string, std::string> m_roots;
     std::map<std::string, std::string> m_texts;

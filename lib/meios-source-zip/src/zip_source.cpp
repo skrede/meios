@@ -106,4 +106,9 @@ detail::held_tree detail::layer_traits<zip_source>::unpacked(const zip_source &s
     return *source.m_state;
 }
 
+std::optional<detail::blamed_failure> detail::layer_traits<zip_source>::blamed(const zip_source &source)
+{
+    return source.m_state->blamed();
+}
+
 }

@@ -1,10 +1,12 @@
 #include "load_stage.h"
+#include "load_display.h"
 
 #include "meios/urdf/load.h"
 
 #include "meios/io/source_stack.h"
 #include "meios/io/source_handle.h"
 #include "meios/io/directory_source.h"
+#include "meios/io/unpacked_display.h"
 
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/capturing_log_sink.h"
@@ -41,7 +43,8 @@ expected<load_result, load_error> load(const std::filesystem::path &path,
                                        capturing_log_sink &log)
 {
     capture_window window(log);
-    return detail::drive_load(path, opts, sources, window);
+    detail::showing_log_sink showing(sources, window.log());
+    return detail::shown_outcome(detail::drive_load(path, opts, sources, window, showing), sources);
 }
 
 expected<load_result, load_error> load(const std::filesystem::path &path, const load_options &opts)

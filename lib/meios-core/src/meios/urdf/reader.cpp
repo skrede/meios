@@ -1,5 +1,7 @@
 #include "urdf_detail.h"
 #include "capture_detail.h"
+#include "showing_context.h"
+#include "showing_record_sink.h"
 
 #include "meios/urdf/urdf_reader.h"
 
@@ -7,6 +9,8 @@
 #include "meios/records/robot_info.h"
 
 #include "meios/model/tree.h"
+
+#include "meios/io/unpacked_display.h"
 
 #include "meios/detail/asset_origins.h"
 #include "meios/detail/text_location.h"
@@ -140,23 +144,32 @@ bool origins_aligned(const pugi::xml_document &doc, std::string_view source, par
     return false;
 }
 
-}
-
-void basic_parser<urdf_reader>::parse_erased(std::string_view source, erased_sink &sink)
+void read_document(std::string_view source, parse_context &context, erased_sink &sink)
 {
     pugi::xml_document doc;
     const unsigned flags = pugi::parse_default | pugi::parse_comments | pugi::parse_ws_pcdata;
     const pugi::xml_parse_result parsed = doc.load_buffer(source.data(), source.size(), flags);
-    if(!document_admitted(source, parsed, m_context) || !origins_aligned(doc, source, m_context))
+    if(!document_admitted(source, parsed, context) || !origins_aligned(doc, source, context))
         return;
-    const std::filesystem::path &file = m_context.document;
-    if(!detail::run_strictness(doc, source, file, m_context) && m_context.strict == strictness::fail)
+    const std::filesystem::path &file = context.document;
+    if(!detail::run_strictness(doc, source, file, context) && context.strict == strictness::fail)
         return;
-    if(!detail::check_expanded_names(doc, source, file, m_context))
+    if(!detail::check_expanded_names(doc, source, file, context))
         return;
     const pugi::xml_node robot = robot_root(doc);
-    if(detail::check_identity(robot, source, file, m_context))
-        emit_robot(robot, source, file, m_context, sink);
+    if(detail::check_identity(robot, source, file, context))
+        emit_robot(robot, source, file, context, sink);
+}
+
+}
+
+void basic_parser<urdf_reader>::parse_erased(std::string_view source, erased_sink &sink)
+{
+    if(detail::shown_names(m_context.sources).empty())
+        return read_document(source, m_context, sink);
+    detail::showing_context showing(m_context);
+    detail::showing_record_sink records(m_context.sources, sink);
+    read_document(source, showing.context(), records);
 }
 
 }

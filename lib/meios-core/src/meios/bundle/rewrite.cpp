@@ -49,8 +49,8 @@ namespace meios
 
 manifest_builder::manifest_builder(std::string bundle_name, collision_options opts,
                                    source_stack &sources, log_sink &log)
-    : m_log(log), m_status(emit_status::ok), m_opts(opts), m_sources(sources),
-      m_bundle_name(std::move(bundle_name)), m_manifest(), m_uris(), m_roots(), m_texts(),
+    : m_status(emit_status::ok), m_opts(opts), m_sources(sources),
+      m_bundle_name(std::move(bundle_name)), m_manifest(), m_log(sources, log), m_uris(), m_roots(), m_texts(),
       m_children(), m_rewrites(), m_destinations()
 {}
 

@@ -138,7 +138,14 @@ changes onwards to a stable `v1.0.0` release.
   refuses, through an include marked optional too, and a lower layer's copy of the package or a file of the same name
   beside the top-level document is never used instead; the archive's other packages are still served.
   An archive in memory opens with `zip_input::bytes(data, "robot.zip")` in place of `zip_input::file`; it behaves as the
-  same archive in a file, and the name stands for it in every diagnostic. An archive that declares more than 1 GiB for
+  same archive in a file, and the name stands for it in every diagnostic. A diagnostic about a file from the archive, one
+  your log hears or one a load, an expansion or a substitution returns, names it as `robot.zip!/arm/urdf/arm.xacro` with
+  its line where it has one, by its whole name in the archive and never by the unpacked copy. So does every location in a
+  delivered record: it is a name to show, not a path to open, while the resolved paths of meshes and textures stay files
+  to open. This holds for `load` and `load_into`, the two bundle functions, and a `basic_parser`, an `expand`, a
+  `substitute` or a `manifest_builder` a program drives itself over a stack holding the source. A piece handed a path and
+  no such stack, as `package_writer` is, repeats the path it was given. A load that meets a refused archive or package again
+  names what is at fault each time. An archive that declares more than 1 GiB for
   one file, 4 GiB in total or 65,536 entries is refused with `archive_limit_exceeded` before anything is written;
   `meios::zip_options` (`meios/source_zip/zip_options.h`), passed to the constructor before the log, holds the three
   ceilings as `file_bytes`, `total_bytes` and `entries`. A ceiling set to zero takes its default, so none can be turned

@@ -13,12 +13,6 @@ namespace meios::detail
 namespace
 {
 
-std::string utf8(const std::filesystem::path &path)
-{
-    const std::u8string text = path.generic_u8string();
-    return {text.begin(), text.end()};
-}
-
 bool climbs_out(const std::filesystem::path &rest)
 {
     std::int64_t depth = 0;
@@ -32,12 +26,6 @@ bool climbs_out(const std::filesystem::path &rest)
             return true;
     }
     return false;
-}
-
-std::optional<std::filesystem::path> folded_rest(const std::filesystem::path &root, const std::filesystem::path &candidate)
-{
-    std::filesystem::path rest = candidate.lexically_normal().lexically_relative(root);
-    return rest.empty() || *rest.begin() == ".." ? std::nullopt : std::optional{std::move(rest)};
 }
 
 std::optional<std::filesystem::path> written_rest(const std::filesystem::path &root, const std::filesystem::path &candidate)
@@ -58,9 +46,21 @@ std::optional<std::string> rest_below(const std::filesystem::path &root, const s
     const std::optional<std::filesystem::path> folded = folded_rest(root, candidate);
     if(!folded)
         return std::nullopt;
-    return utf8(written_rest(root, candidate).value_or(*folded));
+    return generic_utf8(written_rest(root, candidate).value_or(*folded));
 }
 
+}
+
+std::optional<std::filesystem::path> folded_rest(const std::filesystem::path &root, const std::filesystem::path &candidate)
+{
+    std::filesystem::path rest = candidate.lexically_normal().lexically_relative(root);
+    return rest.empty() || *rest.begin() == ".." ? std::nullopt : std::optional{std::move(rest)};
+}
+
+std::string generic_utf8(const std::filesystem::path &path)
+{
+    const std::u8string text = path.generic_u8string();
+    return {text.begin(), text.end()};
 }
 
 unpacked_answer ask_trees(const unpacked_trees &trees, const std::filesystem::path &candidate)

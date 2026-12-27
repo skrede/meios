@@ -5,6 +5,7 @@
 #include "meios/io/unpacked_tree.h"
 #include "meios/io/resolved_asset.h"
 
+#include <chrono>
 #include <string>
 #include <vector>
 #include <concepts>
@@ -96,6 +97,20 @@ using held_tree = std::optional<std::reference_wrapper<unpacked_tree>>;
 template<typename S>
 concept unpacks_to_disk = requires(const S s) {
     { layer_traits<S>::unpacked(s) } -> std::convertible_to<held_tree>;
+};
+
+// An operation_failure is a code and names nothing, so the layer says what failed, as a diagnostic names it.
+struct blamed_failure
+{
+    operation_failure cause;
+    std::string shown;
+    std::chrono::steady_clock::time_point answered;
+};
+
+// The latest failure the layer answered, empty where it has answered none.
+template<typename S>
+concept names_its_failure = requires(const S s) {
+    { layer_traits<S>::blamed(s) } -> std::convertible_to<std::optional<blamed_failure>>;
 };
 
 }

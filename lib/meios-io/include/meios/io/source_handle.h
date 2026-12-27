@@ -100,6 +100,12 @@ private:
         assert(layer.valid() && "unpacked_by() on a moved-from source_handle");
         return layer.m_self->do_unpacked();
     }
+
+    friend std::optional<detail::blamed_failure> blamed_by(const source_handle &layer)
+    {
+        assert(layer.valid() && "blamed_by() on a moved-from source_handle");
+        return layer.m_self->do_blamed();
+    }
 };
 
 }

@@ -4,6 +4,7 @@
 #include "meios/urdf/load.h"
 #include "meios/urdf/load_result.h"
 
+#include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/load_error.h"
 #include "meios/diagnostic/capturing_log_sink.h"
 
@@ -48,6 +49,10 @@ expected<std::string, load_error> acquire_load_text(const std::filesystem::path 
 
 expected<std::string, load_error> acquire_load_text(const std::filesystem::path &path, capture_window &window, const text_reader_operations &operations);
 
+expected<load_result, load_error> drive_load(const std::filesystem::path &path, const load_options &opts, source_stack &sources, capture_window &window, log_sink &log,
+                                             const text_reader_operations &operations, load_stage_probe &probe);
+
+// Writes straight to the window's own sink.
 expected<load_result, load_error> drive_load(const std::filesystem::path &path, const load_options &opts, source_stack &sources, capture_window &window,
                                              const text_reader_operations &operations, load_stage_probe &probe);
 

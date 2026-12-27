@@ -6,6 +6,10 @@
 #include "meios/xacro/substitution.h"
 #include "meios/xacro/evaluator_limits.h"
 
+#include "meios/io/unpacked_display.h"
+
+#include "meios/urdf/load_display.h"
+
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/diagnostic_code.h"
 #include "meios/diagnostic/expansion_error.h"
@@ -29,11 +33,9 @@ namespace
 
 // A scan that failed without recording a cause keeps the unspecified code and an empty location, rather than a
 // plausible-looking record synthesized here.
-unexpected<expansion_error> refuse(const detail::subst_ctx &ctx)
+expansion_error cause_of(const detail::subst_ctx &ctx)
 {
-    if(ctx.terminal)
-        return unexpected<expansion_error>(*ctx.terminal);
-    return unexpected<expansion_error>(expansion_error{});
+    return ctx.terminal.value_or(expansion_error{});
 }
 
 // A substitute() outside a load has no session to charge, so it gets one that lives exactly as long as the call.
@@ -110,7 +112,7 @@ expected<refined_text, expansion_error> substitute_refined(
     ctx.attr_index = attr_index;
     refined_text resolved{ std::string(), false };
     if(!scan(ctx, raw, resolved.text, 0))
-        return refuse(ctx);
+        return unexpected<expansion_error>(cause_of(ctx));
     resolved.kept_source = ctx.kept_source;
     return resolved;
 }
@@ -125,10 +127,11 @@ expected<substitution, expansion_error> substitute(std::string_view raw, const e
                                                    log_sink &log, const source_location &at)
 {
     standalone_session own;
-    detail::subst_ctx ctx(log, sources, scope, document, policy, backend, own.session, at);
+    detail::showing_log_sink showing(sources, log);
+    detail::subst_ctx ctx(showing, sources, scope, document, policy, backend, own.session, at);
     std::string out;
     if(!detail::scan(ctx, raw, out, 0))
-        return refuse(ctx);
+        return unexpected<expansion_error>(detail::shown_error(cause_of(ctx), sources));
     const substitution resolved{ std::move(out) };
     return resolved;
 }

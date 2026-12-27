@@ -33,6 +33,7 @@ struct erased_source
     virtual std::vector<std::string> do_enumerate() const                                          = 0;
     virtual layer_statement do_statement() const                                                   = 0;
     virtual held_tree do_unpacked() const                                                          = 0;
+    virtual std::optional<blamed_failure> do_blamed() const                                        = 0;
 };
 
 template<package_source S>
@@ -108,6 +109,14 @@ struct source_model final : erased_source
     {
         if constexpr(unpacks_to_disk<S>)
             return layer_traits<S>::unpacked(m_src);
+        else
+            return std::nullopt;
+    }
+
+    std::optional<blamed_failure> do_blamed() const override
+    {
+        if constexpr(names_its_failure<S>)
+            return layer_traits<S>::blamed(m_src);
         else
             return std::nullopt;
     }

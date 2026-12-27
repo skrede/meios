@@ -7,6 +7,7 @@
 
 #include "meios/diagnostic/operation_failure.h"
 
+#include <string>
 #include <vector>
 #include <optional>
 #include <filesystem>
@@ -19,6 +20,11 @@ using unpacked_trees = std::vector<std::reference_wrapper<unpacked_tree>>;
 
 // Empty where the path, folded lexically, lies in none of the trees.
 using unpacked_answer = std::optional<expected<unpacked_kind, operation_failure>>;
+
+// The path below the root, folded lexically; `.` for the root itself.
+std::optional<std::filesystem::path> folded_rest(const std::filesystem::path &root, const std::filesystem::path &candidate);
+
+std::string generic_utf8(const std::filesystem::path &path);
 
 unpacked_answer ask_trees(const unpacked_trees &trees, const std::filesystem::path &candidate);
 

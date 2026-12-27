@@ -8,6 +8,9 @@
 
 #include "meios/io/containment.h"
 #include "meios/io/admitted_roots.h"
+#include "meios/io/unpacked_display.h"
+
+#include "meios/urdf/load_display.h"
 
 #include "meios/detail/writing_file.h"
 #include "meios/detail/asset_origins.h"
@@ -148,10 +151,11 @@ expected<expansion, expansion_error> expand(std::string_view source, eval_scope 
                                             log_sink &log, const include_options &includes,
                                             const std::vector<std::filesystem::path> &package_roots)
 {
+    detail::showing_log_sink showing(sources, log);
     expected<detail::document_expansion, expansion_error> traced =
-            detail::expand_document(source, scope, sources, detail::writing_file{ document, std::nullopt }, limits, policy, backend, log, includes, package_roots);
+            detail::expand_document(source, scope, sources, detail::writing_file{ document, std::nullopt }, limits, policy, backend, showing, includes, package_roots);
     if(!traced)
-        return unexpected<expansion_error>(std::move(traced.error()));
+        return unexpected<expansion_error>(detail::shown_error(std::move(traced.error()), sources));
     return std::move(traced->expanded);
 }
 
