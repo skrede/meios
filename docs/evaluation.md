@@ -1159,7 +1159,8 @@ reachable, which under xacro it is not. Otherwise an include filename holding `*
 every file its pattern matches, in the order xacro gives them, by code point over the full path. A
 wildcard never matches a name opening with a dot unless that part of the pattern opens with one, and a
 part of the pattern before the last separator matches directories only. Matching is case-insensitive on
-Windows and case-sensitive elsewhere. Every match must lie inside the admitted directories, or the
+Windows and case-sensitive elsewhere, and in a package out of a [zip](zip-source.md) it is case-sensitive
+everywhere. Every match must lie inside the admitted directories, or the
 whole include refuses under `uncontained_asset` at the include element before any match is read. A
 pattern matching nothing warns under `unmatched_include_glob` and includes nothing; under `optional` it
 warns not and leaves only the note a missing optional file leaves. A `package://` filename, a relative

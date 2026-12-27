@@ -35,8 +35,9 @@ bool visit_disk(const std::filesystem::path &folder, const glob_listing::visit_c
 
 }
 
-glob_listing::glob_listing(std::filesystem::path base, unpacked_trees trees)
-        : m_trees(std::move(trees))
+glob_listing::glob_listing(std::filesystem::path base, unpacked_trees trees, glob_case on_disk)
+        : m_on_disk(on_disk)
+        , m_trees(std::move(trees))
         , m_base(std::move(base))
 {
 }
@@ -57,6 +58,11 @@ bool glob_listing::visit(const std::string &folder, const visit_cb &visitor_cb) 
     if(!names)
         return visit_disk(path, visitor_cb);
     return std::ranges::all_of(*names, [&visitor_cb](const unpacked_name &one) { return visitor_cb(entry_path(one.name), [&one] { return one.folder; }); });
+}
+
+glob_case glob_listing::case_in(const std::string &folder) const
+{
+    return kind_in(m_trees, m_base / folder) ? glob_case::exact : m_on_disk;
 }
 
 }

@@ -559,7 +559,8 @@ changes onwards to a stable `v1.0.0` release.
 - An include filename holding `*`, `?` or `[` is globbed as xacro globs it once no file of exactly
   the written name exists, so a file named `a[1].xacro` is still included by that name. Every match is
   included in xacro's order, by code point over the full path; a wildcard does not match a name opening
-  with a dot unless the pattern does, and matching is case-insensitive on Windows alone. A match outside
+  with a dot unless the pattern does, and matching is case-insensitive on Windows alone, there too not in a
+  package out of a zip. A match outside
   every admitted directory refuses the whole include under `uncontained_asset` before any match is
   read. A pattern matching nothing includes nothing and warns under `unmatched_include_glob`, or, under
   `optional="true"`, leaves only the note a missing optional file leaves. A `package://` filename, a

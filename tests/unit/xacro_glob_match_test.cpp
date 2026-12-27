@@ -3,10 +3,27 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
+#include <vector>
 #include <cstdint>
+#include <utility>
+#include <string_view>
 
+using meios::detail::glob_case;
 using meios::detail::glob_match;
 using meios::detail::has_glob_magic;
+
+namespace
+{
+
+// For a pattern and a name that differ in no letter's case, where both rules have to agree.
+bool glob_match(std::string_view pattern, std::string_view name)
+{
+    const bool exact = glob_match(pattern, name, glob_case::exact);
+    CHECK(glob_match(pattern, name, glob_case::folded) == exact);
+    return exact;
+}
+
+}
 
 TEST_CASE("a question mark matches one character and a star any run", "[xacro][glob]")
 {
@@ -50,14 +67,27 @@ TEST_CASE("an unclosed bracket is a literal character", "[xacro][glob]")
     CHECK(glob_match("a[1*", "a[12"));
 }
 
-TEST_CASE("case is folded on Windows only", "[xacro][glob]")
+TEST_CASE("the folded rule takes ASCII letters without case and the exact rule as they are", "[xacro][glob]")
+{
+    const std::vector<std::pair<std::string_view, std::string_view>> apart{
+        {"A*.xacro", "a.xacro"}, {"a*.xacro", "A.xacro"}, {"[A-C].xacro", "b.xacro"}, {"[a-c].xacro", "B.xacro"}, {"[P]arts", "parts"}, {"P*", "parts"}, {"*S", "parts"}};
+    for(const auto &[pattern, name] : apart)
+    {
+        CAPTURE(pattern, name);
+        CHECK(glob_match(pattern, name, glob_case::folded));
+        CHECK_FALSE(glob_match(pattern, name, glob_case::exact));
+    }
+    CHECK_FALSE(glob_match("[!A]", "a", glob_case::folded));
+    CHECK(glob_match("[!A]", "a", glob_case::exact));
+    CHECK_FALSE(glob_match("\xC3\x89", "\xC3\xA9", glob_case::folded));
+}
+
+TEST_CASE("the host folds case on Windows only", "[xacro][glob]")
 {
 #if defined(_WIN32)
-    CHECK(glob_match("A*.xacro", "a.xacro"));
-    CHECK(glob_match("[A-C].xacro", "b.xacro"));
+    CHECK(meios::detail::host_glob_case() == glob_case::folded);
 #else
-    CHECK_FALSE(glob_match("A*.xacro", "a.xacro"));
-    CHECK_FALSE(glob_match("[A-C].xacro", "b.xacro"));
+    CHECK(meios::detail::host_glob_case() == glob_case::exact);
 #endif
 }
 

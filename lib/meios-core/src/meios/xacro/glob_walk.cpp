@@ -45,13 +45,13 @@ std::string joined(const std::string &spelling, std::string_view name)
 // Python's glob hides a dot name from a component not opening with a dot, and lists only directories, links followed, before a later component.
 // Only a name with no UTF-8 spelling, an unpaired surrogate on Windows, is passed over. One the active code page cannot spell
 // stays in the list, though no narrow path reopens its UTF-8 text, so that match's include fails as a missing file.
-std::optional<std::string> admitted(const std::filesystem::path &found, const std::function<bool()> &is_folder, remaining rest)
+std::optional<std::string> admitted(const std::filesystem::path &found, const std::function<bool()> &is_folder, remaining rest, glob_case rule)
 try
 {
     const std::u8string utf8 = found.u8string();
     const std::string name(reinterpret_cast<const char *>(utf8.data()), utf8.size());
     const bool hidden = name.starts_with('.') && !rest.front().starts_with('.');
-    if(hidden || !glob_match(rest.front(), name) || (rest.size() > 1 && !is_folder()))
+    if(hidden || !glob_match(rest.front(), name, rule) || (rest.size() > 1 && !is_folder()))
         return std::nullopt;
     return narrow_text(found);
 }
@@ -62,12 +62,13 @@ catch(const std::system_error &)
 
 bool list_matches(const glob_listing &listing, const std::string &spelling, remaining rest, const std::function<bool()> &charge, std::vector<std::string> &out)
 {
+    const glob_case rule = listing.case_in(spelling);
     return listing.visit(spelling,
                          [&](const std::filesystem::path &found, const std::function<bool()> &is_folder)
                          {
                              if(!charge())
                                  return false;
-                             if(const std::optional<std::string> name = admitted(found, is_folder, rest))
+                             if(const std::optional<std::string> name = admitted(found, is_folder, rest, rule))
                                  out.push_back(joined(spelling, *name));
                              return true;
                          });

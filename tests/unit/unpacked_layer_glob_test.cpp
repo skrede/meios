@@ -100,6 +100,9 @@ TEST_CASE("a pattern below an unpacked package matches what the index holds and 
         CHECK(links(load_part(held, way + "parts/*.xacro")) == names{"one", "two", "own"});
         CHECK(links(load_part(held, way + "p*/*.xacro")) == names{"one", "two", "own"});
         CHECK(links(load_part(held, way + "PARTS/*.xacro")) == names{"own"});
+        CHECK(links(load_part(held, way + "[P]arts/*.xacro")) == names{"own"});
+        CHECK(links(load_part(held, way + "P*/*.xacro")) == names{"own"});
+        CHECK(links(load_part(held, way + "parts/[O]ne.xacro")) == names{"own"});
         CHECK(links(load_part(held, way + "*/hidden.xacro")) == names{"own"});
         CHECK(links(load_part(held, way + "../../t*/urdf/*.xacro")) == names{"other", "own"});
     }
@@ -130,6 +133,22 @@ TEST_CASE("a walk below a tree is charged once for each name the index lists", "
     calls = 3;
     CHECK(made.walk("*/*", counting) == std::nullopt);
     CHECK(calls == 5);
+}
+
+TEST_CASE("a pattern matches without case on a disk that folds it and by exact case in a tree", "[xacro][glob][source]")
+{
+    using names = std::vector<std::string>;
+    const listed_part made;
+    const auto free = [] { return true; };
+    const std::filesystem::path outside = made.base.parent_path().parent_path().parent_path();
+    const meios::detail::glob_listing folding(outside, {*made.layer.tree}, meios::detail::glob_case::folded);
+    CHECK(meios::detail::glob_walk(folding, "[B]ESIDE/X.*", free) == matches{names{"beside/x.xacro"}});
+    CHECK(meios::detail::glob_walk(folding, "UNP*/p/urdf/[p]arts/t*", free) == matches{names{"unpacked/p/urdf/parts/two.xacro"}});
+    for(const std::string_view other : {"UNP*/p/urdf/[P]arts/*", "UNP*/p/urdf/P*/*", "UNP*/p/urdf/[p]arts/T*", "UNP*/[P]/urdf/*"})
+    {
+        CAPTURE(other);
+        CHECK(meios::detail::glob_walk(folding, other, free) == matches{names{}});
+    }
 }
 
 TEST_CASE("a walk leaving the tree or entering it asks the disk outside and the index inside", "[xacro][glob][source]")
