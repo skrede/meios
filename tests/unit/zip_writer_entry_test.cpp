@@ -21,6 +21,7 @@ namespace
 {
 
 using zip_fixture::write_file;
+using zip_fixture::read_archive;
 using zip_fixture::scratch_root;
 
 struct recorder
@@ -120,4 +121,16 @@ TEST_CASE("an entry name that names a directory is rejected on every platform, i
     require_refused("directory_dot", "rob.urdf", "x/.", "names a directory, not a file");
     require_refused("directory_up", "rob.urdf", "a/b/..", "names a directory, not a file");
     require_refused("directory_package", "rob.urdf", "meshes/p/", "names a directory, not a file");
+}
+
+TEST_CASE("an entry name with a colon past its first two bytes is written as spelled", "[archive][zip]")
+{
+    const std::filesystem::path root = scratch_root("colon");
+    meios::asset_manifest manifest;
+    manifest.entries.push_back(meios::bundle_entry{ "package://rob/x", write_file(root / "src.stl", "X"), "meshes/a:b.stl" });
+    meios::log_sink silent;
+    meios::zip_writer writer(root / "rob.zip", silent);
+    CHECK(writer.write("rob.urdf", "<robot/>", manifest, false).status == meios::emit_status::ok);
+    CHECK(read_archive(root / "rob.zip").count("meshes/a:b.stl") == 1);
+    std::filesystem::remove_all(root);
 }

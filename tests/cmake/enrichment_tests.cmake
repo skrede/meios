@@ -135,7 +135,7 @@ if(TARGET meios_archive-zip)
             MEIOS_URDF_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/urdf")
         meios_enable_coverage(zip_writer_test)
         meios_warnings(zip_writer_test)
-        catch_discover_tests(zip_writer_test)
+        catch_discover_tests(zip_writer_test TEST_PREFIX "zip_writer.")
     endif()
 endif()
 

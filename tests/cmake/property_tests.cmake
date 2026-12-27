@@ -32,6 +32,17 @@ if(MEIOS_BUILD_PROPERTY_TESTS)
         catch_discover_tests(xacro_policy_prop TEST_PREFIX "xacro_policy_prop.")
     endif()
 
+    set(entry_name_prop_src ${CMAKE_CURRENT_SOURCE_DIR}/property/entry_name_prop.cpp)
+    if(EXISTS ${entry_name_prop_src})
+        add_executable(entry_name_prop ${entry_name_prop_src})
+        target_link_libraries(entry_name_prop
+            PRIVATE meios::core meios::model meios::io
+                rapidcheck rapidcheck_catch Catch2::Catch2WithMain)
+        meios_enable_coverage(entry_name_prop)
+        meios_warnings(entry_name_prop)
+        catch_discover_tests(entry_name_prop TEST_PREFIX "entry_name.property.")
+    endif()
+
     set(native_form_prop_src ${CMAKE_CURRENT_SOURCE_DIR}/property/native_form_prop.cpp)
     if(EXISTS ${native_form_prop_src})
         add_executable(native_form_prop ${native_form_prop_src})

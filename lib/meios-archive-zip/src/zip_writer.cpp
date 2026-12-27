@@ -1,5 +1,7 @@
 #include "meios/archive/zip_writer.h"
 
+#include "meios/io/entry_name.h"
+
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
 
@@ -24,27 +26,33 @@ std::optional<std::string> refused(std::string_view name, std::string_view why, 
     return std::nullopt;
 }
 
-bool leading_drive(std::string_view text)
+std::string_view refusal_of(detail::entry_name_fault fault)
 {
-    const bool letter = !text.empty() && ((text[0] >= 'A' && text[0] <= 'Z') || (text[0] >= 'a' && text[0] <= 'z'));
-    return letter && text.size() >= 2 && text[1] == ':';
+    switch(fault)
+    {
+        case detail::entry_name_fault::empty:
+            return "that names the bundle root itself";
+        case detail::entry_name_fault::backslash:
+            return "whose name holds a backslash";
+        case detail::entry_name_fault::drive:
+            return "whose name begins with a drive letter and colon";
+        default:
+            return "that escapes the bundle root";
+    }
 }
 
-// APPNOTE 4.4.17: a stored name holds no drive letter or leading slash and separates elements by forward slashes
-// alone, so a backslash or a drive refuses on every host. An empty or `.` name, a root as the platform reads it, a
-// leading `..` or a trailing separator, which an extractor reads as a directory, refuses too.
+// Normalizing on Windows turns a backslash into a slash, so that one fault is judged on the name as given; the others
+// on the normalized name, which is what the archive stores. An extractor reads a trailing separator as a directory.
 std::optional<std::string> contained_entry(std::string_view name, log_sink &log)
 {
-    if(name.find('\\') != std::string_view::npos)
-        return refused(name, "whose name holds a backslash", log);
+    if(detail::escaping_fault(name) == detail::entry_name_fault::backslash)
+        return refused(name, refusal_of(detail::entry_name_fault::backslash), log);
     const std::filesystem::path p = std::filesystem::path(name).lexically_normal();
     const std::string generic = p.generic_string();
-    if(leading_drive(generic))
-        return refused(name, "whose name begins with a drive letter and colon", log);
-    if(p.empty() || generic == ".")
-        return refused(name, "that names the bundle root itself", log);
-    if(p.has_root_path() || p.begin()->string() == "..")
-        return refused(name, "that escapes the bundle root", log);
+    if(const std::optional<detail::entry_name_fault> fault = detail::escaping_fault(generic))
+        return refused(name, refusal_of(*fault), log);
+    if(generic == ".")
+        return refused(name, refusal_of(detail::entry_name_fault::empty), log);
     if(!p.has_filename())
         return refused(name, "that names a directory, not a file", log);
     return generic;
