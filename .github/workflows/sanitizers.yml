@@ -41,6 +41,8 @@ jobs:
     env:
       CC: clang-18
       CXX: clang++-18
+      # One compile per runner vCPU, for the install cases that build a tree of their own too.
+      CMAKE_BUILD_PARALLEL_LEVEL: 4
       # UBSan recovers and exits zero by default, so a report would leave the step green.
       UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
       # The embedded interpreter is never finalized by design, so the python leg

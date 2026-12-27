@@ -143,9 +143,7 @@ TEST_CASE("bytes that are no archive are refused for what they are, not for a fi
         error_sink_test::error_sink heard;
         const meios::zip_source zip = from_bytes(bytes, "no/such/robot.zip", heard);
         CHECK_FALSE(zip.opened());
-        meios::source_location at;
-        at.file = "no/such/robot.zip";
-        error_sink_test::one_record_at(heard, meios::diagnostic_code::unreadable_archive, at);
+        error_sink_test::one_record_at(heard, meios::diagnostic_code::unreadable_archive, {"no/such/robot.zip", 0, 0});
         error_sink_test::every_record_names(heard, "'no/such/robot.zip': it is not a readable zip archive");
     }
 }

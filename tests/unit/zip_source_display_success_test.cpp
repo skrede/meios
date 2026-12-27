@@ -59,7 +59,7 @@ std::vector<row> rows()
             {"root", opening + "<link name=\"a\"/>\n<link name=\"b\"/></robot>", place::in_document, false}};
 }
 
-const row undelivered{"not delivered", opening + "<link name=\"a\"><sim:part tag=\"x\"><sim:inner tag=\"y\"/></sim:part></link></robot>", place::nowhere, false};
+const row undelivered_part{"not delivered", opening + "<link name=\"a\"><sim:part tag=\"x\"><sim:inner tag=\"y\"/></sim:part></link></robot>", place::nowhere, false};
 
 std::vector<entry> archive_of(const row &each)
 {
@@ -139,7 +139,7 @@ void loads_into(served &from, const Document &document, const row &each)
 TEST_CASE("a load from a zip that succeeds returns no scratch path, for records logged without a location too", "[io][zip][display]")
 {
     std::vector<row> all = rows();
-    all.push_back(undelivered);
+    all.push_back(undelivered_part);
     for(const row &each : all)
     {
         CAPTURE(each.holds);
