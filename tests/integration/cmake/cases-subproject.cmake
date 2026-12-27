@@ -18,11 +18,13 @@ set(_meios_tree "-DFX_MEIOS_SOURCE_DIR=${meios_SOURCE_DIR}")
 
 # The baseline: a consumer that sets no option at all still configures and gets meios::core. It
 # names no build target, because the default configuration's build-and-link is already carried by
-# the install opt-in case and a fifth compile of the same object set would buy nothing.
+# the install opt-in case and a fifth compile of the same object set would buy nothing. miniz,
+# which only the zip modules use, is neither searched for nor fetched.
 meios_cmake_case(cmake_subproject_default
     FIXTURE subproject
     DRIVER  meios_subproject_case.cmake
-    EXTRA   ${_meios_tree})
+    EXTRA   ${_meios_tree}
+    REQUIRE_TREE_LACKS "CMakeCache.txt,miniz_(SOURCE_)?DIR:")
 
 # The CLI reached core's private source root through the top of the build. That configures green
 # and fails to compile, so it is the fixture's include-root assertion that binds it here; the build

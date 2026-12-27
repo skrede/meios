@@ -61,14 +61,15 @@ if(_rc EQUAL 0 AND PREFIX_REWRITE)
 endif()
 
 # A refusal the package config prints for any unresolvable dependency says nothing about
-# components. The control asks the same prefix for no component at all and must succeed, so a
-# prefix a consumer cannot find at all reddens the case rather than satisfying its refusal.
+# components. The control asks the same prefix for no component, or for one it does hold, and must
+# succeed, so a prefix a consumer cannot find at all reddens the case rather than satisfying its
+# refusal.
 if(_rc EQUAL 0 AND CONSUMER_CONTROL)
     set(_control_args "-DCMAKE_PREFIX_PATH=${_prefix}" ${CONSUMER_CONTROL})
     meios_harness_configure("${HARNESS_DIR}/fixtures/${CONSUMER}" "${WORK}/control"
         "${_control_args}" _control_rc)
     if(NOT _control_rc EQUAL 0)
-        meios_harness_failed_assertion("the staged prefix refused a request naming no component")
+        meios_harness_failed_assertion("the staged prefix refused the control request")
     endif()
 endif()
 
@@ -79,6 +80,9 @@ if(_rc EQUAL 0 AND CONSUMER)
     set(_consumer_args "-DCMAKE_PREFIX_PATH=${_prefix}" ${CONSUMER_EXTRA})
     meios_harness_configure("${HARNESS_DIR}/fixtures/${CONSUMER}" "${WORK}/consumer"
         "${_consumer_args}" _rc)
+endif()
+if(_rc EQUAL 0 AND CONSUMER_BUILD)
+    meios_harness_build("${WORK}/consumer" "" _rc)
 endif()
 
 # Build-tree-relative rather than prefix-relative, unlike the assertions above: what a configure

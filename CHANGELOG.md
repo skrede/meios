@@ -161,7 +161,9 @@ changes onwards to a stable `v1.0.0` release.
   off. A file holding more data than it declares is stopped there and refuses its package with the same code. The
   failure a lookup answers carries a `meios::zip_errc` (`meios/source_zip/zip_errc.h`), or the operating system's code
   where a file could not be written. It is its own target and installed component, `meios::source-zip`, built with
-  `MEIOS_SOURCE_ZIP_SUPPORT` (default `OFF`), and needs miniz and no other meios target than the core ones.
+  `MEIOS_SOURCE_ZIP_SUPPORT` (default `OFF`), and needs miniz and no other meios target than the core ones. An installed
+  build is requested as `find_package(meios COMPONENTS source-zip)` and needs miniz found there too. A build that fetched
+  miniz installs only with miniz's own option `INSTALL_PROJECT` on; otherwise it installs nothing and says why.
 - `meios::flatten(robot, sources, out, log)`, an overload taking the source stack the model was loaded with. A description
   that uses files out of a `zip_source` is flattened with it: every mesh, texture and extension content that leads to an
   unpacked file is written as `package://<package>/<path>`, also where a document in the archive names it by a relative

@@ -107,7 +107,9 @@ the library and its tests never disagree:
 The dependencies themselves follow the modules that need them. `pugixml` is the one the core always
 carries, and `yaml-cpp` follows the auxiliary-document module, which is built by default — so a
 first configure resolves those two and nothing else. `nlohmann_json`, `miniz` and `pybind11` are
-acquired only when the enrichment that links each is being built. The Python interpreter that
+acquired only when an enrichment that links each is being built. `miniz` has two:
+`meios::archive-zip`, which writes a zip, and `meios::source-zip`, which reads one. Building either
+acquires it, once for both. The Python interpreter that
 `meios::eval-python` drives is *found*, never fetched — an environment resource rather than a pinned
 dependency, and one nothing acquires unless you switch that backend on.
 
@@ -130,7 +132,8 @@ Every default below is the default the declaration states.
 | `MEIOS_SCAN_GLTF_SUPPORT` | `OFF` | Build `meios::scan-gltf` (nlohmann/json). |
 | `MEIOS_ROS_PACKAGE_SUPPORT` | **`ON`** | Resolve `package://` through ROS package manifests. |
 | `MEIOS_YAML_SUPPORT` | **`ON`** | Build `meios::yaml`, which reads an auxiliary configuration document from an expression (yaml-cpp). |
-| `MEIOS_ARCHIVE_ZIP_SUPPORT` | `OFF` | Build `meios::archive-zip` (miniz). |
+| `MEIOS_ARCHIVE_ZIP_SUPPORT` | `OFF` | Build `meios::archive-zip`, which writes a bundle into a zip (miniz). |
+| `MEIOS_SOURCE_ZIP_SUPPORT` | `OFF` | Build `meios::source-zip`, which reads packages out of a zip (miniz). |
 | `MEIOS_EVAL_PYTHON_SUPPORT` | `OFF` | Build `meios::eval-python` (pybind11 + found Python3, 3.11 or later). |
 | `MEIOS_REQUIRE_EVAL_PYTHON` | `OFF` | Turn a skipped `meios::eval-python` into a configure error. |
 
@@ -224,11 +227,11 @@ say what they are. The first two groups are not yours to set at all. The third i
 is documented elsewhere.
 
 - **Config-package gate flags** — `MEIOS_CORE_PUGIXML_INSTALLED`, `MEIOS_YAML_INSTALLED`,
-  `MEIOS_SCAN_GLTF_INSTALLED`, `MEIOS_ARCHIVE_ZIP_INSTALLED`, `MEIOS_CLI_HAS_EVAL_PYTHON`. The
-  second is the one a default build trips, since `meios::yaml` is on unless you turn it off. The
-  build sets each one as it decides
-  which modules it is producing, and the installed config file reads them back to know which
-  dependencies it must resolve. They are output, not input.
+  `MEIOS_SCAN_GLTF_INSTALLED`, `MEIOS_ARCHIVE_ZIP_INSTALLED`, `MEIOS_SOURCE_ZIP_INSTALLED`,
+  `MEIOS_CLI_HAS_EVAL_PYTHON`. The second is the one a default build trips, since `meios::yaml` is
+  on unless you turn it off. The build sets each one as it decides which modules it is producing,
+  and the installed config file reads them back to know which dependencies it must resolve. They are
+  output, not input.
 - **Command-line capability flags** — `MEIOS_CLI_HAS_SCAN_OBJ` and its siblings, `MEIOS_CLI_HAS_ROS`,
   `MEIOS_CLI_HAS_EVAL_PYTHON`. Compile definitions and global properties that the CLI's own listfile
   derives from which enrichment targets exist. Defining one by hand claims a capability that is not
@@ -273,8 +276,8 @@ always be there to explain an empty prefix:
 
 The installed config file publishes one component per module: `core`, `model`, `io`, `urdf`,
 `xacro`, `bundle`, `completion`, `scan-obj`, `scan-collada`, `scan-stl`, `scan-gltf`,
-`archive-zip`, `eval-python`, `ros-package`, `yaml` and `cli`. Each is found if and only if the
-matching imported target came out of the package:
+`archive-zip`, `source-zip`, `eval-python`, `ros-package`, `yaml` and `cli`. Each is found if and
+only if the matching imported target came out of the package:
 
 ```cmake
 find_package(meios CONFIG REQUIRED COMPONENTS urdf ros-package)
@@ -294,6 +297,16 @@ endif()
 ```
 
 That is what makes an installed package answer honestly about what it holds.
+
+The reader of zip archives and the writer are separate components, and `meios::source-zip` links
+neither `meios::archive-zip` nor `meios::bundle`. A package holding either one needs `miniz` on
+every machine that uses it, whichever components are requested. To install such a package, build it
+where `miniz` is found, or let the fetched one install itself beside it. `INSTALL_PROJECT` is
+`miniz`'s own option for that, and `PUGIXML_INSTALL` does the same for a fetched `pugixml`:
+
+```sh
+cmake -S . -B build -DMEIOS_SOURCE_ZIP_SUPPORT=ON -DINSTALL_PROJECT=ON -DPUGIXML_INSTALL=ON
+```
 
 ### Every module that builds is installed
 

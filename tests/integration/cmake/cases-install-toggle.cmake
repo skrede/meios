@@ -90,6 +90,16 @@ meios_cmake_case(cmake_install_reason_fetched_dependency
     REQUIRE_PREFIX_EMPTY ON
     MATCHES "miniz[ \t\r\n]+\\(turn[ \t\r\n]+INSTALL_PROJECT")
 
+meios_cmake_case(cmake_install_reason_fetched_zip_reader
+    FIXTURE subproject
+    DRIVER  meios_subproject_case.cmake
+    EXTRA   ${_toggle_tree} -DFX_PARENT_INSTALL=ON -DMEIOS_SOURCE_ZIP_SUPPORT=ON
+            -DMEIOS_CMAKE_FETCH_DEPS=ON -DMEIOS_YAML_SUPPORT=OFF
+    INSTALL ON
+    TIMEOUT 900
+    REQUIRE_PREFIX_EMPTY ON
+    MATCHES "miniz[ \t\r\n]+\\(turn[ \t\r\n]+INSTALL_PROJECT")
+
 # The CMake resource modules an install carries were checked once by hand against a recursive
 # listing of the prefix. A frozen listing would churn on every legitimate install change; this
 # binds the prefix to the derivation the build itself installs from, so a module that stops

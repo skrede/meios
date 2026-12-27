@@ -55,10 +55,16 @@ else()
 endif()
 
 # Generation resolves a component's link interface only for a target that links it, so a case that
-# names the component gets a consumer that must resolve it.
+# names the component gets a consumer that must resolve it. A case that builds the consumer runs it
+# too, and its failure fails that build.
 if(FX_LINK_COMPONENT)
-    add_executable(fx_component_consumer component_consumer.cpp)
-    target_link_libraries(fx_component_consumer PRIVATE meios::${FX_LINK_COMPONENT})
+    if(NOT FX_LINK_SOURCE)
+        set(FX_LINK_SOURCE component_consumer.cpp)
+    endif()
+    string(REPLACE "," ";meios::" _linked "meios::${FX_LINK_COMPONENT}")
+    add_executable(fx_component_consumer ${FX_LINK_SOURCE})
+    target_link_libraries(fx_component_consumer PRIVATE ${_linked})
+    add_custom_command(TARGET fx_component_consumer POST_BUILD COMMAND fx_component_consumer)
 endif()
 
 set(_args NAME "${FX_NAME}")

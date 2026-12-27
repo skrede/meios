@@ -50,6 +50,7 @@ CAPABILITIES = (
     "scan-gltf",
     "ros-package",
     "archive-zip",
+    "source-zip",
     "eval-python",
 )
 CORE = "core"

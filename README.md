@@ -102,6 +102,7 @@ The enrichments are separate targets behind separate options. Two are on by defa
 | `meios::scan-collada` | COLLADA reference scanning | off | `MEIOS_SCAN_COLLADA_SUPPORT` |
 | `meios::scan-gltf` | glTF and GLB reference scanning | off | `MEIOS_SCAN_GLTF_SUPPORT` |
 | `meios::archive-zip` | Bundling into a single `.zip` archive | off | `MEIOS_ARCHIVE_ZIP_SUPPORT` |
+| `meios::source-zip` | Reading packages out of a `.zip` archive | off | `MEIOS_SOURCE_ZIP_SUPPORT` |
 | `meios::eval-python` | Python-backed expression evaluation against a found interpreter | off | `MEIOS_EVAL_PYTHON_SUPPORT` |
 
 `MEIOS_BUILD_TOOLS` additionally builds the `meios` command-line tool, which inspects, flattens, and
