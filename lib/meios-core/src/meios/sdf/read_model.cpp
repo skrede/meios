@@ -1,3 +1,4 @@
+#include "walk.h"
 #include "sdf_detail.h"
 
 #include "meios/urdf/urdf_detail.h"
@@ -7,7 +8,6 @@
 #include <pugixml.hpp>
 
 #include <string>
-#include <vector>
 #include <optional>
 
 namespace meios::detail
@@ -35,14 +35,16 @@ link<double> read_sdf_link(pugi::xml_node node, const sdf_input &in)
 
 std::optional<sdf_records> read_sdf_model(pugi::xml_node root, const sdf_input &in)
 {
-    const pugi::xml_node model = root.child("model");
-    if(!model)
+    const sdf_walked walked = walk_sdf(root, in);
+    if(!walked.ok)
+        return std::nullopt;
+    if(!walked.model)
         return refuse_sdf(root, diagnostic_code::missing_required_field, "<sdf> holds no <model>", in);
-    sdf_records read{{model.attribute("name").value(), std::nullopt}, {}, {}};
-    for(const pugi::xml_node node : model.children("link"))
-        read.links.push_back(read_sdf_link(node, in));
+    sdf_records read{{walked.model.attribute("name").value(), std::nullopt}, {}, {}};
+    for(const sdf_link_nodes &one : walked.links)
+        read.links.push_back(read_sdf_link(one.link, in));
     if(read.links.empty())
-        return refuse_sdf(model, diagnostic_code::no_links, "<model> declares no links", in);
+        return refuse_sdf(walked.model, diagnostic_code::no_links, "<model> declares no links", in);
     return read;
 }
 

@@ -1,0 +1,64 @@
+#ifndef HPP_GUARD_MEIOS_SDF_CLASSIFY_H
+#define HPP_GUARD_MEIOS_SDF_CLASSIFY_H
+
+#include "sdf_table.h"
+
+#include "meios/detail/scope_cursor.h"
+
+#include <pugixml.hpp>
+
+#include <vector>
+#include <optional>
+#include <string_view>
+
+namespace meios::detail
+{
+
+enum class sdf_class
+{
+    read,
+    sensor,
+    unread,
+    unknown,
+    foreign,
+    xacro,
+    unbound,
+    malformed
+};
+
+// An attribute the reader passes over while it writes its default counts as read, since nothing it says is lost.
+enum class sdf_attribute_class
+{
+    read,
+    unread,
+    declaration,
+    unknown,
+    foreign,
+    xacro,
+    unbound,
+    malformed
+};
+
+// The one decision the warnings, the records and the delivery follow, so content is never lost between them.
+sdf_class classify_sdf_child(const sdf_element &parent, pugi::xml_node child, scope_cursor &scopes);
+
+sdf_attribute_class classify_sdf_attribute(const sdf_element &row, pugi::xml_node element, pugi::xml_attribute attr, scope_cursor &scopes);
+
+// Pairs of names are enough here, unlike in the table: the reader reaches an element only through elements it reads.
+bool sdf_reads(std::string_view parent, std::string_view child);
+
+bool sdf_reads_attribute(std::string_view element, std::string_view attribute);
+
+// Every number of the text, or nothing when one cannot be read. Infinity can, since the specification writes it as a
+// default.
+std::optional<std::vector<double>> sdf_numbers(std::string_view text);
+
+// Blank text writes no value, and so counts as the default.
+bool writes_sdf_default(sdf_kind kind, std::string_view fallback, std::string_view written);
+
+// Whether an element, with everything inside it, says nothing the specification does not already say.
+bool writes_only_sdf_defaults(pugi::xml_node element, const sdf_child &place);
+
+}
+
+#endif

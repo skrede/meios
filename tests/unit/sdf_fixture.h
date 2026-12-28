@@ -146,6 +146,14 @@ inline std::vector<std::string> placed(const sdf_reading &result)
     return out;
 }
 
+inline bool parsed_whole(const sdf_reading &result)
+{
+    return meios::has(result.claims, meios::completeness::parsed);
+}
+
+const std::string whole_inertial = "<inertial><mass>1</mass><inertia><ixx>1</ixx><ixy>0</ixy><ixz>0</ixz><iyy>1</iyy><iyz>0</iyz><izz>1</izz></inertia></inertial>";
+const std::string whole_geometry = "<geometry><box><size>1 1 1</size></box></geometry>";
+
 inline std::string in_sdf(const std::string &body)
 {
     return "<sdf version=\"1.12\" xmlns:sim=\"urn:sim\">" + body + "</sdf>";
