@@ -7,7 +7,7 @@ foreach(source IN LISTS compile_pass_sources)
     get_filename_component(stem ${source} NAME_WE)
     add_library(${stem} OBJECT ${source})
     target_link_libraries(${stem} PRIVATE
-        meios::core meios::model meios::xacro meios::io meios::urdf)
+        meios::core meios::model meios::xacro meios::io meios::urdf meios::sdf)
     meios_warnings(${stem})
     # The top of the build tree is the only directory holding a generated build system; the
     # target and configuration arguments are what narrow the build down to this one probe.

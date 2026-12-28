@@ -156,6 +156,14 @@ changes onwards to a stable `v1.0.0` release.
 - `meios::ends_lookup(const operation_failure &)`, in `meios/diagnostic/operation_failure.h`: whether a layer's failure
   is a refusal that ends a lookup, true for `operation_kind::contain` and `operation_kind::unpack`. A program that asks
   layers in turn itself asks it where it compared with `contain`.
+- An SDF reader, `meios::basic_parser<meios::sdf_reader>` in `meios/sdf.h`, which reads SDF 1.8 to 1.12 into any sink. It
+  is a target and an installed component of its own, `meios::sdf`, always built, and needs no other than `core`, `model`
+  and `io`. A `meios::sdf_context` holds what one parse borrows and its settings, `meios::plugin_policy` (`refuse`,
+  `drop`) for `<plugin>` among them. So far it reads the name of the model and the names of its links. A document of
+  another version refuses with `unsupported_version`, one with another root with `unexpected_root`, and malformed XML
+  with `xml_parse_error`; a refused document gives the sink no call at all.
+- `meios::strictness` has a header of its own, `meios/diagnostic/strictness.h`. `meios/urdf/policy.h` includes it, so no
+  code that uses it changes.
 
 ### Changed
 

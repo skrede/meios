@@ -1,0 +1,81 @@
+#include "sdf_detail.h"
+#include "reading_context.h"
+
+#include "meios/sdf/sdf_reader.h"
+
+#include "meios/urdf/showing_record_sink.h"
+
+#include "meios/io/unpacked_display.h"
+
+#include "meios/detail/text_location.h"
+#include "meios/detail/forbidden_reference.h"
+
+#include "meios/diagnostic/level.h"
+#include "meios/diagnostic/log_sink.h"
+#include "meios/diagnostic/diagnostic_code.h"
+
+#include <pugixml.hpp>
+
+#include <string>
+#include <cstddef>
+#include <optional>
+#include <string_view>
+
+namespace meios
+{
+
+namespace
+{
+
+bool refuse_document(const detail::sdf_input &in, std::ptrdiff_t offset, const std::string &reason)
+{
+    in.ctx.log.log(level::error, diagnostic_code::xml_parse_error, in.lines.locate(offset, in.ctx.document), "sdf parse error: " + reason);
+    return false;
+}
+
+// Ungraded by the document-validity setting: a reference XML 1.0 forbids makes the document malformed, as a parse
+// failure does.
+bool document_admitted(const pugi::xml_parse_result &parsed, const detail::sdf_input &in)
+{
+    if(!parsed)
+        return refuse_document(in, parsed.offset, parsed.description());
+    if(const std::optional<detail::forbidden_reference> hit = detail::find_forbidden_reference(in.text))
+        return refuse_document(in, hit->offset, detail::forbidden_reference_message(*hit));
+    return true;
+}
+
+void deliver(const detail::sdf_records &read, erased_sink &sink)
+{
+    sink.on_robot(read.robot);
+    for(const link<double> &node : read.links)
+        sink.on_link(node);
+    for(const extension &item : read.extensions)
+        sink.on_extension(item);
+    sink.finish();
+}
+
+void read_document(const detail::sdf_input &in, erased_sink &sink)
+{
+    pugi::xml_document doc;
+    const unsigned flags                = pugi::parse_default | pugi::parse_comments | pugi::parse_ws_pcdata;
+    const pugi::xml_parse_result parsed = doc.load_buffer(in.text.data(), in.text.size(), flags);
+    if(!document_admitted(parsed, in) || !detail::admit_sdf_root(doc, in))
+        return;
+    if(const std::optional<detail::sdf_records> read = detail::read_sdf_model(doc.document_element(), in))
+        deliver(*read, sink);
+}
+
+}
+
+void basic_parser<sdf_reader>::parse_erased(std::string_view source, erased_sink &sink)
+{
+    detail::reading_context reading(m_context);
+    const detail::line_index lines(source);
+    const detail::sdf_input in{source, lines, reading.context(), m_context.plugins};
+    if(detail::shown_names(m_context.sources).empty())
+        return read_document(in, sink);
+    detail::showing_record_sink records(m_context.sources, sink);
+    read_document(in, records);
+}
+
+}

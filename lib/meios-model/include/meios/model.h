@@ -42,6 +42,7 @@
 #include "meios/diagnostic/claims.h"
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/load_error.h"
+#include "meios/diagnostic/strictness.h"
 #include "meios/diagnostic/completeness.h"
 #include "meios/diagnostic/missing_asset.h"
 #include "meios/diagnostic/source_location.h"

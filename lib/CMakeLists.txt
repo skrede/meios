@@ -46,6 +46,8 @@ meios_add_module(xacro TYPE INTERFACE ALIASES meios::xacro LINK_PUBLIC meios::co
 meios_add_module(io TYPE INTERFACE ALIASES meios::io LINK_PUBLIC meios::core meios::model)
 meios_add_module(urdf TYPE INTERFACE ALIASES meios::urdf
     LINK_PUBLIC meios::core meios::model meios::io meios::xacro)
+meios_add_module(sdf TYPE INTERFACE ALIASES meios::sdf
+    LINK_PUBLIC meios::core meios::model meios::io)
 meios_add_module(bundle TYPE INTERFACE ALIASES meios::bundle
     LINK_PUBLIC meios::core meios::model meios::io)
 
@@ -59,6 +61,7 @@ meios_add_module(bundle TYPE INTERFACE ALIASES meios::bundle
 target_include_directories(meios_core PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/meios-xacro/include
     ${CMAKE_CURRENT_SOURCE_DIR}/meios-io/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/meios-sdf/include
     ${CMAKE_CURRENT_SOURCE_DIR}/meios-yaml/include
     ${CMAKE_CURRENT_SOURCE_DIR}/meios-model/include
     ${CMAKE_CURRENT_SOURCE_DIR}/meios-urdf/include

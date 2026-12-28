@@ -1,3 +1,11 @@
+#include <meios/sdf.h>
+
+#include <meios/sdf/sdf_reader.h>
+#include <meios/sdf/sdf_context.h>
+#include <meios/sdf/plugin_policy.h>
+
+#include <meios/io/source_stack.h>
+
 #include <meios/sink/erased_sink.h>
 #include <meios/sink/replay_model.h>
 #include <meios/sink/world_recorder.h>
@@ -11,6 +19,8 @@
 #include <meios/records/authored_pose.h>
 #include <meios/records/floating_root.h>
 #include <meios/records/loop_constraint.h>
+
+#include <meios/diagnostic/strictness.h>
 
 meios::extension strict_extension()
 {
@@ -100,4 +110,14 @@ void strict_replay()
     meios::log_sink quiet;
     meios::world_recorder recorder(quiet, meios::topology_policy::fail);
     meios::replay_model(meios::model<double>{}, recorder, quiet);
+}
+
+void strict_sdf_parse()
+{
+    meios::log_sink quiet;
+    meios::source_stack sources;
+    meios::sdf_context context{sources, quiet, meios::missing_asset::warn, meios::plugin_policy::drop, meios::strictness::fail, "arm.sdf", meios::completeness::none, {}};
+    meios::world_recorder recorder(quiet, meios::topology_policy::warn);
+    meios::basic_parser<meios::sdf_reader> parser(context);
+    parser.parse("<sdf version=\"1.12\"/>", recorder);
 }
