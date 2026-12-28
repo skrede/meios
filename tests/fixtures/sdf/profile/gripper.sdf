@@ -1,0 +1,9 @@
+<sdf version="1.12">
+  <model name="gripper">
+    <link name="base"/>
+    <gripper name="hand">
+      <gripper_link>base</gripper_link>
+      <palm_link>base</palm_link>
+    </gripper>
+  </model>
+</sdf>

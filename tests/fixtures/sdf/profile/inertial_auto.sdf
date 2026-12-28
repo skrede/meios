@@ -1,0 +1,7 @@
+<sdf version="1.12">
+  <model name="inertial_auto">
+    <link name="base">
+      <inertial auto="true"/>
+    </link>
+  </model>
+</sdf>

@@ -1,0 +1,11 @@
+<sdf version="1.12">
+  <model name="cylinder_without_length">
+    <link name="base">
+      <visual name="shell">
+        <geometry>
+          <cylinder><radius>1</radius></cylinder>
+        </geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

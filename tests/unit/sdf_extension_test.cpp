@@ -121,6 +121,14 @@ TEST_CASE("a refused document says nothing about trees it will not deliver", "[s
     CHECK(out.sink.calls.empty());
 }
 
+TEST_CASE("a refused document delivers nothing, also where a warning says that content is delivered", "[sdf][extension]")
+{
+    const sdf_reading out = read_sdf(in_link("<gravity>false</gravity><kinematic>true</kinematic>"));
+    CHECK(coded(out, diagnostic_code::unsupported_element, "is delivered as an extension") == 1);
+    CHECK(out.errors == 1);
+    CHECK(out.sink.calls.empty());
+}
+
 TEST_CASE("a foreign element in a link and a foreign attribute on a mass arrive as they do from URDF", "[sdf][extension]")
 {
     const sdf_reading out = read_sdf("<sdf version=\"1.12\" xmlns:bb8=\"urn:bb8\"><model name=\"r\"><link name=\"base_link\"><bb8:x>t</bb8:x>\n<inertial><mass\n bb8:source=\"cad\">2" +

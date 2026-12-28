@@ -1,0 +1,5 @@
+<sdf version="1.12" xmlns:a="urn:sim" xmlns:b="urn:sim">
+  <model name="expanded_attribute_twice">
+    <link name="base" a:part="1" b:part="2"/>
+  </model>
+</sdf>

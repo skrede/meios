@@ -1,0 +1,13 @@
+<sdf version="1.12">
+  <model name="massless_inertial">
+    <link name="base">
+      <inertial>
+        <mass>0</mass>
+        <inertia>
+          <ixx>0</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>0</iyy><iyz>0</iyz><izz>0</izz>
+        </inertia>
+      </inertial>
+    </link>
+  </model>
+</sdf>

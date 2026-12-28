@@ -60,6 +60,23 @@ TEST_CASE("a value that cannot be read refuses the document at every setting", "
         }
 }
 
+TEST_CASE("the pieces of a value a comment splits are read as one only at a lowered setting", "[sdf][value]")
+{
+    const std::string text    = weighing("1<!-- c -->2");
+    const sdf_reading refused = read_at(strictness::fail, text);
+    CHECK(refused.errors == 1);
+    CHECK(coded(refused, diagnostic_code::comment_interrupting, "<mass>") == 1);
+    CHECK(refused.sink.calls.empty());
+    for(const strictness strict : {strictness::warn, strictness::skip})
+    {
+        const sdf_reading out = read_at(strict, text);
+        CHECK(out.errors == 0);
+        CHECK(coded(out, diagnostic_code::comment_interrupting, "<mass>") == (strict == strictness::warn ? 1 : 0));
+        CHECK_FALSE(parsed_whole(out));
+        check_mass(out, 12.0);
+    }
+}
+
 TEST_CASE("the pieces of a value something else splits are not joined to another number", "[sdf][value]")
 {
     for(const char *text : {"1<sim:note/>2", "1<sim:note/><![CDATA[2]]>", "1<?note?>2"})

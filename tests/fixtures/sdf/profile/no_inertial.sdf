@@ -1,0 +1,5 @@
+<sdf version="1.12">
+  <model name="no_inertial">
+    <link name="base"/>
+  </model>
+</sdf>

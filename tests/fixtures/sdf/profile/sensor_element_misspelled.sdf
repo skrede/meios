@@ -1,0 +1,9 @@
+<sdf version="1.12">
+  <model name="sensor_element_misspelled">
+    <link name="base">
+      <sensor name="imu" type="imu">
+        <update_rat>100</update_rat>
+      </sensor>
+    </link>
+  </model>
+</sdf>

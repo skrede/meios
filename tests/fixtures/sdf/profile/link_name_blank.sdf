@@ -1,0 +1,5 @@
+<sdf version="1.12">
+  <model name="link_name_blank">
+    <link name=" "/>
+  </model>
+</sdf>

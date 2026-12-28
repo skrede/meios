@@ -1,0 +1,6 @@
+<sdf version="1.12">
+  <model name="link_name_twice">
+    <link name="base"/>
+    <link name="base"/>
+  </model>
+</sdf>

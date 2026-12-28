@@ -1,0 +1,7 @@
+<sdf version="1.12">
+  <model name="prefix_unbound">
+    <link name="base">
+      <sim:note/>
+    </link>
+  </model>
+</sdf>

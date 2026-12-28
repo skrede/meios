@@ -1,0 +1,7 @@
+<sdf version="1.12" xmlns:sim="urn:sim">
+  <model name="pose_in_pieces">
+    <link name="base">
+      <pose>0 0 0<sim:note/>0 0 0</pose>
+    </link>
+  </model>
+</sdf>

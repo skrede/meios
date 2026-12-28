@@ -1,0 +1,7 @@
+<sdf version="1.12">
+  <model name="no_geometry">
+    <link name="base">
+      <visual name="shell"/>
+    </link>
+  </model>
+</sdf>

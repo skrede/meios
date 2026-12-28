@@ -1,0 +1,7 @@
+<sdf version="1.12">
+  <model name="pose_quaternion">
+    <link name="base">
+      <pose rotation_format="quat_xyzw">0 0 0 0 0 0 1</pose>
+    </link>
+  </model>
+</sdf>

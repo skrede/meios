@@ -1,0 +1,6 @@
+<sdf version="1.12">
+  <model name="static_true">
+    <static>true</static>
+    <link name="base"/>
+  </model>
+</sdf>

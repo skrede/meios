@@ -5,7 +5,6 @@
 #include <vector>
 #include <cstddef>
 #include <fstream>
-#include <filesystem>
 #include <string_view>
 
 namespace profile
@@ -39,9 +38,7 @@ inline std::vector<std::string> fields_of(const std::string &line)
 
 inline std::vector<row> load_rows()
 {
-    const std::filesystem::path path =
-        std::filesystem::path{ MEIOS_GOLDEN_DIR } / "urdf" / "profile.cases";
-    std::ifstream in(path);
+    std::ifstream in(MEIOS_PROFILE_CASES);
     std::vector<row> rows;
     std::string line;
     while(std::getline(in, line))

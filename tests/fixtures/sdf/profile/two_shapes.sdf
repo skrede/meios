@@ -1,0 +1,12 @@
+<sdf version="1.12">
+  <model name="two_shapes">
+    <link name="base">
+      <visual name="shell">
+        <geometry>
+          <box><size>1 1 1</size></box>
+          <sphere><radius>1</radius></sphere>
+        </geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

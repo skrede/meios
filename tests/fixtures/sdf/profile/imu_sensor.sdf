@@ -1,0 +1,11 @@
+<sdf version="1.12">
+  <model name="imu_sensor">
+    <link name="base">
+      <sensor name="imu" type="imu">
+        <pose>0 0 0.1 0 0 0</pose>
+        <update_rate>100</update_rate>
+        <imu><enable_orientation>false</enable_orientation></imu>
+      </sensor>
+    </link>
+  </model>
+</sdf>

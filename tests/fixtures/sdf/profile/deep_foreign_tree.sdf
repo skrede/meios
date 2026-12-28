@@ -1,0 +1,24 @@
+<sdf version="1.12" xmlns:sim="urn:sim">
+  <model name="deep_foreign_tree">
+    <link name="base">
+      <sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a>
+      <sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a>
+      <sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a>
+      <sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a>
+      <sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a>
+      <sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a>
+      <sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a>
+      <sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a>
+      <sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a>
+      </sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a>
+      </sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a>
+      </sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a>
+      </sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a>
+      </sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a>
+      </sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a>
+      </sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a>
+      </sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a>
+      </sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a>
+    </link>
+  </model>
+</sdf>

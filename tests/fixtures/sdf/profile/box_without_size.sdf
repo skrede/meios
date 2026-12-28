@@ -1,0 +1,11 @@
+<sdf version="1.12">
+  <model name="box_without_size">
+    <link name="base">
+      <visual name="shell">
+        <geometry>
+          <box/>
+        </geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

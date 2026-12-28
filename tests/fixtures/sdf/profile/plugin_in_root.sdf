@@ -1,0 +1,6 @@
+<sdf version="1.12">
+  <model name="plugin_in_root">
+    <link name="base"/>
+  </model>
+  <plugin name="drive" filename="libdrive.so"/>
+</sdf>

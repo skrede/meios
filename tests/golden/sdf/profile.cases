@@ -1,0 +1,117 @@
+# fixture <TAB> verdict <TAB> code <TAB> rule <TAB> note. The fixture lies in the profile subdirectory
+# of the SDF fixture directory. The verdict is one of refuse, drop, accept. A refused document gives
+# errors of this code only, and the sink no call. A drop gives one warning of this code and the rest of
+# the model, and an accepted document no record at all; its code column is a bare -. The code column
+# has the to_string spelling of the diagnostic_code, the rule column the name the published profile page
+# gives the rule. The note is free text the loader discards.
+xml_unclosed.sdf	refuse	xml_parse_error	xml-well-formed	The link is never closed.
+xml_forbidden_character.sdf	refuse	xml_parse_error	xml-well-formed	A character reference names a character XML 1.0 forbids.
+root_robot.sdf	refuse	unexpected_root	root-element	A URDF document.
+version_missing.sdf	refuse	unsupported_version	version	No version is declared.
+version_too_old.sdf	refuse	unsupported_version	version	The last version before the ones read.
+version_too_new.sdf	refuse	unsupported_version	version	A version after the ones read.
+version_oldest.sdf	accept	-	version	The oldest version read, by the rules of 1.12.
+second_root.sdf	refuse	additional_root_element	single-root	A second document follows the first.
+text_after_root.sdf	refuse	trailing_content	trailing-text	Text follows the root element.
+attribute_twice.sdf	refuse	duplicate_attribute	attribute-once	The link carries two names.
+comment_inside_value.sdf	refuse	comment_interrupting	comment-in-a-value	The mass is 1 or 12, depending on who reads it.
+comment_after_value.sdf	accept	-	comment-in-a-value	A comment before or after the whole value does not split it.
+value_in_pieces.sdf	refuse	invalid_number	value-in-one-piece	An element stands between the digits of the mass.
+pose_in_pieces.sdf	refuse	malformed_pose	value-in-one-piece	An element stands between the numbers of a pose.
+uri_in_pieces.sdf	refuse	malformed_asset_uri	value-in-one-piece	An element stands inside the reference of a mesh.
+expanded_attribute_twice.sdf	refuse	duplicate_expanded_attribute	expanded-attribute-once	Two prefixes stand for one namespace, so the link has two attributes of one name.
+no_model.sdf	refuse	missing_required_field	model-required	The document is empty.
+no_links.sdf	refuse	no_links	links-required	The model has no body.
+model_name_missing.sdf	refuse	empty_name	names-required	The model has no name.
+link_name_blank.sdf	refuse	empty_name	names-required	A blank name is none.
+visual_name_missing.sdf	refuse	empty_name	names-required	The visual has no name.
+collision_name_missing.sdf	refuse	empty_name	names-required	The collision has no name.
+sensor_name_missing.sdf	refuse	empty_name	names-required	The sensor has no name.
+link_name_twice.sdf	refuse	duplicate_name	names-unique	Two links share a name.
+visual_name_twice.sdf	refuse	duplicate_name	names-unique	Two visuals of one link share a name.
+collision_name_twice.sdf	refuse	duplicate_name	names-unique	Two collisions of one link share a name.
+sensor_name_twice.sdf	refuse	duplicate_name	names-unique	Two sensors of one link share a name.
+visual_and_collision_share_name.sdf	accept	-	names-unique	A visual and a collision of one link may share a name.
+reserved_name.sdf	accept	-	reserved-names-pass	A name the specification reserves.
+sensor_type_missing.sdf	refuse	missing_required_field	sensor-type-required	Nothing says what the sensor measures.
+inertial_twice.sdf	refuse	unsupported_construct	written-twice	Nothing says which of the two inertials holds.
+sensor_topic_twice.sdf	refuse	unsupported_construct	written-twice	The rule holds inside a sensor too.
+two_models.sdf	refuse	unsupported_construct	written-twice	A document holds one model.
+two_sensors.sdf	accept	-	written-twice	A link may have any number of sensors.
+include.sdf	refuse	unsupported_construct	include-refused	The included model would be missing.
+nested_model.sdf	refuse	unsupported_construct	nested-model-refused	The inner model would be missing.
+world.sdf	refuse	unsupported_construct	world-refused	The robot stands in a world.
+actor.sdf	refuse	unsupported_construct	actor-refused	An actor beside a model.
+gripper.sdf	refuse	unsupported_construct	gripper-refused	The model declares a gripper.
+model_state.sdf	refuse	unsupported_construct	model-state-refused	The model is moved to another state than the one declared.
+static_true.sdf	refuse	unsupported_construct	static-refused	The model is fixed to the world.
+static_misspelled.sdf	refuse	unsupported_construct	static-refused	A value that is not a truth value is not false.
+static_false.sdf	accept	-	static-refused	The default, written out.
+static_blank.sdf	accept	-	static-refused	A blank value counts as not written.
+kinematic_true.sdf	refuse	unsupported_construct	kinematic-refused	No force moves the link.
+kinematic_blank.sdf	accept	-	kinematic-refused	A blank value counts as not written.
+placement_frame.sdf	refuse	unsupported_construct	placement-frame-refused	The model is placed by one of its frames.
+placement_frame_blank.sdf	accept	-	placement-frame-refused	A blank value counts as not written.
+joint.sdf	refuse	unsupported_construct	joint-refused	Two links and the joint between them.
+frame.sdf	refuse	unsupported_construct	frame-refused	A named frame of the model.
+inertial_auto.sdf	refuse	unsupported_construct	auto-inertia-refused	The inertia is to be computed from the shapes.
+inertial_auto_blank.sdf	refuse	unsupported_construct	auto-inertia-refused	A blank value is refused here, unlike elsewhere.
+inertial_auto_false.sdf	accept	-	auto-inertia-refused	The default, written out.
+pose_offset.sdf	refuse	unsupported_construct	pose-identity	The link is placed away from the model.
+pose_relative_to.sdf	refuse	unsupported_construct	pose-identity	A pose in a named frame, zeros or not.
+visual_pose_offset.sdf	refuse	unsupported_construct	pose-identity	The rule holds for a visual as for a link.
+pose_zeros.sdf	accept	-	pose-identity	The identity, written out.
+pose_quaternion.sdf	accept	-	pose-identity	The identity, written as a quaternion.
+pose_three_numbers.sdf	refuse	malformed_pose	pose-readable	A position without a rotation.
+pose_unknown_format.sdf	refuse	malformed_pose	pose-readable	The specification has no such rotation format.
+pose_unknown_degrees.sdf	refuse	malformed_pose	pose-readable	Neither true nor false, and refused even where every number is zero.
+plugin_in_root.sdf	refuse	plugin_refused	plugin-refused	Beside the model, where the specification lists no plugin.
+plugin_in_model.sdf	refuse	plugin_refused	plugin-refused	In the model.
+plugin_in_visual.sdf	refuse	plugin_refused	plugin-refused	In a visual.
+plugin_in_sensor.sdf	refuse	plugin_refused	plugin-refused	In a sensor.
+plugin_in_foreign_content.sdf	accept	-	plugin-refused	A plugin inside foreign content belongs to that content and arrives with it.
+no_inertial.sdf	accept	-	inertial-optional	The link has no inertial record.
+inertial_without_mass.sdf	refuse	missing_required_field	inertial-whole	The specification would make the mass 1.
+inertial_without_inertia.sdf	refuse	missing_required_field	inertial-whole	The specification would make the tensor the identity.
+inertia_without_ixy.sdf	refuse	missing_required_field	inertial-whole	One of the six components is missing.
+negative_mass.sdf	refuse	invalid_mass	inertial-physical	No body has a mass below zero.
+impossible_inertia.sdf	refuse	invalid_inertia	inertial-physical	The largest moment is more than the other two together.
+massless_inertial.sdf	accept	-	inertial-physical	Seven zeros mark a link without a body.
+no_geometry.sdf	refuse	missing_geometry	geometry-required	The visual shows nothing.
+geometry_without_shape.sdf	refuse	missing_geometry	geometry-required	The geometry is empty.
+two_shapes.sdf	refuse	unsupported_construct	one-shape	Nothing says which shape holds.
+box_without_size.sdf	refuse	missing_required_field	dimensions-required	The specification would make it a cube of one meter.
+sphere_without_radius.sdf	refuse	missing_required_field	dimensions-required	The specification would make the radius one meter.
+cylinder_without_length.sdf	refuse	missing_required_field	dimensions-required	The specification would make the length one meter.
+sphere_negative_radius.sdf	accept	-	dimensions-as-declared	The radius arrives as written.
+mesh_without_uri.sdf	refuse	missing_required_field	mesh-uri-required	The mesh names no file.
+mesh_not_found.sdf	drop	unresolved_asset	mesh-found	No source offers a model of this name.
+mesh_beside_file.sdf	accept	-	mesh-found	A relative reference is found beside the document.
+size_two_numbers.sdf	refuse	vector_arity	number-count	A box has three sizes.
+diffuse_two_numbers.sdf	refuse	vector_arity	number-count	A color has three or four numbers.
+radius_text.sdf	refuse	invalid_number	number-readable	The radius is a word.
+gravity_off.sdf	drop	unsupported_element	unread-element	Valid, and not modeled.
+canonical_link.sdf	drop	unsupported_element	unread-attribute	The model names its canonical link.
+mesh_optimization.sdf	drop	unsupported_element	unread-attribute	The mesh arrives, and what to make of it does as an extension.
+capsule.sdf	drop	unsupported_element	shape-without-record	The whole collision arrives as an extension.
+capsule_pose_offset.sdf	drop	unsupported_element	shape-without-record	The pose is part of what arrives, and is not judged.
+submesh.sdf	drop	unsupported_element	submesh	The whole mesh would be another shape than the part named.
+element_misspelled.sdf	drop	unknown_element	unknown-element	The element is left out aloud.
+attribute_misspelled.sdf	drop	unknown_attribute	unknown-attribute	The attribute is left out aloud.
+inertial_pose_relative_to.sdf	drop	unknown_attribute	unknown-attribute	The specification gives the pose of an inertial no such attribute.
+sensor_element_misspelled.sdf	drop	unknown_element	unknown-name-in-a-sensor	The sensor arrives with the element in it.
+sensor_attribute_misspelled.sdf	drop	unknown_attribute	unknown-name-in-a-sensor	The sensor arrives with the attribute on it.
+include_in_sensor.sdf	drop	unknown_element	unknown-name-in-a-sensor	In a sensor an include is a name like any other.
+default_namespace.sdf	drop	extension_ignored	default-namespace-ignored	The document is read as if the namespace were not there.
+prefix_unbound.sdf	drop	unbound_prefix	unbound-prefix	Nothing says which namespace the element belongs to.
+xacro_left.sdf	drop	unknown_element	xacro-not-expanded	The reader does not expand macros.
+deep_foreign_tree.sdf	drop	foreign_element_dropped	deep-tree-dropped	The foreign tree is 144 levels deep.
+deep_sensor.sdf	drop	foreign_element_dropped	deep-tree-dropped	What the sensor holds is 144 levels deep.
+defaults_written_out.sdf	accept	-	defaults-are-silent	Each says what the specification says anyway.
+text_in_container.sdf	accept	-	loose-text-ignored	Text directly in the link belongs to no value.
+imu_sensor.sdf	accept	-	sensor-delivered	The sensor arrives as an extension of the link.
+foreign_content.sdf	accept	-	foreign-content-delivered	An element and an attribute of another namespace arrive as extensions.
+friction_both_engines.sdf	accept	-	friction-as-declared	Each engine arrives with the values written for it.
+friction_negative.sdf	accept	-	friction-as-declared	The value arrives as written.
+diffuse_four_numbers.sdf	accept	-	diffuse-color	Red, green, blue and alpha.
+diffuse_three_numbers.sdf	accept	-	diffuse-color	The color is opaque.

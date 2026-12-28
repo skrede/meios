@@ -1,0 +1,20 @@
+<sdf version="1.12">
+  <model name="inertial_twice">
+    <link name="base">
+      <inertial>
+        <mass>1</mass>
+        <inertia>
+          <ixx>1</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>1</iyy><iyz>0</iyz><izz>1</izz>
+        </inertia>
+      </inertial>
+      <inertial>
+        <mass>1</mass>
+        <inertia>
+          <ixx>1</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>1</iyy><iyz>0</iyz><izz>1</izz>
+        </inertia>
+      </inertial>
+    </link>
+  </model>
+</sdf>

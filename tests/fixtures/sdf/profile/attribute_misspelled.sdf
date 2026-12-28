@@ -1,0 +1,5 @@
+<sdf version="1.12">
+  <model name="attribute_misspelled">
+    <link name="base" nmae="base"/>
+  </model>
+</sdf>

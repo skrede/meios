@@ -1,0 +1,11 @@
+<sdf version="1.12" xmlns:sim="urn:sim">
+  <model name="uri_in_pieces">
+    <link name="base">
+      <visual name="shell">
+        <geometry>
+          <mesh><uri>shape<sim:note/>.stl</uri></mesh>
+        </geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

@@ -1,0 +1,11 @@
+<sdf version="1.12">
+  <model name="visual_name_missing">
+    <link name="base">
+      <visual>
+        <geometry>
+          <box><size>1 1 1</size></box>
+        </geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

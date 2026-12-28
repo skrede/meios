@@ -1,0 +1,6 @@
+<sdf version="1.12">
+  <model name="static_blank">
+    <static> </static>
+    <link name="base"/>
+  </model>
+</sdf>

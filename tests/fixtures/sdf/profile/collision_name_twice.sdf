@@ -1,0 +1,16 @@
+<sdf version="1.12">
+  <model name="collision_name_twice">
+    <link name="base">
+      <collision name="hull">
+        <geometry>
+          <box><size>1 1 1</size></box>
+        </geometry>
+      </collision>
+      <collision name="hull">
+        <geometry>
+          <box><size>1 1 1</size></box>
+        </geometry>
+      </collision>
+    </link>
+  </model>
+</sdf>

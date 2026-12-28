@@ -1,0 +1,16 @@
+<sdf version="1.12">
+  <model name="visual_and_collision_share_name">
+    <link name="base">
+      <visual name="body">
+        <geometry>
+          <box><size>1 1 1</size></box>
+        </geometry>
+      </visual>
+      <collision name="body">
+        <geometry>
+          <box><size>1 1 1</size></box>
+        </geometry>
+      </collision>
+    </link>
+  </model>
+</sdf>

@@ -1,0 +1,14 @@
+<sdf version="1.12">
+  <model name="submesh">
+    <link name="base">
+      <visual name="shell">
+        <geometry>
+          <mesh>
+            <uri>shape.stl</uri>
+            <submesh><name>lid</name></submesh>
+          </mesh>
+        </geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

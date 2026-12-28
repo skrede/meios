@@ -1,0 +1,10 @@
+<sdf version="1.12">
+  <model name="sensor_topic_twice">
+    <link name="base">
+      <sensor name="imu" type="imu">
+        <topic>first</topic>
+        <topic>second</topic>
+      </sensor>
+    </link>
+  </model>
+</sdf>

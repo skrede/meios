@@ -76,8 +76,7 @@ if(TARGET urdf_inertia_test)
     target_link_libraries(urdf_inertia_test PRIVATE pugixml::pugixml)
 endif()
 
-# The profile stems are driven by tests/golden/urdf/profile.cases, so they need the
-# golden directory alongside the fixture directory the other urdf stems get.
+# The profile stems are driven by a table of rules, whose documents lie in the fixture directory.
 foreach(stem IN ITEMS urdf_profile profile_drift profile_permissive)
     set(profile_test_src ${CMAKE_CURRENT_SOURCE_DIR}/unit/${stem}_test.cpp)
     if(EXISTS ${profile_test_src})
@@ -87,7 +86,7 @@ foreach(stem IN ITEMS urdf_profile profile_drift profile_permissive)
                 Catch2::Catch2WithMain)
         target_compile_definitions(${stem}_test PRIVATE
             MEIOS_URDF_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/urdf"
-            MEIOS_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/golden")
+            MEIOS_PROFILE_CASES="${CMAKE_CURRENT_SOURCE_DIR}/golden/urdf/profile.cases")
         meios_enable_coverage(${stem}_test)
         meios_warnings(${stem}_test)
         # Catch2 registers a case under its prose name, so the stem is only selectable
@@ -96,11 +95,10 @@ foreach(stem IN ITEMS urdf_profile profile_drift profile_permissive)
     endif()
 endforeach()
 
-# This stem alone reads the published profile document; the runner opens the rule
-# table only, and no other target has any use for the documentation directory.
+# This stem alone reads the published page; the runner opens the rule table only.
 if(TARGET profile_drift_test)
     target_compile_definitions(profile_drift_test PRIVATE
-        MEIOS_DOCS_DIR="${meios_SOURCE_DIR}/docs")
+        MEIOS_PROFILE_PAGE="${meios_SOURCE_DIR}/docs/urdf-profile.md")
 endif()
 
 # The uri stems are driven by tests/golden/urdf/uri.cases, so they take the same pair of

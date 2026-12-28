@@ -1,0 +1,3 @@
+<robot name="root_robot">
+  <link name="base"/>
+</robot>

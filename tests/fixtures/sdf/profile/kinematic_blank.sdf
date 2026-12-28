@@ -1,0 +1,7 @@
+<sdf version="1.12">
+  <model name="kinematic_blank">
+    <link name="base">
+      <kinematic/>
+    </link>
+  </model>
+</sdf>

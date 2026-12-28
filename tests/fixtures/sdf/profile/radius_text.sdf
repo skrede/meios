@@ -1,0 +1,11 @@
+<sdf version="1.12">
+  <model name="radius_text">
+    <link name="base">
+      <visual name="shell">
+        <geometry>
+          <sphere><radius>wide</radius></sphere>
+        </geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

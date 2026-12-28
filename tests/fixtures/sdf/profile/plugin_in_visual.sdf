@@ -1,0 +1,12 @@
+<sdf version="1.12">
+  <model name="plugin_in_visual">
+    <link name="base">
+      <visual name="shell">
+        <geometry>
+          <box><size>1 1 1</size></box>
+        </geometry>
+        <plugin name="drive" filename="libdrive.so"/>
+      </visual>
+    </link>
+  </model>
+</sdf>

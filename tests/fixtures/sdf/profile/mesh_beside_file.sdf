@@ -1,0 +1,11 @@
+<sdf version="1.12">
+  <model name="mesh_beside_file">
+    <link name="base">
+      <visual name="shell">
+        <geometry>
+          <mesh><uri>shape.stl</uri></mesh>
+        </geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

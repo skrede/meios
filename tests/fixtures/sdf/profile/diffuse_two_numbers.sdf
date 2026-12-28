@@ -1,0 +1,12 @@
+<sdf version="1.12">
+  <model name="diffuse_two_numbers">
+    <link name="base">
+      <visual name="shell">
+        <geometry>
+          <box><size>1 1 1</size></box>
+        </geometry>
+        <material><diffuse>1 0</diffuse></material>
+      </visual>
+    </link>
+  </model>
+</sdf>

@@ -1,0 +1,11 @@
+<sdf version="1.12">
+  <model name="mesh_not_found">
+    <link name="base">
+      <visual name="shell">
+        <geometry>
+          <mesh><uri>model://nowhere/shape.stl</uri></mesh>
+        </geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

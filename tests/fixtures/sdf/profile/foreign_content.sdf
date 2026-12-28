@@ -1,0 +1,7 @@
+<sdf version="1.12" xmlns:sim="urn:sim">
+  <model name="foreign_content">
+    <link name="base">
+      <sim:note sim:by="cad">kept</sim:note>
+    </link>
+  </model>
+</sdf>

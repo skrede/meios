@@ -1,0 +1,9 @@
+<sdf version="1.12" xmlns:sim="urn:sim">
+  <model name="plugin_in_foreign_content">
+    <link name="base">
+      <sim:note>
+        <plugin name="drive" filename="libdrive.so"/>
+      </sim:note>
+    </link>
+  </model>
+</sdf>

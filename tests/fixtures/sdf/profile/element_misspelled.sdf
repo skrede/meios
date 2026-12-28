@@ -1,0 +1,7 @@
+<sdf version="1.12">
+  <model name="element_misspelled">
+    <link name="base">
+      <inertail/>
+    </link>
+  </model>
+</sdf>

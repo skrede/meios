@@ -1,0 +1,9 @@
+<sdf version="1.12">
+  <model name="include_in_sensor">
+    <link name="base">
+      <sensor name="imu" type="imu">
+        <include><uri>model://gripper</uri></include>
+      </sensor>
+    </link>
+  </model>
+</sdf>

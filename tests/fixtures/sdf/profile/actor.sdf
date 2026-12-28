@@ -1,0 +1,6 @@
+<sdf version="1.12">
+  <model name="actor">
+    <link name="base"/>
+  </model>
+  <actor name="walker"/>
+</sdf>

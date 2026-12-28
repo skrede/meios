@@ -1,0 +1,7 @@
+<sdf version="1.12">
+  <model name="pose_unknown_format">
+    <link name="base">
+      <pose rotation_format="euler_ypr">0 0 0 0 0 0</pose>
+    </link>
+  </model>
+</sdf>

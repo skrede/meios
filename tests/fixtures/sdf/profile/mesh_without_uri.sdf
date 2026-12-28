@@ -1,0 +1,11 @@
+<sdf version="1.12">
+  <model name="mesh_without_uri">
+    <link name="base">
+      <visual name="shell">
+        <geometry>
+          <mesh/>
+        </geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

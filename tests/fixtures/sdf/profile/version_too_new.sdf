@@ -1,0 +1,5 @@
+<sdf version="1.13">
+  <model name="version_too_new">
+    <link name="base"/>
+  </model>
+</sdf>

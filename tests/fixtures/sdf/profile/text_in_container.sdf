@@ -1,0 +1,7 @@
+<sdf version="1.12">
+  <model name="text_in_container">
+    <link name="base">
+      left over
+    </link>
+  </model>
+</sdf>

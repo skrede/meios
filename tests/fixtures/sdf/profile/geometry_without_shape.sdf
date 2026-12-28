@@ -1,0 +1,9 @@
+<sdf version="1.12">
+  <model name="geometry_without_shape">
+    <link name="base">
+      <visual name="shell">
+        <geometry/>
+      </visual>
+    </link>
+  </model>
+</sdf>

@@ -1,0 +1,5 @@
+<sdf version="1.12">
+  <model name="placement_frame_blank" placement_frame="">
+    <link name="base"/>
+  </model>
+</sdf>

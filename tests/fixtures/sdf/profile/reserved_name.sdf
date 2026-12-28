@@ -1,0 +1,5 @@
+<sdf version="1.12">
+  <model name="reserved_name">
+    <link name="world"/>
+  </model>
+</sdf>

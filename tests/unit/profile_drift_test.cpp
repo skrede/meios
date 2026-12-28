@@ -9,7 +9,6 @@
 #include <vector>
 #include <cstddef>
 #include <fstream>
-#include <filesystem>
 #include <string_view>
 
 namespace
@@ -41,7 +40,7 @@ void collect_slugs(const std::string &line, scan &found)
 scan document_slugs()
 {
     scan found{ {}, 0 };
-    std::ifstream in{ std::filesystem::path{ MEIOS_DOCS_DIR } / "urdf-profile.md" };
+    std::ifstream in{ MEIOS_PROFILE_PAGE };
     std::string line;
     while(std::getline(in, line))
         collect_slugs(line, found);

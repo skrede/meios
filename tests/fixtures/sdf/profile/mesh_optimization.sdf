@@ -1,0 +1,11 @@
+<sdf version="1.12">
+  <model name="mesh_optimization">
+    <link name="base">
+      <visual name="shell">
+        <geometry>
+          <mesh optimization="convex_hull"><uri>shape.stl</uri></mesh>
+        </geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

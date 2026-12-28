@@ -1,0 +1,9 @@
+<sdf version="1.12">
+  <model name="inertial_without_inertia">
+    <link name="base">
+      <inertial>
+        <mass>1</mass>
+      </inertial>
+    </link>
+  </model>
+</sdf>

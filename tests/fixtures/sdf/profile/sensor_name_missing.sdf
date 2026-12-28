@@ -1,0 +1,7 @@
+<sdf version="1.12">
+  <model name="sensor_name_missing">
+    <link name="base">
+      <sensor type="imu"/>
+    </link>
+  </model>
+</sdf>

@@ -1,0 +1,7 @@
+<sdf version="1.12">
+  <model name="pose_unknown_degrees">
+    <link name="base">
+      <pose degrees="yes">0 0 0 0 0 0</pose>
+    </link>
+  </model>
+</sdf>

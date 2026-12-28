@@ -1,0 +1,6 @@
+<sdf version="1.12">
+  <model name="frame">
+    <link name="base"/>
+    <frame name="tool"/>
+  </model>
+</sdf>

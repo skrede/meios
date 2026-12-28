@@ -1,0 +1,26 @@
+<sdf version="1.12" xmlns:sim="urn:sim">
+  <model name="deep_sensor">
+    <link name="base">
+      <sensor name="imu" type="imu">
+        <sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a>
+        <sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a>
+        <sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a>
+        <sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a>
+        <sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a>
+        <sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a>
+        <sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a>
+        <sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a>
+        <sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a><sim:a>
+        </sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a>
+        </sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a>
+        </sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a>
+        </sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a>
+        </sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a>
+        </sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a>
+        </sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a>
+        </sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a>
+        </sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a></sim:a>
+      </sensor>
+    </link>
+  </model>
+</sdf>

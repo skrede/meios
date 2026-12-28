@@ -1,0 +1,5 @@
+<sdf version="1.12" xmlns="urn:sdf">
+  <model name="default_namespace">
+    <link name="base"/>
+  </model>
+</sdf>

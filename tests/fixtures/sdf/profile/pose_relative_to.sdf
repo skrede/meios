@@ -1,0 +1,7 @@
+<sdf version="1.12">
+  <model name="pose_relative_to">
+    <link name="base">
+      <pose relative_to="base">0 0 0 0 0 0</pose>
+    </link>
+  </model>
+</sdf>

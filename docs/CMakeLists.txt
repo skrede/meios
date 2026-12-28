@@ -3,16 +3,16 @@
 # The docs and the README carry HTML-comment sentinels marking which fenced
 # ``cpp`` blocks are real, buildable code. tools/extract_doc_snippets.py turns each
 # marked block into a standalone translation unit; those units are compiled here
-# against the actual public headers via the build-tree meios::urdf target. A
-# renamed symbol or a wrong signature in the prose therefore breaks the build
-# instead of rotting silently.
+# against the actual public headers via the build-tree meios::urdf and meios::sdf
+# targets. A renamed symbol or a wrong signature in the prose therefore breaks
+# the build instead of rotting silently.
 #
 # This target is compile-only: it is never linked into an executable and never
 # run. Its sole purpose is to force the compiler across the documented API. It
-# links the build-tree meios::urdf alias -- never meios::core, never the installed
-# package -- so it exercises the full consumer include surface a newcomer reaches
-# for and fails on the exact FetchContent-tier defect an installed-package gate
-# would stay green on.
+# links the build-tree aliases of the two readers -- never meios::core, never the
+# installed package -- so it exercises the full consumer include surface a newcomer
+# reaches for and fails on the exact FetchContent-tier defect an installed-package
+# gate would stay green on.
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
@@ -47,12 +47,12 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ${_doc_snippet_extractor} ${_doc_snippet_readme} ${_doc_snippet_markdown})
 
 # The always-compiled core group: snippets with no capability requirement. Include
-# roots and the cxx_std_20 feature come entirely from the linked meios::urdf target
+# roots and the cxx_std_20 feature come entirely from the linked targets
 # -- there is no hand-rolled -I list anywhere in this file.
 file(GLOB _doc_snippet_core CONFIGURE_DEPENDS ${_doc_snippet_gen_dir}/core/*.cpp)
 
 set(_doc_snippet_sources ${_doc_snippet_core})
-set(_doc_snippet_link_libs meios::urdf)
+set(_doc_snippet_link_libs meios::urdf meios::sdf)
 
 # Capability-gated groups. The extractor emits every marked snippet regardless of
 # the build configuration; a ``needs=<cap>`` group is compiled only when the

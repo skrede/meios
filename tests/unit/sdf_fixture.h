@@ -76,6 +76,7 @@ struct sdf_setup
             , plugins(meios::plugin_policy::refuse)
             , on_missing(meios::missing_asset::warn)
             , document("inline.sdf")
+            , log()
             , sources()
             , package_roots()
     {
@@ -85,6 +86,7 @@ struct sdf_setup
     meios::plugin_policy plugins;
     meios::missing_asset on_missing;
     std::filesystem::path document;
+    std::optional<std::reference_wrapper<meios::log_sink>> log;
     std::optional<std::reference_wrapper<meios::source_stack>> sources;
     std::vector<std::filesystem::path> package_roots;
 };
@@ -95,7 +97,7 @@ class sdf_session
 public:
     explicit sdf_session(const sdf_setup &setup)
             : m_silent()
-            , m_log(m_silent)
+            , m_log(setup.log ? setup.log->get() : m_silent)
             , m_own()
             , m_context{setup.sources ? setup.sources->get() : m_own,
                         m_log,

@@ -1,0 +1,8 @@
+<sdf version="1.12">
+  <model name="nested_model">
+    <link name="base"/>
+    <model name="inner">
+      <link name="tip"/>
+    </model>
+  </model>
+</sdf>

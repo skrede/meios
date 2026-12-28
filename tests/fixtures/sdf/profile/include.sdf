@@ -1,0 +1,8 @@
+<sdf version="1.12">
+  <model name="include">
+    <link name="base"/>
+    <include>
+      <uri>model://gripper</uri>
+    </include>
+  </model>
+</sdf>

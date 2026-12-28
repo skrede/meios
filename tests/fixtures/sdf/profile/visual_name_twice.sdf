@@ -1,0 +1,16 @@
+<sdf version="1.12">
+  <model name="visual_name_twice">
+    <link name="base">
+      <visual name="shell">
+        <geometry>
+          <box><size>1 1 1</size></box>
+        </geometry>
+      </visual>
+      <visual name="shell">
+        <geometry>
+          <box><size>1 1 1</size></box>
+        </geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

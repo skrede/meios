@@ -1,0 +1,17 @@
+<sdf version="1.12">
+  <model name="friction_both_engines">
+    <link name="base">
+      <collision name="hull">
+        <geometry>
+          <box><size>1 1 1</size></box>
+        </geometry>
+        <surface>
+          <friction>
+            <ode><mu>0.9</mu></ode>
+            <bullet><friction>0.4</friction></bullet>
+          </friction>
+        </surface>
+      </collision>
+    </link>
+  </model>
+</sdf>

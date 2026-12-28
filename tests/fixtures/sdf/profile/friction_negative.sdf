@@ -1,0 +1,16 @@
+<sdf version="1.12">
+  <model name="friction_negative">
+    <link name="base">
+      <collision name="hull">
+        <geometry>
+          <box><size>1 1 1</size></box>
+        </geometry>
+        <surface>
+          <friction>
+            <ode><mu>-1</mu></ode>
+          </friction>
+        </surface>
+      </collision>
+    </link>
+  </model>
+</sdf>

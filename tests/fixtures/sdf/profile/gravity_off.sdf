@@ -1,0 +1,7 @@
+<sdf version="1.12">
+  <model name="gravity_off">
+    <link name="base">
+      <gravity>false</gravity>
+    </link>
+  </model>
+</sdf>

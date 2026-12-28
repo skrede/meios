@@ -1,0 +1,12 @@
+<sdf version="1.12">
+  <model name="capsule_pose_offset">
+    <link name="base">
+      <collision name="hull">
+        <pose>0 0 0.5 0 0 0</pose>
+        <geometry>
+          <capsule><radius>0.1</radius><length>1</length></capsule>
+        </geometry>
+      </collision>
+    </link>
+  </model>
+</sdf>

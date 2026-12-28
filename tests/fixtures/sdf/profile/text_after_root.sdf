@@ -1,0 +1,6 @@
+<sdf version="1.12">
+  <model name="text_after_root">
+    <link name="base"/>
+  </model>
+</sdf>
+left over

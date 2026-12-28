@@ -1,0 +1,7 @@
+<sdf version="1.12">
+  <world name="world">
+    <model name="robot">
+      <link name="base"/>
+    </model>
+  </world>
+</sdf>

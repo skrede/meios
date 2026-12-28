@@ -1,0 +1,6 @@
+<sdf version="1.12">
+  <model name="second_root">
+    <link name="base"/>
+  </model>
+</sdf>
+<sdf version="1.12"/>

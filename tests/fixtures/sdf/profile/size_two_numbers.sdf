@@ -1,0 +1,11 @@
+<sdf version="1.12">
+  <model name="size_two_numbers">
+    <link name="base">
+      <visual name="shell">
+        <geometry>
+          <box><size>1 1</size></box>
+        </geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

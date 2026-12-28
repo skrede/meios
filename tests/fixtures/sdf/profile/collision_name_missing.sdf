@@ -1,0 +1,11 @@
+<sdf version="1.12">
+  <model name="collision_name_missing">
+    <link name="base">
+      <collision>
+        <geometry>
+          <box><size>1 1 1</size></box>
+        </geometry>
+      </collision>
+    </link>
+  </model>
+</sdf>

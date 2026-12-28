@@ -1,0 +1,8 @@
+<sdf version="1.12">
+  <model name="two_sensors">
+    <link name="base">
+      <sensor name="left" type="imu"/>
+      <sensor name="right" type="imu"/>
+    </link>
+  </model>
+</sdf>
