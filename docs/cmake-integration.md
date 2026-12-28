@@ -299,10 +299,12 @@ endif()
 That is what makes an installed package answer honestly about what it holds.
 
 The reader of zip archives and the writer are separate components, and `meios::source-zip` links
-neither `meios::archive-zip` nor `meios::bundle`. A package holding either one needs `miniz` on
-every machine that uses it, whichever components are requested. To install such a package, build it
-where `miniz` is found, or let the fetched one install itself beside it. `INSTALL_PROJECT` is
-`miniz`'s own option for that, and `PUGIXML_INSTALL` does the same for a fetched `pugixml`:
+neither `meios::archive-zip` nor `meios::bundle`. A package holding either one needs `miniz` 3.1.2
+or later on every machine that uses it, whichever components are requested. An older one is passed
+over, there and when meios is built, since releases before that have defects a crafted archive may
+reach. To install such a package, build it where `miniz` is found, or let the fetched one install
+itself beside it. `INSTALL_PROJECT` is `miniz`'s own option for that, and `PUGIXML_INSTALL` does the
+same for a fetched `pugixml`:
 
 ```sh
 cmake -S . -B build -DMEIOS_SOURCE_ZIP_SUPPORT=ON -DINSTALL_PROJECT=ON -DPUGIXML_INSTALL=ON

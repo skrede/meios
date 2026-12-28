@@ -56,7 +56,7 @@ FetchContent_Declare(
     GIT_REPOSITORY https://github.com/richgel999/miniz.git
     GIT_TAG 77d0dce8627735138c51770d1799a1ef48f2117d  # miniz 3.1.2
     SYSTEM
-    FIND_PACKAGE_ARGS NAMES miniz GLOBAL
+    FIND_PACKAGE_ARGS 3.1.2 NAMES miniz GLOBAL
 )
 FetchContent_Declare(
     pybind11

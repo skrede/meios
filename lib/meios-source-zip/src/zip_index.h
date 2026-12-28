@@ -54,7 +54,8 @@ public:
     // For a path below the tree that `walked` answered.
     unpacked_kind kind_of(std::string_view rest) const;
 
-    // The whole name in the archive of a path below the tree, or of where one its package does not hold would lie.
+    // The whole name in the archive of a path below the tree, or of where one its package does not hold would lie. Empty
+    // for a package at the archive's root.
     std::string stored_name(std::string_view rest) const;
 
 private:

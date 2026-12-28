@@ -63,7 +63,8 @@ std::vector<unpacked_name> zip_state::listed(std::string_view rest) const
 
 std::string zip_state::shown(std::string_view rest) const
 {
-    return rest.empty() ? m_name : display(m_index.stored_name(rest));
+    const std::string stored = rest.empty() ? std::string() : m_index.stored_name(rest);
+    return stored.empty() ? m_name : display(stored);
 }
 
 }

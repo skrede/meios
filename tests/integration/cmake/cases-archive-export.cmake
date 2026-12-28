@@ -58,6 +58,21 @@ meios_cmake_case(cmake_install_exports_zip_reader
     CONSUMER_BUILD ON
     MATCHES "${_archive_export_found}")
 
+# The config file a build writes is read where it lies, since it asks for miniz before it comes to the
+# targets, so nothing is compiled. pugixml is given, so that the refusal is of the older miniz alone.
+set(_archive_export_stubs "${CMAKE_CURRENT_SOURCE_DIR}/fixtures/stub-packages")
+set(_archive_export_work "${CMAKE_CURRENT_BINARY_DIR}/work/cmake_install_older_miniz_refused")
+meios_cmake_case(cmake_install_older_miniz_refused
+    FIXTURE subproject
+    DRIVER  meios_subproject_case.cmake
+    EXTRA   ${_archive_export_build} -DMEIOS_SOURCE_ZIP_SUPPORT=ON
+    TIMEOUT 900
+    CONSUMER module
+    CONSUMER_EXTRA ${_archive_export_request} -DFX_COMPONENTS=source-zip
+                   "-Dmeios_DIR=${_archive_export_work}/tree/meios-build"
+                   "-Dpugixml_ROOT=${_archive_export_stubs}" "-Dminiz_ROOT=${_archive_export_stubs}"
+    REFUSES "version[ \t\r\n]+.3[.]1[.]2.*miniz-config[.]cmake,[ \t\r\n]+version:[ \t\r\n]+3[.]1[.]1")
+
 # The control requires the writer, so the refusal is of the reader and not of this prefix.
 meios_cmake_case(cmake_install_exports_zip_writer
     FIXTURE subproject

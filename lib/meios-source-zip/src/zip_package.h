@@ -18,6 +18,8 @@ namespace meios::detail
 // below it, stored or not; the package's own is the empty path.
 struct zip_package
 {
+    // What the stored names have before the keys: the folder of the package, with its closing slash.
+    std::string prefix;
     std::map<std::string, zip_entry, std::less<>> entries;
 
     bool holds_file(std::string_view path) const;
@@ -28,6 +30,9 @@ struct zip_package
     // What lies below a folder given with its closing slash, keyed from there. An empty folder gives everything.
     zip_package below(std::string_view folder) const;
 };
+
+// What an entry's stored name has before the path it has below a folder.
+std::string folder_of(const zip_entry &entry, std::string_view below);
 
 // All of an archive as if it were one package. The entries have been validated.
 zip_package whole_archive(std::vector<zip_entry> entries);

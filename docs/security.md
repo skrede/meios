@@ -52,8 +52,11 @@ archive:
   created new, never written over another;
 - plants no link. An entry that is anything but a plain file or a folder refuses the archive;
 - unpacks no more than your ceilings allow: 1 GiB for one file, 4 GiB in total and 65,536 entries, unless
-  you set others. A file is stopped at the size it declares, whatever its data holds. With `by_manifest()`
-  a file below two nested packages is written for each, so the disk can take twice the total.
+  you set others. The folders that names imply and the archive does not list are held to the number of
+  entries once more. A file is stopped at the size it declares, whatever its data holds. With
+  `by_manifest()` a file below two nested packages is written for each, so the disk can take twice the total;
+- cannot keep its scratch directory from being removed with the source. A name of more than 128 elements
+  refuses the archive, since removing a deep enough tree can fail for want of open files.
 
 A load that needs a refused archive, or a package that could not be unpacked, refuses too. No other copy of
 the package is quietly used in its place.
@@ -68,14 +71,14 @@ is fixed. Two things are outside the promise: another program running as you tha
 directory or the archive file meanwhile, and the memory that the list of entries takes, which is bounded by
 the size of the archive and not by a ceiling.
 
-The promise is held by tests. `tests/fixtures/zip/hostile` holds archives with an escaping name, a link and
-the other kinds of refused entry, and `zip_source_hostile` requires each refusal. `zip_source_limits`
-judges every ceiling at its value and one above. `zip_source_fuzz` opens arbitrary bytes under the address
-and undefined-behavior sanitizers. It requires that nothing appears in the temporary directory beside the
-source's scratch directory, that a package holds no link and nothing over a ceiling, and that nothing is
-left behind. `zip_source_stack` and `zip_source_damage` hold a whole copy of the package below a refused one
-and require that the load refuses. What is refused, and how to change the ceilings, is in
-[loading from a zip archive](zip-source.md#what-is-refused).
+The promise is held by tests. `tests/fixtures/zip/hostile` holds archives with an escaping name, a link
+and the other kinds of refused entry, and `zip_source_hostile` requires each refusal. `zip_source_limits`
+and `zip_source_folders` judge every ceiling at its value and one above. `zip_source_fuzz` opens arbitrary
+bytes under the address sanitizer. It requires that nothing appears in the temporary directory beside the
+source's scratch directory, that a package holds no link and nothing over a ceiling, in bytes or in
+number, and that nothing is left behind. `zip_source_stack` and `zip_source_damage` hold a whole copy of
+the package below a refused one and require that the load refuses. What is refused, and how to change the
+ceilings, is in [loading from a zip archive](zip-source.md#what-is-refused).
 
 ### Accepted risks
 

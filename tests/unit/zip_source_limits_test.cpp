@@ -1,14 +1,13 @@
 #include "error_sink.h"
 #include "xacro_include_tree.h"
 #include "zip_source_fixture.h"
+#include "zip_source_limits_fixture.h"
 
 #include <meios/source_zip/zip_errc.h>
 #include <meios/source_zip/zip_source.h>
 #include <meios/source_zip/zip_options.h>
 
 #include <meios/io/source_lookup.h>
-
-#include <meios/diagnostic/diagnostic_code.h>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -21,12 +20,14 @@
 #include <cstdint>
 #include <optional>
 #include <filesystem>
-#include <string_view>
 
 using zip_source_fixture::opened;
 using zip_source_fixture::archived;
 using zip_source_fixture::deflated;
 using zip_source_fixture::declaring;
+using zip_source_limits_fixture::opens;
+using zip_source_limits_fixture::refuses;
+using zip_source_limits_fixture::ceilings;
 
 namespace
 {
@@ -34,43 +35,6 @@ namespace
 using entries = std::vector<zip_source_fixture::entry>;
 
 constexpr std::uint64_t largest = std::numeric_limits<std::uint64_t>::max();
-
-meios::zip_options ceilings(std::uint64_t file_bytes, std::uint64_t total_bytes, std::uint64_t count)
-{
-    meios::zip_options options;
-    options.file_bytes  = file_bytes;
-    options.total_bytes = total_bytes;
-    options.entries     = count;
-    return options;
-}
-
-bool opens(const std::string &archive, const meios::zip_options &options)
-{
-    const include_tree::tree held;
-    error_sink_test::error_sink heard;
-    const meios::zip_source zip = opened(held, archive, options, heard);
-    CHECK(zip.opened() == heard.errors.empty());
-    return zip.opened();
-}
-
-// An empty entry stands for a refusal that names the archive alone.
-void refuses(const std::string &archive, const meios::zip_options &options, const std::string &entry, std::string_view ceiling)
-{
-    const include_tree::tree held;
-    error_sink_test::error_sink heard;
-    const meios::zip_source zip = opened(held, archive, options, heard);
-    CHECK_FALSE(zip.opened());
-    REQUIRE(heard.errors.size() == 1);
-
-    const error_sink_test::error_record &record = heard.errors.front();
-    const std::string shown                     = entry.empty() ? "robot.zip" : "robot.zip!/" + entry;
-    INFO(record.message);
-    CHECK(record.code == meios::diagnostic_code::archive_limit_exceeded);
-    CHECK(record.message.find(shown + '\'') != std::string::npos);
-    CHECK((record.message.find("!/") == std::string::npos) == entry.empty());
-    CHECK(record.message.find("ceiling of " + std::string(ceiling)) != std::string::npos);
-    CHECK(record.loc.file.generic_string().ends_with(shown));
-}
 
 entries of_sizes(const std::vector<std::size_t> &sizes)
 {

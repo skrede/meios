@@ -24,12 +24,16 @@ struct zip_entry
     bool supported;
 };
 
+// Data is unread where it was not got at, so that nothing is known of it.
 enum class read_outcome
 {
     whole,
     oversized,
     damaged,
+    unread,
 };
+
+std::string unread_reason();
 
 std::string oversized_reason(const zip_entry &entry);
 
@@ -47,6 +51,10 @@ public:
     zip_reader &operator=(const zip_reader &) = delete;
 
     ~zip_reader();
+
+    // Whether the latest reading ended because the stream gave no bytes where it holds some, or for want of memory, and so
+    // says nothing about the archive.
+    bool unread() const;
 
     // As the end of the archive states it, and empty where the stream holds no readable archive.
     std::optional<std::uint64_t> count() const;

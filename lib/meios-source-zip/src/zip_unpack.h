@@ -12,17 +12,18 @@
 
 #include <string>
 #include <vector>
+#include <optional>
 #include <filesystem>
 #include <system_error>
 
 namespace meios::detail
 {
 
-// The entry is the stored name, or the package's where no one entry is at fault.
+// The entry is the stored name, and absent where no one entry is at fault.
 struct unpack_fault
 {
     diagnostic_code code;
-    std::string entry;
+    std::optional<std::string> entry;
     std::string reason;
     std::error_code native;
 };

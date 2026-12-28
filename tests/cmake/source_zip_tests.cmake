@@ -1,8 +1,9 @@
 # The archives are written with miniz itself, so a stem links it beside the source it tests.
 if(TARGET meios_source-zip)
     set(zip_source_aspects load exact lifetime stack damage lenient lenient_load lenient_report glob hostile accepted
-                           folding limits bytes layout manifest tree xacro display display_records display_success
-                           display_direct display_remembered flatten flatten_extension flatten_relative equivalence)
+                           folding limits folders bytes layout manifest tree xacro display display_records display_success
+                           display_direct display_remembered flatten flatten_extension flatten_relative equivalence
+                           refused_package unread)
     if(TARGET meios_archive-zip)
         list(APPEND zip_source_aspects bundle)
     endif()
@@ -21,6 +22,9 @@ if(TARGET meios_source-zip)
             endif()
             meios_enable_coverage(zip_source_${aspect}_test)
             meios_warnings(zip_source_${aspect}_test)
+            if(aspect STREQUAL "unread")
+                target_include_directories(zip_source_unread_test PRIVATE ${meios_SOURCE_DIR}/lib/meios-source-zip/src)
+            endif()
             catch_discover_tests(zip_source_${aspect}_test TEST_PREFIX "zip_source.${aspect}.")
         endif()
     endforeach()

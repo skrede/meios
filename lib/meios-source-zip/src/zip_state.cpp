@@ -121,7 +121,8 @@ void zip_state::warn_unlisted(const unlisted_manifest &manifest) const
 void zip_state::refuse_unreadable()
 {
     const std::error_code native = m_input.open_error();
-    const std::string reason     = native ? native.message() : "it is not a readable zip archive";
+    const std::string found      = m_reader.unread() ? unread_reason() : "it is not a readable zip archive";
+    const std::string reason     = native ? native.message() : found;
     refuse(diagnostic_code::unreadable_archive, m_name, make_error_code(zip_errc::refused_archive), "cannot open archive '" + m_name + "': " + reason);
 }
 

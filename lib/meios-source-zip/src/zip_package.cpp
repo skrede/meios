@@ -42,10 +42,18 @@ std::vector<unpacked_name> zip_package::names_in(std::string_view folder) const
 zip_package zip_package::below(std::string_view folder) const
 {
     zip_package inside;
-    for(auto at = entries.lower_bound(folder); at != entries.end() && at->first.starts_with(folder); ++at)
+    const auto first = entries.lower_bound(folder);
+    if(first != entries.end() && first->first.starts_with(folder))
+        inside.prefix = folder_of(first->second, std::string_view(first->first).substr(folder.size()));
+    for(auto at = first; at != entries.end() && at->first.starts_with(folder); ++at)
         if(at->first.size() > folder.size())
             inside.entries.emplace_hint(inside.entries.end(), at->first.substr(folder.size()), at->second);
     return inside;
+}
+
+std::string folder_of(const zip_entry &entry, std::string_view below)
+{
+    return entry.name.substr(0, entry.name.size() - below.size());
 }
 
 zip_package whole_archive(std::vector<zip_entry> entries)

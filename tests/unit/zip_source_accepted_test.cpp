@@ -7,6 +7,8 @@
 
 #include <meios/io/source_lookup.h>
 
+#include <meios/diagnostic/diagnostic_code.h>
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
@@ -144,7 +146,7 @@ TEST_CASE("two names that differ past their first 511 bytes are two files", "[io
     CHECK(failed.error().native.category() != meios::zip_category());
 }
 
-TEST_CASE("a name of very many folders costs no more than its bytes", "[io][zip][source]")
+TEST_CASE("a name of very many folders is refused at no more cost than its bytes", "[io][zip][source]")
 {
     std::string deep;
     for(int depth = 0; depth < 30000; ++depth)
@@ -156,6 +158,7 @@ TEST_CASE("a name of very many folders costs no more than its bytes", "[io][zip]
     const include_tree::tree held;
     error_sink_test::error_sink heard;
     const meios::zip_source zip = zip_source_fixture::opened(held, entries, heard);
-    CHECK(zip.opened());
-    CHECK(zip.answers("arm", "8/a/a/a"));
+    CHECK_FALSE(zip.opened());
+    REQUIRE(heard.errors.size() == 1);
+    CHECK(heard.errors.front().code == meios::diagnostic_code::archive_limit_exceeded);
 }

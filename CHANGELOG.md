@@ -114,8 +114,8 @@ changes onwards to a stable `v1.0.0` release.
   it load as from a directory of packages. The guide is [docs/zip-source.md](docs/zip-source.md).
   - It is a target and an installed component of its own, `meios::source-zip`, built with `MEIOS_SOURCE_ZIP_SUPPORT`
     (default `OFF`), and needs miniz and no other meios target than the core ones. An installed build is requested as
-    `find_package(meios COMPONENTS source-zip)` and needs miniz found there too. A build that fetched miniz installs only
-    with miniz's own option `INSTALL_PROJECT` on; otherwise it installs nothing and says why.
+    `find_package(meios COMPONENTS source-zip)` and needs miniz 3.1.2 or later found there too. A build that fetched
+    miniz installs only with miniz's own option `INSTALL_PROJECT` on; otherwise it installs nothing and says why.
   - A required `zip_layout` says what the packages are; nothing is guessed. `by_folder()` takes each folder at the top, or
     inside one named; `one_package("arm", "arm-1a2b")` takes a folder, or the whole archive, under the name you give, as
     the archive a source host makes of a repository needs; `by_manifest()` takes each folder holding a `package.xml`.
@@ -129,12 +129,13 @@ changes onwards to a stable `v1.0.0` release.
   - The archive is not trusted: [docs/security.md](docs/security.md#zip-archives) says what is promised about it. One bad
     entry refuses it whole, with `archive_entry_refused`. A symbolic link is such an entry, so a repository archive
     holding one does not open. An archive over 1 GiB for a file, 4 GiB in total or 65,536 entries refuses with
-    `archive_limit_exceeded`; `meios::zip_options` changes the three ceilings.
+    `archive_limit_exceeded`; `meios::zip_options` changes the three ceilings. So does one whose names imply more
+    folders than the ceiling for entries without listing them, and one with a name of more than 128 elements.
   - A damaged file refuses its package, unless `zip_options::damage` is `zip_damage::refuses_entry`: then the package is
     served without it, with a warning, and only a load that uses the file refuses.
   - A refused archive or package refuses the load, through an optional include too, and no lower layer's copy is used
     instead. `opened()` says whether the archive could be read, and a failed lookup carries a `meios::zip_errc`, or the
-    operating system's code where a file could not be written.
+    operating system's code where the archive could not be read or a file could not be written.
 - `meios::flatten(robot, sources, out, log)`, an overload taking the source stack the model was loaded with, which a
   description that uses files out of a `zip_source` needs. Each reference and each path in an extension that leads to an
   unpacked file is written as `package://<package>/<path>`, so the text can be saved anywhere and loads again with the
@@ -308,6 +309,8 @@ changes onwards to a stable `v1.0.0` release.
   A program that parses the text of `meios::expand` itself still gets the top-level document's directory alone.
 - **Breaking.** `meios::parse_context` gains a last member, `origins`, which `load` fills in, so a brace initializer
   listing every earlier member warns under `-Wextra` (`-Wmissing-field-initializers`). Leave it empty.
+- `meios::archive-zip` needs miniz 3.1.2 or later, where it took any. meios fetches its own where the one it finds is
+  older, and an installed meios that holds the module refuses an older one.
 - A lookup through a `source_stack` ends at a layer that fails with `operation_kind::unpack`, as it does at one that
   fails with `operation_kind::contain`: no lower layer is asked and the load refuses. This concerns a source of your own
   that answers it; no source of the library did before the zip source. Any other failure is passed over as before.
@@ -559,13 +562,12 @@ changes onwards to a stable `v1.0.0` release.
 - An include filename holding `*`, `?` or `[` is globbed as xacro globs it once no file of exactly
   the written name exists, so a file named `a[1].xacro` is still included by that name. Every match is
   included in xacro's order, by code point over the full path; a wildcard does not match a name opening
-  with a dot unless the pattern does, and matching is case-insensitive on Windows alone, there too not in a
-  package out of a zip. A match outside
-  every admitted directory refuses the whole include under `uncontained_asset` before any match is
-  read. A pattern matching nothing includes nothing and warns under `unmatched_include_glob`, or, under
-  `optional="true"`, leaves only the note a missing optional file leaves. A `package://` filename, a
-  relative include in a document a layer served as bytes, and a find spelling only a layer serving
-  bytes answers are looked up literally, as before.
+  with a dot unless the pattern does. Case counts, except on Windows, and there it still counts in a package
+  out of a zip. A match outside every admitted directory refuses the whole include under
+  `uncontained_asset` before any match is read. A pattern matching nothing includes nothing and warns
+  under `unmatched_include_glob`, or, under `optional="true"`, leaves only the note a missing optional
+  file leaves. A `package://` filename, a relative include in a document a layer served as bytes, and a
+  find spelling only a layer serving bytes answers are looked up literally, as before.
 - `diagnostic_code::unmatched_include_glob`, named `"unmatched_include_glob"`: the warning for an
   include filename whose pattern matched no file. It clears no claim.
 - The built-in evaluator reads a bracket list literal as a value: nested, empty, with a trailing comma

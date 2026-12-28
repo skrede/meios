@@ -134,9 +134,12 @@ description names it. The answer is the same on every operating system. The code
   that is a file and a folder.
 - **Anything but a file or a folder.** A symbolic link is refused here, so an archive of a repository that
   holds one does not open. Unpack such an archive yourself and use a `directory_source`.
+- **A name of more than 128 elements,** the folders and the file counted. This one is refused with
+  `archive_limit_exceeded`, and no option changes the limit: the source could not be sure to remove a deeper
+  tree again.
 - **Data meios does not read:** an encrypted entry, or one stored by a method other than deflate or none.
 
-An archive that is no zip, is cut off or cannot be opened is refused with `unreadable_archive`.
+An archive that is no zip, is cut off or cannot be opened or read is refused with `unreadable_archive`.
 
 ### One package
 
@@ -144,6 +147,8 @@ These come up when a package is unpacked. The package refuses, and the archive's
 served.
 
 - A file whose data is damaged: `unreadable_archive`.
+- An archive file that can no longer be read, on a share that went away say: `unreadable_archive`, with a
+  message that says so. Nothing is known about the file inside, so this is not damage.
 - A file that holds more data than it declares: `archive_limit_exceeded`. Unpacking stops at the declared
   size.
 - Two names that the disk takes for one, on a disk that folds more than ASCII letters:
@@ -151,12 +156,17 @@ served.
 - A file or a folder that cannot be written, because the disk is full or the path is too long:
   `asset_write_failed`.
 
+The message names the entry at fault. Where no one entry is, it names the package's folder in the archive, or
+the archive alone for a package at its root.
+
 **A refusal ends the lookup.** No lower layer's copy of the package is used in place of a refused one, no
 file of the same name beside your document is, and an include marked `optional` refuses too. A package that
 an opened archive does not hold is another matter: the next layer is asked for it, as always.
 
 The `operation_failure` behind such a refusal holds a `meios::zip_errc`, or the operating system's own code
-where a file could not be written.
+where the archive could not be read or a file could not be written.
+
+`answers()` says whether the archive holds the name, also for a package that was refused.
 
 ### One file
 
@@ -172,7 +182,7 @@ than this:
 |---|---|---|
 | `file_bytes` | 1 GiB | one file, unpacked |
 | `total_bytes` | 4 GiB | all files of the archive together, unpacked |
-| `entries` | 65,536 | entries, folders among them |
+| `entries` | 65,536 | entries, the folders it lists among them, and separately the folders that names imply |
 
 ```cpp
 meios::zip_options options;
@@ -183,10 +193,15 @@ meios::zip_source zip{meios::zip_input::file("robot.zip"), meios::zip_layout::by
 A value equal to a ceiling is accepted. A ceiling set to zero takes its default, so none can be turned off
 by accident; for more, set a larger number.
 
-`total_bytes` counts each file once. With `by_manifest()`, a package at the archive's root also holds the
-files of the packages below it, so those files are unpacked twice and can take up to twice `total_bytes`
-on disk. The list of entries is read into memory before it is counted, so its size is bounded by the size
-of the archive and not by `entries`.
+An entry `arm/meshes/a.stl` implies the folders `arm` and `arm/meshes`, which are made on disk whether or not
+the archive lists them. Those it does not list are counted apart from the entries, each once however many
+names share it, and held to the same number. So its packages hold at most twice `entries` files and folders,
+and one that lists exactly `entries` entries opens as long as its names imply no more folders than that.
+
+`total_bytes` counts each file once, and `entries` each file and folder. With `by_manifest()`, a package
+at the archive's root also holds what the packages below it hold, so that is unpacked twice and can take
+up to twice both on disk. The list of entries is read into memory before it is counted, so its size is
+bounded by the size of the archive and not by `entries`.
 
 ## Damaged files
 

@@ -73,6 +73,7 @@ void judge_place(const std::filesystem::path &path, const std::filesystem::path 
 void judge_package(const std::filesystem::path &package, const meios::zip_options &options)
 {
     std::uint64_t total = 0;
+    std::uint64_t count = 0;
     for(const std::filesystem::directory_entry &each : std::filesystem::recursive_directory_iterator(package))
     {
         const std::filesystem::file_type type = each.symlink_status().type();
@@ -80,8 +81,11 @@ void judge_package(const std::filesystem::path &package, const meios::zip_option
         const std::uint64_t bytes = type == std::filesystem::file_type::regular ? each.file_size() : 0;
         hold(bytes <= options.file_bytes, "no file is larger than its ceiling");
         total += bytes;
+        ++count;
     }
     hold(total <= options.total_bytes, "no package is larger than the archive's ceiling");
+    // As many again, for the folders that names imply.
+    hold(count <= 2 * options.entries, "no package holds more files and folders than the archive's ceiling allows");
 }
 
 void judge_lookups(meios::zip_source &zip, const std::filesystem::path &tree, const meios::zip_options &options)

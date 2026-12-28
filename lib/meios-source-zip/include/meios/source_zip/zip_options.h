@@ -20,7 +20,8 @@ enum class zip_damage
 };
 
 // What an archive may cost once unpacked, as it declares it itself; one byte or entry more refuses it. A ceiling given
-// as zero takes its default, so no spelling means unbounded.
+// as zero takes its default, so no spelling means unbounded. Whatever the ceilings, a name of more than 128 elements
+// refuses the archive.
 struct zip_options
 {
     zip_options()
@@ -34,7 +35,8 @@ struct zip_options
     zip_damage damage;
     std::uint64_t file_bytes;
     std::uint64_t total_bytes;
-    // Folders the archive lists count too.
+    // Folders the archive lists count too. Those its names imply and it does not list have a count of their own, held to
+    // the same number.
     std::uint64_t entries;
 };
 

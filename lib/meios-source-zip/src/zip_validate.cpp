@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <utility>
 #include <optional>
+#include <algorithm>
 #include <string_view>
 
 namespace meios::detail
@@ -84,6 +85,16 @@ std::optional<std::string> kind_fault(const zip_entry &entry)
     return std::nullopt;
 }
 
+// The standard library may hold a directory open for each level it removes a tree through, so a deeper tree could outlast
+// its source. Every system allows a process more open files than this.
+std::optional<std::string> depth_fault(std::string_view name)
+{
+    constexpr std::ptrdiff_t ceiling = 128;
+    if(std::ranges::count(name, '/') + (name.ends_with('/') ? 0 : 1) <= ceiling)
+        return std::nullopt;
+    return "its name has more than the ceiling of " + std::to_string(ceiling) + " elements";
+}
+
 std::optional<std::string> entry_fault(const zip_entry &entry)
 {
     if(std::optional<std::string> fault = name_fault(plain_name(entry.name)))
@@ -148,9 +159,14 @@ expected<void, entry_refusal> validate_entries(const std::vector<zip_entry> &ent
             continue;
         if(std::optional<std::string> fault = entry_fault(entry))
             return unexpected<entry_refusal>({diagnostic_code::archive_entry_refused, entry.name, std::move(*fault)});
+        if(std::optional<std::string> fault = depth_fault(plain_name(entry.name)))
+            return unexpected<entry_refusal>({diagnostic_code::archive_limit_exceeded, entry.name, std::move(*fault)});
         if(std::optional<std::string> fault = sizes.fault_of(entry.bytes))
             return unexpected<entry_refusal>({diagnostic_code::archive_limit_exceeded, entry.name, std::move(*fault)});
     }
+    // Before the collisions, whose search holds each folder in memory.
+    if(std::optional<entry_refusal> implied = find_implied_past(entries, finite(options.entries, default_zip_entries)))
+        return unexpected<entry_refusal>(std::move(*implied));
     if(std::optional<entry_refusal> collision = find_collision(entries))
         return unexpected<entry_refusal>(std::move(*collision));
     return {};

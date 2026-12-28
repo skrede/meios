@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 #include <cstddef>
+#include <optional>
 #include <algorithm>
 #include <filesystem>
 #include <string_view>
@@ -85,7 +86,7 @@ private:
 using unpack_result   = expected<void, unpack_fault>;
 using unpacked_result = expected<std::vector<std::string>, unpack_fault>;
 
-unexpected<unpack_fault> unwritten(const std::string &entry, const std::error_code &native)
+unexpected<unpack_fault> unwritten(const std::optional<std::string> &entry, const std::error_code &native)
 {
     return unexpected<unpack_fault>({diagnostic_code::asset_write_failed, entry, native.message(), native});
 }
@@ -131,17 +132,19 @@ unpack_result write_file(zip_reader &archive, const zip_entry &entry, const std:
         return oversized(entry);
     if(file.error())
         return unwritten(entry.name, file.error());
+    if(read == read_outcome::unread)
+        return unexpected<unpack_fault>({diagnostic_code::unreadable_archive, entry.name, unread_reason(), make_error_code(std::errc::io_error)});
     if(read == read_outcome::damaged)
         return unexpected<unpack_fault>({diagnostic_code::unreadable_archive, entry.name, "its data is damaged", make_error_code(zip_errc::damaged_package)});
     return {};
 }
 
-unpacked_result stage(zip_reader &archive, const std::string &name, const zip_package &package, const std::filesystem::path &staged, zip_damage damage)
+unpacked_result stage(zip_reader &archive, const zip_package &package, const std::filesystem::path &staged, zip_damage damage)
 {
     std::error_code error;
     std::filesystem::create_directories(staged, error);
     if(error)
-        return unwritten(name, error);
+        return unwritten(std::nullopt, error);
     std::vector<std::string> damaged;
     std::string_view before;
     for(const auto &[rest, entry] : package.entries)
@@ -177,7 +180,7 @@ unpacked_result unpack_package(zip_reader &archive, const std::string &name, con
 {
     const scratch_dir staging(scratch_root / scratch_staging_dir);
     const std::filesystem::path staged = staging.path() / entry_path(name);
-    unpacked_result damaged            = stage(archive, name, package, staged, damage);
+    unpacked_result damaged            = stage(archive, package, staged, damage);
     if(!damaged)
         return damaged;
     if(const unpack_result dropped = drop(*damaged, package, staged); !dropped)
@@ -185,7 +188,7 @@ unpacked_result unpack_package(zip_reader &archive, const std::string &name, con
     std::error_code error;
     std::filesystem::rename(staged, scratch_root / unpacked_tree_dir / entry_path(name), error);
     if(error)
-        return unwritten(name, error);
+        return unwritten(std::nullopt, error);
     std::ranges::sort(*damaged, {}, [&package](const std::string &rest) { return package.entries.at(rest).number; });
     return damaged;
 }

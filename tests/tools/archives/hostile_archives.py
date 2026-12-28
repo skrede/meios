@@ -107,6 +107,7 @@ def seeds():
                  deflated(b"robots/hand/package.xml", HAND_MANIFEST_DEFLATED, MANIFEST % b"hand")]
     return {"two_manifests": archive([*manifests, deflated(b"arm/urdf/arm.urdf", URDF_DEFLATED, URDF), *grain]),
             "data_descriptors": archive([described(one) for one in arm(grain[1])]),
+            "implied_folders": shapes.overlapping([file(b"arm/%d/" % number + b"a/" * 100 + b"x.stl", b"") for number in range(2)]),
             "zip64_end": shapes.only_in_zip64(arm(file(b"arm/meshes/x.stl"))),
             "many_entries": shapes.overlapping([file(b"a/%d" % number, b"") for number in range(65)])}
 

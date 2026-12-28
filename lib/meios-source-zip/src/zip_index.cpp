@@ -129,15 +129,13 @@ std::string zip_index::stored_name(std::string_view rest) const
 {
     const auto [name, path] = cut_rest(rest);
     const zip_package *held = package(name);
-    if(held == nullptr || held->entries.empty())
+    if(held == nullptr)
         return std::string(rest);
     if(const auto entry = held->entries.find(path); entry != held->entries.end())
         return entry->second.name;
-    const auto &[key, first] = *held->entries.begin();
-    std::string stored       = first.name.substr(0, first.name.size() - key.size()) + std::string(path);
-    if(path.empty() && stored.ends_with('/'))
-        stored.pop_back();
-    return stored;
+    if(!path.empty())
+        return held->prefix + std::string(path);
+    return plain_name(held->prefix).empty() ? std::string() : held->prefix.substr(0, held->prefix.size() - 1);
 }
 
 expected<zip_index, entry_refusal> zip_index::by_folder(const zip_package &whole, std::string_view inner)
@@ -152,7 +150,10 @@ expected<zip_index, entry_refusal> zip_index::by_folder(const zip_package &whole
         const std::size_t top = path.find('/');
         if(top == std::string::npos)
             continue;
-        zip_package &package = index.m_packages[path.substr(0, top)];
+        const auto [held, fresh] = index.m_packages.try_emplace(path.substr(0, top));
+        zip_package &package     = held->second;
+        if(fresh)
+            package.prefix = folder_of(entry, std::string_view(path).substr(top + 1));
         if(top + 1 < path.size())
             package.entries.emplace_hint(package.entries.end(), path.substr(top + 1), std::move(entry));
     }

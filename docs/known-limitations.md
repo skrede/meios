@@ -447,7 +447,8 @@ bytes. That Windows holds on to the file is read from the code.
 
 **By manifest, a file inside two nested packages is unpacked for each.** Only a package at the archive's root
 can hold another, and its directory then holds that package's files too. `total_bytes` bounds what the
-archive declares, each file once, so the disk can take up to twice as much.
+archive declares, each file once, and `entries` its files and folders, each once, so the disk can take up to
+twice as much.
 
 **Two names of an archive that differ only in Unicode normalization are served or refused as the temporary
 disk keeps them.** `é` can be written as one character or as two. meios compares names by their bytes and

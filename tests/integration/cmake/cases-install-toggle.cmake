@@ -100,6 +100,19 @@ meios_cmake_case(cmake_install_reason_fetched_zip_reader
     REQUIRE_PREFIX_EMPTY ON
     MATCHES "miniz[ \t\r\n]+\\(turn[ \t\r\n]+INSTALL_PROJECT")
 
+# A miniz older than the pinned one is found first and must be passed over: the one fetched instead is
+# what declines here, where a found one would leave its name out of the reason.
+meios_cmake_case(cmake_older_miniz_not_taken
+    FIXTURE subproject
+    DRIVER  meios_subproject_case.cmake
+    EXTRA   ${_toggle_tree} -DFX_PARENT_INSTALL=ON -DMEIOS_SOURCE_ZIP_SUPPORT=ON
+            -DMEIOS_YAML_SUPPORT=OFF
+            "-Dminiz_ROOT=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/stub-packages"
+    INSTALL ON
+    TIMEOUT 900
+    REQUIRE_PREFIX_EMPTY ON
+    MATCHES "miniz[ \t\r\n]+\\(turn[ \t\r\n]+INSTALL_PROJECT")
+
 # The CMake resource modules an install carries were checked once by hand against a recursive
 # listing of the prefix. A frozen listing would churn on every legitimate install change; this
 # binds the prefix to the derivation the build itself installs from, so a module that stops

@@ -79,7 +79,8 @@ unexpected<entry_refusal> refused(const zip_entry &entry, std::string reason, di
     return unexpected<entry_refusal>({code, entry.name, std::move(reason)});
 }
 
-expected<std::string, entry_refusal> text_of(zip_reader &archive, const zip_entry &entry)
+// Empty for a manifest whose data is damaged.
+expected<std::optional<std::string>, entry_refusal> text_of(zip_reader &archive, const zip_entry &entry)
 {
     if(entry.bytes > manifest_ceiling)
         return refused(entry, "it declares " + std::to_string(entry.bytes) + " bytes, over the ceiling of " + std::to_string(manifest_ceiling) + " bytes for a manifest",
@@ -92,25 +93,28 @@ expected<std::string, entry_refusal> text_of(zip_reader &archive, const zip_entr
     };
     switch(archive.read(entry, append))
     {
-        case read_outcome::whole:     return text;
+        case read_outcome::whole:     return std::optional{std::move(text)};
         case read_outcome::oversized: return refused(entry, oversized_reason(entry), diagnostic_code::archive_limit_exceeded);
+        case read_outcome::unread:    return refused(entry, unread_reason(), diagnostic_code::unreadable_archive);
         case read_outcome::damaged:   break;
     }
-    return refused(entry, "its data is damaged", diagnostic_code::unreadable_archive);
+    return std::optional<std::string>{};
 }
 
 // Empty for a manifest noted as naming no package.
 expected<std::optional<std::string>, entry_refusal> name_in(zip_reader &archive, const zip_entry &entry, zip_damage damage, std::vector<unlisted_manifest> &unlisted)
 {
-    const expected<std::string, entry_refusal> text = text_of(archive, entry);
-    if(!text && damage == zip_damage::refuses_entry && text.error().code == diagnostic_code::unreadable_archive)
+    const expected<std::optional<std::string>, entry_refusal> text = text_of(archive, entry);
+    if(!text)
+        return unexpected<entry_refusal>(text.error());
+    if(!*text && damage == zip_damage::refuses_package)
+        return refused(entry, "its data is damaged", diagnostic_code::unreadable_archive);
+    if(!*text)
     {
         unlisted.push_back({entry.name, std::nullopt});
         return std::optional<std::string>{};
     }
-    if(!text)
-        return unexpected<entry_refusal>(text.error());
-    expected<std::string, manifest_fault> name = manifest_name(*text);
+    expected<std::string, manifest_fault> name = manifest_name(**text);
     if(name)
         return std::optional{std::move(*name)};
     unlisted.push_back({entry.name, name.error()});

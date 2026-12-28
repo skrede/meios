@@ -78,7 +78,7 @@ zip_outcome zip_state::unpack(const std::string &package)
 
 zip_failure zip_state::refused_package(const std::string &package, const unpack_fault &fault) const
 {
-    const std::string entry = display(fault.entry);
+    const std::string entry = fault.entry ? display(*fault.entry) : shown(package);
     return {{operation_kind::unpack, fault.native},
             fault.code,
             {entry_path(entry), 0, 0},
