@@ -43,10 +43,11 @@ enum class sdf_attribute_class
 };
 
 // The one decision the warnings, the records and the delivery follow, so content is never lost between them.
-// In a delivered tree, which is handed over as written, no name or value is refused.
+// In a delivered tree, which is handed over as written, no name or value is refused, and a name without a prefix is
+// unknown only if the capture keeps it: a default namespace of its own or its spelling may make the capture drop it.
 sdf_class classify_sdf_child(const sdf_element &parent, pugi::xml_node child, bool delivered, scope_cursor &scopes);
 
-sdf_attribute_class classify_sdf_attribute(const sdf_element &row, pugi::xml_node element, pugi::xml_attribute attr, scope_cursor &scopes);
+sdf_attribute_class classify_sdf_attribute(const sdf_element &row, pugi::xml_node element, pugi::xml_attribute attr, bool delivered, scope_cursor &scopes);
 
 // Pairs of names are enough here, unlike in the table: the reader reaches an element only through elements it reads.
 bool sdf_reads(std::string_view parent, std::string_view child);

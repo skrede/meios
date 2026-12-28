@@ -1,4 +1,5 @@
 #include "walk.h"
+#include "collector.h"
 #include "sdf_detail.h"
 
 #include "meios/urdf/urdf_detail.h"
@@ -45,6 +46,7 @@ std::optional<sdf_records> read_sdf_model(pugi::xml_node root, const sdf_input &
         read.links.push_back(read_sdf_link(one.link, in));
     if(read.links.empty())
         return refuse_sdf(walked.model, diagnostic_code::no_links, "<model> declares no links", in);
+    read.extensions = collect_sdf(walked.found, in);
     return read;
 }
 

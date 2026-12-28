@@ -18,7 +18,8 @@ namespace meios::detail
 namespace
 {
 
-constexpr const char *not_modeled     = " is valid SDF this reader does not model, and is delivered as an extension";
+constexpr const char *not_modeled     = " is valid SDF this reader does not model";
+constexpr const char *as_extension    = ", and is delivered as an extension";
 constexpr const char *kept_as_written = " is delivered as written";
 constexpr const char *unbound_reason  = ": its prefix is not bound to a namespace";
 constexpr const char *malformed_name  = ": it is not a well-formed qualified name";
@@ -38,13 +39,16 @@ diagnostic_code attribute_code(sdf_attribute_class kind)
     return unnamed ? diagnostic_code::unbound_prefix : diagnostic_code::unknown_attribute;
 }
 
-std::string attribute_message(pugi::xml_node element, const sdf_noted &one, bool delivered)
+std::string sdf_attribute_named(pugi::xml_node element, const sdf_noted &one)
 {
-    const std::string what = "attribute '" + std::string(one.attribute.name()) + "' on " + sdf_named(element);
+    return "attribute '" + std::string(one.attribute.name()) + "' on " + sdf_named(element);
+}
+
+std::string attribute_message(pugi::xml_node element, const sdf_noted &one)
+{
+    const std::string what = sdf_attribute_named(element, one);
     if(one.kind == sdf_attribute_class::unread)
-        return what + not_modeled;
-    if(delivered)
-        return "unrecognized " + what + kept_as_written;
+        return what + not_modeled + as_extension;
     return dropped(what, one.kind == sdf_attribute_class::xacro, one.kind == sdf_attribute_class::unbound, one.kind == sdf_attribute_class::malformed);
 }
 
@@ -69,23 +73,33 @@ void warn_sdf_dropped(pugi::xml_node element, sdf_class kind, const sdf_input &i
                    dropped("element " + sdf_placed(element), kind == sdf_class::xacro, unbound, malformed));
 }
 
-void warn_sdf_kept(pugi::xml_node element, const sdf_input &in)
+void warn_sdf_kept(pugi::xml_node element, bool arrives, const sdf_input &in)
 {
-    in.ctx.log.log(level::warn, diagnostic_code::unknown_element, in.at(element), "unrecognized element " + sdf_placed(element) + kept_as_written);
+    in.ctx.log.log(level::warn, diagnostic_code::unknown_element, in.at(element), "unrecognized element " + sdf_placed(element) + (arrives ? kept_as_written : ""));
 }
 
-void warn_sdf_unread(pugi::xml_node element, const sdf_input &in)
+void warn_sdf_unread(pugi::xml_node element, bool arrives, const sdf_input &in)
 {
-    in.ctx.log.log(level::warn, diagnostic_code::unsupported_element, in.at(element), sdf_named(element) + " in " + sdf_named(element.parent()) + not_modeled);
+    in.ctx.log.log(level::warn, diagnostic_code::unsupported_element, in.at(element),
+                   sdf_named(element) + " in " + sdf_named(element.parent()) + not_modeled + (arrives ? as_extension : ""));
 }
 
-void warn_sdf_attributes(pugi::xml_node element, const std::vector<sdf_noted> &noted, bool delivered, const sdf_input &in)
+void warn_sdf_kept_attributes(pugi::xml_node element, const std::vector<sdf_noted> &noted, bool arrives, const sdf_input &in)
 {
     if(noted.empty())
         return;
     const std::vector<source_location> places = attribute_locations({in.text, in.lines, in.ctx.document, in.ctx.log}, element);
     for(const sdf_noted &one : noted)
-        in.ctx.log.log(level::warn, attribute_code(one.kind), places[one.position], attribute_message(element, one, delivered));
+        in.ctx.log.log(level::warn, attribute_code(one.kind), places[one.position], "unrecognized " + sdf_attribute_named(element, one) + (arrives ? kept_as_written : ""));
+}
+
+void warn_sdf_attributes(pugi::xml_node element, const std::vector<sdf_noted> &noted, const sdf_input &in)
+{
+    if(noted.empty())
+        return;
+    const std::vector<source_location> places = attribute_locations({in.text, in.lines, in.ctx.document, in.ctx.log}, element);
+    for(const sdf_noted &one : noted)
+        in.ctx.log.log(level::warn, attribute_code(one.kind), places[one.position], attribute_message(element, one));
 }
 
 }

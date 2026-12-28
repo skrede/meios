@@ -80,7 +80,9 @@ TEST_CASE("a plugin the caller lets go is dropped with one warning and no claim"
     {
         CAPTURE(text);
         const sdf_reading out = read_dropping(text);
-        CHECK(out.sink.calls == std::vector<std::string>{"robot arm", "link base", "finish"});
+        const bool sensor     = text.find("<sensor") != std::string::npos;
+        CHECK(out.sink.calls ==
+              (sensor ? std::vector<std::string>{"robot arm", "link base", "extension sensor", "finish"} : std::vector<std::string>{"robot arm", "link base", "finish"}));
         CHECK(out.claims == meios::all_claims);
         REQUIRE(out.records.size() == 1);
         CHECK(out.errors == 0);

@@ -1,5 +1,6 @@
 #include "walk.h"
 #include "sdf_names.h"
+#include "collector.h"
 
 #include "meios/detail/scope_cursor.h"
 
@@ -35,6 +36,7 @@ class sdf_walk
 public:
     explicit sdf_walk(const sdf_input &in)
             : m_in(in)
+            , m_arrives(true)
             , m_names()
             , m_scopes()
             , m_open()
@@ -62,6 +64,8 @@ public:
 
 private:
     const sdf_input &m_in;
+    // Of the delivered tree the walk is in.
+    bool m_arrives;
     sdf_names m_names;
     scope_cursor m_scopes;
     std::vector<level> m_open;
@@ -81,9 +85,9 @@ private:
         else if(place != nullptr)
             take_known(element, kind, *place);
         else if(host.delivered && kind == sdf_class::unknown)
-            warn_sdf_kept(element, m_in);
+            warn_sdf_kept(element, m_arrives, m_in);
         else if(!host.delivered && kind == sdf_class::foreign)
-            m_walked.found.push_back({element, {}, host.anchor});
+            m_walked.found.push_back({element, {}, 0, host.anchor});
         else if(!host.delivered)
             warn_sdf_dropped(element, kind, m_in);
     }
@@ -103,9 +107,10 @@ private:
             return enter(element, sdf_element_of(place), false, keep_sdf_element(element, host.anchor, m_walked));
         if(!host.delivered && (kind == sdf_class::sensor || !writes_only_sdf_defaults(element, place)))
         {
+            m_arrives = sdf_surely_arrives(element);
             if(kind == sdf_class::unread)
-                warn_sdf_unread(element, m_in);
-            m_walked.found.push_back({element, {}, host.anchor});
+                warn_sdf_unread(element, m_arrives, m_in);
+            m_walked.found.push_back({element, {}, 0, host.anchor});
         }
         enter(element, sdf_element_of(place), true, {});
     }
@@ -127,15 +132,17 @@ private:
         std::size_t position = 0;
         for(pugi::xml_attribute attr : element.attributes())
         {
-            const sdf_noted one{attr, position++, classify_sdf_attribute(row, element, attr, m_scopes)};
+            const sdf_noted one{attr, position++, classify_sdf_attribute(row, element, attr, delivered, m_scopes)};
             if(!seen.insert(attr.name()).second || one.kind == sdf_attribute_class::read || one.kind == sdf_attribute_class::declaration)
                 continue;
             if(!delivered && (one.kind == sdf_attribute_class::foreign || one.kind == sdf_attribute_class::unread))
-                m_walked.found.push_back({element, attr, anchor});
+                m_walked.found.push_back({element, attr, one.position, anchor});
             if(delivered ? one.kind == sdf_attribute_class::unknown : one.kind != sdf_attribute_class::foreign)
                 noted.push_back(one);
         }
-        warn_sdf_attributes(element, noted, delivered, m_in);
+        if(delivered)
+            return warn_sdf_kept_attributes(element, noted, m_arrives, m_in);
+        warn_sdf_attributes(element, noted, m_in);
     }
 };
 

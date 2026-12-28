@@ -17,11 +17,13 @@
 namespace meios::detail
 {
 
-// Content to deliver as an extension: the attribute, or the element itself where the attribute is empty.
+// Content to deliver as an extension: the attribute with its position in the tag, or the element itself where the
+// attribute is empty.
 struct sdf_found
 {
     pugi::xml_node element;
     pugi::xml_attribute attribute;
+    std::size_t position;
     extension_anchor anchor;
 };
 
@@ -70,11 +72,15 @@ std::string sdf_placed(pugi::xml_node element);
 
 void warn_sdf_dropped(pugi::xml_node element, sdf_class kind, const sdf_input &in);
 
-void warn_sdf_kept(pugi::xml_node element, const sdf_input &in);
+// These say that the content is delivered only where the tree it stands in surely arrives.
+void warn_sdf_kept(pugi::xml_node element, bool arrives, const sdf_input &in);
 
-void warn_sdf_unread(pugi::xml_node element, const sdf_input &in);
+void warn_sdf_unread(pugi::xml_node element, bool arrives, const sdf_input &in);
 
-void warn_sdf_attributes(pugi::xml_node element, const std::vector<sdf_noted> &noted, bool delivered, const sdf_input &in);
+void warn_sdf_kept_attributes(pugi::xml_node element, const std::vector<sdf_noted> &noted, bool arrives, const sdf_input &in);
+
+// For an element the reader reads. An unread attribute of it always arrives.
+void warn_sdf_attributes(pugi::xml_node element, const std::vector<sdf_noted> &noted, const sdf_input &in);
 
 }
 

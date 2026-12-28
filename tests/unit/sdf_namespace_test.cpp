@@ -1,3 +1,4 @@
+#include "sdf_tree.h"
 #include "sdf_fixture.h"
 
 #include <meios/urdf.h>
@@ -8,6 +9,7 @@
 #include <string>
 #include <vector>
 #include <cstdint>
+#include <utility>
 
 using meios::diagnostic_code;
 
@@ -46,6 +48,24 @@ void check_only(const sdf_reading &out, diagnostic_code code, const std::string 
     CHECK(out.records.size() == 1);
     CHECK(coded(out, code, naming) == 1);
     CHECK(out.sink.links.size() == 1);
+}
+
+// The fault stands on an element in a sensor and in an unmodeled element, or inside it. Neither tree shows it.
+void check_left_out(const std::string &attribute, const std::string &element, diagnostic_code code)
+{
+    CAPTURE(attribute, element);
+    const sdf_reading sensor = read_sdf(in_link("<sensor name=\"s\" type=\"imu\"><imu" + attribute + ">" + element + "</imu><topic>t</topic></sensor>"));
+    CHECK(sensor.records.size() == 1);
+    CHECK(coded(sensor, code) == 1);
+    REQUIRE(sensor.sink.extensions.size() == 1);
+    CHECK(written(sensor.sink.extensions.front()) == "sensor name='s' type='imu' (imu) (topic \"t\")");
+
+    const sdf_reading unread = read_sdf(in_link("<velocity_decay" + attribute + ">" + element + "<linear>1</linear></velocity_decay>"));
+    CHECK(unread.records.size() == 2);
+    CHECK(coded(unread, diagnostic_code::unsupported_element, "is delivered as an extension") == 1);
+    CHECK(coded(unread, code) == 1);
+    REQUIRE(unread.sink.extensions.size() == 1);
+    CHECK(written(unread.sink.extensions.front()) == "velocity_decay (linear \"1\")");
 }
 
 }
@@ -90,6 +110,34 @@ TEST_CASE("an unbound prefix and an illegal declaration are named once", "[sdf][
     check_only(read_sdf(in_link("<nope:x/>")), diagnostic_code::unbound_prefix, "<nope:x> under <link>: its prefix is not bound");
     check_only(read_sdf(in_model("<link name=\"base\" xmlns:p=\"\"/>")), diagnostic_code::unbound_prefix, "'xmlns:p' on <link name='base'>");
     check_only(read_sdf(in_model("<link name=\"base\" nope:x=\"1\"/>")), diagnostic_code::unbound_prefix, "attribute 'nope:x' on <link name='base'>: its prefix is not bound");
+}
+
+TEST_CASE("a name or a declaration the capture leaves out of a tree is named once, and the rest arrives", "[sdf][namespace]")
+{
+    const std::string times = "\xC3\x97n";
+    const std::string xacro = "http://ros.org/wiki/xacro";
+    const std::string xmlns = "http://www.w3.org/2000/xmlns/";
+    const std::vector<std::pair<diagnostic_code, std::string>> elements{
+            {diagnostic_code::unbound_prefix, "<nope:x/>"},
+            {diagnostic_code::unbound_prefix, "<a:b:c/>"},
+            {diagnostic_code::unbound_prefix, "<" + times + "/>"},
+            {diagnostic_code::unknown_element, "<xacro:if/>"},
+            {diagnostic_code::unknown_element, "<nois xmlns=\"" + xacro + "\"/>"},
+    };
+    for(const auto &[code, fault] : elements)
+        check_left_out("", fault, code);
+    const std::vector<std::pair<diagnostic_code, std::string>> attributes{
+            {diagnostic_code::unbound_prefix, " nope:x=\"1\""},     {diagnostic_code::unbound_prefix, " a:b:c=\"1\""},  {diagnostic_code::unbound_prefix, ' ' + times + "=\"1\""},
+            {diagnostic_code::unknown_attribute, " xacro:a=\"1\""}, {diagnostic_code::unbound_prefix, " xmlns:p=\"\""}, {diagnostic_code::unbound_prefix, " xmlns:p=\"" + xmlns + "\""},
+    };
+    for(const auto &[code, fault] : attributes)
+        check_left_out(fault, "", code);
+
+    // An illegal declaration that leaves its own element without a name is two faults.
+    const sdf_reading both = read_sdf(in_link("<sensor name=\"s\" type=\"imu\"><nois xmlns=\"" + xmlns + "\"/></sensor>"));
+    CHECK(both.records.size() == 2);
+    CHECK(coded(both, diagnostic_code::unbound_prefix, "ignoring declaration 'xmlns' on <nois>") == 1);
+    CHECK(coded(both, diagnostic_code::unbound_prefix, "dropping element <nois>") == 1);
 }
 
 TEST_CASE("a foreign element and an unknown one keep their own default namespace", "[sdf][namespace]")
