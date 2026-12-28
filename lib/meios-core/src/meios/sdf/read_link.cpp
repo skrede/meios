@@ -37,22 +37,24 @@ bool read_parts(const std::vector<pugi::xml_node> &nodes, std::optional<Part> (*
 
 std::optional<visual<double>> read_sdf_visual(pugi::xml_node node, const sdf_input &in)
 {
-    const bool placed                     = check_sdf_pose(node, in);
-    std::optional<geometry<double>> shape = read_sdf_geometry(node, in);
-    if(!placed || !shape)
-        return std::nullopt;
     visual<double> out{};
+    bool ok                               = check_sdf_pose(node, in);
+    std::optional<geometry<double>> shape = read_sdf_geometry(node, in);
+    ok                                    = read_sdf_material(node, out.material_inline, in) && ok;
+    if(!ok || !shape)
+        return std::nullopt;
     out.geom = std::move(*shape);
     return out;
 }
 
 std::optional<collision<double>> read_sdf_collision(pugi::xml_node node, const sdf_input &in)
 {
-    const bool placed                     = check_sdf_pose(node, in);
-    std::optional<geometry<double>> shape = read_sdf_geometry(node, in);
-    if(!placed || !shape)
-        return std::nullopt;
     collision<double> out{};
+    bool ok                               = check_sdf_pose(node, in);
+    std::optional<geometry<double>> shape = read_sdf_geometry(node, in);
+    ok                                    = read_sdf_surface(node, out.surf, in) && ok;
+    if(!ok || !shape)
+        return std::nullopt;
     out.geom = std::move(*shape);
     return out;
 }

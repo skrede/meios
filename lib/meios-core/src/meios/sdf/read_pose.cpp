@@ -51,6 +51,11 @@ std::optional<std::size_t> pose_count(pugi::xml_node pose)
     return format == "quat_xyzw" ? std::optional<std::size_t>(quaternion_count) : std::nullopt;
 }
 
+bool is_truth_value(std::string_view text)
+{
+    return sdf_reads_as_false(text) || writes_sdf_default(sdf_kind::truth, "true", text);
+}
+
 // What keeps the numbers from being a pose, or an empty text.
 std::string pose_fault(const std::optional<std::vector<double>> &numbers, std::size_t count)
 {
@@ -75,6 +80,8 @@ bool check_sdf_pose(pugi::xml_node owner, const sdf_input &in)
     const std::optional<std::size_t> count = pose_count(pose);
     if(!count)
         return refuse_pose(pose, diagnostic_code::malformed_pose, "has a rotation_format that is neither euler_rpy nor quat_xyzw", in);
+    if(!is_truth_value(pose.attribute("degrees").value()))
+        return refuse_pose(pose, diagnostic_code::malformed_pose, "has a degrees attribute that is neither true nor false", in);
     if(!check_sdf_text_whole(pose, diagnostic_code::malformed_pose, in))
         return false;
     const std::optional<std::vector<double>> numbers = sdf_numbers(element_text(pose));

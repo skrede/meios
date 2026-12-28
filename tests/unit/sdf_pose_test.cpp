@@ -85,6 +85,8 @@ TEST_CASE("the identity is a pose wherever one may stand, however it is written"
             "<pose>0 0 0 0 -0.0 0</pose>",
             "<pose>\n0 0 0\n+0 0.0 0e3 <!-- m and rad --></pose>",
             "<pose degrees='true'>0 0 0 0 0 0</pose>",
+            "<pose degrees=' 0 '>0 0 0 0 0 0</pose>",
+            "<pose degrees=''/>",
             "<pose relative_to=''>0 0 0 0 0 0</pose>",
             "<pose rotation_format='euler_rpy'>0 0 0 0 0 0</pose>",
             quaternion(""),
@@ -119,7 +121,8 @@ TEST_CASE("a pose measured in a named frame refuses the document and names the f
 TEST_CASE("a pose that cannot be read is malformed whatever is wrong with it", "[sdf][pose]")
 {
     check_refused({"<pose>0 0 0</pose>", "<pose>0 0 0 0 0 x</pose>", "<pose>0 0 0 0 0 inf</pose>", "<pose>0 0 0 0 0 nan</pose>", "<pose>0 0 0 0 0 0 1</pose>",
-                   quaternion("0 0 0 0 0 0 0"), quaternion("0 0 0 0 0 0"), "<pose rotation_format='matrix'>0 0 0 0 0 0</pose>", "<pose relative_to='tool'>0 0 0</pose>"},
+                   quaternion("0 0 0 0 0 0 0"), quaternion("0 0 0 0 0 0"), "<pose rotation_format='matrix'>0 0 0 0 0 0</pose>", "<pose degrees='yes'>0 0 0 0 0 0</pose>",
+                   "<pose relative_to='tool'>0 0 0</pose>"},
                   diagnostic_code::malformed_pose);
 }
 

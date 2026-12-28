@@ -7,8 +7,10 @@
 
 #include "meios/records/link.h"
 #include "meios/records/visual.h"
+#include "meios/records/surface.h"
 #include "meios/records/geometry.h"
 #include "meios/records/inertial.h"
+#include "meios/records/material.h"
 #include "meios/records/collision.h"
 #include "meios/records/extension.h"
 #include "meios/records/robot_info.h"
@@ -74,6 +76,12 @@ std::optional<collision<double>> read_sdf_collision(pugi::xml_node node, const s
 
 // For an owner that was kept for its shape.
 std::optional<geometry<double>> read_sdf_geometry(pugi::xml_node owner, const sdf_input &in);
+
+// Sets only what the document writes. False after a refusal.
+bool read_sdf_material(pugi::xml_node visual, std::optional<material<double>> &out, const sdf_input &in);
+
+// A friction engine that is written without a value is set and empty. False after a refusal.
+bool read_sdf_surface(pugi::xml_node collision, std::optional<surface<double>> &out, const sdf_input &in);
 
 // True for no pose and for one that is the identity in the element's own frame. Any other refuses the document.
 bool check_sdf_pose(pugi::xml_node owner, const sdf_input &in);
