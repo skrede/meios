@@ -21,6 +21,8 @@ bool settle_sdf_plugin(pugi::xml_node plugin, const sdf_input &in)
         return ok;
     }
     in.ctx.log.log(level::warn, diagnostic_code::plugin_dropped, in.at(plugin), "dropping " + sdf_placed(plugin));
+    // Leaves a node in its place, so that a value the plugin split still counts as split.
+    plugin.parent().insert_child_before(pugi::node_pi, plugin);
     plugin.parent().remove_child(plugin);
     return ok;
 }

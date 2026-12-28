@@ -65,7 +65,7 @@ bool says_nothing_itself(const placed_element &at)
     if(occurs == sdf_occurs::any || occurs == sdf_occurs::some)
         return false;
     const sdf_element &row = sdf_element_of(at.place);
-    return writes_sdf_default(row.kind, row.fallback, element_text(at.element)) && attributes_say_nothing(at.element, row);
+    return !splits_sdf_text(at.element) && writes_sdf_default(row.kind, row.fallback, element_text(at.element)) && attributes_say_nothing(at.element, row);
 }
 
 }

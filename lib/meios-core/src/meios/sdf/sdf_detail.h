@@ -103,7 +103,11 @@ bool require_sdf_value(pugi::xml_node parent, const char *name, std::span<double
 // The trimmed text of a child, or nothing after a refusal, which carries the given code when the text is split.
 std::optional<std::string> require_sdf_text(pugi::xml_node parent, const char *name, diagnostic_code split, const sdf_input &in);
 
-// Refuses text that something other than a comment splits: joined, the pieces could be a number nobody wrote.
+// Whether something other than a comment stands between two pieces of the text. A comment was judged before, at the
+// caller's setting.
+bool splits_sdf_text(pugi::xml_node element);
+
+// Refuses text that is split so: joined, the pieces could be a number nobody wrote.
 bool check_sdf_text_whole(pugi::xml_node element, diagnostic_code code, const sdf_input &in);
 
 }

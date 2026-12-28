@@ -17,6 +17,7 @@ attribute_twice.sdf	refuse	duplicate_attribute	attribute-once	The link carries t
 comment_inside_value.sdf	refuse	comment_interrupting	comment-in-a-value	The mass is 1 or 12, depending on who reads it.
 comment_after_value.sdf	accept	-	comment-in-a-value	A comment before or after the whole value does not split it.
 value_in_pieces.sdf	refuse	invalid_number	value-in-one-piece	An element stands between the digits of the mass.
+value_split_by_instruction.sdf	refuse	invalid_number	value-in-one-piece	A processing instruction stands between text and a CDATA section.
 pose_in_pieces.sdf	refuse	malformed_pose	value-in-one-piece	An element stands between the numbers of a pose.
 uri_in_pieces.sdf	refuse	malformed_asset_uri	value-in-one-piece	An element stands inside the reference of a mesh.
 expanded_attribute_twice.sdf	refuse	duplicate_expanded_attribute	expanded-attribute-once	Two prefixes stand for one namespace, so the link has two attributes of one name.
@@ -47,6 +48,7 @@ gripper.sdf	refuse	unsupported_construct	gripper-refused	The model declares a gr
 model_state.sdf	refuse	unsupported_construct	model-state-refused	The model is moved to another state than the one declared.
 static_true.sdf	refuse	unsupported_construct	static-refused	The model is fixed to the world.
 static_misspelled.sdf	refuse	unsupported_construct	static-refused	A value that is not a truth value is not false.
+static_in_pieces.sdf	refuse	unsupported_construct	static-refused	A processing instruction splits the word, so it does not read as false.
 static_false.sdf	accept	-	static-refused	The default, written out.
 static_blank.sdf	accept	-	static-refused	A blank value counts as not written.
 kinematic_true.sdf	refuse	unsupported_construct	kinematic-refused	No force moves the link.

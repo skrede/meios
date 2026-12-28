@@ -1,5 +1,5 @@
 foreach(stem IN ITEMS sdf_table sdf_gate sdf_display sdf_hygiene sdf_vocabulary sdf_defaults sdf_namespace sdf_refusal sdf_repeat
-        sdf_name sdf_plugin sdf_sensor sdf_extension sdf_anchor sdf_link sdf_value sdf_pose sdf_shape sdf_geometry sdf_mesh sdf_mesh_layer
+        sdf_name sdf_plugin sdf_sensor sdf_extension sdf_anchor sdf_link sdf_value sdf_pieces sdf_pose sdf_shape sdf_geometry sdf_mesh sdf_mesh_layer
         sdf_surface sdf_material sdf_claims sdf_profile)
     add_executable(${stem}_test ${CMAKE_CURRENT_SOURCE_DIR}/unit/${stem}_test.cpp)
     target_link_libraries(${stem}_test

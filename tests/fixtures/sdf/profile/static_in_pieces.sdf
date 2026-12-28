@@ -1,0 +1,6 @@
+<sdf version="1.12">
+  <model name="static_in_pieces">
+    <static>fal<?note?>se</static>
+    <link name="base"/>
+  </model>
+</sdf>

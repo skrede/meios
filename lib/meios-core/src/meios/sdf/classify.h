@@ -81,6 +81,7 @@ bool sdf_refuses(std::string_view parent, pugi::xml_node child);
 // Blank text writes no value and counts as false. A misspelled value does not.
 bool sdf_reads_as_false(std::string_view text);
 
+// Only for an element sdf_refuses is true of.
 void refuse_sdf_element(pugi::xml_node element, const sdf_input &in, bool &ok);
 
 void refuse_sdf_repeat(pugi::xml_node element, const sdf_input &in, bool &ok);

@@ -285,7 +285,10 @@ collision that is left out is delivered with it and not judged.
 
 **A value in pieces is refused.** If an element, a processing instruction or a dropped plugin stands between two
 pieces of a value, as in `<mass>1<sim:note/>2</mass>`, meios does not join them to 12. The code is
-`invalid_number` for a number, `malformed_pose` for a pose and `malformed_asset_uri` for a mesh reference.
+`invalid_number` for a number, `malformed_pose` for a pose and `malformed_asset_uri` for a mesh reference. A
+`<static>` or `<kinematic>` in pieces does not read as false and is refused with `unsupported_construct`, and an
+unread element with its value in pieces is not taken for a default. Text and CDATA with nothing between them are
+one piece. In a tree delivered as an extension nothing is judged this way: its text is joined.
 
 **A shape without a record leaves its whole visual or collision out.** These are `<capsule>`, `<cone>`,
 `<ellipsoid>`, `<plane>`, `<heightmap>`, `<image>`, `<polyline>` and `<empty>`. A mesh that selects a `<submesh>` is

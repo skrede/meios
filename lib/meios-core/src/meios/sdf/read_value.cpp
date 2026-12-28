@@ -21,27 +21,6 @@ namespace meios::detail
 namespace
 {
 
-// Two runs of plain text stand side by side only where something was between them that the tree does not hold, such as a
-// processing instruction or a plugin taken out. A comment there was judged before, at the caller's setting.
-bool splits_text(pugi::xml_node element)
-{
-    bool begun                 = false;
-    bool split                 = false;
-    pugi::xml_node_type before = pugi::node_null;
-    for(pugi::xml_node child : element.children())
-    {
-        const pugi::xml_node_type type = child.type();
-        split                          = split || (begun && (type == pugi::node_element || (type == pugi::node_pcdata && before == pugi::node_pcdata)));
-        before                         = type;
-        if((type != pugi::node_pcdata && type != pugi::node_cdata) || trim_xml_space(child.value()).empty())
-            continue;
-        if(split)
-            return true;
-        begun = true;
-    }
-    return false;
-}
-
 bool refuse_absent(pugi::xml_node parent, const char *name, const sdf_input &in)
 {
     bool ok = true;
@@ -51,10 +30,28 @@ bool refuse_absent(pugi::xml_node parent, const char *name, const sdf_input &in)
 
 }
 
+bool splits_sdf_text(pugi::xml_node element)
+{
+    bool begun = false;
+    bool split = false;
+    for(pugi::xml_node child : element.children())
+    {
+        const pugi::xml_node_type type = child.type();
+        const bool text                = type == pugi::node_pcdata || type == pugi::node_cdata;
+        split                          = split || (begun && !text && type != pugi::node_comment);
+        if(!text || trim_xml_space(child.value()).empty())
+            continue;
+        if(split)
+            return true;
+        begun = true;
+    }
+    return false;
+}
+
 bool check_sdf_text_whole(pugi::xml_node element, diagnostic_code code, const sdf_input &in)
 {
     bool ok = true;
-    if(splits_text(element))
+    if(splits_sdf_text(element))
         report_structural(in.ctx, in.at(element), code, "the text of <" + std::string(element.name()) + "> is in pieces, with something else between them", ok);
     return ok;
 }

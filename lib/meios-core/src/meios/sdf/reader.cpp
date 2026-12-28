@@ -59,7 +59,8 @@ void deliver(const detail::sdf_records &read, erased_sink &sink)
 void read_document(const detail::sdf_input &in, erased_sink &sink)
 {
     pugi::xml_document doc;
-    const unsigned flags                = pugi::parse_default | pugi::parse_comments | pugi::parse_ws_pcdata;
+    // Unless asked to keep them, pugixml drops a processing instruction or a misplaced declaration that splits a value.
+    const unsigned flags                = pugi::parse_default | pugi::parse_comments | pugi::parse_ws_pcdata | pugi::parse_pi | pugi::parse_declaration;
     const pugi::xml_parse_result parsed = doc.load_buffer(in.text.data(), in.text.size(), flags);
     if(!document_admitted(parsed, in) || !detail::check_sdf_hygiene(doc, in))
         return;

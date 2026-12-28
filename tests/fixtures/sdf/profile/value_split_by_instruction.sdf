@@ -1,0 +1,13 @@
+<sdf version="1.12">
+  <model name="value_split_by_instruction">
+    <link name="base">
+      <inertial>
+        <mass>1<?note?><![CDATA[2]]></mass>
+        <inertia>
+          <ixx>1</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>1</iyy><iyz>0</iyz><izz>1</izz>
+        </inertia>
+      </inertial>
+    </link>
+  </model>
+</sdf>

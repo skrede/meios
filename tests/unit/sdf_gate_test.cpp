@@ -130,6 +130,7 @@ TEST_CASE("malformed XML is refused at its line under every setting", "[sdf]")
         check_refused(forbidden, diagnostic_code::xml_parse_error, 3);
         CHECK(coded(forbidden, diagnostic_code::xml_parse_error, "&#xFFFE;") == 1);
         check_refused(read_sdf("", setup), diagnostic_code::xml_parse_error, 1);
+        check_refused(read_sdf("<?xml version=1.12?>\n<sdf version=\"1.12\"><model name=\"arm\"><link name=\"base\"/></model></sdf>", setup), diagnostic_code::xml_parse_error, 1);
     }
 }
 

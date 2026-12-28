@@ -71,13 +71,12 @@ bool sdf_reads_as_false(std::string_view text)
 bool sdf_refuses(std::string_view parent, pugi::xml_node child)
 {
     const refused_name *found = find_refused(parent, child.name());
-    return found != nullptr && !(found->admits_false && sdf_reads_as_false(element_text(child)));
+    return found != nullptr && !(found->admits_false && !splits_sdf_text(child) && sdf_reads_as_false(element_text(child)));
 }
 
 void refuse_sdf_element(pugi::xml_node element, const sdf_input &in, bool &ok)
 {
-    const refused_name *found = find_refused(element.parent().name(), element.name());
-    const std::string reason(found != nullptr ? found->reason : std::string_view("it is not supported"));
+    const std::string reason(find_refused(element.parent().name(), element.name())->reason);
     report_structural(in.ctx, in.at(element), diagnostic_code::unsupported_construct, sdf_placed(element) + " is refused: " + reason, ok);
 }
 
