@@ -1,0 +1,7 @@
+<sdf version="1.12">
+  <model name="link_enable_wind_off">
+    <link name="base">
+      <enable_wind>false</enable_wind>
+    </link>
+  </model>
+</sdf>

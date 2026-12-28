@@ -154,7 +154,7 @@ one.
 | Content | Diagnostic | Delivered | Costs `parsed` |
 |---|---|---|---|
 | Valid SDF the reader does not model | `unsupported_element` warning | as an extension | yes |
-| The same, writing only the specification's defaults | none | no | no |
+| The same, writing only the specification's defaults, two elements of a link aside | none | no | no |
 | A visual or collision with another shape, or with a `<submesh>` | `unsupported_element` warning | whole, as an extension of its link | yes |
 | A sensor | none | as an extension of its link | no |
 | An element or attribute with a prefix bound to a namespace | none | as an extension | no |
@@ -178,6 +178,11 @@ way and arrive as attribute extensions. All have an empty namespace.
 **An element that only writes defaults is silent**, since `<gravity>true</gravity>` says no more than leaving
 it out. This holds when everything inside it is a default too. An element that may stand any number of times,
 such as the `<light>` of a link, says something by standing there and is never silent.
+
+**`<self_collide>` and `<enable_wind>` on a link are never silent.** The specification lets them override the
+elements of the same names on the model, so `false` on a link says something where the model says `true`. Each
+gets its warning and is delivered whatever its value, blank included, and whether or not the model writes one.
+On the model itself a default is silent as elsewhere.
 
 **A refused construct is not read halfway.** Where passing over an element would leave you with another robot
 than the one described, the document is refused instead of warned about: a model fixed to the world, a link no
@@ -412,6 +417,7 @@ the rest of the model; most of what is dropped from the records is delivered as 
 | any | xacro elements and attributes | drop | `unknown_element`, `unknown_attribute` | `rule:xacro-not-expanded` |
 | any | a tree nested deeper than 128 levels | drop whole | `foreign_element_dropped` | `rule:deep-tree-dropped` |
 | any not modeled | an element that only writes defaults | accept | — | `rule:defaults-are-silent` |
+| `<link>` | `<self_collide>` or `<enable_wind>`, whatever its value | drop | `unsupported_element` | `rule:link-overrides-model` |
 | any read | text directly in an element that holds other elements | accept and ignore | — | `rule:loose-text-ignored` |
 | `<link>` | `<sensor>` | deliver as an extension | — | `rule:sensor-delivered` |
 | any read | an element or attribute in another namespace | deliver as an extension | — | `rule:foreign-content-delivered` |

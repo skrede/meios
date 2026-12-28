@@ -58,11 +58,18 @@ bool attributes_say_nothing(pugi::xml_node element, const sdf_element &row)
                                });
 }
 
+// A link's value wins over its model's, as the specification's model.sdf says of the two, so there a default is a statement.
+bool overrides_model(pugi::xml_node element)
+{
+    const std::string_view name = element.name();
+    return element.parent().name() == std::string_view("link") && (name == "self_collide" || name == "enable_wind");
+}
+
 // An element that may stand any number of times says something by standing there. A plugin is one of them.
 bool says_nothing_itself(const placed_element &at)
 {
     const sdf_occurs occurs = at.place.get().occurs;
-    if(occurs == sdf_occurs::any || occurs == sdf_occurs::some)
+    if(occurs == sdf_occurs::any || occurs == sdf_occurs::some || overrides_model(at.element))
         return false;
     const sdf_element &row = sdf_element_of(at.place);
     return !splits_sdf_text(at.element) && writes_sdf_default(row.kind, row.fallback, element_text(at.element)) && attributes_say_nothing(at.element, row);

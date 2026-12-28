@@ -26,7 +26,7 @@ const std::string marked_mass = "<inertial><mass sim:source=\"cad\">" + whole_in
 
 TEST_CASE("an unmodeled element arrives whole and a default written out does not", "[sdf][extension]")
 {
-    const sdf_reading out = read_sdf(in_link("<gravity>false</gravity><velocity_decay><linear>0</linear><angular>0.1</angular></velocity_decay><self_collide>false</self_collide>"));
+    const sdf_reading out = read_sdf(in_link("<gravity>false</gravity><velocity_decay><linear>0</linear><angular>0.1</angular></velocity_decay><must_be_base_link>false</must_be_base_link>"));
     CHECK(arrived(out) == std::vector<std::string>{"gravity \"false\"", "velocity_decay (linear \"0\") (angular \"0.1\")"});
     CHECK(coded(out, diagnostic_code::unsupported_element, "is delivered as an extension") == 2);
     CHECK(out.records.size() == 2);

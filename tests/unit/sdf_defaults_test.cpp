@@ -3,6 +3,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
+#include <vector>
 
 using meios::diagnostic_code;
 
@@ -75,6 +76,30 @@ TEST_CASE("an element that may stand any number of times says something by stand
 {
     check_named_once(in_link("<audio_sink/>"));
     check_named_once(in_link("<light name=\"__default__\" type=\"point\"/>"));
+}
+
+TEST_CASE("what a link writes to override its model is named and delivered, a default too", "[sdf][defaults]")
+{
+    for(const std::string name : {"self_collide", "enable_wind"})
+        for(const char *value : {"false", "0", "true", ""})
+        {
+            const std::string written = '<' + name + '>' + value + "</" + name + '>';
+            check_named_once(in_link(written));
+            const sdf_reading alone = read_sdf(in_link(written));
+            CHECK(coded(alone, diagnostic_code::unsupported_element, '<' + name + "> in <link name='base'>") == 1);
+            CHECK(placed(alone) == std::vector<std::string>{name + " @ link:base:0:"});
+
+            const sdf_reading both = read_sdf(in_model('<' + name + ">true</" + name + "><link name=\"base\">" + written + "</link><link name=\"tip\"/>"));
+            CHECK(both.records.size() == 2);
+            CHECK(placed(both) == std::vector<std::string>{name + " @ robot::0:", name + " @ link:base:0:"});
+            CHECK(both.sink.extensions.back().text == value);
+        }
+}
+
+TEST_CASE("the same default on a model overrides nothing and is silent", "[sdf][defaults]")
+{
+    for(const char *body : {"<self_collide>false</self_collide>", "<enable_wind>0</enable_wind>", "<self_collide/>"})
+        check_silent(in_model(std::string(body) + "<link name=\"base\"/>"));
 }
 
 TEST_CASE("content of another namespace keeps an unmodeled element from being silent", "[sdf][defaults]")

@@ -94,6 +94,8 @@ size_two_numbers.sdf	refuse	vector_arity	number-count	A box has three sizes.
 diffuse_two_numbers.sdf	refuse	vector_arity	number-count	A color has three or four numbers.
 radius_text.sdf	refuse	invalid_number	number-readable	The radius is a word.
 gravity_off.sdf	drop	unsupported_element	unread-element	Valid, and not modeled.
+link_self_collide_off.sdf	drop	unsupported_element	link-overrides-model	The default, but it would override a value of the model.
+link_enable_wind_off.sdf	drop	unsupported_element	link-overrides-model	The same for the wind.
 canonical_link.sdf	drop	unsupported_element	unread-attribute	The model names its canonical link.
 mesh_optimization.sdf	drop	unsupported_element	unread-attribute	The mesh arrives, and what to make of it does as an extension.
 capsule.sdf	drop	unsupported_element	shape-without-record	The whole collision arrives as an extension.

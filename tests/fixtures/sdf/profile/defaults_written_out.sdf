@@ -2,7 +2,7 @@
   <model name="defaults_written_out">
     <link name="base">
       <gravity>true</gravity>
-      <self_collide>0</self_collide>
+      <must_be_base_link>0</must_be_base_link>
       <velocity_decay>
         <linear>0</linear>
         <angular>0.0</angular>

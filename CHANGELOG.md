@@ -165,7 +165,8 @@ changes onwards to a stable `v1.0.0` release.
     `model://` included. No default of the specification is filled in: a missing mass, inertia or size refuses, and
     another value left out stays empty.
   - Sensors of every type, foreign content, and valid SDF that meios does not model arrive at `on_extension` as located
-    trees. The last kind warns with `unsupported_element`; what only writes the specification's defaults is silent.
+    trees. The last kind warns with `unsupported_element`; what only writes the specification's defaults is silent, but
+    for `<self_collide>` and `<enable_wind>` on a link, which override those of the model.
   - It refuses what it could only misread: joints, frames and poses other than the identity, which are not read yet,
     `<include>`, nested models, worlds, static models and further constructs with `unsupported_construct`, another version
     with `unsupported_version`, another root with `unexpected_root`, and a pose it cannot read with `malformed_pose`. A

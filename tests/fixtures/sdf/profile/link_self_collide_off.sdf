@@ -1,0 +1,7 @@
+<sdf version="1.12">
+  <model name="link_self_collide_off">
+    <link name="base">
+      <self_collide>false</self_collide>
+    </link>
+  </model>
+</sdf>

@@ -389,7 +389,8 @@ more, all with an empty `ns`:
   default is filled in, and the `<pose>` is text.
 - **Valid SDF that meios does not model**, `<self_collide>` or `<light>` for example, each with one
   `unsupported_element` warning. A visual or collision whose shape has no record, a `<capsule>` say, arrives
-  whole this way, as an extension of its link. An element that only writes defaults is not delivered.
+  whole this way, as an extension of its link. An element that only writes defaults is not
+  delivered, but for `<self_collide>` and `<enable_wind>` on a link, which override those of the model.
 - **The attributes `canonical_link` and `optimization`**, with the same warning and the kind
   `extension_kind::attribute`.
 
