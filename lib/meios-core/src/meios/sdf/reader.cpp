@@ -3,6 +3,7 @@
 
 #include "meios/sdf/sdf_reader.h"
 
+#include "meios/urdf/urdf_detail.h"
 #include "meios/urdf/showing_record_sink.h"
 
 #include "meios/io/unpacked_display.h"
@@ -12,6 +13,7 @@
 
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
+#include "meios/diagnostic/strictness.h"
 #include "meios/diagnostic/diagnostic_code.h"
 
 #include <pugixml.hpp>
@@ -59,7 +61,11 @@ void read_document(const detail::sdf_input &in, erased_sink &sink)
     pugi::xml_document doc;
     const unsigned flags                = pugi::parse_default | pugi::parse_comments | pugi::parse_ws_pcdata;
     const pugi::xml_parse_result parsed = doc.load_buffer(in.text.data(), in.text.size(), flags);
-    if(!document_admitted(parsed, in) || !detail::admit_sdf_root(doc, in))
+    if(!document_admitted(parsed, in) || !detail::check_sdf_hygiene(doc, in))
+        return;
+    // The shared readers of values grade by this setting, and a value that cannot be read refuses whatever the caller chose.
+    in.ctx.strict = strictness::fail;
+    if(!detail::check_expanded_names(doc, in.text, in.ctx.document, in.ctx) || !detail::admit_sdf_root(doc, in))
         return;
     if(const std::optional<detail::sdf_records> read = detail::read_sdf_model(doc.document_element(), in))
         deliver(*read, sink);

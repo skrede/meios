@@ -18,12 +18,6 @@ namespace
 
 constexpr double relative_tolerance = 1e-9;
 
-struct violation
-{
-    diagnostic_code  code;
-    std::string_view what;
-};
-
 bool finite_tensor(const inertia<double> &t)
 {
     return std::isfinite(t.ixx) && std::isfinite(t.ixy) && std::isfinite(t.ixz)
@@ -68,45 +62,46 @@ bool triangle_holds(const inertia<double> &t, double eps)
         && t.iyy + t.izz - t.ixx >= -eps;
 }
 
-std::optional<violation> mass_fault(double mass)
+std::optional<inertia_violation> mass_fault(double mass)
 {
     if(!std::isfinite(mass))
-        return violation{ diagnostic_code::invalid_mass, "declares a mass that is not finite" };
+        return inertia_violation{ diagnostic_code::invalid_mass, "declares a mass that is not finite" };
     if(mass < 0.0)
-        return violation{ diagnostic_code::invalid_mass, "declares a negative mass" };
+        return inertia_violation{ diagnostic_code::invalid_mass, "declares a negative mass" };
     return std::nullopt;
 }
 
-std::optional<violation> tensor_fault(const inertia<double> &t)
+std::optional<inertia_violation> tensor_fault(const inertia<double> &t)
 {
     if(!finite_tensor(t))
-        return violation{ diagnostic_code::invalid_inertia,
-                          "declares a tensor component that is not finite" };
+        return inertia_violation{ diagnostic_code::invalid_inertia, "declares a tensor component that is not finite" };
     const double scale = scale_of(t);
     if(scale == 0.0)
-        return violation{ diagnostic_code::invalid_inertia,
-                          "declares a tensor whose diagonal is wholly zero while the tensor is not" };
+        return inertia_violation{ diagnostic_code::invalid_inertia, "declares a tensor whose diagonal is wholly zero while the tensor is not" };
     const double eps = relative_tolerance * scale;
     if(!diagonal_nonnegative(t, eps))
-        return violation{ diagnostic_code::invalid_inertia,
-                          "declares a negative moment of inertia" };
+        return inertia_violation{ diagnostic_code::invalid_inertia, "declares a negative moment of inertia" };
     if(!minors_nonnegative(t, scale, eps))
-        return violation{ diagnostic_code::invalid_inertia,
-                          "declares a tensor that is not positive semi-definite" };
+        return inertia_violation{ diagnostic_code::invalid_inertia, "declares a tensor that is not positive semi-definite" };
     if(!triangle_holds(t, eps))
-        return violation{ diagnostic_code::invalid_inertia,
-                          "declares a tensor violating a triangle inequality" };
+        return inertia_violation{ diagnostic_code::invalid_inertia, "declares a tensor violating a triangle inequality" };
     return std::nullopt;
 }
 
+}
+
+std::optional<inertia_violation> inertia_fault(const inertial<double> &body)
+{
+    // Finiteness is decided first: components near the double maximum would overflow inside the determinant.
+    std::optional<inertia_violation> fault = mass_fault(body.mass);
+    if(!fault && !wholly_zero(body))
+        fault = tensor_fault(body.tensor);
+    return fault;
 }
 
 bool check_inertia(const inertial<double> &body, parse_context &ctx, const source_location &loc)
 {
-    // Finiteness is decided first: components near the double maximum would overflow inside the determinant.
-    std::optional<violation> fault = mass_fault(body.mass);
-    if(!fault && !wholly_zero(body))
-        fault = tensor_fault(body.tensor);
+    const std::optional<inertia_violation> fault = inertia_fault(body);
     if(!fault)
         return true;
     report_drop(ctx, loc, fault->code,

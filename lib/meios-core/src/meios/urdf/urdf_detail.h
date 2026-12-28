@@ -49,6 +49,11 @@ bool read_required(pugi::xml_node node, const char *field, double &out, parse_co
 bool read_scalars(std::string_view text, double *out, std::size_t count, parse_context &ctx,
                   const source_location &loc, std::string_view field);
 
+// Empty once only space is left.
+std::string_view next_token(std::string_view &rest);
+
+std::size_t count_tokens(std::string_view text);
+
 // Leaves out at the caller's seed; false only when a present attribute is unreadable, the cue to drop the element.
 bool read_vec3(std::string_view text, vector3<double> &out, parse_context &ctx,
                const source_location &loc, std::string_view field);
@@ -83,6 +88,15 @@ std::optional<joint<double>> extract_joint(pugi::xml_node node, std::string_view
 std::optional<inertial<double>> read_inertial(pugi::xml_node node, parse_context &ctx,
                                               const source_location &loc);
 
+struct inertia_violation
+{
+    diagnostic_code code;
+    std::string_view what;
+};
+
+// States the fault alone: what becomes of the inertial is the calling reader's to say.
+std::optional<inertia_violation> inertia_fault(const inertial<double> &body);
+
 // Runs only on an inertial the reader accepted whole, since its arithmetic means nothing unless every value is finite.
 bool check_inertia(const inertial<double> &body, parse_context &ctx, const source_location &loc);
 
@@ -116,6 +130,12 @@ void report_drop(parse_context &ctx, const source_location &loc, diagnostic_code
 // Refuses at error level and clears ok whatever the document-validity policy says, unlike report.
 void report_structural(parse_context &ctx, const source_location &loc, diagnostic_code code,
                        const std::string &message, bool &ok);
+
+void check_multiple_roots(pugi::xml_node document, const line_index &lines,
+                          const std::filesystem::path &file, parse_context &ctx, bool &ok);
+
+void check_trailing_garbage(std::string_view text, const line_index &lines,
+                            const std::filesystem::path &file, parse_context &ctx, bool &ok);
 
 bool run_strictness(pugi::xml_node document, std::string_view text,
                     const std::filesystem::path &file, parse_context &ctx);

@@ -63,15 +63,6 @@ void copy_attributes(const namespace_scope &scope, const capture_input &in, pugi
     }
 }
 
-std::string text_of(pugi::xml_node element)
-{
-    std::string text;
-    for(pugi::xml_node child : element.children())
-        if(child.type() == pugi::node_pcdata || child.type() == pugi::node_cdata)
-            text += child.value();
-    return std::string(trim_xml_space(text));
-}
-
 void report_declarations(const capture_input &in, pugi::xml_node element, const std::vector<declaration_report> &faults, const source_location &loc)
 {
     for(const declaration_report &fault : faults)
@@ -79,6 +70,15 @@ void report_declarations(const capture_input &in, pugi::xml_node element, const 
                    "ignoring declaration '" + std::string(fault.declaration.name()) + "' on <" + element.name() + ">: " + std::string(declaration_rule(fault.fault)));
 }
 
+}
+
+std::string element_text(pugi::xml_node element)
+{
+    std::string text;
+    for(pugi::xml_node child : element.children())
+        if(child.type() == pugi::node_pcdata || child.type() == pugi::node_cdata)
+            text += child.value();
+    return std::string(trim_xml_space(text));
 }
 
 std::vector<source_location> attribute_locations(const capture_input &in, pugi::xml_node host)
@@ -105,7 +105,7 @@ std::optional<std::size_t> capture_element(pugi::xml_node element, namespace_sco
         scope.leave(mark);
         return std::nullopt;
     }
-    out = extension_node{std::move(named->ns), std::move(named->local), {}, {}, text_of(element), loc};
+    out = extension_node{std::move(named->ns), std::move(named->local), {}, {}, element_text(element), loc};
     copy_attributes(scope, in, element, out);
     return mark;
 }

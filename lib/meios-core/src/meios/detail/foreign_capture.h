@@ -10,6 +10,7 @@
 
 #include <pugixml.hpp>
 
+#include <string>
 #include <vector>
 #include <cstddef>
 #include <optional>
@@ -28,6 +29,9 @@ struct capture_input
     const std::filesystem::path &file;
     log_sink &log;
 };
+
+// All text and CDATA directly inside the element, joined over whatever stands between, with XML space trimmed at both ends.
+std::string element_text(pugi::xml_node element);
 
 // Where the value of each of the host's attributes starts, or the host itself where the raw tag cannot place one.
 std::vector<source_location> attribute_locations(const capture_input &in, pugi::xml_node host);

@@ -6,6 +6,7 @@
 #include "meios/records/link.h"
 #include "meios/records/extension.h"
 
+#include "meios/detail/scope_cursor.h"
 #include "meios/detail/text_location.h"
 #include "meios/detail/xml_namespace.h"
 #include "meios/detail/foreign_capture.h"
@@ -36,25 +37,6 @@ enum class child_class
     unbound,
     malformed,
     unknown
-};
-
-// Holds the declarations in scope at one element and moves by entering and leaving only the levels that differ, so a
-// document of many siblings does not enter their shared ancestors once for each.
-class scope_cursor
-{
-    struct level
-    {
-        pugi::xml_node element;
-        std::size_t mark;
-    };
-
-public:
-    // The declarations of host and its ancestors, without the default ones.
-    namespace_scope &at(pugi::xml_node host);
-
-private:
-    std::vector<level> m_open;
-    namespace_scope m_scope;
 };
 
 enum class attribute_class

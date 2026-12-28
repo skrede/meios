@@ -43,6 +43,10 @@ struct sdf_records
     std::vector<extension> extensions;
 };
 
+// Reports what the caller may lower: a repeated attribute, a second root, text after the root, a comment inside a value.
+// False only when such a fault refuses at the setting of the context.
+bool check_sdf_hygiene(pugi::xml_node document, const sdf_input &in);
+
 // False when the document is not SDF of a version this library reads, which no document-validity setting admits.
 bool admit_sdf_root(pugi::xml_node document, const sdf_input &in);
 
