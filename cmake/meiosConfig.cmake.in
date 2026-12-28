@@ -96,7 +96,7 @@ endif()
 include("${CMAKE_CURRENT_LIST_DIR}/MeiosDeclareResource.cmake")
 
 set(meios_meios_FOUND TRUE)
-foreach(_meios_component core model io urdf xacro bundle completion scan-obj scan-collada scan-stl scan-gltf archive-zip source-zip eval-python ros-package yaml cli)
+foreach(_meios_component core model io urdf sdf xacro bundle completion scan-obj scan-collada scan-stl scan-gltf archive-zip source-zip eval-python ros-package yaml cli)
     if(TARGET meios::${_meios_component} AND NOT _meios_component IN_LIST _meios_refused)
         set(meios_${_meios_component}_FOUND TRUE)
     else()

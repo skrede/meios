@@ -213,11 +213,11 @@ jobs:
 
       # The fuzz CMakeLists globs *_fuzz.cpp and leaves the zip source's harness out
       # where that target is not built, so a missing one silently drops the count.
-      # Assert all five by exact name so a missing binary fails the job instead of
+      # Assert all six by exact name so a missing binary fails the job instead of
       # quietly fuzzing fewer entry points.
-      - name: Assert all five fuzz harnesses were built
+      - name: Assert all six fuzz harnesses were built
         run: |
-          for n in bundle_writer_fuzz evaluator_fuzz structural_fuzz urdf_reader_fuzz zip_source_fuzz; do
+          for n in bundle_writer_fuzz evaluator_fuzz sdf_reader_fuzz structural_fuzz urdf_reader_fuzz zip_source_fuzz; do
             matches=$(find build -type f -name "$n" -perm -u+x)
             count=$(printf '%s' "$matches" | grep -c .)
             if [ "$count" -ne 1 ]; then
@@ -232,7 +232,7 @@ jobs:
       # first harness runs or the finding is written into a workspace that is
       # destroyed with the runner.
       - name: Prepare work directories
-        run: mkdir -p work/artifacts work/logs work/bundle_writer work/evaluator work/structural work/urdf_reader work/zip_source
+        run: mkdir -p work/artifacts work/logs work/bundle_writer work/evaluator work/structural work/urdf_reader work/sdf_reader work/zip_source
 
       # The committed corpus was only ever a mutation seed set: nothing replayed it,
       # so an input committed as a reproducer after a crash guarded nothing. Each
@@ -240,7 +240,7 @@ jobs:
       # exits rather than mutating) and asserts the directory is non-empty first, in
       # the shape the harness-count check above uses: a leg that replays an empty
       # directory reports success having asserted nothing. Each step runs even after
-      # an earlier one failed, so five harnesses report five results instead of the
+      # an earlier one failed, so six harnesses report six results instead of the
       # first failure standing for all of them; pipefail is set because the run is
       # piped to tee and would otherwise be reported by tee's exit status.
       - name: Replay the committed corpus (evaluator)
@@ -285,6 +285,20 @@ jobs:
           "$bin" tests/fixtures/urdf -runs=0 -timeout=25 \
             -artifact_prefix=work/artifacts/ 2>&1 | tee work/logs/urdf_reader-replay.log
 
+      - name: Replay the committed corpus (sdf_reader)
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          bin=$(find build -type f -name sdf_reader_fuzz -perm -u+x | head -n1)
+          units=$(find tests/fixtures/sdf -type f | wc -l)
+          if [ "$units" -eq 0 ]; then
+            echo "FAIL: tests/fixtures/sdf is empty; replaying it would assert nothing" >&2
+            exit 1
+          fi
+          echo "replaying $units committed inputs through sdf_reader_fuzz"
+          "$bin" tests/fixtures/sdf -runs=0 -timeout=25 \
+            -artifact_prefix=work/artifacts/ 2>&1 | tee work/logs/sdf_reader-replay.log
+
       - name: Replay the committed corpus (bundle_writer)
         if: ${{ !cancelled() }}
         run: |
@@ -325,9 +339,9 @@ jobs:
       # Each harness gets a fresh writable work corpus as its first positional arg
       # and a read-only seed directory as the second. evaluator_fuzz consumes bare
       # expression strings so it seeds from the dedicated corpus, and zip_source_fuzz
-      # whole archives, from its own corpus and the test fixtures; the other three
-      # consume whole documents so they seed from the URDF/xacro fixtures, which
-      # libFuzzer reads recursively. -max_total_time=60 bounds the mutation budget,
+      # whole archives, from its own corpus and the test fixtures; the other four
+      # consume whole documents so they seed from the SDF or the URDF/xacro fixtures,
+      # which libFuzzer reads recursively. -max_total_time=60 bounds the mutation budget,
       # but only -timeout=25 bounds a SINGLE input: without it one pathological unit
       # runs to libFuzzer's 1200s default and blows the whole leg's wall-clock. Both
       # are required for the run to be genuinely bounded. structural_fuzz takes a
@@ -371,6 +385,14 @@ jobs:
           bin=$(find build -type f -name urdf_reader_fuzz -perm -u+x | head -n1)
           "$bin" work/urdf_reader tests/fixtures/urdf -max_total_time=60 -timeout=25 \
             -artifact_prefix=work/artifacts/ 2>&1 | tee work/logs/urdf_reader-campaign.log
+
+      - name: Fuzz sdf_reader_fuzz (advisory, 60s)
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          bin=$(find build -type f -name sdf_reader_fuzz -perm -u+x | head -n1)
+          "$bin" work/sdf_reader tests/fixtures/sdf -max_total_time=60 -timeout=25 \
+            -artifact_prefix=work/artifacts/ 2>&1 | tee work/logs/sdf_reader-campaign.log
 
       - name: Fuzz bundle_writer_fuzz (advisory, 60s)
         if: ${{ !cancelled() }}

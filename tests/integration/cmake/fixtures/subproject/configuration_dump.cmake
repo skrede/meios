@@ -22,7 +22,7 @@ endfunction()
 # by construction, and every path meios records that names one would differ for that reason alone.
 function(fx_write_configuration path)
     set(_dump "")
-    foreach(_name IN ITEMS core model io urdf xacro bundle completion scan-obj scan-collada
+    foreach(_name IN ITEMS core model io urdf sdf xacro bundle completion scan-obj scan-collada
                            scan-stl scan-gltf archive-zip source-zip eval-python ros-package
                            cli)
         if(NOT TARGET meios::${_name})
