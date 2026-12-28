@@ -95,6 +95,13 @@ private:
         return layer.m_self->do_statement();
     }
 
+    // Answered from the source's type alone, as names_paths is. The typed lookup of any other source is its locate again.
+    friend bool fails_typed(const source_handle &layer)
+    {
+        assert(layer.valid() && "fails_typed() on a moved-from source_handle");
+        return layer.m_self->do_fails_typed();
+    }
+
     friend detail::held_tree unpacked_by(const source_handle &layer)
     {
         assert(layer.valid() && "unpacked_by() on a moved-from source_handle");

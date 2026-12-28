@@ -1,3 +1,4 @@
+#include "served_lookup.h"
 #include "include_locate.h"
 #include "include_target.h"
 #include "substitution_lex.h"
@@ -10,6 +11,7 @@
 #include "meios/io/directory_source.h"
 
 #include "meios/diagnostic/diagnostic_code.h"
+#include "meios/diagnostic/operation_failure.h"
 
 #include <string>
 #include <cstddef>
@@ -39,6 +41,15 @@ std::string named_text(const resolved_asset &hit)
     return hit.spelled().value_or(hit.named().value_or(hit.path())).generic_string();
 }
 
+// A layer that says it holds the package and then locates nothing is passed over, unless it could not unpack it.
+std::optional<operation_failure> refusal_of(source_handle &layer, std::string_view package, bool answered)
+{
+    if(answered && !fails_typed(layer))
+        return std::nullopt;
+    const std::optional<operation_failure> refusal = package_directory_refusal(layer, package);
+    return answered && refusal && refusal->operation == operation_kind::contain ? std::nullopt : refusal;
+}
+
 // Each layer is asked quietly and only the one that answers locates, so the find adds no record
 // beyond those the include's own lookup makes.
 std::optional<found_package> path_named(source_stack &sources, std::string_view package, bool in_span)
@@ -48,9 +59,10 @@ std::optional<found_package> path_named(source_stack &sources, std::string_view 
         source_handle &layer = sources.layers()[rank];
         if(!layer.names_paths())
             continue;
-        if(const std::optional<resolved_asset> hit = layer.answers(package, "") ? layer.locate(package, "") : std::nullopt)
+        const bool answered = layer.answers(package, "");
+        if(const std::optional<resolved_asset> hit = answered ? layer.locate(package, "") : std::nullopt)
             return found_package{ std::string(package), named_text(*hit), false, std::nullopt, in_span, rank, absolute_base(hit->named().value_or(hit->path())) };
-        if(const std::optional<operation_failure> refusal = package_directory_refusal(layer, package))
+        if(const std::optional<operation_failure> refusal = refusal_of(layer, package, answered))
             return found_package{ std::string(package), {}, false, refusal, in_span, rank, {} };
     }
     return std::nullopt;
@@ -75,6 +87,19 @@ std::optional<std::string> find_for_include(subst_ctx &ctx, include_record &reco
         return refuse(ctx, diagnostic_code::unresolved_include, names_no_directory(package));
     record.found.push_back(found_package{ std::string(package), {}, true, std::nullopt, false, 0, {} });
     return std::string{};
+}
+
+std::optional<std::string> find_directory(subst_ctx &ctx, std::string_view package)
+{
+    const served_lookup found = locate_served(ctx.sources, package, "", ctx.log);
+    if(!found && found.error().operation == operation_kind::unpack)
+    {
+        refuse_terminal(ctx, diagnostic_code::unresolved_find, found.error(), "$(find " + std::string(package) + ") names " + refused_by_source(package, found.error()));
+        return std::nullopt;
+    }
+    if(!found || !*found)
+        return unresolved(ctx, package);
+    return named_text((*found)->asset);
 }
 
 }
@@ -103,10 +128,7 @@ std::optional<std::string> cmd_find(subst_ctx &ctx, std::string_view rest)
                       "$(find " + std::string(package) + ") did not resolve: a package is named by its name alone, and this name holds a path separator");
     if(ctx.include)
         return find_for_include(ctx, *ctx.include, package);
-    const std::optional<resolved_asset> hit = ctx.sources.locate(package, "", ctx.log);
-    if(!hit)
-        return unresolved(ctx, package);
-    return named_text(*hit);
+    return find_directory(ctx, package);
 }
 
 }

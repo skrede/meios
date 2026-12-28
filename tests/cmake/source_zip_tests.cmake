@@ -3,7 +3,7 @@ if(TARGET meios_source-zip)
     set(zip_source_aspects load exact lifetime stack damage lenient lenient_load lenient_report glob hostile accepted
                            folding limits folders bytes layout manifest tree xacro display display_records display_success
                            display_direct display_remembered flatten flatten_extension flatten_relative equivalence
-                           refused_package unread)
+                           refused_package unread bundle_steps display_unopened)
     if(TARGET meios_archive-zip)
         list(APPEND zip_source_aspects bundle)
     endif()

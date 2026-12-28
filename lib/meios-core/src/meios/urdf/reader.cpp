@@ -165,9 +165,9 @@ void read_document(std::string_view source, parse_context &context, erased_sink 
 
 void basic_parser<urdf_reader>::parse_erased(std::string_view source, erased_sink &sink)
 {
-    if(detail::shown_names(m_context.sources).empty())
-        return read_document(source, m_context, sink);
     detail::showing_context showing(m_context);
+    if(detail::shown_names(m_context.sources).empty())
+        return read_document(source, showing.context(), sink);
     detail::showing_record_sink records(m_context.sources, sink);
     read_document(source, showing.context(), records);
 }

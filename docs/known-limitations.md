@@ -152,21 +152,21 @@ every admitted directory refuses whole, at the include element, before any match
 of one refuses as not found beside its document and an auxiliary document of one as unreachable, even
 where a configured root holds the name, and a mesh of one is a missing asset.
 
-**A source written with `locate` alone does not end a lookup at a refusal.** Such a source has no
-way to report a refusal, so what it declines is a miss: a lower layer holding the same name answers in
-its place, and with none a `package://` mesh or auxiliary document it declines refuses under
-`unresolved_asset` rather than `uncontained_asset`. Give the source `try_locate` as well, failing with
-`operation_kind::contain` for a file it refuses, and it ends the lookup as the library's own layers
-do: a `package://` include, mesh or auxiliary document through it refuses under `uncontained_asset` at
-its `file:line`. A failure with `operation_kind::unpack`, for an archive or a package that could not be
-unpacked, ends the lookup too, as `ends_lookup` answers for both; the load then refuses with the
-failure's own words, under `unresolved_asset` for a mesh, `cannot_open` for an auxiliary document and
-`unresolved_include` for an include. The built-in lookups end at a refusal: where the first layer naming
-a package `p` finds `p`'s directory outside every directory it admits, a `$(find p)` anywhere but in an include's
-filename fails under `unresolved_find` at its line, and an include there, find-led or `package://p/…`,
-refuses under `uncontained_asset` at its `file:line`, optional or not and whether or not the file is
-there, and no lower layer's copy is read; a package directory that is a link to nothing is not found,
-so the next layer holding `p` answers.
+**A source written with `locate` alone does not end a lookup at a refusal.** Such a source has no way to
+report a refusal, so what it declines is a miss: a lower layer holding the same name answers in its place,
+and with none a `package://` mesh or auxiliary document it declines refuses under `unresolved_asset`
+rather than `uncontained_asset`. Give the source `try_locate` as well, failing with
+`operation_kind::contain` for a file it refuses, and it ends the lookup as the library's own layers do: a
+`package://` include, mesh or auxiliary document through it refuses under `uncontained_asset` at its
+`file:line`. A failure with `operation_kind::unpack`, for an archive or a package that could not be
+unpacked, ends the lookup too, as `ends_lookup` answers for both; the load then refuses with the failure's
+own words, under `unresolved_asset` for a mesh, `cannot_open` for an auxiliary document, `unresolved_find`
+for a `$(find p)` elsewhere and `unresolved_include` for an include. The built-in lookups end at a
+refusal: where the first layer naming a package `p` finds `p`'s directory outside every directory it
+admits, a `$(find p)` anywhere but in an include's filename fails under `unresolved_find` at its line, and
+an include there, find-led or `package://p/…`, refuses under `uncontained_asset` at its `file:line`,
+optional or not and whether or not the file is there, and no lower layer's copy is read; a package
+directory that is a link to nothing is not found, so the next layer holding `p` answers.
 
 **A relative auxiliary document is read beside the document that reads it, and nowhere else.**
 `xacro.load_yaml('c.yaml')` is joined onto the directory of the document that reads it, held to

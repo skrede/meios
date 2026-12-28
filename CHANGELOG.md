@@ -148,7 +148,8 @@ changes onwards to a stable `v1.0.0` release.
     A model loaded without a zip source is written as before.
   - A mesh or texture that a description names by `$(find arm)`, by `file://` or by an absolute path into an unpacked
     package is already carried as `package://arm/<path>` in the loaded model and in what your sink receives, beside its
-    resolved path.
+    resolved path. The path is the file's own, so `$(dirname)/../meshes/a.stl` is carried without the `..`; a file that is
+    not found keeps the steps as written.
 - `meios::operation_kind::unpack`, the operation a source reports when an archive or a package in it could not be
   unpacked. **Breaking** for an exhaustive `switch` over the enumeration, which needs an arm for it.
 - `meios::ends_lookup(const operation_failure &)`, in `meios/diagnostic/operation_failure.h`: whether a layer's failure

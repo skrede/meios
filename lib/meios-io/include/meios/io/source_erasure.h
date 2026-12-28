@@ -30,6 +30,7 @@ struct erased_source
     virtual std::optional<std::filesystem::path> do_path(std::string_view, std::string_view) const = 0;
     virtual bool do_answers(std::string_view, std::string_view)                                    = 0;
     virtual bool do_names_paths() const                                                            = 0;
+    virtual bool do_fails_typed() const                                                            = 0;
     virtual std::vector<std::string> do_enumerate() const                                          = 0;
     virtual layer_statement do_statement() const                                                   = 0;
     virtual held_tree do_unpacked() const                                                          = 0;
@@ -87,6 +88,11 @@ struct source_model final : erased_source
     bool do_names_paths() const override
     {
         return provides_path<S>;
+    }
+
+    bool do_fails_typed() const override
+    {
+        return provides_typed_lookup<S>;
     }
 
     std::vector<std::string> do_enumerate() const override

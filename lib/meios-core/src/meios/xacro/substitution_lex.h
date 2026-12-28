@@ -3,6 +3,8 @@
 
 #include "substitution_detail.h"
 
+#include "meios/diagnostic/operation_failure.h"
+
 #include <string>
 #include <cstddef>
 #include <string_view>
@@ -13,6 +15,8 @@ namespace meios::detail
 void refine_span_column(subst_ctx &ctx, std::size_t decoded_offset);
 
 bool refuse_terminal(subst_ctx &ctx, diagnostic_code code, const std::string &message);
+
+bool refuse_terminal(subst_ctx &ctx, diagnostic_code code, const operation_failure &cause, const std::string &message);
 
 bool fail_unterminated(subst_ctx &ctx, char opener, std::size_t at);
 

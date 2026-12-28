@@ -51,11 +51,23 @@ std::optional<std::string> file_uri_candidate(const std::string &uri, parse_cont
     return file_uri_to_path("file://" + uri.substr(after));
 }
 
+// Taken from the file where one was found, since the bundle's layout counts the elements of the text and a `..` among them
+// would miscount.
+std::optional<std::string> packaged_name(const std::string &named, const std::optional<std::string> &path, const parse_context &ctx)
+{
+    const unpacked_trees trees         = trees_of(ctx.sources);
+    std::optional<std::string> written = packaged_reference(trees, named);
+    if(!written || !path)
+        return written;
+    std::optional<std::string> found = packaged_reference(trees, *path);
+    return found ? found : written;
+}
+
 // A path below an unpacked tree is gone when its layer is, so the text names the file by package, found or not.
 resolved_reference carried_absolute(const std::string &uri, const std::string &named, std::optional<std::string> path, const writing_file &writer, parse_context &ctx,
                                     const source_location &loc)
 {
-    const std::optional<std::string> packaged = packaged_reference(trees_of(ctx.sources), named);
+    const std::optional<std::string> packaged = packaged_name(named, path, ctx);
     if(packaged && path && !reaches(*packaged, *path, place_of(top_level_file(ctx), ctx), ctx))
         warn_unfaithful(ctx, loc, uri, place_of(writer, ctx), *packaged);
     return {std::move(path), packaged.value_or(uri)};

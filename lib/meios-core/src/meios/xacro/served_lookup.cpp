@@ -41,7 +41,8 @@ struct observed_layer
     source_lookup_result try_locate(std::string_view package, std::string_view relative)
     {
         source_lookup_result found = layer.get().try_locate(package, relative);
-        if(found && !*found)
+        // A lookup with no path in the package was for the directory itself.
+        if(found && !*found && !relative.empty())
             if(std::optional<operation_failure> directory = package_directory_refusal(layer.get(), package))
                 found = unexpected<operation_failure>(*directory);
         if(found && *found && !served.get())

@@ -6,6 +6,8 @@
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/diagnostic_code.h"
+#include "meios/diagnostic/expansion_error.h"
+#include "meios/diagnostic/operation_failure.h"
 
 #include <string>
 #include <cstddef>
@@ -22,6 +24,12 @@ bool refuse_terminal(subst_ctx &ctx, diagnostic_code code, const std::string &me
     record_terminal(ctx, code, message);
     ctx.last_kind = eval_failure_kind::error;
     return false;
+}
+
+bool refuse_terminal(subst_ctx &ctx, diagnostic_code code, const operation_failure &cause, const std::string &message)
+{
+    ctx.log.log(level::error, code, ctx.at, cause, message);
+    return refuse_recorded(ctx, expansion_error{ ctx.at, message, code, cause });
 }
 
 bool refuse_recorded(subst_ctx &ctx, const expansion_error &cause)

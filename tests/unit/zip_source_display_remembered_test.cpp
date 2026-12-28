@@ -12,6 +12,8 @@
 
 #include <meios/io/served_reference.h>
 
+#include <meios/diagnostic/log_sink.h>
+#include <meios/diagnostic/diagnostic_code.h>
 #include <meios/diagnostic/operation_failure.h>
 #include <meios/diagnostic/captured_diagnostic.h>
 
@@ -38,6 +40,9 @@ namespace
 {
 
 const std::string torn = "hand/meshes/palm.stl";
+
+const std::vector<std::string> finds{link_of("a", mesh("$(find hand)/meshes/palm.stl")),
+                                     "<xacro:property name=\"hand\" value=\"$(find hand)\"/>" + link_of("a", mesh("${hand}/meshes/palm.stl"))};
 
 meios::zip_source by_bytes(const std::string &archive, const std::string &name, meios::log_sink &log)
 {
@@ -106,6 +111,7 @@ std::vector<std::string> roads()
                                     link_of("a", mesh("../../hand/meshes/palm.stl")),
                                     link_of("a", mesh("package://hand/meshes/palm.stl")),
                                     include("package://hand/part.xacro")};
+    bodies.insert(bodies.end(), finds.begin(), finds.end());
 #ifdef MEIOS_HAS_YAML
     bodies.push_back("<link name=\"${xacro.load_yaml('../../hand/name.yaml')['name']}\"/>");
     bodies.push_back("<link name=\"${xacro.load_yaml('package://hand/name.yaml')['name']}\"/>");
@@ -125,6 +131,21 @@ TEST_CASE("a damaged package is named on every road into it, by the load that me
         stack.source(by_bytes(archive_of(body, torn), "robot.zip", stack.log()));
         blames(stack.load(document), "robot.zip!/" + torn);
         blames(stack.load(document), "robot.zip!/" + torn);
+    }
+}
+
+TEST_CASE("a find of a damaged package says why and names the entry, also where the source reports to another log", "[io][zip][display]")
+{
+    meios::log_sink elsewhere;
+    for(const std::string &body : finds)
+    {
+        CAPTURE(body);
+        layered stack;
+        stack.source(by_bytes(archive_of(body, torn), "robot.zip", elsewhere));
+        const attempt made = stack.load(meios::served_reference{"arm", "urdf/arm.xacro"});
+        blames(made, "robot.zip!/" + torn);
+        CHECK(unpacking(made.loaded.error().cause));
+        CHECK(made.loaded.error().code == meios::diagnostic_code::unresolved_find);
     }
 }
 

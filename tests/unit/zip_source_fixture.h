@@ -172,7 +172,7 @@ inline std::filesystem::path complete_copy(const include_tree::tree &held)
                                             {{"arm", "urdf/arm.urdf", asset_places_fixture::part_writing("package://arm/meshes/link.stl")}, {"arm", "meshes/link.stl", "low"}});
 }
 
-// A find's own error carries no cause, so there the source's record gives it.
+// The error of a load that could not read an auxiliary document carries no cause, so there a record gives it.
 inline bool blames(const asset_places_fixture::attempt &made, meios::zip_errc error)
 {
     const auto caused = [error](const std::optional<meios::operation_failure> &cause) { return cause && cause->operation == meios::operation_kind::unpack && cause->native == error; };
