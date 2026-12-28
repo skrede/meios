@@ -6,21 +6,28 @@
 #include "meios/urdf/parse_context.h"
 
 #include "meios/records/link.h"
+#include "meios/records/inertial.h"
 #include "meios/records/extension.h"
 #include "meios/records/robot_info.h"
 
 #include "meios/detail/text_location.h"
 
+#include "meios/diagnostic/diagnostic_code.h"
 #include "meios/diagnostic/source_location.h"
 
 #include <pugixml.hpp>
 
+#include <span>
+#include <string>
 #include <vector>
+#include <cstdint>
 #include <optional>
 #include <string_view>
 
 namespace meios::detail
 {
+
+struct sdf_link_nodes;
 
 // What one parse borrows. The lines are indexed once, since locating a node by scanning the text again is linear each time.
 struct sdf_input
@@ -52,6 +59,31 @@ bool admit_sdf_root(pugi::xml_node document, const sdf_input &in);
 
 // Empty when anything was refused, so that a refused document reaches the sink with nothing.
 std::optional<sdf_records> read_sdf_model(pugi::xml_node root, const sdf_input &in);
+
+// Empty when anything the link holds was refused, after every fault of it was reported.
+std::optional<link<double>> read_sdf_link(const sdf_link_nodes &nodes, const sdf_input &in);
+
+std::optional<inertial<double>> read_sdf_inertial(pugi::xml_node node, const std::string &link_name, const sdf_input &in);
+
+// True for no pose and for one that is the identity in the element's own frame. Any other refuses the document.
+bool check_sdf_pose(pugi::xml_node owner, const sdf_input &in);
+
+enum class sdf_outcome : std::uint8_t
+{
+    absent,
+    read,
+    refused
+};
+
+// Reads as many numbers as out holds from the text of a child. A child that is blank is absent, like one that is not
+// there, and leaves out alone.
+sdf_outcome read_sdf_value(pugi::xml_node parent, const char *name, std::span<double> out, const sdf_input &in);
+
+// An absent value refuses too: the default the specification states is not what the document says.
+bool require_sdf_value(pugi::xml_node parent, const char *name, std::span<double> out, const sdf_input &in);
+
+// Refuses text that something other than a comment splits: joined, the pieces could be a number nobody wrote.
+bool check_sdf_text_whole(pugi::xml_node element, diagnostic_code code, const sdf_input &in);
 
 }
 

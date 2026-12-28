@@ -9,6 +9,7 @@
 #include <pugixml.hpp>
 
 #include <string>
+#include <utility>
 #include <optional>
 
 namespace meios::detail
@@ -24,14 +25,6 @@ std::optional<sdf_records> refuse_sdf(pugi::xml_node at, diagnostic_code code, c
     return std::nullopt;
 }
 
-link<double> read_sdf_link(pugi::xml_node node, const sdf_input &in)
-{
-    link<double> built{};
-    built.name       = node.attribute("name").value();
-    built.origin_loc = in.at(node);
-    return built;
-}
-
 }
 
 std::optional<sdf_records> read_sdf_model(pugi::xml_node root, const sdf_input &in)
@@ -42,10 +35,18 @@ std::optional<sdf_records> read_sdf_model(pugi::xml_node root, const sdf_input &
     if(!walked.model)
         return refuse_sdf(root, diagnostic_code::missing_required_field, "<sdf> holds no <model>", in);
     sdf_records read{{walked.model.attribute("name").value(), std::nullopt}, {}, {}};
-    for(const sdf_link_nodes &one : walked.links)
-        read.links.push_back(read_sdf_link(one.link, in));
-    if(read.links.empty())
+    bool ok = check_sdf_pose(walked.model, in);
+    if(walked.links.empty())
         return refuse_sdf(walked.model, diagnostic_code::no_links, "<model> declares no links", in);
+    for(const sdf_link_nodes &one : walked.links)
+    {
+        std::optional<link<double>> built = read_sdf_link(one, in);
+        ok                                = built.has_value() && ok;
+        if(built)
+            read.links.push_back(std::move(*built));
+    }
+    if(!ok)
+        return std::nullopt;
     read.extensions = collect_sdf(walked.found, in);
     return read;
 }
