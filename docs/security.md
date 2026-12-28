@@ -39,7 +39,9 @@ any other failure the next layer is asked. [Known limitations](known-limitations
 states it.
 
 **An SDF document is held to the same rule.** Its meshes are the only files it can make meios
-look for: an `<include>` is refused, not followed. A `<plugin>`, which names a library, is refused or dropped, as
+look for. An `<include>` is never followed, wherever it stands: in an element the reader reads it refuses the
+document, and in a sensor or other content that is delivered and not read it arrives as written, in valid SDF
+with an `unknown_element` warning. A `<plugin>`, which names a library, is refused or dropped, as
 you [choose](sdf-profile.md#settings), and never loaded. An entity the document declares is not expanded; a
 reference to it stays as text.
 

@@ -94,6 +94,23 @@ TEST_CASE("a name no sensor has is named once and stays in the tree", "[sdf][sen
     CHECK(written(out.sink.extensions.front()) == "sensor name='imu0' type='imu' typ='x' (imu (nois typ='x' \"1\"))");
 }
 
+TEST_CASE("an include in content that is not read is delivered and not followed", "[sdf][sensor]")
+{
+    const std::string include = "<include><uri>model://hand</uri></include>";
+    for(const std::string &text : {sensed(include), in_link("<velocity_decay>" + include + "</velocity_decay>")})
+    {
+        CAPTURE(text);
+        const sdf_reading out = read_sdf(text);
+        CHECK(out.errors == 0);
+        CHECK(coded(out, diagnostic_code::unknown_element, "<include>") == 1);
+        REQUIRE(out.sink.extensions.size() == 1);
+        CHECK(written(out.sink.extensions.front()).find("(include (uri \"model://hand\"))") != std::string::npos);
+    }
+    const sdf_reading foreign = read_sdf(in_link("<sim:tag>" + include + "</sim:tag>"));
+    CHECK(foreign.records.empty());
+    CHECK(foreign.sink.extensions.size() == 1);
+}
+
 TEST_CASE("a default namespace on a sensor names nothing in its tree", "[sdf][sensor]")
 {
     const std::string text = sensed("<imu xmlns='urn:x'/><sim:tag xmlns='urn:y' a='1'><c/></sim:tag><topic>t</topic>", "xmlns='urn:x' name='imu0' type='imu'");

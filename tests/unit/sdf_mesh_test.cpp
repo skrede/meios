@@ -172,6 +172,9 @@ TEST_CASE("both readers refuse a reference with one code and one message", "[sdf
     check_alike(place, "../outside/x.stl", diagnostic_code::uncontained_asset);
     if(include_tree::linked(outside, place.held().root() / "models/robot/linked.stl"))
         check_alike(place, "model://robot/linked.stl", diagnostic_code::uncontained_asset);
+
+    place.held().write("models/robot/pointer.stl", "version https://git-lfs.github.com/spec/v1\noid sha256:4d7a2146\nsize 12345\n");
+    check_alike(place, "model://robot/pointer.stl", diagnostic_code::lfs_pointer_asset);
 }
 
 TEST_CASE("the decomposition of a mesh is delivered beside the mesh that is read", "[sdf][mesh]")

@@ -419,7 +419,9 @@ the rest of the model; most of what is dropped from the records is delivered as 
 | `<material>` | a `<diffuse>` of four numbers, or of three with an alpha of 1 | accept | — | `rule:diffuse-color` |
 
 A mesh reference can also be refused by itself, while the model arrives: with `malformed_asset_uri`,
-`unsupported_uri_scheme`, `unsupported_uri_authority` or `uncontained_asset`. These and the way a file is found
+`unsupported_uri_scheme`, `unsupported_uri_authority`, `uncontained_asset`, or `lfs_pointer_asset` for a file that
+is only a Git LFS pointer. If the lookup of a package path fails in a source layer and no lower layer answers, the
+reference is refused with an `unresolved_asset` error, whatever `on_missing` says. These and the way a file is found
 are the same as for URDF, and [asset resolution](asset-resolution.md#rules) has their rules.
 
 The claims you compute with `claims_from` are about a document that was delivered. For a refused one, go by the

@@ -1,6 +1,7 @@
 #include "sdf_mesh_fixture.h"
 #include "unpacked_layer_fixture.h"
 #include "load_beside_root_fixture.h"
+#include "load_refused_layer_fixture.h"
 
 #include <meios/io/bundle_source.h>
 #include <meios/io/directory_source.h>
@@ -97,6 +98,24 @@ TEST_CASE("a mesh next to a document in an unpacked archive is found there", "[s
     sdf_setup setup             = reading_from(held, sources);
     setup.document              = unpacked_layer_fixture::unpacked_root(held) / "robot" / "arm.sdf";
     CHECK(resolves_to(read_sdf(by_uri("meshes/arm.stl"), setup), unpacked_layer_fixture::unpacked_root(held) / rest));
+}
+
+TEST_CASE("a lookup that fails refuses the reference at every setting for a missing file, and the model arrives", "[sdf][mesh][layer]")
+{
+    meios::log_sink silent;
+    const include_tree::tree held;
+    for(const meios::operation_kind operation : {meios::operation_kind::status, meios::operation_kind::unpack})
+        for(const meios::missing_asset on_missing : {meios::missing_asset::fail, meios::missing_asset::warn, meios::missing_asset::skip})
+        {
+            meios::source_stack sources{refused_layer_fixture::failing_layer{operation, true, silent}};
+            sdf_setup setup       = reading_from(held, sources);
+            setup.on_missing      = on_missing;
+            const sdf_reading out = read_sdf(by_uri("model://pkg/arm.stl"), setup);
+            CHECK(out.errors == 1);
+            CHECK(coded(out, meios::diagnostic_code::unresolved_asset, "the crate is torn") == 1);
+            REQUIRE(only_mesh(out));
+            CHECK_FALSE(only_mesh(out)->resolved_path);
+        }
 }
 
 TEST_CASE("no layer is asked for a mesh of which only a part is meant", "[sdf][mesh][layer][unpacked]")
