@@ -1,4 +1,5 @@
 #include "walk.h"
+#include "sdf_names.h"
 
 #include "meios/detail/scope_cursor.h"
 
@@ -8,7 +9,6 @@
 #include <string>
 #include <vector>
 #include <cstddef>
-#include <cstdint>
 #include <utility>
 #include <functional>
 #include <string_view>
@@ -28,11 +28,14 @@ class sdf_walk
         pugi::xml_node next;
         bool delivered;
         extension_anchor anchor;
+        // Only names the row lists, so its size is not the document's choice.
+        std::set<std::string_view> seen;
     };
 
 public:
     explicit sdf_walk(const sdf_input &in)
             : m_in(in)
+            , m_names()
             , m_scopes()
             , m_open()
             , m_walked{{}, {}, {}, true}
@@ -59,16 +62,24 @@ public:
 
 private:
     const sdf_input &m_in;
+    sdf_names m_names;
     scope_cursor m_scopes;
     std::vector<level> m_open;
     sdf_walked m_walked;
 
     void take(pugi::xml_node element)
     {
-        const level &host    = m_open.back();
-        const sdf_class kind = classify_sdf_child(host.row, element, m_scopes);
-        if(kind == sdf_class::read || kind == sdf_class::sensor || kind == sdf_class::unread)
-            take_known(element, kind, *find_sdf_child(host.row, element.name()));
+        level &host            = m_open.back();
+        const sdf_class kind   = classify_sdf_child(host.row, element, host.delivered, m_scopes);
+        const sdf_child *place = find_sdf_child(host.row, element.name());
+        if(kind == sdf_class::plugin)
+            m_walked.ok = settle_sdf_plugin(element, m_in) && m_walked.ok;
+        else if(place != nullptr && repeats(host, *place))
+            refuse_sdf_repeat(element, m_in, m_walked.ok);
+        else if(kind == sdf_class::refused)
+            refuse_sdf_element(element, m_in, m_walked.ok);
+        else if(place != nullptr)
+            take_known(element, kind, *place);
         else if(host.delivered && kind == sdf_class::unknown)
             warn_sdf_kept(element, m_in);
         else if(!host.delivered && kind == sdf_class::foreign)
@@ -77,11 +88,19 @@ private:
             warn_sdf_dropped(element, kind, m_in);
     }
 
+    static bool repeats(level &host, const sdf_child &place)
+    {
+        const bool once = place.occurs != sdf_occurs::any && place.occurs != sdf_occurs::some;
+        return once && !host.seen.insert(place.name).second;
+    }
+
     void take_known(pugi::xml_node element, sdf_class kind, const sdf_child &place)
     {
         const level &host = m_open.back();
+        if(!host.delivered && kind != sdf_class::unread)
+            m_walked.ok = m_names.admit(element, m_in) && m_walked.ok;
         if(!host.delivered && kind == sdf_class::read)
-            return enter(element, sdf_element_of(place), false, keep(element, host.anchor));
+            return enter(element, sdf_element_of(place), false, keep_sdf_element(element, host.anchor, m_walked));
         if(!host.delivered && (kind == sdf_class::sensor || !writes_only_sdf_defaults(element, place)))
         {
             if(kind == sdf_class::unread)
@@ -95,44 +114,14 @@ private:
     {
         ignore_sdf_declarations(element, delivered, m_in);
         judge_attributes(element, row, delivered, anchor);
-        m_open.push_back({row, element.first_child(), delivered, std::move(anchor)});
-    }
-
-    // The anchor of what the element holds.
-    extension_anchor keep(pugi::xml_node element, const extension_anchor &above)
-    {
-        const std::string_view name = element.name();
-        if(name == "model")
-        {
-            m_walked.model = element;
-            return above;
-        }
-        if(name == "link")
-        {
-            m_walked.links.push_back({element, {}});
-            return {extension_owner::link, element.attribute("name").value(), 0, {}};
-        }
-        if(name == "inertial" || name == "visual" || name == "collision")
-            return keep_part(element, name, above.name);
-        return {above.owner, above.name, above.index, above.path.empty() ? element.name() : above.path + '/' + element.name()};
-    }
-
-    extension_anchor keep_part(pugi::xml_node element, std::string_view name, const std::string &link)
-    {
-        kept_elements &kept = m_walked.links.back().kept;
-        if(name == "inertial")
-        {
-            kept.inertial = element;
-            return {extension_owner::inertial, link, 0, {}};
-        }
-        std::vector<pugi::xml_node> &alike = name == "visual" ? kept.visuals : kept.collisions;
-        alike.push_back(element);
-        return {name == "visual" ? extension_owner::visual : extension_owner::collision, link, static_cast<std::uint32_t>(alike.size() - 1), {}};
+        m_open.push_back({row, element.first_child(), delivered, std::move(anchor), {}});
     }
 
     // Of an attribute written twice, which only a permissive load gets this far, the first counts.
     void judge_attributes(pugi::xml_node element, const sdf_element &row, bool delivered, const extension_anchor &anchor)
     {
+        if(!delivered)
+            check_sdf_refused_attributes(element, m_in, m_walked.ok);
         std::vector<sdf_noted> noted;
         std::set<std::string_view> seen;
         std::size_t position = 0;

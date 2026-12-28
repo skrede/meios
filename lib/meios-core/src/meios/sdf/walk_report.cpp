@@ -23,11 +23,6 @@ constexpr const char *kept_as_written = " is delivered as written";
 constexpr const char *unbound_reason  = ": its prefix is not bound to a namespace";
 constexpr const char *malformed_name  = ": it is not a well-formed qualified name";
 
-std::string under_parent(pugi::xml_node element)
-{
-    return "element " + sdf_named(element) + " under <" + element.parent().name() + '>';
-}
-
 std::string dropped(const std::string &what, bool xacro, bool unbound, bool malformed)
 {
     if(unbound || malformed)
@@ -61,17 +56,22 @@ std::string sdf_named(pugi::xml_node element)
     return '<' + std::string(element.name()) + (name ? " name='" + std::string(name.value()) + '\'' : std::string()) + '>';
 }
 
+std::string sdf_placed(pugi::xml_node element)
+{
+    return sdf_named(element) + " under <" + element.parent().name() + '>';
+}
+
 void warn_sdf_dropped(pugi::xml_node element, sdf_class kind, const sdf_input &in)
 {
     const bool unbound   = kind == sdf_class::unbound;
     const bool malformed = kind == sdf_class::malformed;
     in.ctx.log.log(level::warn, unbound || malformed ? diagnostic_code::unbound_prefix : diagnostic_code::unknown_element, in.at(element),
-                   dropped(under_parent(element), kind == sdf_class::xacro, unbound, malformed));
+                   dropped("element " + sdf_placed(element), kind == sdf_class::xacro, unbound, malformed));
 }
 
 void warn_sdf_kept(pugi::xml_node element, const sdf_input &in)
 {
-    in.ctx.log.log(level::warn, diagnostic_code::unknown_element, in.at(element), "unrecognized " + under_parent(element) + kept_as_written);
+    in.ctx.log.log(level::warn, diagnostic_code::unknown_element, in.at(element), "unrecognized element " + sdf_placed(element) + kept_as_written);
 }
 
 void warn_sdf_unread(pugi::xml_node element, const sdf_input &in)

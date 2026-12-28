@@ -52,11 +52,16 @@ bool prefixed(std::string_view qname)
 
 }
 
-sdf_class classify_sdf_child(const sdf_element &parent, pugi::xml_node child, scope_cursor &scopes)
+sdf_class classify_sdf_child(const sdf_element &parent, pugi::xml_node child, bool delivered, scope_cursor &scopes)
 {
     const std::string_view name = child.name();
     if(prefixed(name))
         return sdf_class_of(classify_prefixed_element(child, scopes.at(child.parent())));
+    if(name == "plugin")
+        return sdf_class::plugin;
+    // Asked before the table, since an include stands for a model even where the table does not list it.
+    if(!delivered && sdf_refuses(child.parent().name(), child))
+        return sdf_class::refused;
     if(find_sdf_child(parent, name) == nullptr)
         return sdf_class::unknown;
     if(name == "sensor")

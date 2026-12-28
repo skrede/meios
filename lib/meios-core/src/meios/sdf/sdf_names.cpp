@@ -1,0 +1,56 @@
+#include "walk.h"
+#include "sdf_names.h"
+
+#include "meios/urdf/urdf_detail.h"
+
+#include "meios/xacro/xml_name.h"
+
+#include "meios/diagnostic/diagnostic_code.h"
+
+#include <pugixml.hpp>
+
+#include <string>
+#include <algorithm>
+#include <string_view>
+
+namespace meios::detail
+{
+
+namespace
+{
+
+constexpr std::string_view named_in_link[] = {"visual", "collision", "sensor"};
+
+bool blank(pugi::xml_attribute attr)
+{
+    return trim_xml_space(attr.value()).empty();
+}
+
+}
+
+bool sdf_names::admit(pugi::xml_node element, const sdf_input &in)
+{
+    const std::string_view kind = element.name();
+    bool ok                     = true;
+    if(kind == "link")
+        for(const std::string_view part : named_in_link)
+            m_taken.erase(part);
+    if(kind == "model" || kind == "link" || std::ranges::find(named_in_link, kind) != std::ranges::end(named_in_link))
+        take(element, in, ok);
+    if(kind == "sensor" && blank(element.attribute("type")))
+        report_structural(in.ctx, in.at(element), diagnostic_code::missing_required_field, sdf_named(element) + " declares no type", ok);
+    return ok;
+}
+
+// Compared as the bytes written, since folding case or space would invent an equality the document never stated.
+void sdf_names::take(pugi::xml_node element, const sdf_input &in, bool &ok)
+{
+    const std::string kind         = element.name();
+    const pugi::xml_attribute name = element.attribute("name");
+    if(blank(name))
+        report_structural(in.ctx, in.at(element), diagnostic_code::empty_name, '<' + kind + "> carries no name", ok);
+    else if(!m_taken[element.name()].insert(name.value()).second)
+        report_structural(in.ctx, in.at(element), diagnostic_code::duplicate_name, kind + " name '" + name.value() + "' is declared twice", ok);
+}
+
+}

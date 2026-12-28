@@ -44,6 +44,12 @@ struct sdf_walked
 // entered, so the depth is that of the table, whatever the depth of the document.
 sdf_walked walk_sdf(pugi::xml_node root, const sdf_input &in);
 
+// Notes an element that becomes a record, and gives the anchor of what it holds.
+extension_anchor keep_sdf_element(pugi::xml_node element, const extension_anchor &above, sdf_walked &walked);
+
+// False when the plugin refuses the document. Otherwise it was removed from the tree, and its handle is dead.
+bool settle_sdf_plugin(pugi::xml_node plugin, const sdf_input &in);
+
 // Empties each default namespace with a warning and reports each illegal declaration. In a delivered tree the capture
 // reports the prefixed ones, but it never sees the default one.
 void ignore_sdf_declarations(pugi::xml_node element, bool delivered, const sdf_input &in);
@@ -58,6 +64,9 @@ struct sdf_noted
 
 // Written as `<link name='base'>`.
 std::string sdf_named(pugi::xml_node element);
+
+// Written as `<visual name='shell'> under <link>`: a parent's name would be written out again for each of its children.
+std::string sdf_placed(pugi::xml_node element);
 
 void warn_sdf_dropped(pugi::xml_node element, sdf_class kind, const sdf_input &in);
 

@@ -2,6 +2,7 @@
 #define HPP_GUARD_MEIOS_SDF_CLASSIFY_H
 
 #include "sdf_table.h"
+#include "sdf_detail.h"
 
 #include "meios/detail/scope_cursor.h"
 
@@ -19,6 +20,8 @@ enum class sdf_class
     read,
     sensor,
     unread,
+    plugin,
+    refused,
     unknown,
     foreign,
     xacro,
@@ -40,7 +43,8 @@ enum class sdf_attribute_class
 };
 
 // The one decision the warnings, the records and the delivery follow, so content is never lost between them.
-sdf_class classify_sdf_child(const sdf_element &parent, pugi::xml_node child, scope_cursor &scopes);
+// In a delivered tree, which is handed over as written, no name or value is refused.
+sdf_class classify_sdf_child(const sdf_element &parent, pugi::xml_node child, bool delivered, scope_cursor &scopes);
 
 sdf_attribute_class classify_sdf_attribute(const sdf_element &row, pugi::xml_node element, pugi::xml_attribute attr, scope_cursor &scopes);
 
@@ -58,6 +62,18 @@ bool writes_sdf_default(sdf_kind kind, std::string_view fallback, std::string_vi
 
 // Whether an element, with everything inside it, says nothing the specification does not already say.
 bool writes_only_sdf_defaults(pugi::xml_node element, const sdf_child &place);
+
+// Whether the element would make the model another robot than the document describes, were it passed over.
+bool sdf_refuses(std::string_view parent, pugi::xml_node child);
+
+// Blank text writes no value and counts as false. A misspelled value does not.
+bool sdf_reads_as_false(std::string_view text);
+
+void refuse_sdf_element(pugi::xml_node element, const sdf_input &in, bool &ok);
+
+void refuse_sdf_repeat(pugi::xml_node element, const sdf_input &in, bool &ok);
+
+void check_sdf_refused_attributes(pugi::xml_node element, const sdf_input &in, bool &ok);
 
 }
 
