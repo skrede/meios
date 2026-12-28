@@ -26,7 +26,6 @@
 #include <utility>
 #include <optional>
 #include <filesystem>
-#include <functional>
 #include <system_error>
 
 using meios::zip_damage;
@@ -75,7 +74,7 @@ protected:
     }
 
 private:
-    std::reference_wrapper<const trouble> m_now;
+    const trouble &m_now;
 };
 
 class troubled_stream final : public std::istream
