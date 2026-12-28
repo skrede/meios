@@ -11,6 +11,9 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME unicode_tools.identifier_tables
         COMMAND ${Python3_EXECUTABLE} -I -m unittest discover
             -s ${CMAKE_CURRENT_SOURCE_DIR}/tools/unicode -p test_identifier_tables.py)
+    add_test(NAME sdf_tools.vocabulary_table
+        COMMAND ${Python3_EXECUTABLE} -I -m unittest discover
+            -s ${CMAKE_CURRENT_SOURCE_DIR}/tools/sdf -p test_vocabulary_table.py)
     add_test(NAME archive_tools.hostile_archives
         COMMAND ${Python3_EXECUTABLE} -I -m unittest discover
             -s ${CMAKE_CURRENT_SOURCE_DIR}/tools/archives -p test_hostile_archives.py)

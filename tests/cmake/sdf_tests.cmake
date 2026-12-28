@@ -1,0 +1,11 @@
+foreach(stem IN ITEMS sdf_table)
+    add_executable(${stem}_test ${CMAKE_CURRENT_SOURCE_DIR}/unit/${stem}_test.cpp)
+    target_link_libraries(${stem}_test
+        PRIVATE meios::core meios::model Catch2::Catch2WithMain)
+    meios_enable_coverage(${stem}_test)
+    meios_warnings(${stem}_test)
+    catch_discover_tests(${stem}_test TEST_PREFIX "${stem}.")
+endforeach()
+
+# The table is a compiled core-private symbol reached through a module-private header.
+target_include_directories(sdf_table_test PRIVATE ${meios_SOURCE_DIR}/lib/meios-core/src)

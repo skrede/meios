@@ -55,6 +55,7 @@ include(cmake/integration_tests.cmake)
 include(cmake/core_tests.cmake)
 include(cmake/module_tests.cmake)
 include(cmake/urdf_tests.cmake)
+include(cmake/sdf_tests.cmake)
 include(cmake/load_tests.cmake)
 include(cmake/native_eval_tests.cmake)
 
