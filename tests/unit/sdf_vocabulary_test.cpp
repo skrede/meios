@@ -29,6 +29,14 @@ sdf_reading read_link(const std::string &body)
     return read_sdf(in_link("\n" + body));
 }
 
+// The meshes of these documents name no file, which is not what they are about.
+sdf_setup without_files()
+{
+    sdf_setup setup;
+    setup.on_missing = meios::missing_asset::skip;
+    return setup;
+}
+
 sdf_reading read_sensor(const std::string &body, const std::string &more = {})
 {
     return read_link("<sensor name=\"imu0\" type=\"imu\"" + more + ">\n" + body + "</sensor>");
@@ -62,7 +70,7 @@ std::string whole_link()
 
 TEST_CASE("the names the reader reads give no diagnostic", "[sdf][vocabulary]")
 {
-    const sdf_reading out = read_sdf(in_sdf("<model name=\"arm\" placement_frame=\"\"><pose/>" + whole_link() + "</model>"));
+    const sdf_reading out = read_sdf(in_sdf("<model name=\"arm\" placement_frame=\"\"><pose/>" + whole_link() + "</model>"), without_files());
     CHECK(found_in(out).empty());
     CHECK(parsed_whole(out));
     CHECK(out.sink.links.size() == 1);
@@ -143,7 +151,8 @@ TEST_CASE("a valid attribute the reader does not model is named unless it is emp
     CHECK(read_sdf(in_sdf("<model name=\"arm\" canonical_link=\"\">" + link)).records.empty());
 
     const std::string mesh = "<uri>model://arm/a.stl</uri></mesh>";
-    CHECK(found_in(read_link(shown("a", "<mesh optimization=\"convex_hull\">" + mesh))) == std::vector<finding>{{diagnostic_code::unsupported_element, 2}});
+    CHECK(found_in(read_sdf(in_link("\n" + shown("a", "<mesh optimization=\"convex_hull\">" + mesh)), without_files())) ==
+          std::vector<finding>{{diagnostic_code::unsupported_element, 2}});
 }
 
 TEST_CASE("of an attribute written twice the first counts", "[sdf][vocabulary]")

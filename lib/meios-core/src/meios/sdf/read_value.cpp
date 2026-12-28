@@ -12,6 +12,8 @@
 
 #include <span>
 #include <string>
+#include <utility>
+#include <optional>
 
 namespace meios::detail
 {
@@ -40,6 +42,13 @@ bool splits_text(pugi::xml_node element)
     return false;
 }
 
+bool refuse_absent(pugi::xml_node parent, const char *name, const sdf_input &in)
+{
+    bool ok = true;
+    report_structural(in.ctx, in.at(parent), diagnostic_code::missing_required_field, '<' + std::string(parent.name()) + "> declares no <" + name + '>', ok);
+    return ok;
+}
+
 }
 
 bool check_sdf_text_whole(pugi::xml_node element, diagnostic_code code, const sdf_input &in)
@@ -64,10 +73,17 @@ sdf_outcome read_sdf_value(pugi::xml_node parent, const char *name, std::span<do
 bool require_sdf_value(pugi::xml_node parent, const char *name, std::span<double> out, const sdf_input &in)
 {
     const sdf_outcome outcome = read_sdf_value(parent, name, out, in);
-    bool ok                   = outcome == sdf_outcome::read;
     if(outcome == sdf_outcome::absent)
-        report_structural(in.ctx, in.at(parent), diagnostic_code::missing_required_field, '<' + std::string(parent.name()) + "> declares no <" + name + '>', ok);
-    return ok;
+        return refuse_absent(parent, name, in);
+    return outcome == sdf_outcome::read;
+}
+
+std::optional<std::string> require_sdf_text(pugi::xml_node parent, const char *name, diagnostic_code split, const sdf_input &in)
+{
+    const pugi::xml_node child = parent.child(name);
+    std::string text           = element_text(child);
+    const bool ok              = text.empty() ? refuse_absent(parent, name, in) : check_sdf_text_whole(child, split, in);
+    return ok ? std::optional(std::move(text)) : std::nullopt;
 }
 
 }

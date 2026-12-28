@@ -44,7 +44,7 @@ const std::vector<refused> &refused_constructs()
             {"<include>", in_sdf("\n<include><uri>model://hand</uri></include>")},
             {"<include>", in_model("\n<include><uri>model://hand</uri></include>")},
             {"<include>", in_link("\n<include><uri>model://hand</uri></include>")},
-            {"<include>", in_link("<visual name=\"shell\"><geometry>\n<include/></geometry></visual>")},
+            {"<include>", in_link("<visual name=\"shell\"><geometry><box><size>1 1 1</size></box>\n<include/></geometry></visual>")},
             {"<model name='hand'>", with_link("<model name=\"hand\"><link name=\"palm\"/></model>")},
             {"<world name='lab'>", in_sdf("\n<world name=\"lab\">" + plain_model + "</world>")},
             {"<actor name='walker'>", in_sdf("\n<actor name=\"walker\"/>" + plain_model)},

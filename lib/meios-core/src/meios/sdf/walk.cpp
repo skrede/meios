@@ -100,19 +100,28 @@ private:
 
     void take_known(pugi::xml_node element, sdf_class kind, const sdf_child &place)
     {
-        const level &host = m_open.back();
+        const level &host      = m_open.back();
+        const sdf_element &row = sdf_element_of(place);
         if(!host.delivered && kind != sdf_class::unread)
             m_walked.ok = m_names.admit(element, m_in) && m_walked.ok;
-        if(!host.delivered && kind == sdf_class::read)
-            return enter(element, sdf_element_of(place), false, keep_sdf_element(element, host.anchor, m_walked));
-        if(!host.delivered && (kind == sdf_class::sensor || !writes_only_sdf_defaults(element, place)))
+        if(!host.delivered && kind == sdf_class::read && stays(element, row))
+            return enter(element, row, false, keep_sdf_element(element, host.anchor, m_walked));
+        if(!host.delivered && (kind != sdf_class::unread || !writes_only_sdf_defaults(element, place)))
         {
             m_arrives = sdf_surely_arrives(element);
             if(kind == sdf_class::unread)
                 warn_sdf_unread(element, m_arrives, m_in);
             m_walked.found.push_back({element, {}, 0, host.anchor});
         }
-        enter(element, sdf_element_of(place), true, {});
+        enter(element, row, true, {});
+    }
+
+    // One refused for its shape is entered as well, so that what it holds is reported.
+    bool stays(pugi::xml_node element, const sdf_element &row)
+    {
+        const sdf_shape shape = judge_sdf_shape(element, row, m_in);
+        m_walked.ok           = shape != sdf_shape::refuse && m_walked.ok;
+        return shape != sdf_shape::leave_out;
     }
 
     void enter(pugi::xml_node element, const sdf_element &row, bool delivered, extension_anchor anchor)

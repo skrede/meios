@@ -1,5 +1,5 @@
 foreach(stem IN ITEMS sdf_table sdf_gate sdf_display sdf_hygiene sdf_vocabulary sdf_defaults sdf_namespace sdf_refusal sdf_repeat
-        sdf_name sdf_plugin sdf_sensor sdf_extension sdf_anchor sdf_link sdf_value sdf_pose)
+        sdf_name sdf_plugin sdf_sensor sdf_extension sdf_anchor sdf_link sdf_value sdf_pose sdf_shape sdf_geometry sdf_mesh sdf_mesh_layer)
     add_executable(${stem}_test ${CMAKE_CURRENT_SOURCE_DIR}/unit/${stem}_test.cpp)
     target_link_libraries(${stem}_test
         PRIVATE meios::core meios::model meios::io meios::sdf Catch2::Catch2WithMain)
@@ -14,5 +14,7 @@ target_include_directories(sdf_table_test PRIVATE ${meios_SOURCE_DIR}/lib/meios-
 # The fixture of an unpacked layer is shared with the xacro and URDF tests and includes their headers.
 target_link_libraries(sdf_display_test PRIVATE meios::xacro meios::urdf)
 
-# Holds both readers to one judgment of a prefixed name.
-target_link_libraries(sdf_namespace_test PRIVATE meios::xacro meios::urdf)
+# Hold both readers to one judgment of a prefixed name, and to one of a mesh reference.
+foreach(stem IN ITEMS sdf_namespace sdf_mesh sdf_mesh_layer)
+    target_link_libraries(${stem}_test PRIVATE meios::xacro meios::urdf)
+endforeach()

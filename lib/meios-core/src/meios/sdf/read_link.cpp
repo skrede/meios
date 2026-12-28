@@ -2,13 +2,60 @@
 #include "sdf_detail.h"
 
 #include "meios/records/link.h"
+#include "meios/records/visual.h"
+#include "meios/records/geometry.h"
+#include "meios/records/collision.h"
 
 #include <pugixml.hpp>
 
+#include <vector>
+#include <utility>
 #include <optional>
 
 namespace meios::detail
 {
+
+namespace
+{
+
+// Goes on after a fault, so that every one of the link is reported.
+template<typename Part>
+bool read_parts(const std::vector<pugi::xml_node> &nodes, std::optional<Part> (*read)(pugi::xml_node, const sdf_input &), const sdf_input &in, std::vector<Part> &out)
+{
+    bool ok = true;
+    for(pugi::xml_node node : nodes)
+    {
+        std::optional<Part> part = read(node, in);
+        ok                       = part.has_value() && ok;
+        if(part)
+            out.push_back(std::move(*part));
+    }
+    return ok;
+}
+
+}
+
+std::optional<visual<double>> read_sdf_visual(pugi::xml_node node, const sdf_input &in)
+{
+    const bool placed                     = check_sdf_pose(node, in);
+    std::optional<geometry<double>> shape = read_sdf_geometry(node, in);
+    if(!placed || !shape)
+        return std::nullopt;
+    visual<double> out{};
+    out.geom = std::move(*shape);
+    return out;
+}
+
+std::optional<collision<double>> read_sdf_collision(pugi::xml_node node, const sdf_input &in)
+{
+    const bool placed                     = check_sdf_pose(node, in);
+    std::optional<geometry<double>> shape = read_sdf_geometry(node, in);
+    if(!placed || !shape)
+        return std::nullopt;
+    collision<double> out{};
+    out.geom = std::move(*shape);
+    return out;
+}
 
 std::optional<link<double>> read_sdf_link(const sdf_link_nodes &nodes, const sdf_input &in)
 {
@@ -21,10 +68,8 @@ std::optional<link<double>> read_sdf_link(const sdf_link_nodes &nodes, const sdf
         built.body = read_sdf_inertial(nodes.kept.inertial, built.name, in);
         ok         = built.body.has_value() && ok;
     }
-    for(pugi::xml_node shape : nodes.kept.visuals)
-        ok = check_sdf_pose(shape, in) && ok;
-    for(pugi::xml_node shape : nodes.kept.collisions)
-        ok = check_sdf_pose(shape, in) && ok;
+    ok = read_parts(nodes.kept.visuals, read_sdf_visual, in, built.visuals) && ok;
+    ok = read_parts(nodes.kept.collisions, read_sdf_collision, in, built.collisions) && ok;
     if(!ok)
         return std::nullopt;
     return built;

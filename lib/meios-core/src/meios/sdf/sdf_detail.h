@@ -6,7 +6,10 @@
 #include "meios/urdf/parse_context.h"
 
 #include "meios/records/link.h"
+#include "meios/records/visual.h"
+#include "meios/records/geometry.h"
 #include "meios/records/inertial.h"
+#include "meios/records/collision.h"
 #include "meios/records/extension.h"
 #include "meios/records/robot_info.h"
 
@@ -65,6 +68,13 @@ std::optional<link<double>> read_sdf_link(const sdf_link_nodes &nodes, const sdf
 
 std::optional<inertial<double>> read_sdf_inertial(pugi::xml_node node, const std::string &link_name, const sdf_input &in);
 
+std::optional<visual<double>> read_sdf_visual(pugi::xml_node node, const sdf_input &in);
+
+std::optional<collision<double>> read_sdf_collision(pugi::xml_node node, const sdf_input &in);
+
+// For an owner that was kept for its shape.
+std::optional<geometry<double>> read_sdf_geometry(pugi::xml_node owner, const sdf_input &in);
+
 // True for no pose and for one that is the identity in the element's own frame. Any other refuses the document.
 bool check_sdf_pose(pugi::xml_node owner, const sdf_input &in);
 
@@ -81,6 +91,9 @@ sdf_outcome read_sdf_value(pugi::xml_node parent, const char *name, std::span<do
 
 // An absent value refuses too: the default the specification states is not what the document says.
 bool require_sdf_value(pugi::xml_node parent, const char *name, std::span<double> out, const sdf_input &in);
+
+// The trimmed text of a child, or nothing after a refusal, which carries the given code when the text is split.
+std::optional<std::string> require_sdf_text(pugi::xml_node parent, const char *name, diagnostic_code split, const sdf_input &in);
 
 // Refuses text that something other than a comment splits: joined, the pieces could be a number nobody wrote.
 bool check_sdf_text_whole(pugi::xml_node element, diagnostic_code code, const sdf_input &in);

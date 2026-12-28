@@ -77,6 +77,7 @@ struct sdf_setup
             , on_missing(meios::missing_asset::warn)
             , document("inline.sdf")
             , sources()
+            , package_roots()
     {
     }
 
@@ -85,6 +86,7 @@ struct sdf_setup
     meios::missing_asset on_missing;
     std::filesystem::path document;
     std::optional<std::reference_wrapper<meios::source_stack>> sources;
+    std::vector<std::filesystem::path> package_roots;
 };
 
 // One parser over one context, for a test that reads more than once through it.
@@ -95,7 +97,14 @@ public:
             : m_silent()
             , m_log(m_silent)
             , m_own()
-            , m_context{setup.sources ? setup.sources->get() : m_own, m_log, setup.on_missing, setup.plugins, setup.strict, setup.document, meios::completeness::none, {}}
+            , m_context{setup.sources ? setup.sources->get() : m_own,
+                        m_log,
+                        setup.on_missing,
+                        setup.plugins,
+                        setup.strict,
+                        setup.document,
+                        meios::completeness::none,
+                        setup.package_roots}
             , m_parser(m_context)
     {
     }
