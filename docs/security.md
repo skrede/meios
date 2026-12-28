@@ -55,8 +55,8 @@ archive:
   you set others. The folders that names imply and the archive does not list are held to the number of
   entries once more. A file is stopped at the size it declares, whatever its data holds. With
   `by_manifest()` a file below two nested packages is written for each, so the disk can take twice the total;
-- costs no more time than its size and your ceilings account for. Entries that share their compressed data,
-  which would be inflated once for each, refuse the archive;
+- costs no more time than its size and your ceilings account for. Entries that share compressed data are
+  each inflated, so an archive whose entries claim more of it together than the archive holds is refused;
 - cannot keep its scratch directory from being removed with the source. A name of more than 128 elements
   refuses the archive, since removing a deep enough tree can fail for want of open files.
 
