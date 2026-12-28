@@ -13,6 +13,10 @@ result. `load_into` is the one you want, also for a document that is not on disk
 a source layer](#loading-a-document-that-is-not-on-disk). `parse` reads a buffer as plain URDF, with no
 expansion.
 
+An SDF document has one entry point, `basic_parser<sdf_reader>::parse` in `meios/sdf.h`, with the target
+`meios::sdf`. It takes the text and drives the same sink. The [SDF profile](sdf-profile.md#calling-the-reader)
+has a whole program and says what is read. `load_into` takes no SDF.
+
 ## Satisfying the concept
 
 `model_sink` is a compile-time concept, not a base class to inherit. Any type with the five member
@@ -338,6 +342,9 @@ with `/` between the steps. An empty `path` means the owner's own element.
 | `<sim:pad/>` in its first `<collision>` | `collision` | `base_link` | 0 | empty |
 | `<sim:soft/>` in the `<limit>` of the joint `j1` | `joint` | `j1` | 0 | `limit` |
 | an attribute on the `<color>` of the material `red` | `material` | `red` | 0 | `color` |
+| In SDF: anything directly in `<sdf>` or in `<model>` | `robot` | empty | 0 | empty |
+| In SDF: `<ambient>` in the `<material>` of the first visual | `visual` | `base_link` | 0 | `material` |
+| In SDF: `<torsional>` in the friction of the first collision | `collision` | `base_link` | 0 | `surface/friction` |
 
 For an attribute the path names the element that carries it. A visual, a collision and an inertial
 have no name of their own that meios keys on, so `name` is their link's. The index counts the
@@ -372,6 +379,24 @@ namespace mistake does fail it: two attributes of one element with the same URI 
 as `a:part` and `b:part` with both prefixes bound to one URI. Nothing says which value was meant, so
 the load is refused with `duplicate_expanded_attribute` at every setting, and your sink receives
 nothing.
+
+### What an SDF document adds
+
+The SDF reader delivers foreign elements and attributes by the rules above, and three kinds of content
+more, all with an empty `ns`:
+
+- **Every `<sensor>`**, whatever its type, without a diagnostic. The tree holds what the document says: no
+  default is filled in, and the `<pose>` is text.
+- **Valid SDF that meios does not model**, `<self_collide>` or `<light>` for example, each with one
+  `unsupported_element` warning. A visual or collision whose shape has no record, a `<capsule>` say, arrives
+  whole this way, as an extension of its link. An element that only writes defaults is not delivered.
+- **The attributes `canonical_link` and `optimization`**, with the same warning and the kind
+  `extension_kind::attribute`.
+
+The blocks `<gazebo>`, `<ros2_control>` and `<transmission>` mean nothing in SDF and are unknown elements
+there. A `<plugin>` is never delivered, a repeated element refuses the document, and nothing writes SDF. The
+[SDF profile](sdf-profile.md#what-becomes-of-the-rest) states the rules, the anchors and the defaults of a
+sensor.
 
 ### Writing extensions back
 

@@ -1,7 +1,7 @@
 # Security: what path containment and the zip reader defend, and what they do not
 
 meios reads the files a robot description names: the documents an `<xacro:include>` pulls in, the
-auxiliary documents `xacro.load_yaml` reads, and the meshes and textures a URDF references. The bundle
+auxiliary documents `xacro.load_yaml` reads, and the meshes and textures a URDF or an SDF references. The bundle
 writer then copies those files into an output directory. This page states what the library promises
 about which files those paths can reach, and what it leaves to you. It also states what holds for a
 [zip archive](#zip-archives) from someone you do not trust. It covers no more than that. What an
@@ -37,6 +37,11 @@ ends where it fails with a refusal: `operation_kind::contain` for a file outside
 driver of your own that asks layers in turn asks `ends_lookup` whether a failure is one of these; after
 any other failure the next layer is asked. [Known limitations](known-limitations.md#sources-and-resolution)
 states it.
+
+**An SDF document is held to the same rule.** Its meshes are the only files it can make meios
+look for: an `<include>` is refused, not followed. A `<plugin>`, which names a library, is refused or dropped, as
+you [choose](sdf-profile.md#settings), and never loaded. An entity the document declares is not expanded; a
+reference to it stays as text.
 
 When the bundle writer writes, every destination must lie inside the output directory; one that does
 not is refused with a located diagnostic and nothing is written. The rule, the roots and the one way

@@ -553,6 +553,25 @@ only a `<gazebo>` or a vendor element names is not copied into the bundle, does 
 manifest, and is not reported as missing, and a `package://` reference to it still names the original
 package. A bundle that needs such a file has to have it added by hand, and its reference changed.
 
+**The SDF reader refuses joints, named frames and every pose but the identity.** A document that holds a
+`<joint>` or a `<frame>`, or a `<pose>` that moves, turns or names a frame, is refused at its line, since
+leaving any of them out would give you another robot. So a model with joints does not load at all, and the
+links of one that does are separate. The poses of sensors are exempt: they arrive as text. The
+[SDF profile](sdf-profile.md) states what is read.
+
+**An SDF document is read only from text you hold.** `load` refuses an `<sdf>` root with
+`non_robot_root`, and `load_into`, `flatten`, `bundle` and the command line take no SDF either. Read the
+file yourself and give its text to the reader, as the [example](sdf-profile.md#calling-the-reader) does. You
+get what your sink keeps: no `model` is built, xacro in the text is not expanded, and nothing writes SDF.
+
+**The names of SDF visuals and collisions are checked and then lost.** Each has to have a name, unique in its
+link, and diagnostics use it, but the records have no member for it. A program that finds a collision by its
+name has to go by its position in `link::collisions` instead.
+
+**An SDF extension of `<sdf>` cannot be told from one of its `<model>`.** Both belong to the robot, with the
+same anchor, so a foreign element beside the model and one directly inside it look alike. Only the location
+tells them apart.
+
 **An unreadable `<axis>` on a `fixed` or `floating` joint leaves a zero vector in a field nothing
 reads.** The wiki states those two kinds do not use the axis, so this profile applies no rule to it
 there. An `xyz` whose component count is wrong is reported under the document-validity policy and
@@ -1656,7 +1675,7 @@ guide](evaluation.md#where-meios-and-xacro-differ) instead.
 
 ## What carries each claim
 
-This page makes one hundred and nineteen claims — the bold sentence that opens each entry above — and this
+This page makes one hundred and twenty-three claims — the bold sentence that opens each entry above — and this
 table says, for every one of them, what would fail if the claim stopped being true. A claim is carried
 by a case (named by the stem it lives in and its own wording), by a row in a committed record, or by
 nothing at all. **Nothing at all is a legitimate answer here and it is written as one**, because a good
@@ -1725,6 +1744,10 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 | Extensions are carried as element trees, not interpreted | `urdf_vocabulary.each recognized extension block is delivered as an extension and warns nothing`, `urdf_material.the three robot-level blocks are delivered in document order and none is dropped`, and `urdf_extension.*` over the anchors, the order and what is dropped with a warning. The shape of a captured tree is carried by `xml_namespace.*`, and the write-back by `bundle_extension.*`. The first value of an inline material's attribute: `urdf_extension.an inline material written again with another attribute value keeps the first and names the second`. **Nothing** for a block whose own `xmlns` names a xacro or the `xmlns` namespace: it was measured on one document of each, and no case drives it. The carriage return: `bundle_extension.a carriage return in extension text survives a write and a second load`; that a xacro document's becomes a line feed was measured on one document through both implementations, and no case holds it. |
 | For xacro input, an extension's location names a line of the expanded text | `urdf_extension.an extension of a xacro document is located in the expanded text of the top-level file`, which also pins that an included file's content names the top-level document and that an `unknown_element` warning beside it names the same line. |
 | Asset references inside extensions are neither collected nor rewritten by `bundle` | `bundle_extension.a folder bundle keeps every extension and leaves the assets they name alone`, whose `<gazebo>` block names a file that exists in the package and is absent from the manifest. |
+| The SDF reader refuses joints, named frames and every pose but the identity | The `joint.sdf`, `frame.sdf`, `pose_offset.sdf` and `pose_relative_to.sdf` rows of `tests/golden/sdf/profile.cases`, driven by `sdf_profile.a refusing row gives an error with its code at a line, and the sink no call`, beside `sdf_pose.a pose that moves or turns its owner refuses the document`. The exempt pose: `sdf_pose.the pose of a sensor or of an unmodeled element is delivered and not judged`. |
+| An SDF document is read only from text you hold | `load_error.a non-<robot> root yields a load_error with a real location` for the refusal by `load`, whose fixture has an `<sdf>` root; it does not pin the code. **Nothing** for the other entry points, or for the absence of a writer and of an expansion of the text, but `sdf_vocabulary.content xacro should have expanded is unknown` holds that xacro left in it is dropped with a warning. |
+| The names of SDF visuals and collisions are checked and then lost | The check: `sdf_name.an absent, an empty and a blank name refuse at the element` and `sdf_name.a name used twice among siblings of one kind refuses at the second one`. **Nothing** for the loss, which is the absence of a member. |
+| An SDF extension of `<sdf>` cannot be told from one of its `<model>` | `sdf_anchor.content of the document and of the model belongs to the robot`, which pins one anchor for three pieces of each. |
 | An unreadable `<axis>` on a `fixed` or `floating` joint leaves a zero vector | `urdf_axis.a zero axis on a fixed joint loads clean through the whole entry point`, against `urdf_axis.a zero axis on a turning joint loads with one warning at a real location` and `urdf_axis.every joint kind that uses its axis loads a zero one with one warning`. |
 | An inertia tensor is checked for admissibility, never for plausibility | `urdf_inertia.*` — six cases over the tensor rules, including `a real tensor sits orders of magnitude inside the boundary`. That plausibility is unchecked is the absence those six leave. |
 | A repeated element is silently ignored | **Nothing** for the silence: the published rule table carries no row for it, because a row states a diagnostic and this raises none, and no case asserts the silent acceptance either. The warning for what it holds, and that none of it is delivered: a foreign element and a block in a second `<axis>` and a foreign element in a passed-over shape by `urdf_extension.foreign content of a repeated element the reader ignores is named with its line and not delivered`, a foreign attribute by `urdf_extension.a foreign attribute on or inside a repeated element is named at its value and not delivered`, a second `<origin>`, `<material>`, `<color>` and `<mass>` and a passed-over `<mesh>` by `urdf_extension.foreign content of any repeated element or passed-over shape is named once and not delivered`, and the usual warnings by `urdf_extension.xacro, unknown and unbound content of an ignored element keeps its own warning`. |

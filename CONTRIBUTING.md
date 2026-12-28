@@ -146,7 +146,7 @@ control flow.
 - **Compile-fail tests** (`compile/fail/`): ensure misuse is rejected at compile
   time.
 - **Fuzz harnesses** for the parsing surfaces (xacro expression parser, URDF
-  reader) are encouraged for changes to those paths.
+  reader, SDF reader) are encouraged for changes to those paths.
 
 ## Commit Message Format
 

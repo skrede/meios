@@ -133,6 +133,13 @@ TEST_CASE("malformed XML is refused at its line under every setting", "[sdf]")
     }
 }
 
+TEST_CASE("an entity the document declares is not expanded", "[sdf]")
+{
+    const sdf_reading out = read_sdf("<!DOCTYPE sdf [<!ENTITY a \"arm\">]>\n<sdf version=\"1.12\"><model name=\"&a;\"><link name=\"base\"/></model></sdf>");
+    CHECK(out.records.empty());
+    CHECK(out.sink.calls == std::vector<std::string>{"robot &a;", "link base", "finish"});
+}
+
 TEST_CASE("a second read through one parser repeats the first", "[sdf]")
 {
     for(const std::string &text : {declaring("1.12"), declaring("1.7")})

@@ -156,12 +156,25 @@ changes onwards to a stable `v1.0.0` release.
 - `meios::ends_lookup(const operation_failure &)`, in `meios/diagnostic/operation_failure.h`: whether a layer's failure
   is a refusal that ends a lookup, true for `operation_kind::contain` and `operation_kind::unpack`. A program that asks
   layers in turn itself asks it where it compared with `contain`.
-- An SDF reader, `meios::basic_parser<meios::sdf_reader>` in `meios/sdf.h`, which reads SDF 1.8 to 1.12 into any sink. It
-  is a target and an installed component of its own, `meios::sdf`, always built, and needs no other than `core`, `model`
-  and `io`. A `meios::sdf_context` holds what one parse borrows and its settings, `meios::plugin_policy` (`refuse`,
-  `drop`) for `<plugin>` among them. So far it reads the name of the model and the names of its links. A document of
-  another version refuses with `unsupported_version`, one with another root with `unexpected_root`, and malformed XML
-  with `xml_parse_error`; a refused document gives the sink no call at all.
+- An SDF reader, `meios::basic_parser<meios::sdf_reader>` in `meios/sdf.h`, which reads the text of an SDF document of
+  version 1.8 to 1.12 into any sink. It is a target and an installed component of its own, `meios::sdf`, always built,
+  and needs no other than `core`, `model` and `io`. The new page `docs/sdf-profile.md` states every rule with its
+  diagnostic code, the settings, and where meios and libsdformat differ.
+  - It reads one model: its links with their inertials, visuals and collisions of a box, sphere, cylinder or mesh, the
+    diffuse color of a visual, and the ODE and Bullet friction of a collision. A mesh is found by the rules of URDF,
+    `model://` included. No default of the specification is filled in: a missing mass, inertia or size refuses, and
+    another value left out stays empty.
+  - Sensors of every type, foreign content, and valid SDF that meios does not model arrive at `on_extension` as located
+    trees. The last kind warns with `unsupported_element`; what only writes the specification's defaults is silent.
+  - It refuses what it could only misread: joints, frames and poses other than the identity, which are not read yet,
+    `<include>`, nested models, worlds, static models and further constructs with `unsupported_construct`, another version
+    with `unsupported_version`, another root with `unexpected_root`, and a pose it cannot read with `malformed_pose`. A
+    refused document gives the sink no call.
+  - A `<plugin>` refuses with `plugin_refused`, or is left out with a `plugin_dropped` warning under
+    `meios::plugin_policy::drop`. That setting, the strictness, the sources and the log are members of the
+    `meios::sdf_context` the reader is made with.
+  - The names, places and defaults it judges by are a table generated from the published SDFormat 1.12 specification.
+  - `load`, `load_into`, `flatten`, `bundle` and the command line take no SDF.
 - `meios::strictness` has a header of its own, `meios/diagnostic/strictness.h`. `meios/urdf/policy.h` includes it, so no
   code that uses it changes.
 

@@ -275,7 +275,7 @@ always be there to explain an empty prefix:
 ### Requesting components
 
 The installed config file publishes one component per module: `core`, `model`, `io`, `urdf`,
-`xacro`, `bundle`, `completion`, `scan-obj`, `scan-collada`, `scan-stl`, `scan-gltf`,
+`sdf`, `xacro`, `bundle`, `completion`, `scan-obj`, `scan-collada`, `scan-stl`, `scan-gltf`,
 `archive-zip`, `source-zip`, `eval-python`, `ros-package`, `yaml` and `cli`. Each is found if and
 only if the matching imported target came out of the package:
 

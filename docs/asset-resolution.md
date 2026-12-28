@@ -6,8 +6,13 @@ which spellings are accepted, what a relative one is measured against, what norm
 before anything touches the filesystem, what meios declines to reach, how long a resolved path stays
 valid, what happens when the file is simply absent, and what a document written back out carries.
 
+**An SDF mesh follows the same rules.** Its reference is the text of the `<uri>` in the `<mesh>`. An SDF
+document includes no other file here, so a relative one is looked for beside the document itself. The SDF
+reader asks only the source layers you give it: a package root in its context admits a path and finds
+none, as the [SDF profile](sdf-profile.md#calling-the-reader) says.
+
 One boundary, one page. What the surrounding document may legally contain is the
-[URDF profile](urdf-profile.md); what a `${…}` may evaluate to, and how `load_yaml` finds a
+[URDF profile](urdf-profile.md) or the [SDF profile](sdf-profile.md); what a `${…}` may evaluate to, and how `load_yaml` finds a
 configuration file, is [evaluation](evaluation.md). Acquiring a description package during your build
 is an unrelated mechanism for a different audience and shares nothing with anything described here —
 that is the [resource guide](resources-guide.md).
