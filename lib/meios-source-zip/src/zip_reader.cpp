@@ -119,6 +119,11 @@ bool zip_reader::unread() const
     return m_archive->source.failed || mz_zip_get_last_error(&m_archive->zip) == MZ_ZIP_ALLOC_FAILED;
 }
 
+std::uint64_t zip_reader::size() const
+{
+    return m_archive->zip.m_archive_size;
+}
+
 std::optional<std::uint64_t> zip_reader::count() const
 {
     return m_archive->opened ? std::optional<std::uint64_t>{mz_zip_reader_get_num_files(&m_archive->zip)} : std::nullopt;
@@ -136,7 +141,8 @@ std::optional<std::vector<zip_entry>> zip_reader::entries()
         mz_zip_archive_file_stat stat;
         if(!mz_zip_reader_file_stat(&m_archive->zip, number, &stat))
             return std::nullopt;
-        listed.push_back({full_name(m_archive->zip, number), stat.m_uncomp_size, number, stat.m_external_attr, stat.m_is_encrypted != MZ_FALSE, stat.m_is_supported != MZ_FALSE});
+        listed.push_back({full_name(m_archive->zip, number), stat.m_uncomp_size, stat.m_comp_size, number, stat.m_external_attr, stat.m_is_encrypted != MZ_FALSE,
+                          stat.m_is_supported != MZ_FALSE});
     }
     return listed;
 }

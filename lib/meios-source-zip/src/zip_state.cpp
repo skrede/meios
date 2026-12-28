@@ -66,7 +66,7 @@ void zip_state::read_index(const zip_layout &layout, const zip_options &options)
     std::optional<std::vector<zip_entry>> entries = m_reader.entries();
     if(!entries)
         return refuse_unreadable();
-    if(const expected<void, entry_refusal> valid = validate_entries(*entries, options); !valid)
+    if(const expected<void, entry_refusal> valid = validate_entries(*entries, m_reader.size(), options); !valid)
         return refuse(valid.error());
     expected<zip_index, entry_refusal> index = zip_index::read(m_reader, std::move(*entries), layout, m_damage);
     if(!index)

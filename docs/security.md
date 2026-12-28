@@ -55,6 +55,8 @@ archive:
   you set others. The folders that names imply and the archive does not list are held to the number of
   entries once more. A file is stopped at the size it declares, whatever its data holds. With
   `by_manifest()` a file below two nested packages is written for each, so the disk can take twice the total;
+- costs no more time than its size and your ceilings account for. Entries that share their compressed data,
+  which would be inflated once for each, refuse the archive;
 - cannot keep its scratch directory from being removed with the source. A name of more than 128 elements
   refuses the archive, since removing a deep enough tree can fail for want of open files.
 
@@ -73,12 +75,13 @@ the size of the archive and not by a ceiling.
 
 The promise is held by tests. `tests/fixtures/zip/hostile` holds archives with an escaping name, a link
 and the other kinds of refused entry, and `zip_source_hostile` requires each refusal. `zip_source_limits`
-and `zip_source_folders` judge every ceiling at its value and one above. `zip_source_fuzz` opens arbitrary
-bytes under the address sanitizer. It requires that nothing appears in the temporary directory beside the
-source's scratch directory, that a package holds no link and nothing over a ceiling, in bytes or in
-number, and that nothing is left behind. `zip_source_stack` and `zip_source_damage` hold a whole copy of
-the package below a refused one and require that the load refuses. What is refused, and how to change the
-ceilings, is in [loading from a zip archive](zip-source.md#what-is-refused).
+and `zip_source_folders` judge every ceiling at its value and one above, and `zip_source_overlap` does the
+same for the compressed bytes. `zip_source_fuzz` opens arbitrary bytes under the address sanitizer. It
+requires that nothing appears in the temporary directory beside the source's scratch directory, that a
+package holds no link and nothing over a ceiling, in bytes or in number, and that nothing is left behind.
+`zip_source_stack` and `zip_source_damage` hold a whole copy of the package below a refused one and
+require that the load refuses. What is refused, and how to change the ceilings, is in [loading from a zip
+archive](zip-source.md#what-is-refused).
 
 ### Accepted risks
 

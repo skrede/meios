@@ -54,6 +54,16 @@ private:
     std::uint64_t m_total_ceiling;
 };
 
+// Entries that share their data cost the time to inflate it once for each, which no ceiling on what is written bounds:
+// https://www.bamsoftware.com/hacks/zipbomb/
+std::optional<std::string> overlap_fault(std::uint64_t stored, std::uint64_t &left)
+{
+    if(stored > left)
+        return "with it the entries store more bytes than the archive holds, so their data overlap";
+    left -= stored;
+    return std::nullopt;
+}
+
 std::optional<entry_name_fault> portable_fault(std::string_view name)
 {
     const std::optional<entry_name_fault> fault = escaping_fault(name);
@@ -150,7 +160,7 @@ expected<void, entry_refusal> validate_count(std::uint64_t entries, const zip_op
             {diagnostic_code::archive_limit_exceeded, std::nullopt, "it holds " + std::to_string(entries) + " entries, over the ceiling of " + std::to_string(ceiling)});
 }
 
-expected<void, entry_refusal> validate_entries(const std::vector<zip_entry> &entries, const zip_options &options)
+expected<void, entry_refusal> validate_entries(const std::vector<zip_entry> &entries, std::uint64_t archive_bytes, const zip_options &options)
 {
     declared_sizes sizes(options);
     for(const zip_entry &entry : entries)
@@ -163,6 +173,8 @@ expected<void, entry_refusal> validate_entries(const std::vector<zip_entry> &ent
             return unexpected<entry_refusal>({diagnostic_code::archive_limit_exceeded, entry.name, std::move(*fault)});
         if(std::optional<std::string> fault = sizes.fault_of(entry.bytes))
             return unexpected<entry_refusal>({diagnostic_code::archive_limit_exceeded, entry.name, std::move(*fault)});
+        if(std::optional<std::string> fault = overlap_fault(entry.stored, archive_bytes))
+            return unexpected<entry_refusal>({diagnostic_code::archive_entry_refused, entry.name, std::move(*fault)});
     }
     // Before the collisions, whose search holds each folder in memory.
     if(std::optional<entry_refusal> implied = find_implied_past(entries, finite(options.entries, default_zip_entries)))

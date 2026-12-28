@@ -18,6 +18,7 @@ struct zip_entry
 {
     std::string name;
     std::uint64_t bytes;
+    std::uint64_t stored;
     std::uint32_t number;
     std::uint32_t attributes;
     bool encrypted;
@@ -55,6 +56,9 @@ public:
     // Whether the latest reading ended because the stream gave no bytes where it holds some, or for want of memory, and so
     // says nothing about the archive.
     bool unread() const;
+
+    // Of the whole archive, in bytes.
+    std::uint64_t size() const;
 
     // As the end of the archive states it, and empty where the stream holds no readable archive.
     std::optional<std::uint64_t> count() const;

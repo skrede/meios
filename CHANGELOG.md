@@ -128,9 +128,10 @@ changes onwards to a stable `v1.0.0` release.
     say, repeats the path it was given.
   - The archive is not trusted: [docs/security.md](docs/security.md#zip-archives) says what is promised about it. One bad
     entry refuses it whole, with `archive_entry_refused`. A symbolic link is such an entry, so a repository archive
-    holding one does not open. An archive over 1 GiB for a file, 4 GiB in total or 65,536 entries refuses with
-    `archive_limit_exceeded`; `meios::zip_options` changes the three ceilings. So does one whose names imply more
-    folders than the ceiling for entries without listing them, and one with a name of more than 128 elements.
+    holding one does not open. Entries that share their compressed data refuse it too. An archive over 1 GiB for a file,
+    4 GiB in total or 65,536 entries refuses with `archive_limit_exceeded`; `meios::zip_options` changes the three
+    ceilings. So does one whose names imply more folders than the ceiling for entries without listing them, and one with
+    a name of more than 128 elements.
   - A damaged file refuses its package, unless `zip_options::damage` is `zip_damage::refuses_entry`: then the package is
     served without it, with a warning, and only a load that uses the file refuses.
   - A refused archive or package refuses the load, through an optional include too, and no lower layer's copy is used

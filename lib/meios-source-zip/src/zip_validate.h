@@ -41,7 +41,7 @@ expected<void, entry_refusal> validate_count(std::uint64_t entries, const zip_op
 
 // Judges every entry before any is used. The first fault in archive order is the answer, and collisions between names
 // come after every fault of a single entry.
-expected<void, entry_refusal> validate_entries(const std::vector<zip_entry> &entries, const zip_options &options);
+expected<void, entry_refusal> validate_entries(const std::vector<zip_entry> &entries, std::uint64_t archive_bytes, const zip_options &options);
 
 }
 

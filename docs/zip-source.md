@@ -107,6 +107,9 @@ archive holds.
 package unpacks the whole package into a directory of its own under the system's temporary directory,
 and the source removes that directory with itself. A source in a stack lives as long as the stack.
 
+The directory stays behind where a file in it cannot be deleted, as on Windows while a program holds it open,
+and where the process is killed before the source is destroyed.
+
 So keep the stack for as long as you read the files a model names. A model that outlives its stack is
 still a complete model, but its `resolved_path` and `resolved_texture` name files that are gone. To keep
 an asset for longer, read it or copy it while the stack lives, or write the robot out with `bundle`.
@@ -137,6 +140,8 @@ description names it. The answer is the same on every operating system. The code
 - **A name of more than 128 elements,** the folders and the file counted. This one is refused with
   `archive_limit_exceeded`, and no option changes the limit: the source could not be sure to remove a deeper
   tree again.
+- **Entries that share their data.** The compressed sizes in the list may not add up to more than the size of
+  the archive, since the same bytes would then be unpacked again and again.
 - **Data meios does not read:** an encrypted entry, or one stored by a method other than deflate or none.
 
 An archive that is no zip, is cut off or cannot be opened or read is refused with `unreadable_archive`.
