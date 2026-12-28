@@ -37,12 +37,14 @@ void check_refused(const sdf_reading &out, diagnostic_code code, std::int32_t li
     CHECK_FALSE(meios::has(out.claims, meios::completeness::parsed));
 }
 
-void check_version_refused(const std::string &text)
+void check_version_refused(const std::string &text, std::string_view declared, std::string_view advice)
 {
     const sdf_reading out = read_sdf(text);
     check_refused(out, diagnostic_code::unsupported_version, 2);
+    CHECK(coded(out, diagnostic_code::unsupported_version, declared) == 1);
     CHECK(coded(out, diagnostic_code::unsupported_version, "1.8 to 1.12") == 1);
-    CHECK(coded(out, diagnostic_code::unsupported_version, "gz sdf -p") == 1);
+    CHECK(coded(out, diagnostic_code::unsupported_version, advice) == 1);
+    CHECK(coded(out, diagnostic_code::unsupported_version, "gz sdf -p") == (advice == "gz sdf -p FILE" ? 1 : 0));
 }
 
 }
@@ -85,20 +87,28 @@ TEST_CASE("the five versions from 1.8 to 1.12 are read", "[sdf][version]")
     }
 }
 
-TEST_CASE("every other version is refused with the range and the way to convert", "[sdf][version]")
+TEST_CASE("an older version is refused with the range and the way to convert", "[sdf][version]")
 {
-    for(const char *version : {"1.7", "1.13", "1.1", "1.80", "2.0", "abc", " 1.12", "1.12 ", ""})
+    for(const char *version : {"1.2", "1.3", "1.4", "1.5", "1.6", "1.7"})
     {
         CAPTURE(version);
-        check_version_refused(declaring(version));
+        check_version_refused(declaring(version), '\'' + std::string(version) + '\'', "gz sdf -p FILE");
     }
-    check_version_refused(rooted(""));
 }
 
-TEST_CASE("a refused version is named as the document declares it", "[sdf][version]")
+TEST_CASE("a version nothing converts is refused without the way to convert", "[sdf][version]")
 {
-    CHECK(coded(read_sdf(declaring("1.7")), diagnostic_code::unsupported_version, "'1.7'") == 1);
-    CHECK(coded(read_sdf(rooted("")), diagnostic_code::unsupported_version, "no version") == 1);
+    for(const char *version : {"1.0", "1.1", "1.13", "1.80", "2.0", "abc", " 1.12", "1.12 ", " 1.7"})
+    {
+        CAPTURE(version);
+        check_version_refused(declaring(version), '\'' + std::string(version) + '\'', "not supported, and no conversion applies");
+    }
+}
+
+TEST_CASE("a missing or empty version is refused as one its author has to state", "[sdf][version]")
+{
+    check_version_refused(rooted(""), "no version", "the author of the file has to state its version");
+    check_version_refused(declaring(""), "no version", "the author of the file has to state its version");
 }
 
 TEST_CASE("a root other than sdf is refused by the name it has", "[sdf]")

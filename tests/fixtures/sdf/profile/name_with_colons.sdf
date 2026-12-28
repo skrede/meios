@@ -1,0 +1,5 @@
+<sdf version="1.12">
+  <model name="arm::left">
+    <link name="arm::hand"/>
+  </model>
+</sdf>

@@ -108,8 +108,16 @@ generation is compared with it in CI.
 
 It reads documents that declare version 1.8, 1.9, 1.10, 1.11 or 1.12, all by the rules of 1.12. In the part
 read here, the later versions only add to the older ones. Any other version is refused, and so is a document
-that declares none. To convert an older file, let libsdformat's command line print it in a newer version:
-`gz sdf -p FILE`.
+that declares none.
+
+**To convert a file of version 1.2 to 1.7, let libsdformat print it**: `gz sdf -p FILE` writes it in the version of
+the installed libsdformat, which is 1.12 for the release above. Read its error stream, since the exit status does not
+report errors. The output also holds defaults for required values the file left out, such as the radius of a sphere,
+and meios cannot tell them from written ones.
+
+**No other version has a conversion.** Given such a file, the command reports an error and may still print the content
+unconverted and labeled 1.12, which meios would then read. A file that declares no version needs its author to say
+which one it follows.
 
 ## What is read
 
@@ -211,7 +219,7 @@ These are the defaults you should know when you read such a tree, from the speci
 | `<custom_rpy>` | 0 0 0 |
 | `<grav_dir_x>` | 1 0 0 |
 | `parent_frame` of these two | empty, which means the sensor's own frame |
-| `type` of a `<noise>` | `none` |
+| `type` of a `<noise>` | `none`, though the specification requires it |
 | every number in a `<noise>` | 0 |
 
 A sensor nested deeper than 128 levels is dropped with a `foreign_element_dropped` warning, and `parsed`
@@ -228,9 +236,9 @@ stands, as it does for such a tree in URDF. Look for the code if you rely on the
 | | `strictness::skip` | They are not reported. `parsed` is withdrawn through `withheld`. |
 | `on_missing` | `missing_asset::fail`, `warn`, `skip` | A mesh that is not there is an `unresolved_asset` error, a warning, or not reported. The model arrives in all three cases, and `deployment_complete` is withdrawn. |
 
-**`plugins` holds wherever a plugin stands**: in a model, a link, a visual or a sensor, in valid SDF that is not
-modeled, and directly in `<sdf>`, where the specification lists none. A plugin names code to load, which meios
-never does, so a robot that depends on one is not what the reader could give you. A dropped plugin is not
+**`plugins` holds wherever a plugin stands**: in a model, a visual or a sensor, in valid SDF that is not modeled, and
+also where the specification lists none, such as in a link or directly in `<sdf>`. A plugin names code to load, which
+meios never does, so a robot that depends on one is not what the reader could give you. A dropped plugin is not
 delivered as an extension either; a sensor or a visual arrives without it. Dropping one costs no claim. A
 plugin inside foreign content, or inside an element the reader does not know, belongs to that content: it is
 not judged, and arrives with it if that is delivered.
@@ -291,8 +299,8 @@ stands for a model in another file, which would be missing without a trace.
 
 **Names must be there.** A model, a link, a visual, a collision and a sensor need one, and two links of a model or
 two visuals, collisions or sensors of one link may not share one. Names are compared as exact bytes, so `Base` and
-`base` differ, and a visual may have the name of a collision. A name the specification reserves, such as `world`,
-is not refused.
+`base` differ, and a visual may have the name of a collision. meios accepts names that libsdformat refuses: the
+reserved ones, which are `world` and those of the form `__x__`, and names with `::` in them.
 
 **Text directly in an element that holds other elements is ignored without a report.** `<friction>0.5</friction>`
 in a `<surface>` sets nothing and says nothing.
@@ -305,22 +313,38 @@ each gives an `unknown_element` warning. The element is delivered whole all the 
 
 ## Where meios and libsdformat differ
 
-libsdformat is the reference implementation. This compares with its sources at the commit above.
+libsdformat is the reference implementation. This compares with its sources at the commit above, for a file loaded
+with the default settings. It writes its warnings to the console and does not return them with the errors.
 
 | Subject | libsdformat | meios |
 |---|---|---|
-| A file older than 1.12 | is converted on loading | versions from 1.8 are read by the rules of 1.12, older ones refused |
+| A file of version 1.2 to 1.7 | is converted on loading | refused |
+| A version it does not know | an error, but the content is still read as 1.12 | refused |
+| A `<robot>` document | is converted from URDF | refused; read it with the URDF reader |
+| `<sdf>` without a `<model>` | loads without an error | refused |
+| An error in the document | often returned beside a model | nothing is delivered, except where only a mesh reference is at fault |
 | `<include>` | the model is read and put in its place | refused |
-| Joints, frames, poses | read and resolved | refused, but for the identity pose |
+| Joints, frames, poses | read and checked; a pose is resolved when you ask for it | refused, but for the identity pose |
 | Worlds, actors, nested models, `<static>` | read | refused |
-| A required value that is missing | mostly filled with the default, without a report | refused |
+| A value that is left out and has a default, such as `<mass>`, `<size>` or `<mu>` | the default, without a report | refused in an inertial or a shape, otherwise empty; the scale of a mesh is 1 1 1 |
+| A missing name or sensor type, or a required value that is blank | an error, and no model | refused |
 | A link without an `<inertial>` | gets the default one | has none |
-| An element written twice where one is allowed | both are kept, without a report | refused |
-| A value outside the range the specification states | an error | friction, colors and dimensions are kept as declared |
+| `<inertial auto="true">` | computed from the collisions | refused |
+| An element written twice where one is allowed | the first one counts, without a report; a second `<model>` in `<sdf>` is an error | refused |
+| Two shapes in one `<geometry>` | one is taken, without a report | refused |
+| Text after a number, as in `1.5kg`, or a fourth number in a `<size>` | ignored without a report | refused |
+| `inf` or `nan` as a number | read | refused |
+| A value with a comment or an element inside it | the part before it, without a report | refused; a comment only if you do not [lower it](#settings) |
+| A negative `<mu>`, `<mu2>`, `<friction>` or `<friction2>`, or a color outside 0 to 1 | an error, and no model | kept as declared |
+| A dimension of zero or below | replaced by a default size, with a warning | kept as declared |
 | A `<diffuse>` of three numbers | read with an alpha of 1 | the same |
+| A mesh file | not looked for unless you ask | resolved, and reported if it is not there |
+| A reserved name, such as `world` | an error | accepted |
+| A name with `::` in it | an error, and no model | accepted |
 | An unknown element without a prefix | copied with a warning | dropped with a warning, or kept in the tree of a sensor or of valid SDF that is not modeled |
+| An unknown attribute without a prefix | dropped with a warning | the same as an unknown element |
 | Content with a prefix | copied without a report | delivered under its namespace, or dropped with a warning if the prefix is bound to none |
-| A `<plugin>` | handed to the program | refused, or dropped if you say so |
+| A `<plugin>` | given to the program as data; nothing is loaded | refused, or dropped if you say so |
 | Names of visuals and collisions | kept | checked, then lost |
 
 ## Rules
@@ -344,7 +368,7 @@ the rest of the model; most of what is dropped from the records is delivered as 
 | `<model>` | no `<link>` | refuse | `no_links` | `rule:links-required` |
 | `<model>`, `<link>`, `<visual>`, `<collision>`, `<sensor>` | a name that is missing or blank | refuse | `empty_name` | `rule:names-required` |
 | `<link>`, `<visual>`, `<collision>`, `<sensor>` | a name another one of the same kind and parent has | refuse | `duplicate_name` | `rule:names-unique` |
-| any named | a name the specification reserves | accept | — | `rule:reserved-names-pass` |
+| any named | a name the specification reserves, or one with `::` in it | accept | — | `rule:reserved-names-pass` |
 | `<sensor>` | a `type` that is missing or blank | refuse | `missing_required_field` | `rule:sensor-type-required` |
 | any | an element written twice where it may stand once | refuse | `unsupported_construct` | `rule:written-twice` |
 | any read | `<include>` | refuse | `unsupported_construct` | `rule:include-refused` |

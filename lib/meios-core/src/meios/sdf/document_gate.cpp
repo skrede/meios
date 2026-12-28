@@ -20,15 +20,27 @@ namespace
 // Compared as text: read as a number, 1.10 would be 1.1.
 constexpr std::array<std::string_view, 5> read_versions{"1.8", "1.9", "1.10", "1.11", "1.12"};
 
+// The older versions libsdformat 16.1 converts; its sdf/embedSdf.py leaves out the recipe for 1.0.
+constexpr std::array<std::string_view, 6> convertible_versions{"1.2", "1.3", "1.4", "1.5", "1.6", "1.7"};
+
+std::string version_refusal(std::string_view version)
+{
+    const std::string range = ", and versions 1.8 to 1.12 are read; ";
+    if(version.empty())
+        return "<sdf> declares no version" + range + "no conversion applies, and the author of the file has to state its version";
+    const std::string declared = "<sdf> declares version '" + std::string(version) + '\'' + range;
+    if(std::ranges::find(convertible_versions, version) != convertible_versions.end())
+        return declared + "`gz sdf -p FILE` prints it in the version of the installed libsdformat";
+    return declared + "this one is not supported, and no conversion applies";
+}
+
 bool admit_version(pugi::xml_node root, const sdf_input &in)
 {
-    const pugi::xml_attribute declared = root.attribute("version");
-    if(declared && std::ranges::find(read_versions, std::string_view(declared.value())) != read_versions.end())
+    const std::string_view version = root.attribute("version").value();
+    if(std::ranges::find(read_versions, version) != read_versions.end())
         return true;
-    const std::string found = declared ? "version '" + std::string(declared.value()) + '\'' : "no version";
-    bool ok                 = true;
-    report_structural(in.ctx, in.at(root), diagnostic_code::unsupported_version,
-                      "<sdf> declares " + found + ", and versions 1.8 to 1.12 are read; `gz sdf -p FILE` prints an older file in a newer version", ok);
+    bool ok = true;
+    report_structural(in.ctx, in.at(root), diagnostic_code::unsupported_version, version_refusal(version), ok);
     return ok;
 }
 

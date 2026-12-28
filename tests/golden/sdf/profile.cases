@@ -33,6 +33,7 @@ collision_name_twice.sdf	refuse	duplicate_name	names-unique	Two collisions of on
 sensor_name_twice.sdf	refuse	duplicate_name	names-unique	Two sensors of one link share a name.
 visual_and_collision_share_name.sdf	accept	-	names-unique	A visual and a collision of one link may share a name.
 reserved_name.sdf	accept	-	reserved-names-pass	A name the specification reserves.
+name_with_colons.sdf	accept	-	reserved-names-pass	The delimiter of nested names, which libsdformat refuses in a name.
 sensor_type_missing.sdf	refuse	missing_required_field	sensor-type-required	Nothing says what the sensor measures.
 inertial_twice.sdf	refuse	unsupported_construct	written-twice	Nothing says which of the two inertials holds.
 sensor_topic_twice.sdf	refuse	unsupported_construct	written-twice	The rule holds inside a sensor too.
