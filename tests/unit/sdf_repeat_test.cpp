@@ -1,3 +1,4 @@
+#include "sdf_tree.h"
 #include "sdf_fixture.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -38,6 +39,8 @@ const std::vector<repeated> &repeats()
             {"<gravity>", in_link("<gravity>true</gravity>\n<gravity>true</gravity>")},
             {"<static>", in_model("<static>false</static>\n<static>true</static><link name=\"base\"/>")},
             {"<topic>", in_sensor("<topic>a</topic>\n<topic>b</topic>")},
+            {"<imu>", in_sensor("<imu/>\n<imu/>")},
+            {"<image>", in_sensor("<camera name=\"left\"><image/>\n<image/></camera>")},
             {"<linear>", in_link("<velocity_decay><linear>0</linear>\n<linear>0</linear></velocity_decay>")},
     };
     return all;
@@ -93,6 +96,21 @@ TEST_CASE("elements that may stand any number of times do not refuse", "[sdf][re
         const sdf_reading out = read_sdf(text);
         CHECK(out.records.empty());
         CHECK_FALSE(out.sink.links.empty());
+    }
+}
+
+TEST_CASE("every camera of a sensor arrives, in document order and without a word", "[sdf][repeat]")
+{
+    const std::string cameras = "<camera name=\"left\"><horizontal_fov>1</horizontal_fov></camera><update_rate>30</update_rate><camera name=\"right\"/><camera name=\"right\"/>";
+    for(const char *type : {"multicamera", "camera"})
+    {
+        CAPTURE(type);
+        const sdf_reading out = read_sdf(in_link("<sensor name=\"eyes\" type=\"" + std::string(type) + "\">" + cameras + "</sensor>"));
+        CHECK(out.records.empty());
+        CHECK(out.claims == meios::all_claims);
+        REQUIRE(out.sink.extensions.size() == 1);
+        CHECK(written(out.sink.extensions.front()) ==
+              "sensor name='eyes' type='" + std::string(type) + "' (camera name='left' (horizontal_fov \"1\")) (update_rate \"30\") (camera name='right') (camera name='right')");
     }
 }
 

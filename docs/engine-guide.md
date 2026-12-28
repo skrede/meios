@@ -386,7 +386,8 @@ The SDF reader delivers foreign elements and attributes by the rules above, and 
 more, all with an empty `ns`:
 
 - **Every `<sensor>`**, whatever its type, without a diagnostic. The tree holds what the document says: no
-  default is filled in, and the `<pose>` is text.
+  default is filled in, and the `<pose>` is text. A sensor of several cameras holds one `<camera>` for
+  each.
 - **Valid SDF that meios does not model**, `<self_collide>` or `<light>` for example, each with one
   `unsupported_element` warning. A visual or collision whose shape has no record, a `<capsule>` say, arrives
   whole this way, as an extension of its link. An element that only writes defaults is not

@@ -78,7 +78,7 @@ private:
         const sdf_child *place = find_sdf_child(host.row, element.name());
         if(kind == sdf_class::plugin)
             m_walked.ok = settle_sdf_plugin(element, m_in) && m_walked.ok;
-        else if(place != nullptr && repeats(host, *place))
+        else if(place != nullptr && repeats(host, element, *place))
             refuse_sdf_repeat(element, m_in, m_walked.ok);
         else if(kind == sdf_class::refused)
             refuse_sdf_element(element, m_in, m_walked.ok);
@@ -92,9 +92,11 @@ private:
             warn_sdf_dropped(element, kind, m_in);
     }
 
-    static bool repeats(level &host, const sdf_child &place)
+    // sensor.sdf lists <camera> once, yet knows the type multicamera, whose sensors hold one for each camera.
+    static bool repeats(level &host, pugi::xml_node element, const sdf_child &place)
     {
-        const bool once = place.occurs != sdf_occurs::any && place.occurs != sdf_occurs::some;
+        const bool camera = place.name == "camera" && element.parent().name() == std::string_view("sensor");
+        const bool once   = !camera && place.occurs != sdf_occurs::any && place.occurs != sdf_occurs::some;
         return once && !host.seen.insert(place.name).second;
     }
 

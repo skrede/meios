@@ -1,0 +1,10 @@
+<sdf version="1.12">
+  <model name="sensor_two_cameras">
+    <link name="base">
+      <sensor name="stereo" type="multicamera">
+        <camera name="left"/>
+        <camera name="right"/>
+      </sensor>
+    </link>
+  </model>
+</sdf>

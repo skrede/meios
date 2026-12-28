@@ -39,6 +39,7 @@ sensor_type_missing.sdf	refuse	missing_required_field	sensor-type-required	Nothi
 inertial_twice.sdf	refuse	unsupported_construct	written-twice	Nothing says which of the two inertials holds.
 sensor_topic_twice.sdf	refuse	unsupported_construct	written-twice	The rule holds inside a sensor too.
 two_models.sdf	refuse	unsupported_construct	written-twice	A document holds one model.
+sensor_two_cameras.sdf	accept	-	written-twice	A sensor of several cameras holds one element for each.
 two_sensors.sdf	accept	-	written-twice	A link may have any number of sensors.
 include.sdf	refuse	unsupported_construct	include-refused	The included model would be missing.
 nested_model.sdf	refuse	unsupported_construct	nested-model-refused	The inner model would be missing.

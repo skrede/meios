@@ -272,7 +272,8 @@ body, by the same tests and tolerance as in [URDF](urdf-profile.md#where-this-pr
 A mass of zero with a tensor of zeros marks a link without a body and passes.
 
 **An element written twice where the specification allows it once is refused**, at the second one, in a sensor
-too. Nothing says which of the two holds.
+too. Nothing says which of the two holds. The one exception is the `<camera>` of a sensor: a sensor of the type
+`multicamera` holds one for each camera, so any number of them is delivered as written.
 
 **Blank means not written.** This goes for the text of an element and for an attribute. A required value is then
 missing, and an optional one is absent. So a blank `<static>`, `<kinematic>` or `placement_frame` passes. The
@@ -378,7 +379,7 @@ the rest of the model; most of what is dropped from the records is delivered as 
 | `<link>`, `<visual>`, `<collision>`, `<sensor>` | a name another one of the same kind and parent has | refuse | `duplicate_name` | `rule:names-unique` |
 | any named | a name the specification reserves, or one with `::` in it | accept | — | `rule:reserved-names-pass` |
 | `<sensor>` | a `type` that is missing or blank | refuse | `missing_required_field` | `rule:sensor-type-required` |
-| any | an element written twice where it may stand once | refuse | `unsupported_construct` | `rule:written-twice` |
+| any | an element written twice where it may stand once, a `<camera>` in a sensor aside | refuse | `unsupported_construct` | `rule:written-twice` |
 | any read | `<include>` | refuse | `unsupported_construct` | `rule:include-refused` |
 | `<model>` | a `<model>` in it | refuse | `unsupported_construct` | `rule:nested-model-refused` |
 | `<sdf>` | `<world>` | refuse | `unsupported_construct` | `rule:world-refused` |
