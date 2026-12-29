@@ -3,6 +3,7 @@
 #include "re_express.h"
 #include "read_joint.h"
 #include "sdf_detail.h"
+#include "world_link.h"
 #include "frame_graph.h"
 #include "joint_graph.h"
 
@@ -115,6 +116,9 @@ bool settle_frames(const sdf_walked &walked, std::vector<sdf_frame_node> nodes, 
     if(!place_sdf_parts(graph, tree, walked.links, read.links, in) || !joined || !frames)
         return false;
     read.frames = std::move(*frames);
+    // Comes after the links of the document, so that each of those keeps its place.
+    if(std::optional<link<double>> world = sdf_world_link(walked.joints, in))
+        read.links.push_back(std::move(*world));
     warn_free_roots(graph, tree, in);
     return true;
 }

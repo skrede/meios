@@ -93,10 +93,10 @@ bool is_identity(const authored_pose<double> &written)
 }
 
 sdf_frame_graph::sdf_frame_graph(std::vector<sdf_frame_node> nodes)
-        : m_body(nodes.size(), sdf_model_node)
-        , m_in_model(nodes.size(), sdf_identity_pose())
+        : m_body(nodes.size() + 1, sdf_model_node)
+        , m_in_model(nodes.size() + 1, sdf_identity_pose())
         , m_nodes(std::move(nodes))
-        , m_coincident(m_nodes.size(), sdf_model_node)
+        , m_coincident(m_nodes.size() + 1, sdf_model_node)
         , m_names()
 {
     for(std::size_t at = 0; at < m_nodes.size(); ++at)
@@ -114,6 +114,11 @@ std::optional<std::size_t> sdf_frame_graph::find(std::string_view name) const
     return found == m_names.end() ? std::nullopt : std::optional(found->second);
 }
 
+std::size_t sdf_frame_graph::world() const
+{
+    return m_nodes.size();
+}
+
 bool sdf_frame_graph::resolve(const sdf_frame_edges &edges, const sdf_input &in)
 {
     const followed attachments = outward(edges.attached);
@@ -126,6 +131,7 @@ bool sdf_frame_graph::resolve(const sdf_frame_edges &edges, const sdf_input &in)
         m_body[at] = edges.attached[at].to ? m_body[*edges.attached[at].to] : at;
     for(const std::size_t at : poses.order)
         measure(at, edges.measured[at].to.value_or(at));
+    place_world();
     return check_reach(edges.measured, in);
 }
 
@@ -144,7 +150,17 @@ std::size_t sdf_frame_graph::coincident(std::size_t at) const
     return m_coincident[at];
 }
 
-// The model keeps the identity whatever pose is written for it: that one places it in the world.
+void sdf_frame_graph::place_world()
+{
+    const std::optional<authored_pose<double>> &written = m_nodes[sdf_model_node].authored;
+    m_body[world()]                                     = world();
+    if(!written || is_identity(*written))
+        return;
+    m_in_model[world()]   = sdf_inverse(sdf_rigid(*written));
+    m_coincident[world()] = world();
+}
+
+// The model keeps the identity whatever pose is written for it: that one places the world.
 void sdf_frame_graph::measure(std::size_t at, std::size_t base)
 {
     const std::optional<authored_pose<double>> &written = m_nodes[at].authored;

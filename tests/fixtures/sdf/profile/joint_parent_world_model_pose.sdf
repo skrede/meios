@@ -1,0 +1,12 @@
+<sdf version="1.12">
+  <model name="joint_parent_world_model_pose">
+    <pose>1 2 0 0 0 0</pose>
+    <link name="base">
+      <pose>0 0 1 0 0 0</pose>
+    </link>
+    <joint name="anchor" type="fixed">
+      <parent>world</parent>
+      <child>base</child>
+    </joint>
+  </model>
+</sdf>

@@ -1,0 +1,16 @@
+<sdf version="1.12">
+  <model name="joint_parent_world_two_trees">
+    <link name="left"/>
+    <link name="right">
+      <pose>0 1 0 0 0 0</pose>
+    </link>
+    <joint name="left_anchor" type="fixed">
+      <parent>world</parent>
+      <child>left</child>
+    </joint>
+    <joint name="right_anchor" type="fixed">
+      <parent>world</parent>
+      <child>right</child>
+    </joint>
+  </model>
+</sdf>

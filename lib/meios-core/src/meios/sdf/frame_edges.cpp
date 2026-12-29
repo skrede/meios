@@ -50,13 +50,15 @@ std::string missing_frame(const sdf_frame_graph &graph, const std::string &name)
 {
     if(graph.find(name))
         return {};
-    return name == "world" ? "'world' is no frame of a model" : "no frame of the model is named '" + name + "'";
+    return name == sdf_world_name ? "'world' is no frame of a model" : "no frame of the model is named '" + name + "'";
 }
 
+// Only a <parent> is the world here, since the reader of a joint refuses a <child> that is.
 bool check_end(const sdf_frame_graph &graph, pugi::xml_node end, const sdf_input &in)
 {
-    bool ok = true;
-    if(const std::string fault = missing_frame(graph, element_text(end)); !fault.empty())
+    bool ok                = true;
+    const std::string name = element_text(end);
+    if(const std::string fault = missing_frame(graph, name); name != sdf_world_name && !fault.empty())
         report_structural(in.ctx, in.at(end), diagnostic_code::unknown_frame, '<' + std::string(end.name()) + "> of " + sdf_named(end.parent()) + " is refused: " + fault, ok);
     return ok;
 }
@@ -162,7 +164,8 @@ std::size_t sdf_base(const sdf_frame_graph &graph, const std::optional<authored_
 
 std::size_t sdf_joint_end(const sdf_frame_graph &graph, pugi::xml_node joint, const char *end)
 {
-    return graph.find(element_text(joint.child(end))).value();
+    const std::string name = element_text(joint.child(end));
+    return name == sdf_world_name ? graph.world() : graph.find(name).value();
 }
 
 }

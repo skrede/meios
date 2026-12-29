@@ -20,8 +20,8 @@ namespace meios::detail
 
 sdf_joint_graph::sdf_joint_graph(const sdf_frame_graph &frames)
         : m_frames(frames)
-        , m_joined(frames.nodes().size())
-        , m_parent(frames.nodes().size())
+        , m_joined(frames.world() + 1)
+        , m_parent(frames.world() + 1)
 {
     std::iota(m_joined.begin(), m_joined.end(), std::size_t{0});
 }

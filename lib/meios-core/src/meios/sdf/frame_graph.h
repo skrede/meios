@@ -29,6 +29,9 @@ struct sdf_frame_node
 // The model is the first node of a graph.
 constexpr std::size_t sdf_model_node = 0;
 
+// What the <parent> of a joint calls the world.
+constexpr std::string_view sdf_world_name = "world";
+
 // Leads to the frame that a pose is measured in or that a frame is attached to, or nowhere where a chain ends. A fault of
 // the edge is reported at the attribute that writes it, or at the element itself where the attribute is empty.
 struct sdf_frame_edge
@@ -57,6 +60,10 @@ public:
 
     std::optional<std::size_t> find(std::string_view name) const;
 
+    // One past the last node. The world is no frame of the model, so no name finds it, but it has a pose in the model: the
+    // inverse of the one written for the model.
+    std::size_t world() const;
+
     // False after a refusal. The functions below answer only once this was true.
     bool resolve(const sdf_frame_edges &edges, const sdf_input &in);
 
@@ -75,6 +82,8 @@ private:
     std::vector<std::size_t> m_coincident;
     std::map<std::string_view, std::size_t> m_names;
 
+    void place_world();
+
     void measure(std::size_t at, std::size_t base);
 
     bool check_reach(const std::vector<sdf_frame_edge> &edges, const sdf_input &in) const;
@@ -87,7 +96,7 @@ std::optional<sdf_frame_edges> find_sdf_edges(const sdf_frame_graph &graph, cons
 // The frame that a pose names, which has to be one of the graph, or the other one given where it names none.
 std::size_t sdf_base(const sdf_frame_graph &graph, const std::optional<authored_pose<double>> &written, std::size_t otherwise);
 
-// The frame that the <parent> or <child> of a joint names, which has to be one of the graph.
+// The frame that the <parent> or <child> of a joint names, which has to be one of the graph or its world.
 std::size_t sdf_joint_end(const sdf_frame_graph &graph, pugi::xml_node joint, const char *end);
 
 // For a pose of finite numbers that composes to one that is not finite. Reports at the owner itself where it has no pose.

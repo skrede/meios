@@ -103,4 +103,15 @@ if(MEIOS_BUILD_PROPERTY_TESTS)
         meios_warnings(sdf_rigid_pose_prop)
         catch_discover_tests(sdf_rigid_pose_prop TEST_PREFIX "sdf_rigid_pose_prop.")
     endif()
+
+    set(sdf_frame_prop_src ${CMAKE_CURRENT_SOURCE_DIR}/property/sdf_frame_prop.cpp)
+    if(EXISTS ${sdf_frame_prop_src})
+        add_executable(sdf_frame_prop ${sdf_frame_prop_src})
+        target_link_libraries(sdf_frame_prop
+            PRIVATE meios::core meios::model meios::io meios::sdf
+                rapidcheck rapidcheck_catch Catch2::Catch2WithMain)
+        meios_enable_coverage(sdf_frame_prop)
+        meios_warnings(sdf_frame_prop)
+        catch_discover_tests(sdf_frame_prop TEST_PREFIX "sdf_frame_prop.")
+    endif()
 endif()

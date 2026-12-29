@@ -1,0 +1,18 @@
+<sdf version="1.12">
+  <model name="joint_parent_world_twice">
+    <link name="base"/>
+    <link name="arm"/>
+    <joint name="anchor" type="fixed">
+      <parent>world</parent>
+      <child>base</child>
+    </joint>
+    <joint name="elbow" type="fixed">
+      <parent>base</parent>
+      <child>arm</child>
+    </joint>
+    <joint name="brace" type="fixed">
+      <parent>world</parent>
+      <child>arm</child>
+    </joint>
+  </model>
+</sdf>

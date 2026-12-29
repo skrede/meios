@@ -49,13 +49,13 @@ std::optional<joint_kind> read_kind(pugi::xml_node node, const sdf_input &in)
     return std::nullopt;
 }
 
-bool check_end(pugi::xml_node node, const char *end, std::string_view world_fault, const sdf_input &in)
+bool check_child(pugi::xml_node node, const sdf_input &in)
 {
-    const std::optional<std::string> name = require_sdf_text(node, end, diagnostic_code::unknown_frame, in);
+    const std::optional<std::string> name = require_sdf_text(node, "child", diagnostic_code::unknown_frame, in);
     bool ok                               = name.has_value();
     if(name == "world")
-        report_structural(in.ctx, in.at(node.child(end)), diagnostic_code::unsupported_construct,
-                          "the <" + std::string(end) + "> of " + sdf_named(node) + " is the world, " + std::string(world_fault), ok);
+        report_structural(in.ctx, in.at(node.child("child")), diagnostic_code::unsupported_construct, "the <child> of " + sdf_named(node) + " is the world, which no joint can hold",
+                          ok);
     return ok;
 }
 
@@ -69,8 +69,8 @@ std::optional<joint<double>> read_sdf_joint(pugi::xml_node node, const sdf_input
     const std::optional<joint_kind> kind = read_kind(node, in);
     out.kind                             = kind.value_or(joint_kind::fixed);
     bool ok                              = kind.has_value();
-    ok                                   = check_end(node, "parent", "and a joint to the world is not read yet", in) && ok;
-    ok                                   = check_end(node, "child", "which no joint can hold", in) && ok;
+    ok                                   = require_sdf_text(node, "parent", diagnostic_code::unknown_frame, in).has_value() && ok;
+    ok                                   = check_child(node, in) && ok;
     ok                                   = (!kind || !sdf_uses_axis(node) || read_sdf_axis(node, out, in)) && ok;
     ok                                   = read_sdf_pose(node, out.authored, in) && ok;
     return ok ? std::optional(out) : std::nullopt;

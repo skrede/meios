@@ -93,6 +93,18 @@ TEST_CASE("each link that nothing holds is warned about at its line, in document
     }
 }
 
+TEST_CASE("a tree that the world holds is not free, and one beside it is", "[sdf][free_root]")
+{
+    const std::string held = "<link name=\"base\"/><link name=\"tip\"/><joint name=\"anchor\" type=\"fixed\"><parent>world</parent><child>base</child></joint>"
+                             "<joint name=\"elbow\" type=\"fixed\"><parent>base</parent><child>tip</child></joint>";
+    CHECK(read_sdf(in_model(held)).free_roots.empty());
+    const sdf_reading out = read_sdf(in_model(held + "\n<link name=\"cart\"/>"));
+    CHECK(out.records.empty());
+    REQUIRE(out.free_roots.size() == 1);
+    CHECK(out.free_roots.front().loc.line == 2);
+    CHECK(out.free_roots.front().message.find("<link name='cart'>") != std::string::npos);
+}
+
 TEST_CASE("the warning says that the link is free and what does not arrive", "[sdf][free_root]")
 {
     const sdf_reading out = read_sdf(in_link(""));

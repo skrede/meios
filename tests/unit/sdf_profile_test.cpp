@@ -102,11 +102,12 @@ meios::completeness claims_after(std::string_view code)
     return meios::completeness::none;
 }
 
-// A link that no joint has as its child is free, and is warned about.
+// A link that no joint has as its child is free, and is warned about, except the one that stands for the world.
 bool delivered(const row_reading &read)
 {
     const sdf_recorder &sink = read.out.sink;
-    return read.out.errors == 0 && std::ranges::count(sink.calls, "finish") == 1 && read.out.free_roots.size() == sink.links.size() - sink.joints.size();
+    const auto links         = std::ranges::count_if(sink.links, [](const meios::link<double> &one) { return one.name != "world"; });
+    return read.out.errors == 0 && std::ranges::count(sink.calls, "finish") == 1 && read.out.free_roots.size() == static_cast<std::size_t>(links) - sink.joints.size();
 }
 
 }

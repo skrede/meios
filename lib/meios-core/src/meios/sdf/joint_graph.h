@@ -11,8 +11,8 @@
 namespace meios::detail
 {
 
-// What the joints of a model hold together: a tree for each link that is no joint's child. Links and joints go by their
-// place among the nodes of the frame graph, which has to be resolved and to outlive this.
+// What the joints of a model hold together: a tree for each link that is no joint's child, and one for the world. Links,
+// joints and the world go by their places in the frame graph, which has to be resolved and to outlive this.
 class sdf_joint_graph
 {
 public:

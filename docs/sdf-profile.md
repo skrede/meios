@@ -8,9 +8,10 @@ test holds that table to what the reader does.
 The reader takes one model: its links with their inertials, visuals, collisions, friction and sensors, each
 inertial, visual and collision at its place in the link, its [joints](#joints) with one axis or none, its [named frames](#named-frames),
 and the poses of the model, its links, joints and frames as they are written. A pose may be measured in
-[any link, joint or named frame of the model](#the-frame-a-pose-is-measured-in). As in URDF, what a link holds is
+[any link, joint or named frame of the model](#the-frame-a-pose-is-measured-in). A robot may be
+[joined to the world](#a-robot-joined-to-the-world). As in URDF, what a link holds is
 [expressed in the frame of the joint that holds it](#the-frame-a-record-is-expressed-in). **A document is refused if a joint of
-it has two axes, is a screw or a gearbox, follows another joint by a `<mimic>`, or has the world as its parent.** So is one
+it has two axes, is a screw or a gearbox, or follows another joint by a `<mimic>`.** So is one
 that includes another model or describes a world.
 Links that no joint holds arrive as separate trees, with a [warning for each](#links-that-nothing-holds).
 
@@ -150,6 +151,7 @@ which one it follows.
 | `<joint>` in `<model>` | `name` | `joint::name`; its line is in `joint::origin_loc` |
 | the same | `type`: `fixed`, `ball`, `revolute`, `continuous` or `prismatic` | `joint::kind` |
 | the same | `<parent>` and `<child>`, each the name of a link, joint or named frame, or `__model__` | `joint::parent` and `joint::child`, the links they [lead to](#joints) |
+| the same | `<parent>world</parent>` | `joint::parent` is `world`, a [link that is added](#a-robot-joined-to-the-world) |
 | `<axis>` of a revolute, continuous or prismatic joint | `<xyz>`, and its `expressed_in`, the name of a link, joint or named frame, or `__model__` | `joint::axis`, a [unit vector in the frame of the joint](#the-axis) |
 | `<limit>` in it | `<lower>`, `<upper>`, `<effort>`, `<velocity>` | `joint::limits`, with [a flag for each](#limits) |
 | `<dynamics>` in it | `<damping>`, `<friction>`, `<spring_stiffness>`, `<spring_reference>` | `joint::dyn` |
@@ -210,9 +212,9 @@ which is the identity unless a pose stands between them.
 itself is no link, and neither is a joint or a named frame, so `__model__` and the name of a `<joint>` or a `<frame>` are
 refused as well. White space around the name does not count.
 
-**The pose of the model moves nothing.** It arrives as written in `authored` of `__model__`, and no link, `origin` or
-`offset` holds it. A sink that ignores frames therefore gets the robot in its own coordinates, wherever the document puts
-it in the world.
+**The pose of the model arrives as written** in `authored` of `__model__`, and no `offset` holds it. Beyond that it moves one
+thing: the `origin` of a joint whose parent is [the world](#a-robot-joined-to-the-world). So a sink that ignores frames gets a
+robot that is joined to the world where the document puts it, and a free one in its own coordinates.
 
 If the `offset` of a frame is too large for a number, because a link stands too far away, the document is refused with
 `malformed_pose` at the pose.
@@ -260,7 +262,6 @@ warning tells you that its author may have meant another type.
 | `<parent>` or `<child>` is missing or blank | `missing_required_field` | the joint |
 | one that names nothing in the model, or is in pieces | `unknown_frame` | the element |
 | `<child>world</child>`: nothing holds the world | `unsupported_construct` | the element |
-| `<parent>world</parent>`, not read yet | `unsupported_construct` | the element |
 | a joint that moves has no `<axis>` | `missing_axis` | the joint |
 | its `<axis>` has no `<xyz>`, or a blank one | `missing_axis` | the `<axis>` |
 | an `<xyz>` of zeros | `zero_axis` | the `<xyz>` |
@@ -273,7 +274,42 @@ warning tells you that its author may have meant another type.
 
 **The links and joints of a model have to form trees.** The joints are taken in document order, and the first one whose two
 links already hang together, whichever way, closes a loop and is refused. So of two joints between the same two links the
-second one is refused. A joint that closes no loop, but holds a link that an earlier joint holds, is a second parent.
+second one is refused. A joint that closes no loop, but holds a link that an earlier joint holds, is a second parent. The world
+counts as a link here.
+
+#### A robot joined to the world
+
+A joint whose `<parent>` is `world` fixes the robot in its surroundings, or lets it move against them if the joint moves:
+
+```xml
+<model name="robot">
+  <pose>1 2 0 0 0 0</pose>
+  <link name="base"><pose>0 0 1 0 0 0</pose></link>
+  <joint name="anchor" type="fixed">
+    <parent>world</parent>
+    <child>base</child>
+  </joint>
+</model>
+```
+
+**meios adds a link named `world`**, so that the parent of the joint is a link like any other. It comes once however many joints
+name it, after all links of the document, and only if one does. It has no body, no visuals and no collisions, and
+no [frame record](#frames). Its `origin_loc` is the line of the first `<parent>` that names it. The document cannot have such a
+link itself, since the name is [reserved](#decisions-of-this-profile).
+
+**The `origin` of such a joint is its place in the world: the pose of the model, and in it the place of the joint.** In the example it
+is 1 2 1. The robot stands in the same place if its author writes 1 2 1 as the pose of the link and none for the model, or
+writes it for the joint and measures the link in that. Where the model has no pose, the origin is the place of the joint in the
+model.
+
+**For a consumer: a robot whose root is `world` is held there**, and by a fixed first joint it is fixed in place. Take that root for
+the origin of your scene. A robot with any other root is [free](#links-that-nothing-holds).
+
+A model may be **more than one tree**. The world may hold several of them, each by one joint, and all of these joints share the one
+link `world`. Two joints from the world into one tree close a loop, and the second one is refused. A tree that the world does not
+hold stays free beside the others.
+
+`world` is a parent and nothing else. It is no frame, so no pose, `attached_to` or `expressed_in` may name it, and no `<child>`.
 
 #### The axis
 
@@ -328,7 +364,7 @@ place of its own: its frame is that of the joint that holds it. **meios delivers
 the frame that everything of the link L is expressed in:
 
 - If a joint holds L, `F(L)` is the frame of that joint. If none does, it is the frame of L itself.
-- `joint::origin` is the place of the joint in `F` of its parent link.
+- `joint::origin` is the place of the joint in `F` of its parent link. `F` of the link `world` is the frame of the world.
 - `origin` of an inertial, a visual or a collision is its place in `F` of its link.
 - `offset` of a frame record is the place of that frame in `F` of its `body`.
 
@@ -402,9 +438,8 @@ The frame named may come later in the document, and may itself be measured in an
 A blank `relative_to` counts as not written.
 
 **Any other name is refused** with `unknown_frame`, at the attribute, in an `attached_to` as in a `relative_to`, and at the element
-in a `<parent>` or `<child>`. `world` is
-such a name, and so are the name of the model itself and that of a visual or a collision. No default takes the place
-of a missing frame.
+in a `<parent>` or `<child>`. `world` is such a name, except in a [`<parent>`](#a-robot-joined-to-the-world), and so are the name
+of the model itself and that of a visual or a collision. No default takes the place of a missing frame.
 
 **Names are compared by their bytes**, after the XML references in them are decoded: `Tool` and `tool` are two names, and
 so are an `é` written as one character and one written as an `e` with an accent. White space around a reference does not
@@ -424,8 +459,8 @@ A place that is too far away for a number is refused with `malformed_pose`, at t
 ### Links that nothing holds
 
 A link that no joint holds moves freely in its model. The model is delivered whole, and **each free link gives one
-`undelivered_data` warning at the line of the link**, in document order. That is every link that is no joint's child, so
-every model has one at least.
+`undelivered_data` warning at the line of the link**, in document order. That is every link of the document that is
+no joint's child, so every model has one at least, unless [the world holds](#a-robot-joined-to-the-world) all of its trees.
 The warning says what you do not get yet: no record marks the link as free, and its place in the model is not computed but
 arrives only as written, in `authored`. If you put several free links into one scene, place each by that pose, and by those
 of the frames it is measured in.
@@ -662,7 +697,7 @@ with the default settings. It writes its warnings to the console and does not re
 | `<mimic>` | read | refused |
 | The type of a joint in another letter case, such as `Fixed` or `Revolute` | read | refused |
 | A joint that closes a loop, or gives a link a second parent | read | refused |
-| A joint whose parent is `world` | read | refused |
+| A joint whose parent is `world` | read, and no link stands for the world | read, with a link `world` added |
 | What a child link holds | measured in the link | expressed in the frame of the joint that holds it, as in URDF |
 | Named frames | read and checked; a pose is resolved when you ask for it | the same, and resolved in `body` and `offset` |
 | `relative_to` | read, and resolved when you ask for it | resolved in `origin` and `offset` |
@@ -743,8 +778,9 @@ the rest of the model; most of what is dropped from the records is delivered as 
 | `<joint>` | `<sensor>` | deliver as an extension | — | `rule:joint-sensor` |
 | `<joint>` | a missing or blank `<parent>` or `<child>`, or both ends on one link | refuse | `missing_required_field`, `unsupported_construct` | `rule:joint-ends` |
 | `<child>` | `world` | refuse | `unsupported_construct` | `rule:joint-child-world` |
-| `<parent>` | `world`, not read yet | refuse | `unsupported_construct` | `rule:joint-parent-world` |
-| `<joint>` | it closes a loop | refuse | `unsupported_construct` | `rule:joint-loop` |
+| `<parent>` | `world` | accept, with the pose of the model in the origin of the joint | — | `rule:joint-parent-world` |
+| `<model>` | one joint or more whose parent is `world` | accept, and add one empty link `world` after the others | — | `rule:world-link` |
+| `<joint>` | it closes a loop, two joints from the world into one tree included | refuse | `unsupported_construct` | `rule:joint-loop` |
 | `<joint>` | an earlier joint holds its child link | refuse | `multiple_parents` | `rule:joint-second-parent` |
 | `<model>` | `<frame>`, attached to a link, to a joint, to another frame or to the model | accept, as a frame record | — | `rule:frame-delivered` |
 | `<inertial>` | an `auto` that is not false, a blank one included | refuse | `unsupported_construct` | `rule:auto-inertia-refused` |

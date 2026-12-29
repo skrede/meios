@@ -109,7 +109,7 @@ TEST_CASE("an end that is not written is refused at the joint", "[sdf][joint]")
         check_refused(in_model(links + "\n" + joint(body)), diagnostic_code::missing_required_field, "<child>");
 }
 
-TEST_CASE("an end that names no frame, is in pieces or is the world is refused at its element", "[sdf][joint]")
+TEST_CASE("an end that names no frame or is in pieces is refused at its element, and so is a child that is the world", "[sdf][joint]")
 {
     const std::string whole = "<parent>base</parent>";
     for(const std::string name : {"hand", "Arm", "robot::arm", "arm base"})
@@ -120,7 +120,7 @@ TEST_CASE("an end that names no frame, is in pieces or is the world is refused a
     for(const std::string split : {"<sim:x/>", "<?note?>", "<?child?>"})
         check_refused(in_model(links + joint(whole + "\n<child>a" + split + "rm</child>")), diagnostic_code::unknown_frame, "in pieces");
     check_refused(in_model(links + joint(whole + "\n<child> world </child>")), diagnostic_code::unsupported_construct, "<child> of <joint name='elbow'> is the world");
-    check_refused(in_model(links + joint("<child>arm</child>\n<parent>world</parent>")), diagnostic_code::unsupported_construct, "<parent> of <joint name='elbow'> is the world");
+    check_refused(in_model(links + joint("<parent>world</parent>\n<child>world</child>")), diagnostic_code::unsupported_construct, "which no joint can hold");
 }
 
 TEST_CASE("the unknown names of joints, poses and frames are reported in document order", "[sdf][joint]")

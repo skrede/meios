@@ -107,7 +107,7 @@ bool place_sdf_joints(const sdf_frame_graph &graph, const sdf_joint_graph &tree,
         const pugi::xml_node element = graph.nodes()[at].element;
         const std::size_t parent     = graph.body(sdf_joint_end(graph, element, "parent"));
         const std::size_t child      = sdf_joint_end(graph, element, "child");
-        one.parent                   = graph.nodes()[parent].name;
+        one.parent                   = parent == graph.world() ? sdf_world_name : graph.nodes()[parent].name;
         one.child                    = graph.nodes()[graph.body(child)].name;
         one.axis                     = turned_axis(graph, at, one.axis);
         ok                           = place_part(graph, {child, tree.frame_of(parent)}, element, one, in) && ok;
