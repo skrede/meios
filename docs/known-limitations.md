@@ -565,8 +565,8 @@ file yourself and give its text to the reader, as the [example](sdf-profile.md#c
 get what your sink keeps: no `model` is built, xacro in the text is not expanded, and nothing writes SDF.
 
 **The names of SDF visuals and collisions are checked and then lost.** Each has to have a name, unique in its
-link, and diagnostics use it, but the records have no member for it. A program that finds a collision by its
-name has to go by its position in `link::collisions` instead.
+link and not reserved by the format, and diagnostics use it, but the records have no member for it. A program
+that finds a collision by its name has to go by its position in `link::collisions` instead.
 
 **An SDF extension of `<sdf>` cannot be told from one of its `<model>`.** Both belong to the robot, with the
 same anchor, so a foreign element beside the model and one directly inside it look alike. Only the location
@@ -1746,7 +1746,7 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 | Asset references inside extensions are neither collected nor rewritten by `bundle` | `bundle_extension.a folder bundle keeps every extension and leaves the assets they name alone`, whose `<gazebo>` block names a file that exists in the package and is absent from the manifest. |
 | The SDF reader refuses joints, named frames and every pose but the identity | The `joint.sdf`, `frame.sdf`, `pose_offset.sdf` and `pose_relative_to.sdf` rows of `tests/golden/sdf/profile.cases`, driven by `sdf_profile.a refusing row gives an error with its code at a line, and the sink no call`, beside `sdf_pose.a pose that moves or turns its owner refuses the document`. The exempt pose: `sdf_pose.the pose of a sensor or of an unmodeled element is delivered and not judged`. |
 | An SDF document is read only from text you hold | `load_error.a non-<robot> root yields a load_error with a real location` for the refusal by `load`, whose fixture has an `<sdf>` root; it does not pin the code. **Nothing** for the other entry points, or for the absence of a writer and of an expansion of the text, but `sdf_vocabulary.content xacro should have expanded is unknown` holds that xacro left in it is dropped with a warning. |
-| The names of SDF visuals and collisions are checked and then lost | The check: `sdf_name.an absent, an empty and a blank name refuse at the element` and `sdf_name.a name used twice among siblings of one kind refuses at the second one`. **Nothing** for the loss, which is the absence of a member. |
+| The names of SDF visuals and collisions are checked and then lost | The check: `sdf_name.an absent, an empty and a blank name refuse at the element`, `sdf_name.a name used twice among siblings of one kind refuses at the second one` and `sdf_name.a name the format reserves refuses at the element`. **Nothing** for the loss, which is the absence of a member. |
 | An SDF extension of `<sdf>` cannot be told from one of its `<model>` | `sdf_anchor.content of the document and of the model belongs to the robot`, which pins one anchor for three pieces of each. |
 | An unreadable `<axis>` on a `fixed` or `floating` joint leaves a zero vector | `urdf_axis.a zero axis on a fixed joint loads clean through the whole entry point`, against `urdf_axis.a zero axis on a turning joint loads with one warning at a real location` and `urdf_axis.every joint kind that uses its axis loads a zero one with one warning`. |
 | An inertia tensor is checked for admissibility, never for plausibility | `urdf_inertia.*` — six cases over the tensor rules, including `a real tensor sits orders of magnitude inside the boundary`. That plausibility is unchecked is the absence those six leave. |

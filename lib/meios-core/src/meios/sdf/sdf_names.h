@@ -17,7 +17,8 @@ namespace meios::detail
 class sdf_names
 {
 public:
-    // False when the element has to have a name of its own, or a sensor its type, and does not. Any other element passes.
+    // False when the element has to have a name of its own that the format does not reserve, or a sensor its type, and does
+    // not. Any other element passes.
     bool admit(pugi::xml_node element, const sdf_input &in);
 
 private:

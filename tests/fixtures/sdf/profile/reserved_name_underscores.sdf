@@ -1,0 +1,5 @@
+<sdf version="1.12">
+  <model name="reserved_name_underscores">
+    <link name="__model__"/>
+  </model>
+</sdf>

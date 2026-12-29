@@ -308,8 +308,14 @@ stands for a model in another file, which would be missing without a trace.
 
 **Names must be there.** A model, a link, a visual, a collision and a sensor need one, and two links of a model or
 two visuals, collisions or sensors of one link may not share one. Names are compared as exact bytes, so `Base` and
-`base` differ, and a visual may have the name of a collision. meios accepts names that libsdformat refuses: the
-reserved ones, which are `world` and those of the form `__x__`, and names with `::` in them.
+`base` differ, and a visual may have the name of a collision.
+
+**A name the format reserves is refused**, on the same five elements and at every setting, with
+`reserved_frame_name`. These are `world`, every name of four characters or more that begins and ends with two
+underscores, such as `__model__`, and every name with `::` in it, which separates the names of nested models. White
+space around the name does not count here. The names inside a sensor, and in other content that is delivered and
+not read, are not judged: a `<light>`, a `<projector>` or a `<camera>` named `world` arrives with that name,
+though libsdformat refuses some of them.
 
 **Text directly in an element that holds other elements is ignored without a report.** `<friction>0.5</friction>`
 in a `<surface>` sets nothing and says nothing.
@@ -348,8 +354,7 @@ with the default settings. It writes its warnings to the console and does not re
 | A dimension of zero or below | replaced by a default size, with a warning | kept as declared |
 | A `<diffuse>` of three numbers | read with an alpha of 1 | the same |
 | A mesh file | not looked for unless you ask | resolved, and reported if it is not there |
-| A reserved name, such as `world` | an error | accepted |
-| A name with `::` in it | an error, and no model | accepted |
+| A reserved name, or one with `::` in it, in content meios delivers without reading it, such as a `<light>` | an error | delivered as written |
 | An unknown element without a prefix | copied with a warning | dropped with a warning, or kept in the tree of a sensor or of valid SDF that is not modeled |
 | An unknown attribute without a prefix | dropped with a warning | the same as an unknown element |
 | Content with a prefix | copied without a report | delivered under its namespace, or dropped with a warning if the prefix is bound to none |
@@ -377,7 +382,7 @@ the rest of the model; most of what is dropped from the records is delivered as 
 | `<model>` | no `<link>` | refuse | `no_links` | `rule:links-required` |
 | `<model>`, `<link>`, `<visual>`, `<collision>`, `<sensor>` | a name that is missing or blank | refuse | `empty_name` | `rule:names-required` |
 | `<link>`, `<visual>`, `<collision>`, `<sensor>` | a name another one of the same kind and parent has | refuse | `duplicate_name` | `rule:names-unique` |
-| any named | a name the specification reserves, or one with `::` in it | accept | — | `rule:reserved-names-pass` |
+| `<model>`, `<link>`, `<visual>`, `<collision>`, `<sensor>` | a name the format reserves, or one with `::` in it | refuse | `reserved_frame_name` | `rule:reserved-names-refused` |
 | `<sensor>` | a `type` that is missing or blank | refuse | `missing_required_field` | `rule:sensor-type-required` |
 | any | an element written twice where it may stand once, a `<camera>` in a sensor aside | refuse | `unsupported_construct` | `rule:written-twice` |
 | any read | `<include>` | refuse | `unsupported_construct` | `rule:include-refused` |

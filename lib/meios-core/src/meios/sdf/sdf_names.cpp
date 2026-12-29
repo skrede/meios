@@ -26,6 +26,18 @@ bool blank(pugi::xml_attribute attr)
     return trim_xml_space(attr.value()).empty();
 }
 
+// The names isReservedName and recursiveSiblingNoDoubleColonInNames of libsdformat refuse, which trims a name first.
+// Empty for any other.
+std::string_view reserved_fault(std::string_view written)
+{
+    const std::string_view name = trim_xml_space(written);
+    if(name.find("::") != std::string_view::npos)
+        return "holds '::', which the format keeps for the names of nested models";
+    if(name == "world" || (name.size() >= 4 && name.starts_with("__") && name.ends_with("__")))
+        return "is reserved by the format";
+    return {};
+}
+
 }
 
 bool sdf_names::admit(pugi::xml_node element, const sdf_input &in)
@@ -48,8 +60,10 @@ void sdf_names::take(pugi::xml_node element, const sdf_input &in, bool &ok)
     const std::string kind         = element.name();
     const pugi::xml_attribute name = element.attribute("name");
     if(blank(name))
-        report_structural(in.ctx, in.at(element), diagnostic_code::empty_name, '<' + kind + "> carries no name", ok);
-    else if(!m_taken[element.name()].insert(name.value()).second)
+        return report_structural(in.ctx, in.at(element), diagnostic_code::empty_name, '<' + kind + "> carries no name", ok);
+    if(const std::string_view fault = reserved_fault(name.value()); !fault.empty())
+        report_structural(in.ctx, in.at(element), diagnostic_code::reserved_frame_name, kind + " name '" + name.value() + "' " + std::string(fault), ok);
+    if(!m_taken[element.name()].insert(name.value()).second)
         report_structural(in.ctx, in.at(element), diagnostic_code::duplicate_name, kind + " name '" + name.value() + "' is declared twice", ok);
 }
 

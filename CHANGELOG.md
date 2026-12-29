@@ -170,8 +170,9 @@ changes onwards to a stable `v1.0.0` release.
     the model.
   - It refuses what it could only misread: joints, frames and poses other than the identity, which are not read yet,
     `<include>`, nested models, worlds, static models and further constructs with `unsupported_construct`, another version
-    with `unsupported_version`, another root with `unexpected_root`, and a pose it cannot read with `malformed_pose`. A
-    refused document gives the sink no call.
+    with `unsupported_version`, another root with `unexpected_root`, a pose it cannot read with `malformed_pose`, and a
+    name the format reserves, `world`, `__x__` or one with `::` in it, with `reserved_frame_name`. A refused document
+    gives the sink no call.
   - A `<plugin>` refuses with `plugin_refused`, or is left out with a `plugin_dropped` warning under
     `meios::plugin_policy::drop`. That setting, the strictness, the sources and the log are members of the
     `meios::sdf_context` the reader is made with.
@@ -220,7 +221,7 @@ changes onwards to a stable `v1.0.0` release.
   - `malformed_pose`: a pose that cannot be read, including a quaternion not of unit length.
   - `frame_cycle`: a frame whose placement refers back to itself, directly or through other frames.
   - `unknown_frame`: a reference to a frame that does not exist.
-  - `reserved_frame_name`: a reserved frame name, including a joint whose child is the world.
+  - `reserved_frame_name`: a name the format reserves, including a joint whose child is the world.
   - `missing_axis`: a joint kind that needs an axis, given none.
   - `unbound_prefix`: a namespace prefix with no declaration in scope.
   - `duplicate_expanded_attribute`: two attributes with the same namespace and local name.

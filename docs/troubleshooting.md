@@ -121,6 +121,7 @@ setting. The rule behind each code is in the [SDF profile](sdf-profile.md#rules)
 | Codes | What it means | What to do |
 |---|---|---|
 | `empty_name`, `duplicate_name`, `undeclared_link`, `dangling_mimic` | An identity or a reference in the document does not hold: a name absent, empty or blank; a name a second element already carries; a `<parent>` or `<child>` naming a link the document never declares; a `<mimic>` whose target is undeclared or is the joint itself. *In SDF* the first two also cover the names of visuals, collisions and sensors within their link. | Fix the document. These are refused at **every** policy setting — no setting softens them, because a reference to something never declared is exactly the input that turns into plausible physics if it is read anyway. [The profile](urdf-profile.md#rules) names the rule behind each one. |
+| `reserved_frame_name` | *In SDF* only. A model, a link, a visual, a collision or a sensor has a name the format keeps for itself: `world`, a name such as `__model__` that begins and ends with two underscores, or one with `::` in it. The message names it. It refuses at every setting and withdraws the parse claim. | Rename the element, and every reference to it. [The SDF profile](sdf-profile.md#decisions-of-this-profile) has the exact rule. |
 
 ### A field meios could not read
 

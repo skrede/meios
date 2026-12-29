@@ -81,6 +81,47 @@ TEST_CASE("one name may stand in two kinds, in two links and in another letter c
     check_silent(in_link(named("sensor", "a") + named("sensor", "A") + named("sensor", "a ")));
 }
 
+TEST_CASE("a name the format reserves refuses at the element", "[sdf][name]")
+{
+    for(const std::string kind : {"model", "link", "visual", "collision", "sensor"})
+    {
+        for(const std::string name : {"world", " world\t", "__model__", "__x__", "____", "_____"})
+            check_refused(holding(kind, " name=\"" + name + '"'), diagnostic_code::reserved_frame_name, kind + " name '");
+        for(const std::string name : {"arm::hand", "::", "::hand", "arm::", "world::__x__"})
+            check_refused(holding(kind, " name=\"" + name + '"'), diagnostic_code::reserved_frame_name, kind + " name '" + name + "' holds '::'");
+    }
+}
+
+TEST_CASE("a name that only resembles a reserved one passes", "[sdf][name]")
+{
+    for(const char *kind : {"model", "link", "visual", "collision", "sensor"})
+        for(const std::string name : {"World", "world_", "my world", "__", "___", "__x", "x__", "_x_", "__x__y", "a:b", ": :", "__root"})
+            check_silent(holding(kind, " name=\"" + name + '"'));
+}
+
+TEST_CASE("the shape and the plugins of an element do not keep its name from being judged", "[sdf][name]")
+{
+    const std::string left_out = in_link("\n<visual name=\"world\"><geometry><capsule/></geometry></visual>");
+    CHECK(coded(read_sdf(left_out), diagnostic_code::reserved_frame_name) == 1);
+    CHECK(read_sdf(left_out).sink.calls.empty());
+    const sdf_reading twice = read_sdf(in_model("<link name=\"world\"/>\n<link name=\"world\"/>"));
+    CHECK(coded(twice, diagnostic_code::reserved_frame_name) == 2);
+    CHECK(coded(twice, diagnostic_code::duplicate_name) == 1);
+}
+
+TEST_CASE("the names in a tree that is delivered are not judged", "[sdf][name]")
+{
+    for(const std::string name : {"world", "arm::lamp", "__x__"})
+    {
+        const std::string named_so = " name=\"" + name + "\"";
+        const std::string sensor   = "<sensor name=\"eye\" type=\"camera\"><camera" + named_so + "/></sensor>";
+        const sdf_reading out      = read_sdf(in_link(sensor + "<light type=\"point\"" + named_so + "/><sim:tag" + named_so + "/>"));
+        CHECK(out.errors == 0);
+        CHECK(coded(out, diagnostic_code::reserved_frame_name) == 0);
+        CHECK(out.sink.extensions.size() == 3);
+    }
+}
+
 TEST_CASE("a sensor without a type refuses at the sensor", "[sdf][name]")
 {
     for(const char *attributes : {"", " type=\"\"", " type=\" \""})
