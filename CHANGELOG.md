@@ -242,9 +242,16 @@ changes onwards to a stable `v1.0.0` release.
 - **Breaking.** `meios::emit_status::unwritable` is appended after `io_error`, the status of a model holding what URDF
   cannot express, so an exhaustive `switch` over it needs an arm too. `flatten` and `bundle` refuse a model holding a ball
   joint with `unwritable_joint_kind`, naming the joint, and write nothing.
+- `flatten` and `bundle` refuse a joint with a spring, or with a limit that is not finite, with an `unwritable_model` error
+  naming the joint, and write nothing. A limit that was not finite used to be written as `inf` or `nan`, which no reader
+  takes. A continuous joint is still written where it has no bound at all, without a `<limit>`, and where only its position
+  is unbounded, with a `<limit>` of `effort` and `velocity` alone.
 - **Breaking.** `meios::joint_limits` gains four members after `velocity`, so a brace initializer listing only the four
   bounds warns under `-Wextra` (`-Wmissing-field-initializers`). Value-initialize the record and assign its members, or
   name the new members too.
+- **Breaking.** `meios::dynamics` gains `spring_stiffness` and `spring_reference` after `friction`, so a brace initializer
+  listing only `damping` and `friction` warns under `-Wextra` (`-Wmissing-field-initializers`). Value-initialize the record
+  and assign its members, or name the new members too. URDF has no spring, so its reader leaves both at 0.
 - **Breaking.** `meios::extension` is redefined in place as a located element tree keyed by namespace URI and local
   name: `kind`, `ns`, `local`, `attributes` (each an `extension_attribute` with its own namespace, local name, value and
   location), `children` (`extension_node`, nested to any depth), `text`, `loc` and `anchor` (an `extension_anchor`).

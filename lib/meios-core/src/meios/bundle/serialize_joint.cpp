@@ -5,8 +5,12 @@
 
 #include "meios/xacro/detail/numeric.h"
 
+#include "meios/diagnostic/diagnostic_code.h"
+
 #include <pugixml.hpp>
 
+#include <cmath>
+#include <limits>
 #include <string>
 #include <optional>
 
@@ -38,11 +42,55 @@ bool needs_axis(joint_kind kind)
         || kind == joint_kind::prismatic || kind == joint_kind::planar;
 }
 
-void append_limits(pugi::xml_node parent, const joint_limits<double> &lim)
+// A NaN is not equal to 0, so it counts as a spring too.
+bool has_spring(const dynamics<double> &dyn)
 {
+    return dyn.spring_stiffness != 0.0 || dyn.spring_reference != 0.0;
+}
+
+enum class limit_form
+{
+    whole,
+    rates,
+    absent
+};
+
+// URDF requires the effort and the velocity of a <limit>, and lets a continuous joint leave out the position bounds.
+limit_form form_of(joint_kind kind, const joint_limits<double> &lim)
+{
+    constexpr double unbounded = std::numeric_limits<double>::infinity();
+    if(kind != joint_kind::continuous || lim.lower != -unbounded || lim.upper != unbounded)
+        return limit_form::whole;
+    return lim.effort == unbounded && lim.velocity == unbounded ? limit_form::absent : limit_form::rates;
+}
+
+std::optional<std::string> unwritable_bound(joint_kind kind, const joint_limits<double> &lim)
+{
+    const limit_form form = form_of(kind, lim);
+    if(form == limit_form::absent)
+        return std::nullopt;
+    if(form == limit_form::whole && !std::isfinite(lim.lower))
+        return "lower";
+    if(form == limit_form::whole && !std::isfinite(lim.upper))
+        return "upper";
+    if(!std::isfinite(lim.effort))
+        return "effort";
+    if(!std::isfinite(lim.velocity))
+        return "velocity";
+    return std::nullopt;
+}
+
+void append_limits(pugi::xml_node parent, joint_kind kind, const joint_limits<double> &lim)
+{
+    const limit_form form = form_of(kind, lim);
+    if(form == limit_form::absent)
+        return;
     pugi::xml_node node = parent.append_child("limit");
-    node.append_attribute("lower").set_value(print_double(lim.lower).c_str());
-    node.append_attribute("upper").set_value(print_double(lim.upper).c_str());
+    if(form == limit_form::whole)
+    {
+        node.append_attribute("lower").set_value(print_double(lim.lower).c_str());
+        node.append_attribute("upper").set_value(print_double(lim.upper).c_str());
+    }
     node.append_attribute("effort").set_value(print_double(lim.effort).c_str());
     node.append_attribute("velocity").set_value(print_double(lim.velocity).c_str());
 }
@@ -83,7 +131,7 @@ void append_calibration(pugi::xml_node parent, const calibration<double> &calib)
 void append_extras(pugi::xml_node node, const joint<double> &edge)
 {
     if(edge.limits)
-        append_limits(node, *edge.limits);
+        append_limits(node, edge.kind, *edge.limits);
     if(edge.couple)
         append_mimic(node, *edge.couple);
     if(edge.dyn)
@@ -94,6 +142,19 @@ void append_extras(pugi::xml_node node, const joint<double> &edge)
         append_calibration(node, *edge.calib);
 }
 
+}
+
+std::optional<joint_refusal> joint_fault(const joint<double> &edge)
+{
+    const std::string owner = "joint '" + edge.name + "'";
+    if(edge.kind == joint_kind::ball)
+        return joint_refusal{diagnostic_code::unwritable_joint_kind, owner + " is a ball joint, and URDF has no ball joint"};
+    if(edge.dyn && has_spring(*edge.dyn))
+        return joint_refusal{diagnostic_code::unwritable_model, owner + " has a spring, and URDF has no spring"};
+    const std::optional<std::string> bound = edge.limits ? unwritable_bound(edge.kind, *edge.limits) : std::nullopt;
+    if(bound)
+        return joint_refusal{diagnostic_code::unwritable_model, "the " + *bound + " limit of " + owner + " is not finite, and URDF has no infinite limit"};
+    return std::nullopt;
 }
 
 void append_joint(pugi::xml_node parent, const joint<double> &edge)

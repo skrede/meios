@@ -33,6 +33,8 @@ struct dynamics
 {
     Scalar damping;
     Scalar friction;
+    Scalar spring_stiffness;
+    Scalar spring_reference;
 };
 
 template <typename Scalar = double>

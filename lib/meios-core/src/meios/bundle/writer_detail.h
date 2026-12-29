@@ -12,6 +12,8 @@
 #include "meios/math/transform.h"
 #include "meios/math/rotations.h"
 
+#include "meios/diagnostic/diagnostic_code.h"
+
 #include <pugixml.hpp>
 
 #include <map>
@@ -71,6 +73,15 @@ void rewrite_references(pugi::xml_node node, const std::map<std::string, std::st
 void append_link(pugi::xml_node parent, const link<double> &node,
                  std::vector<reference_record> &refs);
 
+struct joint_refusal
+{
+    diagnostic_code code;
+    std::string reason;
+};
+
+std::optional<joint_refusal> joint_fault(const joint<double> &edge);
+
+// The joint has passed joint_fault.
 void append_joint(pugi::xml_node parent, const joint<double> &edge);
 
 }

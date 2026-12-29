@@ -99,8 +99,8 @@ inline void add(leaves &out, const std::string &at, const meios::mimic &item)
 
 inline void add(leaves &out, const std::string &at, const meios::dynamics<> &item)
 {
-    const auto &[damping, friction] = item;
-    fields(out, at, {"damping", "friction"}, damping, friction);
+    const auto &[damping, friction, spring_stiffness, spring_reference] = item;
+    fields(out, at, {"damping", "friction", "spring_stiffness", "spring_reference"}, damping, friction, spring_stiffness, spring_reference);
 }
 
 inline void add(leaves &out, const std::string &at, const meios::safety_controller<> &item)

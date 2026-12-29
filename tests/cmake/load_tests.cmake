@@ -86,7 +86,7 @@ if(TARGET silent_default_test)
     target_sources(silent_default_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/silent_default_relative_test.cpp)
 endif()
 
-foreach(stem IN ITEMS bundle_writer bundle_writer_pkg bundle_scanner bundle_checked_assets bundle_closure
+foreach(stem IN ITEMS bundle_writer bundle_writer_joint bundle_writer_pkg bundle_scanner bundle_checked_assets bundle_closure
         bundle_extension bundle_model_uri bundle_layout
         bundle_rebased flatten_rebased load_uri_criteria)
     set(bundle_test_src ${CMAKE_CURRENT_SOURCE_DIR}/unit/${stem}_test.cpp)
@@ -104,6 +104,9 @@ foreach(stem IN ITEMS bundle_writer bundle_writer_pkg bundle_scanner bundle_chec
 endforeach()
 if(TARGET bundle_writer_test)
     target_sources(bundle_writer_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/bundle_writer_escape_test.cpp)
+endif()
+if(TARGET bundle_writer_joint_test)
+    target_sources(bundle_writer_joint_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/bundle_writer_limits_test.cpp)
 endif()
 if(TARGET bundle_writer_pkg_test)
     target_sources(bundle_writer_pkg_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/bundle_writer_pkg_robot_test.cpp)

@@ -103,11 +103,9 @@ void urdf_writer::on_link(const link<double> &node)
 void urdf_writer::on_joint(const joint<double> &edge)
 {
     warn_empty(edge.name);
-    if(edge.kind == joint_kind::ball)
+    if(const std::optional<detail::joint_refusal> refusal = detail::joint_fault(edge))
     {
-        m_log.log(level::error, diagnostic_code::unwritable_joint_kind,
-                  edge.origin_loc.value_or(source_location{ m_bundle_name, 0, 0 }),
-                  "joint '" + edge.name + "' is a ball joint, and URDF has no ball joint");
+        m_log.log(level::error, refusal->code, edge.origin_loc.value_or(source_location{ m_bundle_name, 0, 0 }), refusal->reason);
         m_result.status = emit_status::unwritable;
         return;
     }
