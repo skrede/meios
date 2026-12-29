@@ -1,0 +1,17 @@
+<sdf version="1.12">
+  <model name="joint_continuous">
+    <link name="base"/>
+    <link name="arm"/>
+    <joint name="shoulder" type="continuous">
+      <parent>base</parent>
+      <child>arm</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <limit>
+          <effort>5</effort>
+          <velocity>10</velocity>
+        </limit>
+      </axis>
+    </joint>
+  </model>
+</sdf>

@@ -52,10 +52,11 @@ constexpr refused_name refused_names[] = {
         {"model", "joint", admitted::a_type_that_is_read, "which are not read, and without it the links would come apart"},
         {"model", "static", admitted::a_false_value, "it is not false, and a model fixed to the world is not modeled"},
         {"link", "kinematic", admitted::a_false_value, "it is not false, and a link that no force moves is not modeled"},
+        {"axis", "mimic", admitted::nothing, "it ties the joint to another one, which is not read yet, and without it the joint would move freely"},
 };
 
-// Those that joint.sdf lists, but the two that are read. Any other word is no type, which the reader of the joint reports.
-constexpr std::string_view refused_joint_types[] = {"continuous", "revolute", "gearbox", "revolute2", "prismatic", "screw", "universal"};
+// Those that joint.sdf lists and no record holds. Any other word is no type, which the reader of the joint reports.
+constexpr std::string_view refused_joint_types[] = {"screw", "gearbox", "revolute2", "universal"};
 
 std::string_view joint_type(pugi::xml_node joint)
 {

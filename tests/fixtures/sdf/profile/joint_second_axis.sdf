@@ -1,0 +1,22 @@
+<sdf version="1.12">
+  <model name="joint_second_axis">
+    <link name="base"/>
+    <link name="arm"/>
+    <joint name="shoulder" type="revolute">
+      <parent>base</parent>
+      <child>arm</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <limit>
+          <lower>-1.5</lower>
+          <upper>1.5</upper>
+          <effort>20</effort>
+          <velocity>2</velocity>
+        </limit>
+      </axis>
+      <axis2>
+        <xyz>1 0 0</xyz>
+      </axis2>
+    </joint>
+  </model>
+</sdf>

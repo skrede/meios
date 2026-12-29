@@ -1,6 +1,7 @@
 #include "sdf_tree.h"
 #include "sdf_fixture.h"
 #include "sdf_placement.h"
+#include "sdf_axis_fixture.h"
 
 #include "meios/sdf/sdf_table.h"
 
@@ -8,6 +9,7 @@
 
 #include <string>
 #include <vector>
+#include <utility>
 #include <algorithm>
 
 using meios::diagnostic_code;
@@ -36,11 +38,6 @@ const std::vector<unused> without_use = {
         {"axis2", axis_defaults, "<limit><effort>5</effort></limit>"},
         {"physics", "<ode><cfm_damping>0</cfm_damping></ode>", "<provide_feedback>true</provide_feedback>"},
 };
-
-std::string element(const std::string &name, const std::string &content)
-{
-    return "<" + name + ">" + content + "</" + name + ">";
-}
 
 void check_warned(const std::string &text, const std::string &name)
 {
@@ -133,6 +130,41 @@ TEST_CASE("an element without a use in the joint is silent as long as it only wr
             check_silent(in_joint(element(one.name, one.fallback), type));
             check_warned(in_joint(element(one.name, one.statement), type), one.name);
         }
+}
+
+TEST_CASE("a joint that moves about one axis has no use for the same elements but that axis", "[sdf][joint]")
+{
+    const std::string one_axis = "<axis><xyz>0 0 1</xyz></axis>";
+    for(const std::string &type : moving_types)
+        for(const unused &one : without_use)
+        {
+            if(one.name == "axis")
+                continue;
+            check_silent(in_joint(one_axis + element(one.name, one.fallback), type));
+            check_warned(in_joint(one_axis + element(one.name, one.statement), type), one.name);
+        }
+}
+
+TEST_CASE("the spring at the stop of a joint is silent as the default, and carried as anything else", "[sdf][joint]")
+{
+    for(const std::string &type : moving_types)
+        for(const auto &[name, fallback] : {std::pair{"stiffness", "1e8"}, std::pair{"dissipation", "1.0"}})
+        {
+            check_silent(in_axis(element("limit", element(name, fallback)), type));
+            const sdf_reading out = read_sdf(in_axis("<limit><lower>1</lower>" + element(name, "5") + "</limit>", type));
+            CHECK((out.records.size() == 1 && coded(out, diagnostic_code::unsupported_element, "<" + std::string(name) + ">") == 1));
+            CHECK(placed(out) == std::vector<std::string>{std::string(name) + " @ joint:elbow:0:axis/limit"});
+        }
+}
+
+TEST_CASE("foreign content of an axis that is read keeps its place in the joint", "[sdf][joint]")
+{
+    const std::string body = "<axis sim:a=\"1\"><xyz sim:b=\"1\">0 0 1</xyz><limit><sim:c/><upper sim:d=\"1\">2</upper></limit><dynamics><sim:e/></dynamics></axis>";
+    const sdf_reading out  = read_sdf(in_joint(body, "revolute"));
+    CHECK(out.records.empty());
+    CHECK(placed(out) ==
+          std::vector<std::string>{"a @ joint:elbow:0:axis", "b @ joint:elbow:0:axis/xyz", "c @ joint:elbow:0:axis/limit", "d @ joint:elbow:0:axis/limit/upper",
+                                   "e @ joint:elbow:0:axis/dynamics"});
 }
 
 TEST_CASE("an axis without a use arrives as the tree the document has", "[sdf][joint]")

@@ -86,6 +86,14 @@ vector3<double> sdf_turned(const rotation_matrix &turn, const vector3<double> &v
     return {along(turn[0]), along(turn[1]), along(turn[2])};
 }
 
+vector3<double> sdf_unit_vector(const vector3<double> &v)
+{
+    const double largest = std::max({std::abs(v.x), std::abs(v.y), std::abs(v.z)});
+    const vector3<double> scaled{v.x / largest, v.y / largest, v.z / largest};
+    const double norm = std::sqrt(scaled.x * scaled.x + scaled.y * scaled.y + scaled.z * scaled.z);
+    return {scaled.x / norm, scaled.y / norm, scaled.z / norm};
+}
+
 rigid_pose sdf_composed(const rigid_pose &outer, const rigid_pose &inner)
 {
     rigid_pose out{{}, sum(outer.shift, sdf_turned(outer.turn, inner.shift))};

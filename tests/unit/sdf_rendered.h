@@ -33,7 +33,9 @@ std::string shown(const meios::rgba<double> &one);
 std::string shown(const meios::surface<double> &one);
 std::string shown(const meios::inertial<double> &one);
 std::string shown(const meios::material<double> &one);
+std::string shown(const meios::dynamics<double> &one);
 std::string shown(const meios::ode_friction<double> &one);
+std::string shown(const meios::joint_limits<double> &one);
 std::string shown(const meios::authored_pose<double> &one);
 std::string shown(const meios::bullet_friction<double> &one);
 
@@ -121,10 +123,22 @@ inline std::string shown(const meios::frame<double> &one)
             spot(one.origin_loc.value_or(meios::source_location{}));
 }
 
+inline std::string shown(const meios::joint_limits<double> &one)
+{
+    const auto bound = [](double value, bool defaulted) { return shown(value) + (defaulted ? "defaulted " : "written "); };
+    return "limits " + bound(one.lower, one.lower_defaulted) + bound(one.upper, one.upper_defaulted) + bound(one.effort, one.effort_defaulted) +
+            bound(one.velocity, one.velocity_defaulted);
+}
+
+inline std::string shown(const meios::dynamics<double> &one)
+{
+    return "dynamics " + shown(one.damping) + shown(one.friction) + shown(one.spring_stiffness) + shown(one.spring_reference);
+}
+
 inline std::string shown(const meios::joint<double> &one)
 {
     return "joint " + shown(one.name) + std::to_string(static_cast<std::int32_t>(one.kind)) + " from " + shown(one.parent) + "to " + shown(one.child) + shown(one.origin) +
-            shown(one.axis) + shown(one.authored) + spot(one.origin_loc.value_or(meios::source_location{}));
+            shown(one.axis) + shown(one.limits) + shown(one.dyn) + shown(one.authored) + spot(one.origin_loc.value_or(meios::source_location{}));
 }
 
 inline std::string shown(const meios::captured_diagnostic &one)

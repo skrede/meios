@@ -1,0 +1,23 @@
+<sdf version="1.12">
+  <model name="joint_axis_expressed_in">
+    <link name="base"/>
+    <link name="arm"/>
+    <frame name="tool">
+      <pose degrees="true">0 0 0 90 0 0</pose>
+    </frame>
+    <joint name="shoulder" type="revolute">
+      <parent>base</parent>
+      <child>arm</child>
+      <pose degrees="true">0 0 0.5 0 0 90</pose>
+      <axis>
+        <xyz expressed_in="tool">0 0 2</xyz>
+        <limit>
+          <lower>-1.5</lower>
+          <upper>1.5</upper>
+          <effort>20</effort>
+          <velocity>2</velocity>
+        </limit>
+      </axis>
+    </joint>
+  </model>
+</sdf>

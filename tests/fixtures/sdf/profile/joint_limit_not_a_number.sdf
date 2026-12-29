@@ -1,0 +1,17 @@
+<sdf version="1.12">
+  <model name="joint_limit_not_a_number">
+    <link name="base"/>
+    <link name="arm"/>
+    <joint name="shoulder" type="revolute">
+      <parent>base</parent>
+      <child>arm</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <limit>
+          <lower>-1.5</lower>
+          <upper>nan</upper>
+        </limit>
+      </axis>
+    </joint>
+  </model>
+</sdf>

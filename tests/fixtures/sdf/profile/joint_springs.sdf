@@ -1,0 +1,19 @@
+<sdf version="1.12">
+  <model name="joint_springs">
+    <link name="base"/>
+    <link name="arm"/>
+    <joint name="shoulder" type="revolute">
+      <parent>base</parent>
+      <child>arm</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <dynamics>
+          <damping>0.1</damping>
+          <friction>0.2</friction>
+          <spring_reference>0.5</spring_reference>
+          <spring_stiffness>40</spring_stiffness>
+        </dynamics>
+      </axis>
+    </joint>
+  </model>
+</sdf>

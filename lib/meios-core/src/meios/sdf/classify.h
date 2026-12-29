@@ -65,6 +65,9 @@ bool sdf_reads(std::string_view parent, std::string_view child);
 
 bool sdf_reads_attribute(std::string_view element, std::string_view attribute);
 
+// Whether the type of the joint gives its <axis> a meaning. One the format does not have does too, and refuses later.
+bool sdf_uses_axis(pugi::xml_node joint);
+
 // Every number of the text, or nothing when one cannot be read. Infinity can, since the specification writes it as a
 // default.
 std::optional<std::vector<double>> sdf_numbers(std::string_view text);

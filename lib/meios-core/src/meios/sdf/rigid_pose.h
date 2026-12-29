@@ -29,6 +29,9 @@ rigid_pose sdf_inverse(const rigid_pose &one);
 
 vector3<double> sdf_turned(const rotation_matrix &turn, const vector3<double> &v);
 
+// For any vector of finite numbers but the zero vector, however long or short.
+vector3<double> sdf_unit_vector(const vector3<double> &v);
+
 // A quaternion need not be of unit length, only not zero.
 rigid_pose sdf_rigid(const authored_pose<double> &written);
 

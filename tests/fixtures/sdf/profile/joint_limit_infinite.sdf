@@ -1,0 +1,19 @@
+<sdf version="1.12">
+  <model name="joint_limit_infinite">
+    <link name="base"/>
+    <link name="arm"/>
+    <joint name="shoulder" type="revolute">
+      <parent>base</parent>
+      <child>arm</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <limit>
+          <lower>-inf</lower>
+          <upper>inf</upper>
+          <effort>inf</effort>
+          <velocity>+inf</velocity>
+        </limit>
+      </axis>
+    </joint>
+  </model>
+</sdf>

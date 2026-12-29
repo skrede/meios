@@ -6,12 +6,12 @@ can branch on the code and not on the message text. The [rules](#rules) are in a
 test holds that table to what the reader does.
 
 The reader takes one model: its links with their inertials, visuals, collisions, friction and sensors, each
-inertial, visual and collision at its place in the link, its [fixed and ball joints](#joints), its [named frames](#named-frames),
+inertial, visual and collision at its place in the link, its [joints](#joints) with one axis or none, its [named frames](#named-frames),
 and the poses of the model, its links, joints and frames as they are written. A pose may be measured in
 [any link, joint or named frame of the model](#the-frame-a-pose-is-measured-in). As in URDF, what a link holds is
-[expressed in the frame of the joint that holds it](#the-frame-a-record-is-expressed-in). **Of the joints only the
-types `fixed` and `ball` are read yet, and a document holding another one is refused.** So is one that includes another model
-or describes a world.
+[expressed in the frame of the joint that holds it](#the-frame-a-record-is-expressed-in). **A document is refused if a joint of
+it has two axes, is a screw or a gearbox, follows another joint by a `<mimic>`, or has the world as its parent.** So is one
+that includes another model or describes a world.
 Links that no joint holds arrive as separate trees, with a [warning for each](#links-that-nothing-holds).
 
 How a mesh reference is resolved belongs to [asset resolution](asset-resolution.md), and what an extension
@@ -104,9 +104,9 @@ ends the read:
 3. The root element and its version.
 4. Refused constructs, among them the types of joint that are not read, repeats, names, plugins, and one shape per visual
    and collision.
-5. Poses and values, and the type and the two ends of each joint.
+5. Poses and values, and the type, the two ends, the axis, the limits and the dynamics of each joint.
 6. The names of frames: the canonical link, the `attached_to` of each named frame, the `relative_to` of each pose, and the
-   `<parent>` and `<child>` of each joint.
+   `<parent>`, the `<child>` and the `expressed_in` of each joint.
 7. What each joint and named frame is attached to.
 8. The place of each link, joint and named frame in the model.
 9. Joints with both ends on one link, loops, and second parents.
@@ -123,9 +123,13 @@ The reader follows [SDFormat](http://sdformat.org/spec) 1.12, as published in th
 elements, attributes and defaults is generated from the specification files of that commit, and a fresh
 generation is compared with it in CI.
 
-It reads documents that declare version 1.8, 1.9, 1.10, 1.11 or 1.12, all by the rules of 1.12. In the part
-read here, the later versions only add to the older ones. Any other version is refused, and so is a document
-that declares none.
+It reads documents that declare version 1.8, 1.9, 1.10, 1.11 or 1.12, all by the rules of 1.12. Any other version is
+refused, and so is a document that declares none.
+
+**One default differs between these versions, and that of 1.12 holds.** For a limit of a joint that is not written, 1.8 and
+1.9 name -1e16 and 1e16 for the position and -1 for effort and velocity, where 1.12 names infinity. All of them mean that there
+is no limit, and it [arrives as infinity](#limits) whatever version the document declares. Otherwise the later versions add
+to the older ones in the part read here.
 
 **To convert a file of version 1.2 to 1.7, let libsdformat print it**: `gz sdf -p FILE` writes it in the version of
 the installed libsdformat, which is 1.12 for the release above. Read its error stream, since the exit status does not
@@ -144,8 +148,11 @@ which one it follows.
 | the same | `canonical_link` | `frame::body` of the [frame `__model__`](#frames) |
 | `<link>` | `name` | `link::name`; its line is in `link::origin_loc` |
 | `<joint>` in `<model>` | `name` | `joint::name`; its line is in `joint::origin_loc` |
-| the same | `type`, which has to be `fixed` or `ball` | `joint::kind` |
+| the same | `type`: `fixed`, `ball`, `revolute`, `continuous` or `prismatic` | `joint::kind` |
 | the same | `<parent>` and `<child>`, each the name of a link, joint or named frame, or `__model__` | `joint::parent` and `joint::child`, the links they [lead to](#joints) |
+| `<axis>` of a revolute, continuous or prismatic joint | `<xyz>`, and its `expressed_in`, the name of a link, joint or named frame, or `__model__` | `joint::axis`, a [unit vector in the frame of the joint](#the-axis) |
+| `<limit>` in it | `<lower>`, `<upper>`, `<effort>`, `<velocity>` | `joint::limits`, with [a flag for each](#limits) |
+| `<dynamics>` in it | `<damping>`, `<friction>`, `<spring_stiffness>`, `<spring_reference>` | `joint::dyn` |
 | `<frame>` in `<model>` | `name` | `frame::name` of its [frame](#frames); its line is in `frame::origin_loc` |
 | the same | `attached_to`, the name of a link, joint or named frame, or `__model__` | `frame::body`, the link it [leads to](#named-frames) |
 | `<inertial>` | `<mass>`, and the six components of `<inertia>` | `link::body` |
@@ -165,14 +172,18 @@ which one it follows.
 | `<pose>` of a model | the same | as written in `frame::authored` of the [frame `__model__`](#frames) |
 
 **A value is the text of its element**, without the white space around it. A number is a decimal real,
-with an exponent or a leading `+` if you like. It has to be finite, and a unit after it is not accepted.
-Numbers arrive as written, and meios converts none of them. Only an `origin` and the `offset` of a frame are
+with an exponent or a leading `+` if you like. A unit after it is not accepted. It has to be finite, except that a
+[limit of a joint](#limits) may be `inf`, `+inf` or `-inf`.
+
+**Numbers arrive as written, with two exceptions, both in a joint**: its [axis](#the-axis) arrives as a unit vector in the frame
+of the joint, and a negative effort or velocity limit as [infinity](#limits). An `origin` and the `offset` of a frame are
 computed, from the poses, and [`authored`](#decisions-of-this-profile) beside them holds the numbers of the document.
 
 **A default is never filled in.** Where the document leaves out a value it may leave out, the member of the
 record is empty: `body` without an `<inertial>`, `material_inline` without a `<diffuse>`, `mu` without a
-`<mu>`. Two members cannot be empty: the scale of a mesh is then 1 1 1, and an `origin` without a `<pose>` is the place of
-the frame the pose would be measured in, with `authored` empty beside it. An `<ode>` without values gives an engine without values.
+`<mu>`. Some members cannot be empty: the scale of a mesh is then 1 1 1, and an `origin` without a `<pose>` is the place of
+the frame the pose would be measured in, with `authored` empty beside it. A limit of a joint is then infinite, with a flag that
+says so, and a term left out of a `<dynamics>` is 0. An `<ode>` without values gives an engine without values.
 
 **The names of visuals and collisions are lost.** They have to be there and be unique, and diagnostics use
 them, but the records have no member for them. The position in `visuals` or `collisions` is what identifies
@@ -208,20 +219,23 @@ If the `offset` of a frame is too large for a number, because a link stands too 
 
 ### Joints
 
-A `<joint>` holds its child link on its parent link. One of the type `fixed` keeps it in place, and one of the type `ball`
-lets it turn any way about the origin of the joint. Neither has an axis or limits: `joint::axis` is zero, and
-`joint::limits` is empty.
+A `<joint>` holds its child link on its parent link. These types are read:
+
+| `type` | The child link | `axis`, `limits` |
+|---|---|---|
+| `fixed` | stays in place | zero, and empty |
+| `ball` | turns any way about the origin of the joint | zero, and empty |
+| `revolute` | turns about the axis, between the position limits | always set |
+| `continuous` | turns about the axis without end | always set; the kind says that the position limits do not hold |
+| `prismatic` | slides along the axis, between the position limits | always set |
 
 `<parent>` and `<child>` may name a link, a named frame, another joint or `__model__`, and the record has **the link that each
 leads to**: a named frame leads to its [body](#named-frames), a joint to its child link, and `__model__` to the canonical link.
 The names as written are in no record. White space around them does not count.
 
-**Every other type is refused** at the joint, with `unsupported_construct` and the type in the message, and nothing in such a
-joint is reported. A joint is never passed on as one of a similar type.
-
-- `revolute`, `continuous` and `prismatic` are not read yet.
-- `universal`, `revolute2`, `gearbox` and `screw` have two axes, or tie one motion to another. No record holds that, so they
-  stay refused.
+**The types `universal`, `revolute2`, `gearbox` and `screw` are refused** at the joint, with `unsupported_construct` and the type
+in the message, and nothing in such a joint is reported. They have two axes, or tie one motion to another, and no record
+holds that. A joint is never passed on as one of a similar type.
 
 A `type` that is missing or blank is `missing_joint_type`, and a word the specification does not list is
 `unknown_joint_type`. **The type is compared as it is written.** The types are in small letters, so `Fixed` and `Revolute` are
@@ -229,10 +243,13 @@ no types, though libsdformat reads them.
 
 **What else stands in a joint is not lost:**
 
-| In a fixed or ball joint | What becomes of it |
+| In a joint | What becomes of it |
 |---|---|
 | `<sensor>`, any number of them | an [extension](#where-an-extension-belongs) of the joint, without a diagnostic, as in a link |
-| `<axis>`, `<axis2>`, `<physics>`, `<gearbox_ratio>`, `<gearbox_reference_body>`, `<thread_pitch>`, `<screw_thread_pitch>` | silent if it only writes defaults; otherwise one `unsupported_element` warning, and an extension of the joint |
+| `<axis>` in a fixed or ball joint | silent if it only writes defaults; otherwise one `unsupported_element` warning, and an extension of the joint |
+| `<axis2>` in any joint that is read, a second axis for a joint that has one or none | the same |
+| `<physics>`, `<gearbox_ratio>`, `<gearbox_reference_body>`, `<thread_pitch>`, `<screw_thread_pitch>` | the same |
+| `<stiffness>` and `<dissipation>` in the `<limit>` of a joint that moves: the spring at its stop | the same, with the path `axis/limit` |
 | foreign content | an extension of the joint, without a diagnostic |
 
 **An `<axis>` says nothing about a joint that has none.** A fixed joint with an axis and limits is a fixed joint, and the
@@ -244,6 +261,11 @@ warning tells you that its author may have meant another type.
 | one that names nothing in the model, or is in pieces | `unknown_frame` | the element |
 | `<child>world</child>`: nothing holds the world | `unsupported_construct` | the element |
 | `<parent>world</parent>`, not read yet | `unsupported_construct` | the element |
+| a joint that moves has no `<axis>` | `missing_axis` | the joint |
+| its `<axis>` has no `<xyz>`, or a blank one | `missing_axis` | the `<axis>` |
+| an `<xyz>` of zeros | `zero_axis` | the `<xyz>` |
+| an `expressed_in` that names no link, joint or frame of the model | `unknown_frame` | the attribute |
+| a `<mimic>` in an `<axis>` that is read | `unsupported_construct` | the `<mimic>` |
 | the child is the joint itself, or is attached to or measured in it | `frame_cycle` | [the last member](#the-frame-a-pose-is-measured-in) of the cycle |
 | both ends lead to one link | `unsupported_construct` | the joint |
 | the joint closes a loop | `unsupported_construct` | the joint |
@@ -252,6 +274,52 @@ warning tells you that its author may have meant another type.
 **The links and joints of a model have to form trees.** The joints are taken in document order, and the first one whose two
 links already hang together, whichever way, closes a loop and is refused. So of two joints between the same two links the
 second one is refused. A joint that closes no loop, but holds a link that an earlier joint holds, is a second parent.
+
+#### The axis
+
+`joint::axis` is a **unit vector in the frame of the joint**, so a sink that turns it by the `origin` of the joint has it in the
+frame of the parent link's records, as for URDF. Without `expressed_in`, or with a blank one, the document writes it in that
+frame already. With one, `<xyz>` is written in the frame of that name, and meios turns it. `expressed_in` follows the rules of
+[`relative_to`](#the-frame-a-pose-is-measured-in) for names, and makes no cycle, since nothing is measured in an axis. The
+numbers as written and the name are in no record.
+
+**An axis is normalized, which the [URDF profile](urdf-profile.md) does not do.** SDF calls it a unit vector, and files round
+its numbers. Only the direction counts, so `0 0 2` is 0 0 1, and any length but zero will do.
+
+**No axis is guessed.** The specification gives an `<xyz>` that is left out the default 0 0 1, but an author who forgot the axis
+did not choose that one. So a joint that moves is refused without it. **An axis of zeros refuses as well**, with `zero_axis`: no
+direction can be made of it. In URDF the same code is a warning, and the zero vector arrives.
+
+A `<mimic>` makes the joint follow another one. It is not read yet, and the document is refused, since the joint would
+otherwise pass for one that moves by itself.
+
+#### Limits
+
+`limits` is set for every joint that moves, with or without a `<limit>`. Positions are in radians for a joint that turns and
+in meters for one that slides.
+
+| The document has | The bound arrives as | Its flag, such as `lower_defaulted` |
+|---|---|---|
+| nothing, or a blank element | infinity, negative for `lower` | true |
+| a number, `inf`, `+inf` or `-inf` | what is written | false |
+| an `<effort>` or a `<velocity>` below 0, `-inf` included | infinity | false |
+| `nan`, a number too large for a double such as 1e999, or a text that is no number | nothing: the document is refused with `invalid_number` | |
+
+**So look at the flag to tell a bound nobody wrote from one written as `inf`.** The value is the same.
+
+**A negative `<effort>` means no limit**, as the specification says. **A negative `<velocity>` means the same here.** This is a
+decision of this profile: the specification does not say it of the velocity, but its versions 1.8 and 1.9 have -1 as the default
+of both, and a joint cannot keep below a negative speed. libsdformat reads both this way.
+
+**The position limits arrive as written, sensible or not.** `lower` may equal `upper` or lie above it, without a diagnostic. A
+`<limit>` on a continuous joint is kept too, though its kind says that the position limits do not hold.
+
+#### Dynamics
+
+`dyn` is set if a `<dynamics>` is written, an empty one included, and a term left out of it is 0, as the specification says.
+Beside `damping` and `friction` it has the two terms of a spring: `spring_stiffness`, and `spring_reference`, the position the
+spring pulls to. All four have to be finite. URDF has no such spring, so [writing a joint with one](troubleshooting.md) to URDF
+is refused.
 
 ### The frame a record is expressed in
 
@@ -402,14 +470,14 @@ On the model itself a default is silent as elsewhere.
 
 **A refused construct is not read halfway.** Where passing over an element would leave you with another robot
 than the one described, the document is refused instead of warned about: a model fixed to the world, a link no
-force moves, a joint of a type that is not read, a gripper, a stored state, a nested or an included model.
+force moves, a joint of a type that no record holds, a joint that follows another one, a gripper, a stored state, a nested or an included model.
 
 ### Where an extension belongs
 
 | Content | `owner` | `name` | `path` |
 |---|---|---|---|
 | In `<sdf>` or in `<model>` | `robot` | empty | empty, or the element below it |
-| In a `<joint>`: a sensor, or an `<axis>` of a joint that has none | `joint` | the joint's | empty, or the element below it, such as `parent` |
+| In a `<joint>`: a sensor, or an axis the joint has no use for | `joint` | the joint's | empty, or the element below it, such as `parent` or `axis/limit` |
 | In a `<frame>` | `frame` | the frame's | empty, or the element below it |
 | In a `<link>`: a sensor, or a visual or collision that was left out | `link` | the link's | empty, or the element below it |
 | In an `<inertial>` | `inertial` | the link's | empty, or the element below it |
@@ -541,7 +609,8 @@ one piece. In a tree delivered as an extension nothing is judged this way: its t
 left out as well, because the whole mesh would be another shape. Two shapes in one `<geometry>` refuse.
 
 **Numbers are kept as declared, sensible or not.** A negative friction, a negative radius and a color outside 0
-to 1 arrive as written. A `<diffuse>` of three numbers is a color with an alpha of 1.
+to 1 arrive as written, and so do position limits the wrong way round. A negative [limit of effort or velocity](#limits) is the
+exception. A `<diffuse>` of three numbers is a color with an alpha of 1.
 
 **`<include>` refuses in every element the reader reads**, also where the specification does not list it. It
 stands for a model in another file, which would be missing without a trace.
@@ -581,7 +650,16 @@ with the default settings. It writes its warnings to the console and does not re
 | `<sdf>` without a `<model>` | loads without an error | refused |
 | An error in the document | often returned beside a model | nothing is delivered, except where only a mesh reference is at fault |
 | `<include>` | the model is read and put in its place | refused |
-| Joints | read and checked | those of the types `fixed` and `ball` read and resolved; any other type refused |
+| Joints | read and checked | read and resolved; the types `universal`, `revolute2`, `gearbox` and `screw` are refused |
+| A joint that moves and has no `<axis>` | read, without an axis | refused |
+| An `<axis>` without an `<xyz>` | the axis is 0 0 1 | refused |
+| An axis that is not of unit length | normalized; one shorter than 1e-6 is an error, and one too long for its square becomes zero | normalized, whatever its length |
+| `expressed_in` | read, and resolved when you ask for it | resolved in `joint::axis` |
+| A `<limit>`, or a bound in it, that is not written | infinite | the same, with a flag that says so |
+| A negative `<effort>` or `<velocity>` | infinite | the same |
+| A `<lower>` or an `<upper>` that is blank | an error | counts as not written |
+| An `<axis2>` in a joint of a type with one axis | read | delivered as an extension, with a warning |
+| `<mimic>` | read | refused |
 | The type of a joint in another letter case, such as `Fixed` or `Revolute` | read | refused |
 | A joint that closes a loop, or gives a link a second parent | read | refused |
 | A joint whose parent is `world` | read | refused |
@@ -600,7 +678,7 @@ with the default settings. It writes its warnings to the console and does not re
 | An element written twice where one is allowed | the first one counts, without a report; a second `<model>` in `<sdf>` is an error | refused |
 | Two shapes in one `<geometry>` | one is taken, without a report | refused |
 | Text after a number, as in `1.5kg`, or a fourth number in a `<size>` | ignored without a report | refused |
-| `inf` or `nan` as a number | read | refused |
+| `inf` or `nan` as a number | read | refused, except `inf` as a limit of a joint |
 | A value with a comment or an element inside it | the part before it, without a report | refused; a comment only if you do not [lower it](#settings) |
 | A negative `<mu>`, `<mu2>`, `<friction>` or `<friction2>`, or a color outside 0 to 1 | an error, and no model | kept as declared |
 | A dimension of zero or below | replaced by a default size, with a warning | kept as declared |
@@ -647,11 +725,21 @@ the rest of the model; most of what is dropped from the records is delivered as 
 | `<model>` | a `<static>` that is not false or blank | refuse | `unsupported_construct` | `rule:static-refused` |
 | `<link>` | a `<kinematic>` that is not false or blank | refuse | `unsupported_construct` | `rule:kinematic-refused` |
 | `<model>` | a `placement_frame` that is not blank | refuse | `unsupported_construct` | `rule:placement-frame-refused` |
-| `<model>` | a `<joint>` of the type `fixed` or `ball` | accept, as a joint record and a frame record | — | `rule:joint-delivered` |
+| `<model>` | a `<joint>` of the type `fixed`, `ball`, `revolute`, `continuous` or `prismatic` | accept, as a joint record and a frame record | — | `rule:joint-delivered` |
 | `<joint>` | a `type` that is missing or blank, or one the format does not have | refuse | `missing_joint_type`, `unknown_joint_type` | `rule:joint-type` |
-| `<joint>` | the type `revolute`, `continuous` or `prismatic`, not read yet | refuse | `unsupported_construct` | `rule:joint-type-not-read-yet` |
 | `<joint>` | the type `universal`, `revolute2`, `gearbox` or `screw` | refuse | `unsupported_construct` | `rule:joint-type-refused` |
 | `<joint>` | an `<axis>` in a fixed or ball joint, one that only writes defaults aside | drop | `unsupported_element` | `rule:joint-axis-unused` |
+| `<joint>` | an `<axis2>` in a joint of a type that is read, one that only writes defaults aside | drop | `unsupported_element` | `rule:axis2-unused` |
+| `<joint>` | a type that moves, without an `<axis>` or without an `<xyz>` in it | refuse | `missing_axis` | `rule:axis-required` |
+| `<axis>` | an `<xyz>` of zeros | refuse | `zero_axis` | `rule:axis-zero` |
+| `<axis>` | an `<xyz>`, also one expressed in another frame of the model | accept, as a unit vector in the frame of the joint | — | `rule:axis-delivered` |
+| `<axis>` | `<mimic>`, not read yet | refuse | `unsupported_construct` | `rule:mimic-refused` |
+| `<axis>` | `<dynamics>`, with or without a spring | accept | — | `rule:springs-delivered` |
+| `<axis>` | no `<limit>`, or a bound in it that is missing or blank | accept, as an infinite bound with its flag | — | `rule:limits-infinite` |
+| `<limit>` | an `<effort>` or a `<velocity>` below 0 | accept, as an infinite bound without the flag | — | `rule:limits-negative` |
+| `<limit>` | any other bound, an infinite one or a `<lower>` above the `<upper>` included | accept as written | — | `rule:limits-as-written` |
+| `<limit>` | a bound that is `nan`, too large for a number, or no number | refuse | `invalid_number` | `rule:limit-readable` |
+| `<limit>` | a `<stiffness>` or a `<dissipation>` that is not the default | drop | `unsupported_element` | `rule:limit-spring-unread` |
 | `<joint>` | `<sensor>` | deliver as an extension | — | `rule:joint-sensor` |
 | `<joint>` | a missing or blank `<parent>` or `<child>`, or both ends on one link | refuse | `missing_required_field`, `unsupported_construct` | `rule:joint-ends` |
 | `<child>` | `world` | refuse | `unsupported_construct` | `rule:joint-child-world` |
@@ -661,7 +749,7 @@ the rest of the model; most of what is dropped from the records is delivered as 
 | `<model>` | `<frame>`, attached to a link, to a joint, to another frame or to the model | accept, as a frame record | — | `rule:frame-delivered` |
 | `<inertial>` | an `auto` that is not false, a blank one included | refuse | `unsupported_construct` | `rule:auto-inertia-refused` |
 | `<pose>` | the pose of a model, a link, a joint, a frame, an inertial, a visual or a collision, in either format and either unit, also measured in a link, a joint or a frame of the model | accept, as written, and resolved in joints, the parts of a link and named frames | — | `rule:pose-delivered` |
-| `<pose>`, `<frame>`, `<joint>` | a `relative_to`, an `attached_to`, a `<parent>` or a `<child>` that names no link, no joint, no frame and not `__model__`, or a `relative_to` that names anything on the pose of a model | refuse | `unknown_frame` | `rule:frame-known` |
+| `<pose>`, `<frame>`, `<joint>` | a `relative_to`, an `attached_to`, an `expressed_in`, a `<parent>` or a `<child>` that names no link, no joint, no frame and not `__model__`, or a `relative_to` that names anything on the pose of a model | refuse | `unknown_frame` | `rule:frame-known` |
 | `<pose>`, `<frame>`, `<joint>` | a link, a joint or a frame measured in itself, or a joint or a frame attached to itself, directly or by way of others | refuse | `frame_cycle` | `rule:frame-cycle` |
 | `<model>` | a `canonical_link` | accept, or refuse if it names no link of the model | `unknown_frame` | `rule:canonical-link` |
 | `<link>` | no joint holds it | deliver, with a warning | `undelivered_data` | `rule:free-root` |
@@ -677,7 +765,7 @@ the rest of the model; most of what is dropped from the records is delivered as 
 | `<mesh>` | a missing or blank `<uri>` | refuse | `missing_required_field` | `rule:mesh-uri-required` |
 | `<mesh>` | a file that is not there | deliver without a resolved path, graded by `on_missing` | `unresolved_asset` | `rule:mesh-found` |
 | any read | a wrong count of numbers | refuse | `vector_arity` | `rule:number-count` |
-| any read | text that is not a finite number | refuse | `invalid_number` | `rule:number-readable` |
+| any read | text that is not a finite number, the limits of a joint aside | refuse | `invalid_number` | `rule:number-readable` |
 | any read | a valid element that is not modeled | drop | `unsupported_element` | `rule:unread-element` |
 | `<mesh>` | `optimization` | drop | `unsupported_element` | `rule:unread-attribute` |
 | `<visual>`, `<collision>` | a shape without a record | drop | `unsupported_element` | `rule:shape-without-record` |

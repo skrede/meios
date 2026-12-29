@@ -69,7 +69,24 @@ joint_type_missing.sdf	refuse	missing_joint_type	joint-type	Nothing says how the
 joint_type_unknown.sdf	refuse	unknown_joint_type	joint-type	The types are written in small letters.
 joint_type_letter_case.sdf	refuse	unknown_joint_type	joint-type	Written with a capital letter, revolute is no type the format has.
 joint_ball.sdf	accept	-	joint-delivered	A ball joint between two links.
-joint_revolute.sdf	refuse	unsupported_construct	joint-type-not-read-yet	A joint that turns about its axis, within limits.
+joint_revolute.sdf	accept	-	joint-delivered	A joint that turns about its axis, within limits.
+joint_continuous.sdf	accept	-	joint-delivered	A wheel, which turns without end.
+joint_prismatic.sdf	accept	-	joint-delivered	A joint that slides along its axis, within limits.
+joint_axis_missing.sdf	refuse	missing_axis	axis-required	Nothing says about what the joint turns.
+joint_axis_without_xyz.sdf	refuse	missing_axis	axis-required	The axis has limits and no direction.
+joint_axis_zero.sdf	refuse	zero_axis	axis-zero	Zeros are no direction.
+joint_axis_expressed_in.sdf	accept	-	axis-delivered	The axis is written in a frame that is turned against the joint, and is not of unit length.
+joint_axis_expressed_in_unknown.sdf	refuse	unknown_frame	frame-known	The model has no frame of the name the axis is expressed in.
+joint_limits_absent.sdf	accept	-	limits-infinite	Nothing limits the joint.
+joint_limits_oldest_version.sdf	accept	-	limits-infinite	The oldest version read has other defaults, and is read by those of 1.12.
+joint_limit_infinite.sdf	accept	-	limits-as-written	Every limit is written, as infinity.
+joint_limits_inverted.sdf	accept	-	limits-as-written	The lower limit lies above the upper one.
+joint_limit_negative.sdf	accept	-	limits-negative	An effort and a velocity of -1 mean no limit.
+joint_limit_not_a_number.sdf	refuse	invalid_number	limit-readable	The upper limit is no number.
+joint_limit_stiffness.sdf	drop	unsupported_element	limit-spring-unread	The stop of the joint has a spring of its own.
+joint_springs.sdf	accept	-	springs-delivered	A spring pulls the joint to half a radian.
+joint_second_axis.sdf	drop	unsupported_element	axis2-unused	A joint that turns about one axis has two.
+joint_mimic.sdf	refuse	unsupported_construct	mimic-refused	One finger follows the other.
 joint_universal.sdf	refuse	unsupported_construct	joint-type-refused	A joint that turns about two axes.
 joint_revolute2.sdf	refuse	unsupported_construct	joint-type-refused	Two joints that turn, one behind the other.
 joint_screw.sdf	refuse	unsupported_construct	joint-type-refused	A joint that slides as it turns.

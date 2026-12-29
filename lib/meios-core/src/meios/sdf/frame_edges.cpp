@@ -1,4 +1,5 @@
 #include "walk.h"
+#include "classify.h"
 #include "frame_graph.h"
 
 #include "meios/urdf/urdf_detail.h"
@@ -60,18 +61,32 @@ bool check_end(const sdf_frame_graph &graph, pugi::xml_node end, const sdf_input
     return ok;
 }
 
-// A pose, a named frame or an end of a joint, each of which may name another frame.
+// The attribute in which a pose, an axis or a named frame names another frame.
+pugi::xml_attribute reference_of(pugi::xml_node writer)
+{
+    const std::string_view kind = writer.name();
+    return writer.attribute(kind == "pose" ? "relative_to" : kind == "xyz" ? "expressed_in" : "attached_to");
+}
+
+std::string purpose_of(pugi::xml_node writer)
+{
+    const std::string_view kind = writer.name();
+    if(kind == "pose")
+        return "it places " + sdf_placed(writer.parent()) + ", and ";
+    return kind == "xyz" ? "it directs the axis of " + sdf_named(writer.parent().parent()) + ", and " : std::string();
+}
+
+// A pose, an axis, a named frame or an end of a joint, each of which may name another frame.
 bool check_reference(const sdf_frame_graph &graph, pugi::xml_node writer, const sdf_input &in)
 {
     if(writer.name() == std::string_view("parent") || writer.name() == std::string_view("child"))
         return check_end(graph, writer, in);
-    const bool posed                  = writer.name() == std::string_view("pose");
-    const pugi::xml_attribute written = writer.attribute(posed ? "relative_to" : "attached_to");
+    const pugi::xml_attribute written = reference_of(writer);
     const std::string name(trim_xml_space(written.value()));
     const std::string missing = name.empty() ? name : missing_frame(graph, name);
     bool ok                   = true;
     if(!missing.empty())
-        refuse_sdf_attribute(writer, written, diagnostic_code::unknown_frame, posed ? "it places " + sdf_placed(writer.parent()) + ", and " + missing : missing, in, ok);
+        refuse_sdf_attribute(writer, written, diagnostic_code::unknown_frame, purpose_of(writer) + missing, in, ok);
     return ok;
 }
 
@@ -86,6 +101,8 @@ std::vector<pugi::xml_node> writers_of(const sdf_frame_graph &graph, const std::
             writers.push_back(one.element);
         if(one.kind == frame_kind::joint)
             writers.insert(writers.end(), {one.element.child("parent"), one.element.child("child")});
+        if(one.kind == frame_kind::joint && sdf_uses_axis(one.element))
+            writers.push_back(one.element.child("axis").child("xyz"));
     }
     for(const pugi::xml_node &one : parts)
         writers.push_back(one.child("pose"));

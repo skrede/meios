@@ -1,10 +1,15 @@
 #include "walk.h"
+#include "classify.h"
 #include "re_express.h"
 #include "rigid_pose.h"
 
 #include "meios/records/link.h"
 #include "meios/records/frame.h"
 #include "meios/records/joint.h"
+
+#include "meios/math/vector3.h"
+
+#include "meios/xacro/xml_name.h"
 
 #include <pugixml.hpp>
 
@@ -13,6 +18,7 @@
 #include <cstddef>
 #include <utility>
 #include <optional>
+#include <string_view>
 
 namespace meios::detail
 {
@@ -52,6 +58,20 @@ bool place_parts(const sdf_frame_graph &graph, const placing &at, const std::vec
     return ok;
 }
 
+// The axis of a joint, in the frame of that joint.
+vector3<double> turned_axis(const sdf_frame_graph &graph, std::size_t joint, const vector3<double> &written)
+{
+    const pugi::xml_node element = graph.nodes()[joint].element;
+    const std::string_view named = trim_xml_space(element.child("axis").child("xyz").attribute("expressed_in").value());
+    if(!sdf_uses_axis(element) || named.empty())
+        return written;
+    const std::size_t frame = graph.find(named).value();
+    if(graph.coincident(frame) == graph.coincident(joint))
+        return written;
+    const rigid_pose placed = sdf_composed(sdf_inverse(graph.in_model(joint)), graph.in_model(frame));
+    return sdf_unit_vector(sdf_turned(placed.turn, written));
+}
+
 }
 
 transform<double> sdf_expressed(const sdf_frame_graph &graph, std::size_t base, const std::optional<authored_pose<double>> &written, std::size_t reference)
@@ -83,11 +103,13 @@ bool place_sdf_joints(const sdf_frame_graph &graph, const sdf_joint_graph &tree,
     bool ok = true;
     for(joint<double> &one : joints)
     {
-        const pugi::xml_node element = graph.nodes()[graph.find(one.name).value()].element;
+        const std::size_t at         = graph.find(one.name).value();
+        const pugi::xml_node element = graph.nodes()[at].element;
         const std::size_t parent     = graph.body(sdf_joint_end(graph, element, "parent"));
         const std::size_t child      = sdf_joint_end(graph, element, "child");
         one.parent                   = graph.nodes()[parent].name;
         one.child                    = graph.nodes()[graph.body(child)].name;
+        one.axis                     = turned_axis(graph, at, one.axis);
         ok                           = place_part(graph, {child, tree.frame_of(parent)}, element, one, in) && ok;
     }
     return ok;

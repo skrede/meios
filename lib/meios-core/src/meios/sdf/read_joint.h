@@ -12,8 +12,8 @@
 namespace meios::detail
 {
 
-// Leaves the origin and the two links empty, which are known once the frames of the model are. Empty after a refusal, after
-// every fault of the joint was reported.
+// Leaves the origin and the two links empty and the axis in the frame it is written in, since the frames of the model are not
+// known yet. Empty after a refusal, after every fault of the joint was reported.
 std::optional<joint<double>> read_sdf_joint(pugi::xml_node node, const sdf_input &in);
 
 }

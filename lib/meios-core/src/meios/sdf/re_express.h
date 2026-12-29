@@ -25,7 +25,8 @@ transform<double> sdf_expressed(const sdf_frame_graph &graph, std::size_t base, 
 // One for each frame of a resolved graph, in its order. Empty after a refusal.
 std::optional<std::vector<frame<double>>> sdf_frame_records(const sdf_frame_graph &graph, const sdf_joint_graph &tree, const sdf_input &in);
 
-// Places the joints in the frames of the links they hang on, and names both links. False after a refusal.
+// Places the joints in the frames of the links they hang on, turns their axes into their own frames, and names both
+// links. False after a refusal.
 bool place_sdf_joints(const sdf_frame_graph &graph, const sdf_joint_graph &tree, std::vector<joint<double>> &joints, const sdf_input &in);
 
 // Places what the links hold, which stand in the order of their nodes. False after a refusal.

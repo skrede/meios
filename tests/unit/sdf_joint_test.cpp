@@ -86,11 +86,11 @@ TEST_CASE("a joint is no canonical link", "[sdf][joint]")
     CHECK(spot(read_sdf(text).records.at(0).loc) == spot(text, "elbow\">"));
 }
 
-TEST_CASE("a type of joint that turns or slides is refused by its name, and nothing in it is reported", "[sdf][joint]")
+TEST_CASE("a type of joint that no record holds is refused by its name, and nothing in it is reported", "[sdf][joint]")
 {
-    for(const std::string type : {"continuous", "revolute", "gearbox", "revolute2", "prismatic", "screw", "universal", " screw\t"})
-        check_refused(in_model(links + "\n" + joint(ends + "\n<axis/>\n<sensor/><gravty/>", " name=\"elbow\" type=\"" + type + '"')), diagnostic_code::unsupported_construct,
-                      "'" + type.substr(type.find_first_not_of(' '), type.find('\t') - type.find_first_not_of(' ')) + "'");
+    for(const std::string type : {"gearbox", "revolute2", "screw", "universal", " screw\t"})
+        check_refused(in_model(links + "\n" + joint(ends + "\n<axis><mimic/></axis>\n<sensor/><gravty/>", " name=\"elbow\" type=\"" + type + '"')),
+                      diagnostic_code::unsupported_construct, "'" + type.substr(type.find_first_not_of(' '), type.find('\t') - type.find_first_not_of(' ')) + "'");
 }
 
 TEST_CASE("a joint without a type, or with one the format does not have, is refused", "[sdf][joint]")
