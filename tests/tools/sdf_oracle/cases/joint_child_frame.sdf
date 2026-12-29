@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<sdf version="1.12">
+  <model name="held">
+    <link name="parent">
+      <pose>0 0 1 0 0 0</pose>
+    </link>
+    <link name="child">
+      <pose>0 0 10 0 0 0</pose>
+    </link>
+    <frame name="grip" attached_to="child">
+      <pose>1 0 0 0 0 0</pose>
+    </frame>
+    <joint name="hold" type="fixed">
+      <pose>0 1 0 0 0 0</pose>
+      <parent>parent</parent>
+      <child>grip</child>
+    </joint>
+  </model>
+</sdf>
