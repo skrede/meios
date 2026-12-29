@@ -1,0 +1,193 @@
+<?xml version="1.0"?>
+<!-- Five joints in a row, each turned about three axes and beside its link, in both rotation formats. -->
+<sdf version="1.9">
+  <model name="rotated_chain">
+    <link name="trunk">
+      <pose degrees="true">0.3 0.2 0.1 20 -35 50</pose>
+      <visual name="v">
+        <pose rotation_format="quat_xyzw">0.1 0.1 0.1 0.1 0.5 0.5 0.7</pose>
+        <geometry>
+          <box>
+            <size>0.1 0.2 0.3</size>
+          </box>
+        </geometry>
+      </visual>
+    </link>
+    <link name="one">
+      <pose relative_to="trunk" rotation_format="quat_xyzw">0.4 0.1 0.2 0.1 0.3 0.3 0.9</pose>
+      <visual name="v">
+        <pose degrees="true">0.1 0.1 0.1 15 25 35</pose>
+        <geometry>
+          <box>
+            <size>0.1 0.2 0.3</size>
+          </box>
+        </geometry>
+      </visual>
+      <collision name="c">
+        <pose relative_to="trunk">0.2 0 0.1 0.3 0.6 0.9</pose>
+        <geometry>
+          <sphere>
+            <radius>0.2</radius>
+          </sphere>
+        </geometry>
+      </collision>
+      <inertial>
+        <pose rotation_format="quat_xyzw">0.1 0.2 0.1 0.2 0.4 0.4 0.8</pose>
+        <mass>2</mass>
+        <inertia>
+          <ixx>0.03</ixx>
+          <ixy>0.001</ixy>
+          <ixz>0.002</ixz>
+          <iyy>0.04</iyy>
+          <iyz>-0.001</iyz>
+          <izz>0.05</izz>
+        </inertia>
+      </inertial>
+    </link>
+    <link name="two">
+      <pose relative_to="one" rotation_format="quat_xyzw">-0.2 0.5 0.1 0.2 0.4 0.4 0.8</pose>
+      <visual name="v">
+        <pose degrees="true">0.1 0.1 0.1 15 25 35</pose>
+        <geometry>
+          <box>
+            <size>0.1 0.2 0.3</size>
+          </box>
+        </geometry>
+      </visual>
+      <collision name="c">
+        <pose relative_to="trunk">0.2 0 0.1 0.3 0.6 0.9</pose>
+        <geometry>
+          <sphere>
+            <radius>0.2</radius>
+          </sphere>
+        </geometry>
+      </collision>
+      <inertial>
+        <pose rotation_format="quat_xyzw">0.1 0.2 0.1 0.2 0.4 0.4 0.8</pose>
+        <mass>2</mass>
+        <inertia>
+          <ixx>0.03</ixx>
+          <ixy>0.001</ixy>
+          <ixz>0.002</ixz>
+          <iyy>0.04</iyy>
+          <iyz>-0.001</iyz>
+          <izz>0.05</izz>
+        </inertia>
+      </inertial>
+    </link>
+    <link name="three">
+      <pose relative_to="two" rotation_format="quat_xyzw">0.3 -0.3 0.6 0.5 0.5 0.5 0.5</pose>
+      <visual name="v">
+        <pose degrees="true">0.1 0.1 0.1 15 25 35</pose>
+        <geometry>
+          <box>
+            <size>0.1 0.2 0.3</size>
+          </box>
+        </geometry>
+      </visual>
+      <collision name="c">
+        <pose relative_to="trunk">0.2 0 0.1 0.3 0.6 0.9</pose>
+        <geometry>
+          <sphere>
+            <radius>0.2</radius>
+          </sphere>
+        </geometry>
+      </collision>
+      <inertial>
+        <pose rotation_format="quat_xyzw">0.1 0.2 0.1 0.2 0.4 0.4 0.8</pose>
+        <mass>2</mass>
+        <inertia>
+          <ixx>0.03</ixx>
+          <ixy>0.001</ixy>
+          <ixz>0.002</ixz>
+          <iyy>0.04</iyy>
+          <iyz>-0.001</iyz>
+          <izz>0.05</izz>
+        </inertia>
+      </inertial>
+    </link>
+    <link name="four">
+      <pose relative_to="three" rotation_format="quat_xyzw">0.1 0.2 0.3 0.1 0.5 0.5 0.7</pose>
+      <visual name="v">
+        <pose degrees="true">0.1 0.1 0.1 15 25 35</pose>
+        <geometry>
+          <box>
+            <size>0.1 0.2 0.3</size>
+          </box>
+        </geometry>
+      </visual>
+      <inertial>
+        <pose rotation_format="quat_xyzw">0.1 0.2 0.1 0.2 0.4 0.4 0.8</pose>
+        <mass>2</mass>
+        <inertia>
+          <ixx>0.03</ixx>
+          <ixy>0.001</ixy>
+          <ixz>0.002</ixz>
+          <iyy>0.04</iyy>
+          <iyz>-0.001</iyz>
+          <izz>0.05</izz>
+        </inertia>
+      </inertial>
+    </link>
+    <link name="five">
+      <pose relative_to="four" rotation_format="quat_xyzw">0.7 0 -0.2 0.4 0.2 0.8 0.4</pose>
+      <visual name="v">
+        <pose degrees="true">0.1 0.1 0.1 15 25 35</pose>
+        <geometry>
+          <box>
+            <size>0.1 0.2 0.3</size>
+          </box>
+        </geometry>
+      </visual>
+      <inertial>
+        <pose rotation_format="quat_xyzw">0.1 0.2 0.1 0.2 0.4 0.4 0.8</pose>
+        <mass>2</mass>
+        <inertia>
+          <ixx>0.03</ixx>
+          <ixy>0.001</ixy>
+          <ixz>0.002</ixz>
+          <iyy>0.04</iyy>
+          <iyz>-0.001</iyz>
+          <izz>0.05</izz>
+        </inertia>
+      </inertial>
+    </link>
+    <joint name="j1" type="revolute">
+      <pose degrees="true">0.1 -0.1 0.2 10 -12 25</pose>
+      <parent>trunk</parent>
+      <child>one</child>
+      <axis>
+        <xyz>0 0.28 0.96</xyz>
+      </axis>
+    </joint>
+    <joint name="j2" type="revolute">
+      <pose degrees="true" relative_to="j1">0.2 -0.1 0.2 20 -24 25</pose>
+      <parent>one</parent>
+      <child>two</child>
+      <axis>
+        <xyz>0 0.28 0.96</xyz>
+      </axis>
+    </joint>
+    <joint name="j3" type="fixed">
+      <pose degrees="true">0.3 -0.1 0.2 30 -36 25</pose>
+      <parent>two</parent>
+      <child>three</child>
+    </joint>
+    <joint name="j4" type="revolute">
+      <pose degrees="true">0.4 -0.1 0.2 40 -48 25</pose>
+      <parent>three</parent>
+      <child>four</child>
+      <axis>
+        <xyz>0 0.28 0.96</xyz>
+      </axis>
+    </joint>
+    <joint name="j5" type="revolute">
+      <pose degrees="true" relative_to="j4">0.5 -0.1 0.2 50 -60 25</pose>
+      <parent>four</parent>
+      <child>five</child>
+      <axis>
+        <xyz>0 0.28 0.96</xyz>
+      </axis>
+    </joint>
+  </model>
+</sdf>

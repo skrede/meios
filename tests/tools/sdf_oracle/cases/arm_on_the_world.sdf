@@ -1,0 +1,127 @@
+<?xml version="1.0"?>
+<!-- A turned model that a joint with a pose of its own holds in the world: its place is that of the model and of the joint in it. -->
+<sdf version="1.12">
+  <model name="arm_on_the_world">
+    <pose>1.5 -2.5 0.75 0.3 -0.2 1.1</pose>
+    <link name="base">
+      <pose>0.1 -0.2 0.3 0.2 -0.4 0.6</pose>
+      <inertial>
+        <pose>0.01 0.02 0.03 0.1 0.2 0.3</pose>
+        <mass>2</mass>
+        <inertia>
+          <ixx>0.03</ixx>
+          <ixy>0.001</ixy>
+          <ixz>0.002</ixz>
+          <iyy>0.04</iyy>
+          <iyz>-0.001</iyz>
+          <izz>0.05</izz>
+        </inertia>
+      </inertial>
+      <visual name="shell">
+        <pose>0 0 0.1 0.3 0 0.5</pose>
+        <geometry>
+          <box>
+            <size>0.1 0.2 0.3</size>
+          </box>
+        </geometry>
+      </visual>
+      <collision name="hull">
+        <pose>0.2 0 0 0 1.1 0.4</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.1</radius>
+            <length>0.4</length>
+          </cylinder>
+        </geometry>
+      </collision>
+    </link>
+    <link name="upper">
+      <pose>0.5 0.1 1.2 -0.3 0.7 1.9</pose>
+      <visual name="left_out">
+        <pose>9 9 9 0 0 0</pose>
+        <geometry>
+          <capsule>
+            <radius>0.1</radius>
+            <length>0.4</length>
+          </capsule>
+        </geometry>
+      </visual>
+      <visual name="tube">
+        <pose>0.1 0.2 0.3 0 0 0</pose>
+        <geometry>
+          <sphere>
+            <radius>0.2</radius>
+          </sphere>
+        </geometry>
+      </visual>
+      <visual name="lid">
+        <pose>8 8 8 0 0 0</pose>
+        <geometry>
+          <mesh>
+            <uri>shell.dae</uri>
+            <submesh>
+              <name>lid</name>
+            </submesh>
+          </mesh>
+        </geometry>
+      </visual>
+      <visual name="cover">
+        <pose>-0.1 0 0.2 0.5 0.6 0.7</pose>
+        <geometry>
+          <mesh>
+            <uri>shell.stl</uri>
+          </mesh>
+        </geometry>
+      </visual>
+    </link>
+    <link name="hand">
+      <pose>0.9 -0.4 1.6 1.2 0.3 -0.8</pose>
+      <inertial>
+        <pose>0 0.1 0 0 0 0.4</pose>
+        <mass>2</mass>
+        <inertia>
+          <ixx>0.03</ixx>
+          <ixy>0.001</ixy>
+          <ixz>0.002</ixz>
+          <iyy>0.04</iyy>
+          <iyz>-0.001</iyz>
+          <izz>0.05</izz>
+        </inertia>
+      </inertial>
+      <collision name="palm">
+        <pose relative_to="upper">0.05 0 0 0.2 0.2 0.2</pose>
+        <geometry>
+          <box>
+            <size>0.1 0.2 0.3</size>
+          </box>
+        </geometry>
+      </collision>
+    </link>
+    <joint name="anchor" type="fixed">
+      <pose>0.3 0.1 -0.2 0.4 0.5 -0.6</pose>
+      <parent>world</parent>
+      <child>base</child>
+    </joint>
+    <joint name="shoulder" type="revolute">
+      <pose>0 0.1 -0.3 0.7 -0.2 0.1</pose>
+      <parent>base</parent>
+      <child>upper</child>
+      <axis>
+        <xyz>0 0.6 0.8</xyz>
+        <limit>
+          <lower>-1.5</lower>
+          <upper>2.25</upper>
+          <effort>40</effort>
+          <velocity>3</velocity>
+        </limit>
+      </axis>
+    </joint>
+    <joint name="wrist" type="continuous">
+      <parent>upper</parent>
+      <child>hand</child>
+      <axis>
+        <xyz>1 0 0</xyz>
+      </axis>
+    </joint>
+  </model>
+</sdf>

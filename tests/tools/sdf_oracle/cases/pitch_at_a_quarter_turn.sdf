@@ -1,0 +1,81 @@
+<?xml version="1.0"?>
+<!-- Where only a combination of roll and yaw is determined. The quaternion of the loose frame is written with four digits. -->
+<sdf version="1.12">
+  <model name="pitch_at_a_quarter_turn">
+    <link name="base">
+      <pose degrees="true">0.1 0.2 0.3 30 90 -50</pose>
+    </link>
+    <link name="arm">
+      <pose relative_to="base">0.4 0.1 0.2 0.3 -1.5707963267948966 0.8</pose>
+      <visual name="straight">
+        <pose rotation_format="quat_xyzw">0 0 0.1 0.5 0.5 -0.5 0.5</pose>
+        <geometry>
+          <box>
+            <size>0.1 0.2 0.3</size>
+          </box>
+        </geometry>
+      </visual>
+      <visual name="nearly">
+        <pose degrees="true">0 0 0.1 40 89.9999999 70</pose>
+        <geometry>
+          <box>
+            <size>0.1 0.2 0.3</size>
+          </box>
+        </geometry>
+      </visual>
+      <collision name="just_past">
+        <pose degrees="true">0 0 0.1 40 90.0000001 70</pose>
+        <geometry>
+          <box>
+            <size>0.1 0.2 0.3</size>
+          </box>
+        </geometry>
+      </collision>
+    </link>
+    <link name="hand">
+      <pose degrees="true">0.1 0.1 0.1 25 -90 65</pose>
+      <inertial>
+        <pose degrees="true">0.1 0 0 10 90 20</pose>
+        <mass>2</mass>
+        <inertia>
+          <ixx>0.03</ixx>
+          <ixy>0.001</ixy>
+          <ixz>0.002</ixz>
+          <iyy>0.04</iyy>
+          <iyz>-0.001</iyz>
+          <izz>0.05</izz>
+        </inertia>
+      </inertial>
+    </link>
+    <frame name="half_turn" attached_to="arm">
+      <pose degrees="true">0.5 0 0.5 180 90 180</pose>
+    </frame>
+    <frame name="loose">
+      <pose rotation_format="quat_xyzw">0.2 0.3 0.4 0 0.7071 0 0.7071</pose>
+    </frame>
+    <link name="apart">
+      <pose relative_to="loose">1 2 3 0.1 0.2 0.3</pose>
+      <visual name="seen_from_the_base">
+        <pose relative_to="base">0.5 0.6 0.7 0 0 0</pose>
+        <geometry>
+          <sphere>
+            <radius>0.2</radius>
+          </sphere>
+        </geometry>
+      </visual>
+    </link>
+    <joint name="elbow" type="revolute">
+      <pose degrees="true">0 0.2 0 45 90 15</pose>
+      <parent>base</parent>
+      <child>arm</child>
+      <axis>
+        <xyz expressed_in="half_turn">0 0.6 0.8</xyz>
+      </axis>
+    </joint>
+    <joint name="wrist" type="fixed">
+      <pose relative_to="half_turn">0.1 0 0 1.1 -1.5707963 0.6</pose>
+      <parent>arm</parent>
+      <child>hand</child>
+    </joint>
+  </model>
+</sdf>

@@ -1,0 +1,61 @@
+<?xml version="1.0"?>
+<!-- Two trees that nothing holds, with poses and frames that lead from one into the other. -->
+<sdf version="1.11">
+  <model name="two_free_trees" canonical_link="buoy">
+    <pose>4 5 6 0.2 0.4 0.8</pose>
+    <link name="cart">
+      <pose>1 2 0.5 0.1 0.2 0.3</pose>
+    </link>
+    <link name="mast">
+      <pose relative_to="cart">0 0 0.8 0.3 -0.1 0.7</pose>
+      <visual name="flag">
+        <pose relative_to="rotor">0.1 0 0 0 0.4 0.2</pose>
+        <geometry>
+          <box>
+            <size>0.1 0.2 0.3</size>
+          </box>
+        </geometry>
+      </visual>
+    </link>
+    <link name="buoy">
+      <pose>-3 1 0.2 0.6 0.5 -0.4</pose>
+      <inertial>
+        <pose>0.1 0 0.2 0.3 0.1 0.2</pose>
+        <mass>2</mass>
+        <inertia>
+          <ixx>0.03</ixx>
+          <ixy>0.001</ixy>
+          <ixz>0.002</ixz>
+          <iyy>0.04</iyy>
+          <iyz>-0.001</iyz>
+          <izz>0.05</izz>
+        </inertia>
+      </inertial>
+    </link>
+    <link name="rotor">
+      <pose relative_to="mast">0.2 0.1 0.4 -0.7 0.2 0.9</pose>
+    </link>
+    <frame name="mark" attached_to="buoy">
+      <pose>0.3 0.3 0.1 0.4 0.4 0.4</pose>
+    </frame>
+    <frame name="seen_from_the_cart" attached_to="rotor">
+      <pose relative_to="mast">0.5 -0.5 0 0.2 0.6 1</pose>
+    </frame>
+    <frame name="loose">
+      <pose>0.7 0.1 0.2 1 0.5 0.25</pose>
+    </frame>
+    <joint name="stand" type="ball">
+      <pose>0 0 -0.4 0.2 0.1 0.3</pose>
+      <parent>cart</parent>
+      <child>mast</child>
+    </joint>
+    <joint name="spin" type="prismatic">
+      <pose relative_to="cart">0.1 0.2 0.3 -0.2 0.8 0.5</pose>
+      <parent>mark</parent>
+      <child>rotor</child>
+      <axis>
+        <xyz>2 -1 2</xyz>
+      </axis>
+    </joint>
+  </model>
+</sdf>

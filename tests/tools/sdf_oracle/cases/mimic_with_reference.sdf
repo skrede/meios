@@ -1,0 +1,65 @@
+<?xml version="1.0"?>
+<!-- A follower stands at multiplier * (leader - reference) + offset. -->
+<sdf version="1.11">
+  <model name="mimic_with_reference">
+    <link name="palm">
+      <pose>0.1 0 0 0.4 0 -0.2</pose>
+    </link>
+    <link name="driver">
+      <pose>0.1 1 0 0.4 0.3 -0.2</pose>
+    </link>
+    <link name="half">
+      <pose>0.1 2 0 0.4 0.6 -0.2</pose>
+    </link>
+    <link name="back">
+      <pose>0.1 3 0 0.4 0.9 -0.2</pose>
+    </link>
+    <link name="late">
+      <pose>0.1 4 0 0.4 1.2 -0.2</pose>
+    </link>
+    <joint name="follows_later" type="revolute">
+      <parent>palm</parent>
+      <child>late</child>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <mimic joint="drive" axis="axis">
+          <multiplier>-1.5</multiplier>
+          <offset>0.25</offset>
+          <reference>0.75</reference>
+        </mimic>
+      </axis>
+    </joint>
+    <joint name="drive" type="revolute">
+      <pose>0 0 0.1 0.2 0.3 0.4</pose>
+      <parent>palm</parent>
+      <child>driver</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+      </axis>
+    </joint>
+    <joint name="halves" type="prismatic">
+      <parent>driver</parent>
+      <child>half</child>
+      <axis>
+        <xyz>1 0 0</xyz>
+        <mimic joint="drive">
+          <multiplier>0.5</multiplier>
+          <offset>0</offset>
+          <reference>-0.2</reference>
+        </mimic>
+      </axis>
+    </joint>
+    <joint name="follows_a_follower" type="continuous">
+      <parent>half</parent>
+      <child>back</child>
+      <axis>
+        <xyz>0 0.6 -0.8</xyz>
+        <mimic joint="halves">
+          <multiplier>3</multiplier>
+          <offset>1e-3</offset>
+          <reference>1000</reference>
+        </mimic>
+      </axis>
+    </joint>
+  </model>
+</sdf>

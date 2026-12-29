@@ -46,3 +46,8 @@ target_compile_definitions(sdf_profile_drift_test PRIVATE
 meios_enable_coverage(sdf_profile_drift_test)
 meios_warnings(sdf_profile_drift_test)
 catch_discover_tests(sdf_profile_drift_test TEST_PREFIX "sdf_profile_drift.")
+
+# Prints the records of one document for the comparison with libsdformat, which no test starts.
+add_executable(sdf_record_dump ${CMAKE_CURRENT_SOURCE_DIR}/tools/sdf_oracle/record_dump.cpp)
+target_link_libraries(sdf_record_dump PRIVATE meios::sdf)
+meios_warnings(sdf_record_dump)

@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<!-- What a frame moves with and what its pose is measured in are two things, and either may lead through several others. -->
+<sdf version="1.10">
+  <model name="frames_on_frames">
+    <link name="base">
+      <pose>0.2 0.4 0.6 0.5 0.3 0.1</pose>
+    </link>
+    <link name="arm">
+      <pose relative_to="late">0.1 0 0.9 0.2 0.7 -0.5</pose>
+      <visual name="shell">
+        <pose relative_to="tip">0 0.1 0 0.3 0.2 0.1</pose>
+        <geometry>
+          <box>
+            <size>0.1 0.2 0.3</size>
+          </box>
+        </geometry>
+      </visual>
+    </link>
+    <frame name="grip" attached_to="arm">
+      <pose>0.1 0.2 0.3 0.3 0.6 0.9</pose>
+    </frame>
+    <frame name="tip" attached_to="grip">
+      <pose>0 0 0.2 -0.4 0.1 0.8</pose>
+    </frame>
+    <frame name="eye" attached_to="tip">
+      <pose relative_to="base">0.3 0 0 0.9 -0.6 0.3</pose>
+    </frame>
+    <frame name="hinge_mark" attached_to="hinge">
+      <pose>0 0.5 0 0.1 0.8 -0.2</pose>
+    </frame>
+    <frame name="on_the_model" attached_to="__model__">
+      <pose>0.6 0.6 0 0.2 -0.3 0.4</pose>
+    </frame>
+    <frame name="late" attached_to="base">
+      <pose relative_to="on_the_model">0.4 0.1 0.2 -0.6 0.4 0.2</pose>
+    </frame>
+    <frame name="same_place" attached_to="eye"/>
+    <joint name="hinge" type="fixed">
+      <pose>0.2 0 0.1 0.5 -0.5 0.6</pose>
+      <parent>eye_of_the_base</parent>
+      <child>grip</child>
+    </joint>
+    <frame name="eye_of_the_base" attached_to="base">
+      <pose>0 0 0.3 0.7 0.2 0.5</pose>
+    </frame>
+    <link name="tool">
+      <pose relative_to="hinge">0.1 0.1 0.1 0.4 0.3 0.2</pose>
+    </link>
+    <joint name="mount" type="fixed">
+      <pose relative_to="eye">0.3 0.2 0.1 0.6 0.5 0.4</pose>
+      <parent>hinge</parent>
+      <child>tool</child>
+    </joint>
+  </model>
+</sdf>

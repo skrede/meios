@@ -1,0 +1,101 @@
+<?xml version="1.0"?>
+<!-- Bounds that are missing, infinite, negative or the wrong way round, and springs. This version writes the default of a bound as a number. -->
+<sdf version="1.9">
+  <model name="limits_and_springs">
+    <link name="base">
+      <pose>0 0 0 0.1 0 0.3</pose>
+    </link>
+    <link name="a">
+      <pose>0 1 0 0.1 0.2 0.3</pose>
+    </link>
+    <link name="b">
+      <pose>0 2 0 0.1 0.4 0.3</pose>
+    </link>
+    <link name="c">
+      <pose>0 3 0 0.1 0.6 0.3</pose>
+    </link>
+    <link name="d">
+      <pose>0 4 0 0.1 0.8 0.3</pose>
+    </link>
+    <link name="e">
+      <pose>0 5 0 0.1 1 0.3</pose>
+    </link>
+    <link name="f">
+      <pose>0 6 0 0.1 1.2 0.3</pose>
+    </link>
+    <joint name="no_limit" type="revolute">
+      <parent>base</parent>
+      <child>a</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+      </axis>
+    </joint>
+    <joint name="empty_limit" type="prismatic">
+      <parent>a</parent>
+      <child>b</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <limit/>
+      </axis>
+    </joint>
+    <joint name="written_infinity" type="revolute">
+      <parent>b</parent>
+      <child>c</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <limit>
+          <lower>-inf</lower>
+          <upper>+inf</upper>
+          <effort>inf</effort>
+          <velocity>inf</velocity>
+        </limit>
+      </axis>
+    </joint>
+    <joint name="negative_effort" type="prismatic">
+      <parent>c</parent>
+      <child>d</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <limit>
+          <lower>-0.5</lower>
+          <upper>0.75</upper>
+          <effort>-1</effort>
+          <velocity>-1</velocity>
+        </limit>
+      </axis>
+    </joint>
+    <joint name="one_bound" type="revolute">
+      <parent>d</parent>
+      <child>e</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <limit>
+          <upper>1.25</upper>
+        </limit>
+        <dynamics>
+          <damping>0.5</damping>
+          <friction>0.25</friction>
+          <spring_reference>0.125</spring_reference>
+          <spring_stiffness>80</spring_stiffness>
+        </dynamics>
+      </axis>
+    </joint>
+    <joint name="wrong_way_round" type="continuous">
+      <parent>e</parent>
+      <child>f</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <limit>
+          <lower>2</lower>
+          <upper>-2</upper>
+          <effort>1e+300</effort>
+          <velocity>1e-300</velocity>
+        </limit>
+        <dynamics>
+          <spring_reference>-0.1</spring_reference>
+          <spring_stiffness>1.5e6</spring_stiffness>
+        </dynamics>
+      </axis>
+    </joint>
+  </model>
+</sdf>

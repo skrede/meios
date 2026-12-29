@@ -1,0 +1,17 @@
+# What compare.py finds different and does not warn about: file, quantity, reason and source, separated by tabs.
+# The source is the sentence of the specification or the decision of the profile that settles the difference. One that
+# neither settles does not belong here, and neither does a fault of libsdformat: both stay warnings.
+tests/fixtures/sdf/profile/joint_axis_missing.sdf	verdict	No axis is guessed for a joint that moves.	docs/sdf-profile.md, The axis
+tests/fixtures/sdf/profile/joint_axis_without_xyz.sdf	verdict	An axis without its <xyz> is not taken for the default 0 0 1, which its author did not choose.	docs/sdf-profile.md, The axis
+tests/fixtures/sdf/profile/joint_fixed_axis.sdf	joint shoulder unused axis	An axis is for revolute and prismatic joints, so that of a fixed joint is delivered as an extension.	SDF 1.12, joint.sdf, <axis>: "the axis of rotation for revolute joints, the axis of translation for prismatic joints"
+tests/fixtures/sdf/profile/joint_gearbox.sdf	verdict	No record holds this type of joint, and none is passed on as a similar one.	docs/sdf-profile.md, Joints
+tests/fixtures/sdf/profile/joint_limit_not_a_number.sdf	verdict	A bound that is not a number bounds nothing.	docs/sdf-profile.md, Limits
+tests/fixtures/sdf/profile/joint_loop.sdf	verdict	The joints of a model have to form trees: the document is refused until a record holds a loop.	docs/sdf-profile.md, Joints
+tests/fixtures/sdf/profile/joint_parent_world_twice.sdf	verdict	The world counts as a link, so two joints from it into one tree close a loop.	docs/sdf-profile.md, A robot joined to the world
+tests/fixtures/sdf/profile/joint_revolute2.sdf	verdict	No record holds this type of joint, and none is passed on as a similar one.	docs/sdf-profile.md, Joints
+tests/fixtures/sdf/profile/joint_screw.sdf	verdict	No record holds this type of joint, and none is passed on as a similar one.	docs/sdf-profile.md, Joints
+tests/fixtures/sdf/profile/joint_second_axis.sdf	joint shoulder second axis	A second axis is for joints with two, so that of a revolute joint is delivered as an extension.	SDF 1.12, joint.sdf, <axis2>: "for revolute2 joints and universal joints"
+tests/fixtures/sdf/profile/joint_second_parent.sdf	verdict	A link has one parent joint, whose frame its records are expressed in.	docs/sdf-profile.md, Joints
+tests/fixtures/sdf/profile/joint_type_letter_case.sdf	verdict	The type is compared as it is written, and all types are in small letters.	SDF 1.12, joint.sdf, type: "must be one of the following"
+tests/fixtures/sdf/profile/joint_type_unknown.sdf	verdict	The type is compared as it is written, and all types are in small letters.	SDF 1.12, joint.sdf, type: "must be one of the following"
+tests/fixtures/sdf/profile/joint_universal.sdf	verdict	No record holds this type of joint, and none is passed on as a similar one.	docs/sdf-profile.md, Joints

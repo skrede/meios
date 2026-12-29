@@ -14,9 +14,11 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME sdf_tools.vocabulary_table
         COMMAND ${Python3_EXECUTABLE} -I -m unittest discover
             -s ${CMAKE_CURRENT_SOURCE_DIR}/tools/sdf -p test_vocabulary_table.py)
-    add_test(NAME sdf_tools.oracle_environment
-        COMMAND ${Python3_EXECUTABLE} -I -m unittest discover
-            -s ${CMAKE_CURRENT_SOURCE_DIR}/tools/sdf_oracle -p test_environment.py)
+    foreach(sdf_oracle_case IN ITEMS environment placement compare)
+        add_test(NAME sdf_tools.oracle_${sdf_oracle_case}
+            COMMAND ${Python3_EXECUTABLE} -I -m unittest discover
+                -s ${CMAKE_CURRENT_SOURCE_DIR}/tools/sdf_oracle -p test_${sdf_oracle_case}.py)
+    endforeach()
     add_test(NAME archive_tools.hostile_archives
         COMMAND ${Python3_EXECUTABLE} -I -m unittest discover
             -s ${CMAKE_CURRENT_SOURCE_DIR}/tools/archives -p test_hostile_archives.py)
