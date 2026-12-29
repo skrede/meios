@@ -1,5 +1,5 @@
 foreach(stem IN ITEMS sdf_table sdf_gate sdf_display sdf_hygiene sdf_vocabulary sdf_defaults sdf_namespace sdf_refusal sdf_repeat
-        sdf_name sdf_plugin sdf_sensor sdf_extension sdf_anchor sdf_link sdf_value sdf_pieces sdf_pose sdf_shape sdf_geometry sdf_mesh sdf_mesh_layer
+        sdf_name sdf_plugin sdf_sensor sdf_extension sdf_anchor sdf_link sdf_value sdf_pieces sdf_instruction sdf_pose sdf_shape sdf_geometry sdf_mesh sdf_mesh_layer
         sdf_surface sdf_material sdf_claims sdf_profile)
     add_executable(${stem}_test ${CMAKE_CURRENT_SOURCE_DIR}/unit/${stem}_test.cpp)
     target_link_libraries(${stem}_test
@@ -10,7 +10,9 @@ foreach(stem IN ITEMS sdf_table sdf_gate sdf_display sdf_hygiene sdf_vocabulary 
 endforeach()
 
 # The table is a compiled core-private symbol reached through a module-private header.
-target_include_directories(sdf_table_test PRIVATE ${meios_SOURCE_DIR}/lib/meios-core/src)
+foreach(stem IN ITEMS sdf_table sdf_instruction)
+    target_include_directories(${stem}_test PRIVATE ${meios_SOURCE_DIR}/lib/meios-core/src)
+endforeach()
 
 # Their fixtures are shared with the xacro and URDF tests and include their headers.
 foreach(stem IN ITEMS sdf_display sdf_claims)
@@ -23,9 +25,11 @@ foreach(stem IN ITEMS sdf_namespace sdf_mesh sdf_mesh_layer)
 endforeach()
 
 set(sdf_profile_cases "${CMAKE_CURRENT_SOURCE_DIR}/golden/sdf/profile.cases")
-target_compile_definitions(sdf_profile_test PRIVATE
-    MEIOS_PROFILE_CASES="${sdf_profile_cases}"
-    MEIOS_SDF_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/sdf")
+foreach(stem IN ITEMS sdf_profile sdf_instruction)
+    target_compile_definitions(${stem}_test PRIVATE
+        MEIOS_PROFILE_CASES="${sdf_profile_cases}"
+        MEIOS_SDF_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/sdf")
+endforeach()
 
 # One source holds each format's page to its own table.
 add_executable(sdf_profile_drift_test ${CMAKE_CURRENT_SOURCE_DIR}/unit/profile_drift_test.cpp)

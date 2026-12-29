@@ -64,6 +64,7 @@ inertial_auto.sdf	refuse	unsupported_construct	auto-inertia-refused	The inertia 
 inertial_auto_blank.sdf	refuse	unsupported_construct	auto-inertia-refused	A blank value is refused here, unlike elsewhere.
 inertial_auto_false.sdf	accept	-	auto-inertia-refused	The default, written out.
 pose_offset.sdf	refuse	unsupported_construct	pose-identity	The link is placed away from the model.
+pose_after_instruction.sdf	refuse	unsupported_construct	pose-identity	A processing instruction named after the pose is not the pose.
 pose_relative_to.sdf	refuse	unsupported_construct	pose-identity	A pose in a named frame, zeros or not.
 visual_pose_offset.sdf	refuse	unsupported_construct	pose-identity	The rule holds for a visual as for a link.
 pose_zeros.sdf	accept	-	pose-identity	The identity, written out.
