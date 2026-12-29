@@ -59,7 +59,7 @@ const std::vector<refused> &refused_constructs()
             {"'auto'", on_inertial("flase")},
             {"'auto'", on_inertial("")},
             {"'placement_frame'", placed_by("base")},
-            {"<joint name='elbow'>", with_link("<joint name=\"elbow\" type=\"fixed\"><parent>base</parent><child>base</child></joint>")},
+            {"<joint name='elbow'>", with_link("<joint name=\"elbow\" type=\"universal\"><parent>base</parent><child>base</child></joint>")},
     };
     return constructs;
 }
@@ -73,6 +73,8 @@ const std::vector<refused> &refused_otherwise()
             {"<link>", in_model("\n<link/>")},
             {"'base'", in_model("<link name=\"base\"/>\n<link name=\"base\"/>")},
             {"<sensor name='imu0'>", in_link("\n<sensor name=\"imu0\"/>")},
+            {"<joint name='elbow'>", with_link("<joint name=\"elbow\"><parent>base</parent><child>base</child></joint>")},
+            {"<joint name='elbow'>", with_link("<joint name=\"elbow\" type=\"hinge\"><parent>base</parent><child>base</child></joint>")},
             {"<plugin name='drive'>", with_link("<plugin name=\"drive\" filename=\"libdrive.so\"/>")},
     };
     return others;
@@ -151,7 +153,7 @@ TEST_CASE("a refused attribute is reported at its value", "[sdf][refusal]")
 TEST_CASE("one read reports every fault of a document in its order", "[sdf][refusal]")
 {
     const std::string links = "<link name=\"base\">\n<kinematic>1</kinematic>\n<visual>\n<plugin name=\"glow\"/>" + whole_geometry + "</visual></link>\n<link name=\"base\"/>";
-    const std::string body  = "\n<joint name=\"elbow\" type=\"fixed\"/>\n<pose/>\n<pose/>\n" + links + "</model>\n<world name=\"lab\"/>";
+    const std::string body  = "\n<joint name=\"elbow\" type=\"universal\"/>\n<pose/>\n<pose/>\n" + links + "</model>\n<world name=\"lab\"/>";
     const sdf_reading out   = read_sdf("<sdf version=\"1.12\"><model>" + body + "</sdf>");
     std::vector<std::pair<diagnostic_code, std::int32_t>> found;
     for(const meios::captured_diagnostic &one : out.records)

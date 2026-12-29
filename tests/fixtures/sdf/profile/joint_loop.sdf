@@ -1,0 +1,19 @@
+<sdf version="1.12">
+  <model name="joint_loop">
+    <link name="base"/>
+    <link name="arm"/>
+    <link name="hand"/>
+    <joint name="shoulder" type="fixed">
+      <parent>base</parent>
+      <child>arm</child>
+    </joint>
+    <joint name="wrist" type="fixed">
+      <parent>arm</parent>
+      <child>hand</child>
+    </joint>
+    <joint name="brace" type="fixed">
+      <parent>base</parent>
+      <child>hand</child>
+    </joint>
+  </model>
+</sdf>

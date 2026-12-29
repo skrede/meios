@@ -1,4 +1,3 @@
-#include "rigid_pose.h"
 #include "sdf_detail.h"
 
 #include "meios/urdf/urdf_detail.h"
@@ -82,8 +81,6 @@ std::optional<inertial<double>> read_sdf_inertial(pugi::xml_node node, const std
         refuse_inertial(from, fault->code, fault->what);
         return std::nullopt;
     }
-    if(out.authored)
-        out.origin = sdf_as_written(*out.authored);
     return out;
 }
 

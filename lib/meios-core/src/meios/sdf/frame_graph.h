@@ -30,7 +30,7 @@ struct sdf_frame_node
 constexpr std::size_t sdf_model_node = 0;
 
 // Leads to the frame that a pose is measured in or that a frame is attached to, or nowhere where a chain ends. A fault of
-// the edge is reported at its attribute, which writes it, on its element.
+// the edge is reported at the attribute that writes it, or at the element itself where the attribute is empty.
 struct sdf_frame_edge
 {
     std::optional<std::size_t> to;
@@ -80,12 +80,15 @@ private:
     bool check_reach(const std::vector<sdf_frame_edge> &edges, const sdf_input &in) const;
 };
 
-// Looks up every frame that the model, its named frames, the poses of its nodes and those of the given visuals and
-// collisions name. Empty after a refusal.
+// Looks up every frame that the model, its joints and named frames, the poses of its nodes and those of the given visuals
+// and collisions name. Empty after a refusal.
 std::optional<sdf_frame_edges> find_sdf_edges(const sdf_frame_graph &graph, const std::vector<pugi::xml_node> &parts, const sdf_input &in);
 
 // The frame that a pose names, which has to be one of the graph, or the other one given where it names none.
 std::size_t sdf_base(const sdf_frame_graph &graph, const std::optional<authored_pose<double>> &written, std::size_t otherwise);
+
+// The frame that the <parent> or <child> of a joint names, which has to be one of the graph.
+std::size_t sdf_joint_end(const sdf_frame_graph &graph, pugi::xml_node joint, const char *end);
 
 // For a pose of finite numbers that composes to one that is not finite. Reports at the owner itself where it has no pose.
 void refuse_sdf_far_pose(pugi::xml_node owner, const sdf_input &in, bool &ok);

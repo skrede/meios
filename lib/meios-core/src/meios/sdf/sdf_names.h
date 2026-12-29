@@ -11,7 +11,7 @@
 namespace meios::detail
 {
 
-// Judges the names of a model, its links and frames, and the visuals, collisions and sensors of the links, taken in
+// Judges the names of a model, its links, joints and frames, and the visuals, collisions and sensors of the links, taken in
 // document order. The names stay in the document, which has to outlive this.
 class sdf_names
 {
@@ -21,7 +21,7 @@ public:
     bool admit(pugi::xml_node element, const sdf_input &in);
 
 private:
-    // For each kind, the names in use and the kind each was given to. Links and frames share the set of the links.
+    // For each kind, the names in use and the kind each was given to. Joints and frames share the set of the links.
     std::map<std::string_view, std::map<std::string_view, std::string_view>> m_taken;
 
     void take(pugi::xml_node element, const sdf_input &in, bool &ok);

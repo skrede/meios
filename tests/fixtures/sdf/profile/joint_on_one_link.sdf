@@ -1,0 +1,10 @@
+<sdf version="1.12">
+  <model name="joint_on_one_link">
+    <link name="base"/>
+    <frame name="tool" attached_to="base"/>
+    <joint name="shoulder" type="fixed">
+      <parent>base</parent>
+      <child>tool</child>
+    </joint>
+  </model>
+</sdf>

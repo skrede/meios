@@ -1,0 +1,15 @@
+<sdf version="1.12">
+  <model name="joint_second_parent">
+    <link name="base"/>
+    <link name="arm"/>
+    <link name="post"/>
+    <joint name="shoulder" type="fixed">
+      <parent>base</parent>
+      <child>arm</child>
+    </joint>
+    <joint name="hook" type="fixed">
+      <parent>post</parent>
+      <child>arm</child>
+    </joint>
+  </model>
+</sdf>

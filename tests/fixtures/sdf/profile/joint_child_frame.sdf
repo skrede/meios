@@ -1,0 +1,21 @@
+<sdf version="1.12">
+  <model name="joint_child_frame">
+    <link name="base">
+      <pose>0 0 1 0 0 0</pose>
+    </link>
+    <link name="arm">
+      <pose>0 0 10 0 0 0</pose>
+      <visual name="shell">
+        <geometry><box><size>1 1 1</size></box></geometry>
+      </visual>
+    </link>
+    <frame name="grip" attached_to="arm">
+      <pose>1 0 0 0 0 0</pose>
+    </frame>
+    <joint name="elbow" type="fixed">
+      <pose>0 1 0 0 0 0</pose>
+      <parent>base</parent>
+      <child>grip</child>
+    </joint>
+  </model>
+</sdf>

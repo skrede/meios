@@ -7,6 +7,7 @@
 
 #include "meios/records/link.h"
 #include "meios/records/frame.h"
+#include "meios/records/joint.h"
 #include "meios/records/visual.h"
 #include "meios/records/surface.h"
 #include "meios/records/geometry.h"
@@ -54,6 +55,7 @@ struct sdf_records
 {
     robot_info robot;
     std::vector<link<double>> links;
+    std::vector<joint<double>> joints;
     std::vector<frame<double>> frames;
     std::vector<extension> extensions;
 };

@@ -25,31 +25,64 @@ namespace meios::detail
 namespace
 {
 
+// What a refused element may still say.
+enum class admitted
+{
+    nothing,
+    a_false_value,
+    a_type_that_is_read
+};
+
 // Without a parent the name is refused below every element.
 struct refused_name
 {
     std::string_view parent;
     std::string_view name;
-    bool admits_false;
+    admitted admits;
     std::string_view reason;
 };
 
+constexpr std::string_view not_read_in_a_joint = "it is not read in a joint yet";
+
 constexpr refused_name refused_names[] = {
-        {"", "include", false, "it stands for a model in another file, which this reader does not open"},
-        {"sdf", "world", false, "a world is not one robot"},
-        {"sdf", "actor", false, "an animated actor is not a robot"},
-        {"model", "model", false, "a model inside a model is not read, and without it the robot would lose a part"},
-        {"model", "model_state", false, "it sets the model to another state than the one it is declared in"},
-        {"model", "gripper", false, "the bodies a gripper takes hold of are not modeled"},
-        {"model", "joint", false, "joints are not read, and without them the links would come apart"},
-        {"model", "static", true, "it is not false, and a model fixed to the world is not modeled"},
-        {"link", "kinematic", true, "it is not false, and a link that no force moves is not modeled"},
+        {"", "include", admitted::nothing, "it stands for a model in another file, which this reader does not open"},
+        {"sdf", "world", admitted::nothing, "a world is not one robot"},
+        {"sdf", "actor", admitted::nothing, "an animated actor is not a robot"},
+        {"model", "model", admitted::nothing, "a model inside a model is not read, and without it the robot would lose a part"},
+        {"model", "model_state", admitted::nothing, "it sets the model to another state than the one it is declared in"},
+        {"model", "gripper", admitted::nothing, "the bodies a gripper takes hold of are not modeled"},
+        {"model", "joint", admitted::a_type_that_is_read, "which are not read, and without it the links would come apart"},
+        {"model", "static", admitted::a_false_value, "it is not false, and a model fixed to the world is not modeled"},
+        {"link", "kinematic", admitted::a_false_value, "it is not false, and a link that no force moves is not modeled"},
+        {"joint", "gearbox_ratio", admitted::nothing, not_read_in_a_joint},
+        {"joint", "gearbox_reference_body", admitted::nothing, not_read_in_a_joint},
+        {"joint", "thread_pitch", admitted::nothing, not_read_in_a_joint},
+        {"joint", "screw_thread_pitch", admitted::nothing, not_read_in_a_joint},
+        {"joint", "axis", admitted::nothing, not_read_in_a_joint},
+        {"joint", "axis2", admitted::nothing, not_read_in_a_joint},
+        {"joint", "physics", admitted::nothing, not_read_in_a_joint},
+        {"joint", "sensor", admitted::nothing, not_read_in_a_joint},
 };
+
+// Those that joint.sdf lists, but the one that is read. Any other word is no type, which the reader of the joint reports.
+constexpr std::string_view refused_joint_types[] = {"continuous", "revolute", "gearbox", "revolute2", "prismatic", "ball", "screw", "universal"};
+
+std::string_view joint_type(pugi::xml_node joint)
+{
+    return trim_xml_space(joint.attribute("type").value());
+}
 
 const refused_name *find_refused(std::string_view parent, std::string_view name)
 {
     const auto found = std::ranges::find_if(refused_names, [&](const refused_name &one) { return one.name == name && (one.parent.empty() || one.parent == parent); });
     return found == std::ranges::end(refused_names) ? nullptr : found;
+}
+
+bool admits(const refused_name &row, pugi::xml_node element)
+{
+    if(row.admits == admitted::a_type_that_is_read)
+        return std::ranges::find(refused_joint_types, joint_type(element)) == std::ranges::end(refused_joint_types);
+    return row.admits == admitted::a_false_value && !splits_sdf_text(element) && sdf_reads_as_false(element_text(element));
 }
 
 }
@@ -62,13 +95,14 @@ bool sdf_reads_as_false(std::string_view text)
 bool sdf_refuses(std::string_view parent, pugi::xml_node child)
 {
     const refused_name *found = find_refused(parent, child.name());
-    return found != nullptr && !(found->admits_false && !splits_sdf_text(child) && sdf_reads_as_false(element_text(child)));
+    return found != nullptr && !admits(*found, child);
 }
 
 void refuse_sdf_element(pugi::xml_node element, const sdf_input &in, bool &ok)
 {
-    const std::string reason(find_refused(element.parent().name(), element.name())->reason);
-    report_structural(in.ctx, in.at(element), diagnostic_code::unsupported_construct, sdf_placed(element) + " is refused: " + reason, ok);
+    const refused_name &row = *find_refused(element.parent().name(), element.name());
+    const std::string typed = row.admits == admitted::a_type_that_is_read ? "it is one of the '" + std::string(joint_type(element)) + "' joints, " : std::string();
+    report_structural(in.ctx, in.at(element), diagnostic_code::unsupported_construct, sdf_placed(element) + " is refused: " + typed + std::string(row.reason), ok);
 }
 
 void refuse_sdf_repeat(pugi::xml_node element, const sdf_input &in, bool &ok)

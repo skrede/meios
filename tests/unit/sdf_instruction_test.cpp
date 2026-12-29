@@ -47,11 +47,17 @@ const std::string chained = in_model("<link name=\"base\">" + frame_off + "<visu
 const std::string framed = in_model("<link name=\"base\"><visual name=\"v\"><pose relative_to=\"tool\"/>" + whole_geometry +
                                     "</visual></link><frame name=\"tool\" attached_to=\"tip\"><pose relative_to=\"base\">1 2 3 0 0 0</pose></frame><link name=\"tip\"/>");
 
+// A joint whose child is a frame, measured in the other link.
+const std::string jointed = in_model("<link name=\"base\"/><link name=\"tip\">" + placed_off + "</link><frame name=\"tool\" attached_to=\"tip\"/><joint name=\"elbow\" type=\"fixed\">" +
+                                     "<pose relative_to=\"base\">1 0 0 0 0 0</pose><parent>base</parent><child>tool</child></joint>");
+
 std::vector<std::string> documents()
 {
     std::vector<std::string> all = {everything,
                                     chained,
                                     framed,
+                                    jointed,
+                                    in_model("<link name=\"base\"/><joint name=\"elbow\" type=\"fixed\"/>"),
                                     in_model(""),
                                     in_link("<inertial>" + inertia + "</inertial>"),
                                     in_link("<visual name=\"v\"><geometry/></visual>"),
@@ -119,7 +125,7 @@ std::string text_of(const std::filesystem::path &file)
 
 }
 
-TEST_CASE("the documents of the comparisons that hold every element, a chain and a frame are delivered", "[sdf][instruction]")
+TEST_CASE("the documents of the comparisons that hold every element, a chain, a frame and a joint are delivered", "[sdf][instruction]")
 {
     const sdf_reading out = read_sdf(everything, setups().back());
     REQUIRE(out.sink.links.size() == 1);
@@ -129,6 +135,7 @@ TEST_CASE("the documents of the comparisons that hold every element, a chain and
     CHECK(coded(out, diagnostic_code::unknown_element, "<gravty>") == 1);
     CHECK(read_sdf(chained).sink.links.size() == 2);
     CHECK(read_sdf(framed).sink.frames.size() == 4);
+    CHECK(read_sdf(jointed).sink.joints.size() == 1);
 }
 
 TEST_CASE("a processing instruction named like an element is not taken for it", "[sdf][instruction]")
@@ -165,6 +172,9 @@ TEST_CASE("an instruction alone does not stand for the element it is named like"
     CHECK(coded(read_sdf(in_sdf("<?model name=\"arm\"?>")), diagnostic_code::missing_required_field) == 1);
     CHECK(coded(read_sdf(in_model("<?link name=\"base\"?>")), diagnostic_code::no_links) == 1);
     CHECK(read_sdf(in_model("<?frame name=\"tool\"?><link name=\"base\"/>")).sink.frames.size() == 2);
+    CHECK(read_sdf(in_model("<?joint name=\"elbow\"?><link name=\"base\"/>")).sink.joints.empty());
+    const std::string childless = "<joint name=\"elbow\" type=\"fixed\"><parent>base</parent><?child tip?></joint>";
+    CHECK(coded(read_sdf(in_model("<link name=\"base\"/><link name=\"tip\"/>" + childless)), diagnostic_code::missing_required_field, "<child>") == 1);
     CHECK(coded(read_sdf(in_link("<visual name=\"v\"><?geometry?></visual>")), diagnostic_code::missing_geometry) == 1);
     for(const char *body : {"<?plugin name=\"p\"?>", "<?sensor name=\"s\"?>", "<?include?>", "<?joint?>", "<?inertial?>"})
         CHECK(read_sdf(in_link(body)).records.empty());

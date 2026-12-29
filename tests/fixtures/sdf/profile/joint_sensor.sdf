@@ -1,0 +1,13 @@
+<sdf version="1.12">
+  <model name="joint_sensor">
+    <link name="base"/>
+    <link name="arm"/>
+    <joint name="shoulder" type="fixed">
+      <parent>base</parent>
+      <child>arm</child>
+      <sensor name="load" type="force_torque">
+        <force_torque><frame>child</frame></force_torque>
+      </sensor>
+    </joint>
+  </model>
+</sdf>

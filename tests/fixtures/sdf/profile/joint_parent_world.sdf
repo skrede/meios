@@ -1,0 +1,9 @@
+<sdf version="1.12">
+  <model name="joint_parent_world">
+    <link name="base"/>
+    <joint name="anchor" type="fixed">
+      <parent>world</parent>
+      <child>base</child>
+    </joint>
+  </model>
+</sdf>

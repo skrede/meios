@@ -1,0 +1,12 @@
+<sdf version="1.12">
+  <model name="joint_child_measured_in_it">
+    <link name="base"/>
+    <link name="arm">
+      <pose relative_to="shoulder">0 0 1 0 0 0</pose>
+    </link>
+    <joint name="shoulder" type="fixed">
+      <parent>base</parent>
+      <child>arm</child>
+    </joint>
+  </model>
+</sdf>

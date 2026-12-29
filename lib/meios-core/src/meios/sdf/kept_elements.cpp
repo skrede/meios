@@ -44,6 +44,11 @@ extension_anchor keep_sdf_element(pugi::xml_node element, const extension_anchor
         walked.links.push_back({element, {}});
         return {extension_owner::link, element.attribute("name").value(), 0, {}};
     }
+    if(name == "joint")
+    {
+        walked.joints.push_back(element);
+        return {extension_owner::joint, element.attribute("name").value(), 0, {}};
+    }
     if(name == "frame")
     {
         walked.frames.push_back(element);

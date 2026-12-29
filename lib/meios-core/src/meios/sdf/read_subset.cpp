@@ -17,8 +17,9 @@ struct read_names
 };
 
 constexpr std::string_view sdf_children[]       = {"model"};
-constexpr std::string_view model_children[]     = {"link", "frame", "pose"};
+constexpr std::string_view model_children[]     = {"link", "joint", "frame", "pose"};
 constexpr std::string_view link_children[]      = {"inertial", "visual", "collision", "pose"};
+constexpr std::string_view joint_children[]     = {"parent", "child", "pose"};
 constexpr std::string_view frame_children[]     = {"pose"};
 constexpr std::string_view inertial_children[]  = {"mass", "inertia", "pose"};
 constexpr std::string_view inertia_children[]   = {"ixx", "ixy", "ixz", "iyy", "iyz", "izz"};
@@ -36,21 +37,22 @@ constexpr std::string_view bullet_children[]    = {"friction", "friction2", "fdi
 constexpr std::string_view material_children[]  = {"diffuse"};
 
 constexpr read_names children_read[] = {
-        {"sdf", sdf_children},         {"model", model_children},       {"link", link_children},           {"frame", frame_children},       {"inertial", inertial_children},
-        {"inertia", inertia_children}, {"visual", visual_children},     {"collision", collision_children}, {"geometry", geometry_children}, {"box", box_children},
-        {"sphere", sphere_children},   {"cylinder", cylinder_children}, {"mesh", mesh_children},           {"surface", surface_children},   {"friction", friction_children},
-        {"ode", ode_children},         {"bullet", bullet_children},     {"material", material_children},
+        {"sdf", sdf_children},           {"model", model_children},     {"link", link_children},         {"joint", joint_children},         {"frame", frame_children},
+        {"inertial", inertial_children}, {"inertia", inertia_children}, {"visual", visual_children},     {"collision", collision_children}, {"geometry", geometry_children},
+        {"box", box_children},           {"sphere", sphere_children},   {"cylinder", cylinder_children}, {"mesh", mesh_children},           {"surface", surface_children},
+        {"friction", friction_children}, {"ode", ode_children},         {"bullet", bullet_children},     {"material", material_children},
 };
 
 constexpr std::string_view sdf_attributes_read[]      = {"version"};
 constexpr std::string_view model_attributes_read[]    = {"name", "canonical_link", "placement_frame"};
 constexpr std::string_view name_attribute_read[]      = {"name"};
+constexpr std::string_view joint_attributes_read[]    = {"name", "type"};
 constexpr std::string_view frame_attributes_read[]    = {"name", "attached_to"};
 constexpr std::string_view inertial_attributes_read[] = {"auto"};
 constexpr std::string_view pose_attributes_read[]     = {"relative_to", "rotation_format", "degrees"};
 
 constexpr read_names attributes_read[] = {
-        {"sdf", sdf_attributes_read},    {"model", model_attributes_read},   {"link", name_attribute_read},          {"frame", frame_attributes_read},
+        {"sdf", sdf_attributes_read},    {"model", model_attributes_read},   {"link", name_attribute_read},          {"joint", joint_attributes_read}, {"frame", frame_attributes_read},
         {"visual", name_attribute_read}, {"collision", name_attribute_read}, {"inertial", inertial_attributes_read}, {"pose", pose_attributes_read},
 };
 

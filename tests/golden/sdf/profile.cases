@@ -63,7 +63,21 @@ kinematic_true.sdf	refuse	unsupported_construct	kinematic-refused	No force moves
 kinematic_blank.sdf	accept	-	kinematic-refused	A blank value counts as not written.
 placement_frame.sdf	refuse	unsupported_construct	placement-frame-refused	The model is placed by one of its frames.
 placement_frame_blank.sdf	accept	-	placement-frame-refused	A blank value counts as not written.
-joint.sdf	refuse	unsupported_construct	joint-refused	Two links and the joint between them.
+joint.sdf	accept	-	joint-delivered	Two links and the fixed joint between them.
+joint_child_frame.sdf	accept	-	joint-delivered	The child is named by a frame on it, and the joint is measured in that frame.
+joint_type_missing.sdf	refuse	missing_joint_type	joint-type	Nothing says how the link may move.
+joint_type_unknown.sdf	refuse	unknown_joint_type	joint-type	The types are written in small letters.
+joint_ball.sdf	refuse	unsupported_construct	joint-type-not-read-yet	A ball joint between two links.
+joint_sensor.sdf	refuse	unsupported_construct	joint-content-not-read-yet	A sensor measures the load on the joint.
+joint_end_missing.sdf	refuse	missing_required_field	joint-ends	The joint names no child.
+joint_end_unknown.sdf	refuse	unknown_frame	frame-known	The model has nothing of the name of the child.
+joint_on_one_link.sdf	refuse	unsupported_construct	joint-ends	The child is a frame on the parent.
+joint_child_world.sdf	refuse	unsupported_construct	joint-child-world	No joint can hold the world.
+joint_parent_world.sdf	refuse	unsupported_construct	joint-parent-world	The model is held by the world.
+joint_child_itself.sdf	refuse	frame_cycle	frame-cycle	The joint would hold itself.
+joint_child_measured_in_it.sdf	refuse	frame_cycle	frame-cycle	The link is measured in the joint, and the joint in the link.
+joint_loop.sdf	refuse	unsupported_construct	joint-loop	The third joint closes a loop of three links.
+joint_second_parent.sdf	refuse	multiple_parents	joint-second-parent	Two joints hold one link.
 frame.sdf	accept	-	frame-delivered	A named frame at the origin of the model.
 frame_attached.sdf	accept	-	frame-delivered	A frame attached to one link and measured in another.
 inertial_auto.sdf	refuse	unsupported_construct	auto-inertia-refused	The inertia is to be computed from the shapes.

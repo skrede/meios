@@ -1,10 +1,14 @@
 #include "walk.h"
 #include "frame_graph.h"
 
+#include "meios/urdf/urdf_detail.h"
+
 #include "meios/records/frame.h"
 #include "meios/records/authored_pose.h"
 
 #include "meios/xacro/xml_name.h"
+
+#include "meios/detail/foreign_capture.h"
 
 #include "meios/diagnostic/diagnostic_code.h"
 
@@ -40,17 +44,34 @@ std::optional<std::size_t> canonical_link(const sdf_frame_graph &graph, const sd
     return std::nullopt;
 }
 
-// A pose or a named frame, either of which may name another frame.
+// Empty where one of the graph has the name.
+std::string missing_frame(const sdf_frame_graph &graph, const std::string &name)
+{
+    if(graph.find(name))
+        return {};
+    return name == "world" ? "'world' is no frame of a model" : "no frame of the model is named '" + name + "'";
+}
+
+bool check_end(const sdf_frame_graph &graph, pugi::xml_node end, const sdf_input &in)
+{
+    bool ok = true;
+    if(const std::string fault = missing_frame(graph, element_text(end)); !fault.empty())
+        report_structural(in.ctx, in.at(end), diagnostic_code::unknown_frame, '<' + std::string(end.name()) + "> of " + sdf_named(end.parent()) + " is refused: " + fault, ok);
+    return ok;
+}
+
+// A pose, a named frame or an end of a joint, each of which may name another frame.
 bool check_reference(const sdf_frame_graph &graph, pugi::xml_node writer, const sdf_input &in)
 {
+    if(writer.name() == std::string_view("parent") || writer.name() == std::string_view("child"))
+        return check_end(graph, writer, in);
     const bool posed                  = writer.name() == std::string_view("pose");
     const pugi::xml_attribute written = writer.attribute(posed ? "relative_to" : "attached_to");
     const std::string name(trim_xml_space(written.value()));
-    if(name.empty() || graph.find(name))
-        return true;
+    const std::string missing = name.empty() ? name : missing_frame(graph, name);
     bool ok                   = true;
-    const std::string missing = name == "world" ? "'world' is no frame of a model" : "no frame of the model is named '" + name + "'";
-    refuse_sdf_attribute(writer, written, diagnostic_code::unknown_frame, posed ? "it places " + sdf_placed(writer.parent()) + ", and " + missing : missing, in, ok);
+    if(!missing.empty())
+        refuse_sdf_attribute(writer, written, diagnostic_code::unknown_frame, posed ? "it places " + sdf_placed(writer.parent()) + ", and " + missing : missing, in, ok);
     return ok;
 }
 
@@ -63,6 +84,8 @@ std::vector<pugi::xml_node> writers_of(const sdf_frame_graph &graph, const std::
         writers.push_back(one.element.child("pose"));
         if(one.kind == frame_kind::explicit_frame)
             writers.push_back(one.element);
+        if(one.kind == frame_kind::joint)
+            writers.insert(writers.end(), {one.element.child("parent"), one.element.child("child")});
     }
     for(const pugi::xml_node &one : parts)
         writers.push_back(one.child("pose"));
@@ -74,12 +97,14 @@ sdf_frame_edge attachment_of(const sdf_frame_graph &graph, const sdf_frame_node 
 {
     if(node.kind == frame_kind::link)
         return {std::nullopt, node.element, {}};
+    if(node.kind == frame_kind::joint)
+        return {sdf_joint_end(graph, node.element, "child"), node.element.child("child"), {}};
     const pugi::xml_attribute written = node.element.attribute("attached_to");
     const std::string_view name       = trim_xml_space(written.value());
     return {name.empty() ? sdf_model_node : graph.find(name).value(), node.element, written};
 }
 
-// Without a relative_to, the pose of a frame is measured in the one it is attached to.
+// Without a relative_to, the pose of a frame or a joint is measured in the one it is attached to.
 sdf_frame_edge measure_of(const sdf_frame_graph &graph, const sdf_frame_node &node, const sdf_frame_edge &attached)
 {
     const std::size_t base    = sdf_base(graph, node.authored, attached.to.value_or(sdf_model_node));
@@ -116,6 +141,11 @@ std::optional<sdf_frame_edges> find_sdf_edges(const sdf_frame_graph &graph, cons
 std::size_t sdf_base(const sdf_frame_graph &graph, const std::optional<authored_pose<double>> &written, std::size_t otherwise)
 {
     return written && !written->relative_to.empty() ? graph.find(written->relative_to).value() : otherwise;
+}
+
+std::size_t sdf_joint_end(const sdf_frame_graph &graph, pugi::xml_node joint, const char *end)
+{
+    return graph.find(element_text(joint.child(end))).value();
 }
 
 }

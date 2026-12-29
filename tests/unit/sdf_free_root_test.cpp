@@ -114,6 +114,7 @@ TEST_CASE("a refused document says nothing about free links", "[sdf][free_root]"
 {
     for(const std::string &text :
         {in_model("<link name=\"a\"/><link name=\"b\"><kinematic>true</kinematic></link>"), in_link("<pose>x</pose>"),
+         in_model("<link name=\"a\"/><link name=\"b\"/><joint name=\"j\" type=\"fixed\"><parent>a</parent><child>a</child></joint>"),
          in_model("<frame name=\"f\" attached_to=\"none\"/><link name=\"a\"/>"), in_sdf("<model name=\"arm\" canonical_link=\"none\"><link name=\"a\"/></model>")})
     {
         CAPTURE(text);

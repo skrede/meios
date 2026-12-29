@@ -36,6 +36,7 @@ const std::vector<repeated> &repeats()
             {"<inertial>", in_link(whole_inertial + "\n" + whole_inertial)},
             {"<geometry>", in_link("<visual name=\"shell\">" + whole_geometry + "\n" + whole_geometry + "</visual>")},
             {"<model name='leg'>", in_sdf("<model name=\"arm\"><link name=\"base\"/></model>\n<model name=\"leg\"><link name=\"hip\"/></model>")},
+            {"<child>", in_model("<link name=\"base\"/><joint name=\"elbow\" type=\"fixed\"><child>base</child>\n<child>base</child><parent>base</parent></joint>")},
             {"<gravity>", in_link("<gravity>true</gravity>\n<gravity>true</gravity>")},
             {"<static>", in_model("<static>false</static>\n<static>true</static><link name=\"base\"/>")},
             {"<topic>", in_sensor("<topic>a</topic>\n<topic>b</topic>")},
@@ -135,7 +136,7 @@ TEST_CASE("one name in two parents is no repeat", "[sdf][repeat]")
 
 TEST_CASE("a refused construct and a repeat are reported in document order", "[sdf][repeat]")
 {
-    const std::string text = in_sdf("<model name=\"arm\">\n<joint name=\"elbow\" type=\"fixed\"/><pose/>\n<pose/><link name=\"base\"/></model>\n<world name=\"lab\"/>");
+    const std::string text = in_sdf("<model name=\"arm\">\n<joint name=\"elbow\" type=\"universal\"/><pose/>\n<pose/><link name=\"base\"/></model>\n<world name=\"lab\"/>");
     const sdf_reading out  = read_sdf(text);
     CHECK(coded(out, diagnostic_code::unsupported_construct) == 3);
     REQUIRE(out.records.size() == 3);

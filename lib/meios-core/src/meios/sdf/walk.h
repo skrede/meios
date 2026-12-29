@@ -40,6 +40,7 @@ struct sdf_walked
 {
     pugi::xml_node model;
     std::vector<sdf_link_nodes> links;
+    std::vector<pugi::xml_node> joints;
     std::vector<pugi::xml_node> frames;
     std::vector<sdf_found> found;
     // False once anything was refused.

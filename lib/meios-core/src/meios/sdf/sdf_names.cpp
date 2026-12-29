@@ -21,7 +21,7 @@ namespace
 {
 
 constexpr std::string_view named_in_link[]  = {"visual", "collision", "sensor"};
-constexpr std::string_view named_in_model[] = {"link", "frame"};
+constexpr std::string_view named_in_model[] = {"link", "joint", "frame"};
 
 bool holds(std::span<const std::string_view> kinds, std::string_view kind)
 {

@@ -121,6 +121,12 @@ inline std::string shown(const meios::frame<double> &one)
             spot(one.origin_loc.value_or(meios::source_location{}));
 }
 
+inline std::string shown(const meios::joint<double> &one)
+{
+    return "joint " + shown(one.name) + std::to_string(static_cast<std::int32_t>(one.kind)) + " from " + shown(one.parent) + "to " + shown(one.child) + shown(one.origin) +
+            shown(one.axis) + shown(one.authored) + spot(one.origin_loc.value_or(meios::source_location{}));
+}
+
 inline std::string shown(const meios::captured_diagnostic &one)
 {
     return std::string(meios::to_string(one.code)) + ' ' + spot(one.loc) + ' ' + one.message;
@@ -155,6 +161,8 @@ inline std::vector<std::string> rendered(const sdf_reading &out)
         for(const meios::collision<double> &one : link.collisions)
             all.push_back("collision " + std::visit(shape_text{}, one.geom.shape) + shown(one.surf) + stood(one));
     }
+    for(const meios::joint<double> &one : out.sink.joints)
+        all.push_back(shown(one));
     for(const meios::frame<double> &one : out.sink.frames)
         all.push_back(shown(one));
     for(const std::string &one : placed(out))

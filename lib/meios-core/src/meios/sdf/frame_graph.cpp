@@ -63,6 +63,14 @@ std::string ring_text(const std::vector<sdf_frame_node> &nodes, const ring &memb
     return members.size() > most_named ? text + " and " + std::to_string(members.size() - most_named) + " more" : text;
 }
 
+void refuse_ring(const sdf_frame_edge &last, const std::string &text, const sdf_input &in, bool &ok)
+{
+    if(last.attribute)
+        return refuse_sdf_attribute(last.element, last.attribute, diagnostic_code::frame_cycle, text, in, ok);
+    const std::string place = '<' + std::string(last.element.name()) + "> of " + sdf_named(last.element.parent());
+    report_structural(in.ctx, in.at(last.element), diagnostic_code::frame_cycle, place + " is refused: " + text, ok);
+}
+
 // Reports each ring once, at its last member in the document, and the rings in document order. False where there is one.
 bool check_rings(const std::vector<sdf_frame_node> &nodes, const std::vector<sdf_frame_edge> &edges, std::vector<ring> rings, const std::string &relation, const sdf_input &in)
 {
@@ -72,10 +80,7 @@ bool check_rings(const std::vector<sdf_frame_node> &nodes, const std::vector<sdf
     std::ranges::sort(rings, {}, [&offset](const ring &one) { return offset(one.front()); });
     bool ok = true;
     for(const ring &one : rings)
-    {
-        const sdf_frame_edge &last = edges[one.front()];
-        refuse_sdf_attribute(last.element, last.attribute, diagnostic_code::frame_cycle, ring_text(nodes, one, relation), in, ok);
-    }
+        refuse_ring(edges[one.front()], ring_text(nodes, one, relation), in, ok);
     return ok;
 }
 
