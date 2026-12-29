@@ -1,5 +1,7 @@
 #include "classify.h"
 
+#include "meios/xacro/xml_name.h"
+
 #include "meios/detail/prefixed_name.h"
 #include "meios/detail/xml_namespace.h"
 
@@ -50,6 +52,13 @@ bool prefixed(std::string_view qname)
     return qname.find(':') != std::string_view::npos;
 }
 
+// Among the types the walk lets through. A word that is no type refuses the document later.
+bool has_no_axis(pugi::xml_node joint)
+{
+    const std::string_view type = trim_xml_space(joint.attribute("type").value());
+    return type == "fixed" || type == "ball";
+}
+
 sdf_class unlisted_in_tree(pugi::xml_node child, scope_cursor &scopes)
 {
     const sdf_class kind = sdf_class_of(classify_prefixed_element(child, scopes.at(child.parent())));
@@ -72,6 +81,8 @@ sdf_class classify_sdf_child(const sdf_element &parent, pugi::xml_node child, bo
         return delivered ? unlisted_in_tree(child, scopes) : sdf_class::unknown;
     if(name == "sensor")
         return sdf_class::sensor;
+    if(name == "axis" && has_no_axis(child.parent()))
+        return sdf_class::unread;
     return sdf_reads(child.parent().name(), name) ? sdf_class::read : sdf_class::unread;
 }
 

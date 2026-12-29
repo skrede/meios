@@ -1,0 +1,14 @@
+<sdf version="1.12">
+  <model name="joint_screw">
+    <link name="base"/>
+    <link name="arm"/>
+    <joint name="shoulder" type="screw">
+      <parent>base</parent>
+      <child>arm</child>
+      <screw_thread_pitch>0.002</screw_thread_pitch>
+      <axis>
+        <xyz>0 1 0</xyz>
+      </axis>
+    </joint>
+  </model>
+</sdf>

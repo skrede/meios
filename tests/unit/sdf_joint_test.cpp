@@ -86,9 +86,9 @@ TEST_CASE("a joint is no canonical link", "[sdf][joint]")
     CHECK(spot(read_sdf(text).records.at(0).loc) == spot(text, "elbow\">"));
 }
 
-TEST_CASE("every type of joint but the fixed one is refused by its name, and nothing in it is reported", "[sdf][joint]")
+TEST_CASE("a type of joint that turns or slides is refused by its name, and nothing in it is reported", "[sdf][joint]")
 {
-    for(const std::string type : {"continuous", "revolute", "gearbox", "revolute2", "prismatic", "ball", "screw", "universal", " ball\t"})
+    for(const std::string type : {"continuous", "revolute", "gearbox", "revolute2", "prismatic", "screw", "universal", " screw\t"})
         check_refused(in_model(links + "\n" + joint(ends + "\n<axis/>\n<sensor/><gravty/>", " name=\"elbow\" type=\"" + type + '"')), diagnostic_code::unsupported_construct,
                       "'" + type.substr(type.find_first_not_of(' '), type.find('\t') - type.find_first_not_of(' ')) + "'");
 }
@@ -97,7 +97,7 @@ TEST_CASE("a joint without a type, or with one the format does not have, is refu
 {
     for(const std::string type : {"", " type=\"\"", " type=\" \""})
         check_refused(in_model(links + "\n" + joint(ends, " name=\"elbow\"" + type)), diagnostic_code::missing_joint_type, "<joint name='elbow'>");
-    for(const std::string type : {"Fixed", "FIXED", "floating", "planar", "hinge", "fixed ball"})
+    for(const std::string type : {"Fixed", "FIXED", "Ball", "Revolute", "floating", "planar", "hinge", "fixed ball"})
         check_refused(in_model(links + "\n" + joint(ends, " name=\"elbow\" type=\"" + type + '"')), diagnostic_code::unknown_joint_type, "'" + type + "'");
 }
 
@@ -131,14 +131,6 @@ TEST_CASE("the unknown names of joints, poses and frames are reported in documen
     CHECK(coded(out, diagnostic_code::unknown_frame) == 4);
     for(std::size_t at = 0; at < 4; ++at)
         CHECK(out.records[at].loc.line == static_cast<std::int32_t>(at) + 2);
-}
-
-TEST_CASE("valid SDF in a joint that is not read yet refuses, also where it says nothing", "[sdf][joint]")
-{
-    for(const std::string name : {"gearbox_ratio", "gearbox_reference_body", "thread_pitch", "screw_thread_pitch", "axis", "axis2", "physics", "sensor"})
-        check_refused(in_model(links + joint(ends + "\n<" + name + "/>")), diagnostic_code::unsupported_construct, "<" + name + "> under <joint>");
-    check_refused(in_model(links + joint(ends + "\n<gearbox_ratio>1.0</gearbox_ratio>")), diagnostic_code::unsupported_construct, "<gearbox_ratio>");
-    check_refused(in_model(links + joint(ends + "\n<sensor name=\"ft\" type=\"force_torque\"/>")), diagnostic_code::unsupported_construct, "<sensor name='ft'>");
 }
 
 TEST_CASE("foreign content of a joint arrives with the joint as its owner", "[sdf][joint]")

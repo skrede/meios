@@ -1,0 +1,18 @@
+<sdf version="1.12">
+  <model name="joint_gearbox">
+    <link name="base"/>
+    <link name="arm"/>
+    <joint name="shoulder" type="gearbox">
+      <parent>base</parent>
+      <child>arm</child>
+      <gearbox_ratio>4</gearbox_ratio>
+      <gearbox_reference_body>base</gearbox_reference_body>
+      <axis>
+        <xyz>0 1 0</xyz>
+      </axis>
+      <axis2>
+        <xyz>1 0 0</xyz>
+      </axis2>
+    </joint>
+  </model>
+</sdf>

@@ -6,11 +6,12 @@ can branch on the code and not on the message text. The [rules](#rules) are in a
 test holds that table to what the reader does.
 
 The reader takes one model: its links with their inertials, visuals, collisions, friction and sensors, each
-inertial, visual and collision at its place in the link, its [fixed joints](#joints), its [named frames](#named-frames),
+inertial, visual and collision at its place in the link, its [fixed and ball joints](#joints), its [named frames](#named-frames),
 and the poses of the model, its links, joints and frames as they are written. A pose may be measured in
 [any link, joint or named frame of the model](#the-frame-a-pose-is-measured-in). As in URDF, what a link holds is
-[expressed in the frame of the joint that holds it](#the-frame-a-record-is-expressed-in). **Of the joints only fixed ones are
-read yet, and a document holding one that moves is refused.** So is one that includes another model or describes a world.
+[expressed in the frame of the joint that holds it](#the-frame-a-record-is-expressed-in). **Of the joints only the
+types `fixed` and `ball` are read yet, and a document holding another one is refused.** So is one that includes another model
+or describes a world.
 Links that no joint holds arrive as separate trees, with a [warning for each](#links-that-nothing-holds).
 
 How a mesh reference is resolved belongs to [asset resolution](asset-resolution.md), and what an extension
@@ -143,7 +144,7 @@ which one it follows.
 | the same | `canonical_link` | `frame::body` of the [frame `__model__`](#frames) |
 | `<link>` | `name` | `link::name`; its line is in `link::origin_loc` |
 | `<joint>` in `<model>` | `name` | `joint::name`; its line is in `joint::origin_loc` |
-| the same | `type`, which has to be `fixed` | `joint::kind` |
+| the same | `type`, which has to be `fixed` or `ball` | `joint::kind` |
 | the same | `<parent>` and `<child>`, each the name of a link, joint or named frame, or `__model__` | `joint::parent` and `joint::child`, the links they [lead to](#joints) |
 | `<frame>` in `<model>` | `name` | `frame::name` of its [frame](#frames); its line is in `frame::origin_loc` |
 | the same | `attached_to`, the name of a link, joint or named frame, or `__model__` | `frame::body`, the link it [leads to](#named-frames) |
@@ -207,19 +208,35 @@ If the `offset` of a frame is too large for a number, because a link stands too 
 
 ### Joints
 
-A fixed `<joint>` holds its child link on its parent link. `<parent>` and `<child>` may name a link, a named frame, another
-joint or `__model__`, and the record has **the link that each leads to**: a named frame leads to its [body](#named-frames), a
-joint to its child link, and `__model__` to the canonical link. The names as written are in no record. White space around
-them does not count.
+A `<joint>` holds its child link on its parent link. One of the type `fixed` keeps it in place, and one of the type `ball`
+lets it turn any way about the origin of the joint. Neither has an axis or limits: `joint::axis` is zero, and
+`joint::limits` is empty.
+
+`<parent>` and `<child>` may name a link, a named frame, another joint or `__model__`, and the record has **the link that each
+leads to**: a named frame leads to its [body](#named-frames), a joint to its child link, and `__model__` to the canonical link.
+The names as written are in no record. White space around them does not count.
 
 **Every other type is refused** at the joint, with `unsupported_construct` and the type in the message, and nothing in such a
-joint is reported. A joint of another type is never passed on as a fixed one. A `type` that is missing or blank is
-`missing_joint_type`, and a word the specification does not list is `unknown_joint_type`: the types are written in small
-letters, so `Fixed` is such a word.
+joint is reported. A joint is never passed on as one of a similar type.
 
-**Any other SDF element in a fixed joint refuses the document** at its line, such as an `<axis>`, a `<physics>` or a
-`<sensor>`, whatever it says. These are not read yet. Foreign content arrives as an [extension](#where-an-extension-belongs)
-of the joint.
+- `revolute`, `continuous` and `prismatic` are not read yet.
+- `universal`, `revolute2`, `gearbox` and `screw` have two axes, or tie one motion to another. No record holds that, so they
+  stay refused.
+
+A `type` that is missing or blank is `missing_joint_type`, and a word the specification does not list is
+`unknown_joint_type`. **The type is compared as it is written.** The types are in small letters, so `Fixed` and `Revolute` are
+no types, though libsdformat reads them.
+
+**What else stands in a joint is not lost:**
+
+| In a fixed or ball joint | What becomes of it |
+|---|---|
+| `<sensor>`, any number of them | an [extension](#where-an-extension-belongs) of the joint, without a diagnostic, as in a link |
+| `<axis>`, `<axis2>`, `<physics>`, `<gearbox_ratio>`, `<gearbox_reference_body>`, `<thread_pitch>`, `<screw_thread_pitch>` | silent if it only writes defaults; otherwise one `unsupported_element` warning, and an extension of the joint |
+| foreign content | an extension of the joint, without a diagnostic |
+
+**An `<axis>` says nothing about a joint that has none.** A fixed joint with an axis and limits is a fixed joint, and the
+warning tells you that its author may have meant another type.
 
 | Fault | Code | Where |
 |---|---|---|
@@ -277,12 +294,15 @@ the frame of `base`; its `child` is `arm`, and its `authored` holds 0 1 0. The v
 |---|---|---|
 | a sensor, a light, a projector, an audio source or a particle emitter | link | the SDF frame of the link |
 | a visual or a collision that was left out | link | the SDF frame of the link |
-| a camera inside a sensor | link | the sensor |
+| a sensor | joint | the frame of the joint |
+| a camera inside a sensor | link or joint | the sensor |
 
 With a `relative_to`, it is measured in the frame of that name. The SDF frame of a link, and every other frame of the model,
 has a frame record, and its `offset` leads into the frame the records of its `body` use. So **compose the `offset` of the link's
 frame record with the pose of a sensor** to have its place among the visuals of that link. If a joint with a `<pose>` holds
-the link, leaving this out misplaces the sensor. What a `<pose>` in foreign content is measured in is for its author to say.
+the link, leaving this out misplaces the sensor. A sensor in a joint whose pose has no `relative_to` needs no such step: the
+frame of the joint is the one that the records of its child link are expressed in. What a `<pose>` in foreign content is
+measured in is for its author to say.
 
 ### Named frames
 
@@ -352,7 +372,7 @@ The warning withdraws no claim, no setting silences it, and a refused document d
 | Valid SDF the reader does not model | `unsupported_element` warning | as an extension | yes |
 | The same, writing only the specification's defaults, two elements of a link aside | none | no | no |
 | A visual or collision with another shape, or with a `<submesh>` | `unsupported_element` warning | whole, as an extension of its link | yes |
-| A sensor | none | as an extension of its link | no |
+| A sensor | none | as an extension of its link or joint | no |
 | An element or attribute with a prefix bound to a namespace | none | as an extension | no |
 | An unknown name in a part that is read | `unknown_element` or `unknown_attribute` warning | no | yes |
 | An unknown name in a sensor or in valid SDF that is not modeled | the same warning | with the tree it stands in | yes |
@@ -389,7 +409,7 @@ force moves, a joint of a type that is not read, a gripper, a stored state, a ne
 | Content | `owner` | `name` | `path` |
 |---|---|---|---|
 | In `<sdf>` or in `<model>` | `robot` | empty | empty, or the element below it |
-| In a `<joint>` | `joint` | the joint's | empty, or the element below it, such as `parent` |
+| In a `<joint>`: a sensor, or an `<axis>` of a joint that has none | `joint` | the joint's | empty, or the element below it, such as `parent` |
 | In a `<frame>` | `frame` | the frame's | empty, or the element below it |
 | In a `<link>`: a sensor, or a visual or collision that was left out | `link` | the link's | empty, or the element below it |
 | In an `<inertial>` | `inertial` | the link's | empty, or the element below it |
@@ -527,9 +547,10 @@ to 1 arrive as written. A `<diffuse>` of three numbers is a color with an alpha 
 stands for a model in another file, which would be missing without a trace.
 
 **Names must be there.** A model, a link, a joint, a frame, a visual, a collision and a sensor need one. Two visuals, two
-collisions or two sensors of one link may not share one. **The links, joints and frames of a model have one set of names**,
-since a pose may name any of them, so a joint or a frame may not have the name of a link. The name of the model lies outside
-that set, and a link, a joint or a frame may have it. Names are compared as exact bytes, so `Base` and `base` differ, and a visual may have the name of a collision.
+collisions or two sensors of one link may not share one, and neither may two sensors of one joint. **The links, joints and
+frames of a model have one set of names**, since a pose may name any of them, so a joint or a frame may not have the name of a
+link. The name of the model lies outside that set, and a link, a joint or a frame may have it. Names are compared as exact
+bytes, so `Base` and `base` differ, and a visual may have the name of a collision.
 
 **A name the format reserves is refused**, on the same seven elements and at every setting, with
 `reserved_frame_name`. These are `world`, every name of four characters or more that begins and ends with two
@@ -560,8 +581,8 @@ with the default settings. It writes its warnings to the console and does not re
 | `<sdf>` without a `<model>` | loads without an error | refused |
 | An error in the document | often returned beside a model | nothing is delivered, except where only a mesh reference is at fault |
 | `<include>` | the model is read and put in its place | refused |
-| Joints | read and checked | fixed ones read and resolved; any other type refused |
-| The type of a joint in capital letters, such as `Fixed` | read | refused |
+| Joints | read and checked | those of the types `fixed` and `ball` read and resolved; any other type refused |
+| The type of a joint in another letter case, such as `Fixed` or `Revolute` | read | refused |
 | A joint that closes a loop, or gives a link a second parent | read | refused |
 | A joint whose parent is `world` | read | refused |
 | What a child link holds | measured in the link | expressed in the frame of the joint that holds it, as in URDF |
@@ -626,10 +647,12 @@ the rest of the model; most of what is dropped from the records is delivered as 
 | `<model>` | a `<static>` that is not false or blank | refuse | `unsupported_construct` | `rule:static-refused` |
 | `<link>` | a `<kinematic>` that is not false or blank | refuse | `unsupported_construct` | `rule:kinematic-refused` |
 | `<model>` | a `placement_frame` that is not blank | refuse | `unsupported_construct` | `rule:placement-frame-refused` |
-| `<model>` | a `<joint>` of the type `fixed` | accept, as a joint record and a frame record | — | `rule:joint-delivered` |
+| `<model>` | a `<joint>` of the type `fixed` or `ball` | accept, as a joint record and a frame record | — | `rule:joint-delivered` |
 | `<joint>` | a `type` that is missing or blank, or one the format does not have | refuse | `missing_joint_type`, `unknown_joint_type` | `rule:joint-type` |
-| `<joint>` | another type than `fixed`, not read yet | refuse | `unsupported_construct` | `rule:joint-type-not-read-yet` |
-| `<joint>` | any other element of SDF than `<pose>`, `<parent>` and `<child>`, not read yet | refuse | `unsupported_construct` | `rule:joint-content-not-read-yet` |
+| `<joint>` | the type `revolute`, `continuous` or `prismatic`, not read yet | refuse | `unsupported_construct` | `rule:joint-type-not-read-yet` |
+| `<joint>` | the type `universal`, `revolute2`, `gearbox` or `screw` | refuse | `unsupported_construct` | `rule:joint-type-refused` |
+| `<joint>` | an `<axis>` in a fixed or ball joint, one that only writes defaults aside | drop | `unsupported_element` | `rule:joint-axis-unused` |
+| `<joint>` | `<sensor>` | deliver as an extension | — | `rule:joint-sensor` |
 | `<joint>` | a missing or blank `<parent>` or `<child>`, or both ends on one link | refuse | `missing_required_field`, `unsupported_construct` | `rule:joint-ends` |
 | `<child>` | `world` | refuse | `unsupported_construct` | `rule:joint-child-world` |
 | `<parent>` | `world`, not read yet | refuse | `unsupported_construct` | `rule:joint-parent-world` |

@@ -1,0 +1,13 @@
+<sdf version="1.12">
+  <model name="joint_type_letter_case">
+    <link name="base"/>
+    <link name="arm"/>
+    <joint name="shoulder" type="Revolute">
+      <parent>base</parent>
+      <child>arm</child>
+      <axis>
+        <xyz>0 0 1</xyz>
+      </axis>
+    </joint>
+  </model>
+</sdf>

@@ -19,7 +19,7 @@ struct read_names
 constexpr std::string_view sdf_children[]       = {"model"};
 constexpr std::string_view model_children[]     = {"link", "joint", "frame", "pose"};
 constexpr std::string_view link_children[]      = {"inertial", "visual", "collision", "pose"};
-constexpr std::string_view joint_children[]     = {"parent", "child", "pose"};
+constexpr std::string_view joint_children[]     = {"parent", "child", "axis", "pose"};
 constexpr std::string_view frame_children[]     = {"pose"};
 constexpr std::string_view inertial_children[]  = {"mass", "inertia", "pose"};
 constexpr std::string_view inertia_children[]   = {"ixx", "ixy", "ixz", "iyy", "iyz", "izz"};

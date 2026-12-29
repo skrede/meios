@@ -61,6 +61,7 @@ TEST_CASE("a name used twice among siblings of one kind refuses at the second on
     check_refused(in_model("<link name=\"base\"/>\n<link name=\"base\"/>"), diagnostic_code::duplicate_name, "link name 'base' is declared twice");
     for(const std::string kind : {"visual", "collision", "sensor"})
         check_refused(in_link(named(kind, "a") + "\n" + named(kind, "a")), diagnostic_code::duplicate_name, kind + " name 'a' is declared twice");
+    check_refused(in_joint(named("sensor", "a") + "\n" + named("sensor", "a")), diagnostic_code::duplicate_name, "sensor name 'a' is declared twice");
 }
 
 TEST_CASE("the links, joints and frames of a model share one set of names", "[sdf][name]")
@@ -85,11 +86,15 @@ TEST_CASE("a link or a frame may have the name of its model, and a visual that o
     check_silent(in_model("<link name=\"base\">" + named("visual", "tool") + "</link><frame name=\"tool\"/><frame name=\"Tool\"/>"));
 }
 
-TEST_CASE("one name may stand in two kinds, in two links and in another letter case", "[sdf][name]")
+TEST_CASE("one name may stand in two kinds, in two links, in a link and two joints, and in another letter case", "[sdf][name]")
 {
     check_silent(in_model("<link name=\"arm\">" + named("visual", "arm") + named("collision", "arm") + named("sensor", "arm") + "</link>"));
     check_silent(in_model("<link name=\"a\">" + named("visual", "x") + "</link><link name=\"A\">" + named("visual", "x") + "</link>"));
     check_silent(in_link(named("sensor", "a") + named("sensor", "A") + named("sensor", "a ")));
+    const std::string sensor = named("sensor", "arm");
+    const auto joint         = [&](const std::string &name, const std::string &child)
+    { return "<joint name=\"" + name + "\" type=\"ball\">" + sensor + "<parent>base</parent><child>" + child + "</child></joint>"; };
+    check_silent(in_model("<link name=\"base\">" + sensor + "</link>" + joint("a", "x") + joint("b", "y") + "<link name=\"x\">" + sensor + "</link><link name=\"y\"/>"));
 }
 
 TEST_CASE("a name the format reserves refuses at the element", "[sdf][name]")
@@ -135,8 +140,9 @@ TEST_CASE("the names in a tree that is delivered are not judged", "[sdf][name]")
 
 TEST_CASE("a sensor without a type refuses at the sensor", "[sdf][name]")
 {
-    for(const char *attributes : {"", " type=\"\"", " type=\" \""})
-        check_refused(in_link("\n<sensor name=\"imu0\"" + std::string(attributes) + "/>"), diagnostic_code::missing_required_field, "<sensor name='imu0'>");
+    for(const std::string attributes : {"", " type=\"\"", " type=\" \""})
+        for(const std::string &text : {in_link("\n<sensor name=\"imu0\"" + attributes + "/>"), in_joint("\n<sensor name=\"imu0\"" + attributes + "/>")})
+            check_refused(text, diagnostic_code::missing_required_field, "<sensor name='imu0'>");
 }
 
 TEST_CASE("a fault in a name does not hide what the element holds", "[sdf][name]")

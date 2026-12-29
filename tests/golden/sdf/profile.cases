@@ -67,8 +67,18 @@ joint.sdf	accept	-	joint-delivered	Two links and the fixed joint between them.
 joint_child_frame.sdf	accept	-	joint-delivered	The child is named by a frame on it, and the joint is measured in that frame.
 joint_type_missing.sdf	refuse	missing_joint_type	joint-type	Nothing says how the link may move.
 joint_type_unknown.sdf	refuse	unknown_joint_type	joint-type	The types are written in small letters.
-joint_ball.sdf	refuse	unsupported_construct	joint-type-not-read-yet	A ball joint between two links.
-joint_sensor.sdf	refuse	unsupported_construct	joint-content-not-read-yet	A sensor measures the load on the joint.
+joint_type_letter_case.sdf	refuse	unknown_joint_type	joint-type	Written with a capital letter, revolute is no type the format has.
+joint_ball.sdf	accept	-	joint-delivered	A ball joint between two links.
+joint_revolute.sdf	refuse	unsupported_construct	joint-type-not-read-yet	A joint that turns about its axis, within limits.
+joint_universal.sdf	refuse	unsupported_construct	joint-type-refused	A joint that turns about two axes.
+joint_revolute2.sdf	refuse	unsupported_construct	joint-type-refused	Two joints that turn, one behind the other.
+joint_screw.sdf	refuse	unsupported_construct	joint-type-refused	A joint that slides as it turns.
+joint_gearbox.sdf	refuse	unsupported_construct	joint-type-refused	One axis turns with the other, at a ratio.
+joint_sensor.sdf	accept	-	joint-sensor	A sensor measures the load on the joint.
+joint_fixed_axis.sdf	drop	unsupported_element	joint-axis-unused	A fixed joint has an axis with limits, and turns about nothing.
+joint_physics.sdf	drop	unsupported_element	unread-element	A setting for the physics engine stands in the joint.
+joint_name_missing.sdf	refuse	empty_name	names-required	The joint has no name.
+joint_named_like_link.sdf	refuse	duplicate_name	names-unique	A pose measured in this name could mean the joint or the link.
 joint_end_missing.sdf	refuse	missing_required_field	joint-ends	The joint names no child.
 joint_end_unknown.sdf	refuse	unknown_frame	frame-known	The model has nothing of the name of the child.
 joint_on_one_link.sdf	refuse	unsupported_construct	joint-ends	The child is a frame on the parent.

@@ -64,6 +64,18 @@ TEST_CASE("content of a named frame belongs to the frame", "[sdf][extension]")
     CHECK(out.records.empty());
 }
 
+TEST_CASE("content of a joint belongs to the joint", "[sdf][extension]")
+{
+    const std::string body = "<sim:b/><sensor name=\"s\" type=\"imu\"/><axis><xyz>1 0 0</xyz></axis><physics sim:c=\"1\"/><pose sim:d=\"1\"><sim:e/></pose>";
+    for(const char *type : {"fixed", "ball"})
+    {
+        const sdf_reading out = read_sdf(in_joint(body, type));
+        CHECK(placed(out) ==
+              anchors{"b @ joint:elbow:0:", "sensor @ joint:elbow:0:", "axis @ joint:elbow:0:", "physics @ joint:elbow:0:", "d @ joint:elbow:0:pose", "e @ joint:elbow:0:pose"});
+        check_silent_on_foreign(out);
+    }
+}
+
 TEST_CASE("content of an inertial belongs to the inertial under the name of its link", "[sdf][extension]")
 {
     const sdf_reading out = read_sdf(in_link(weighed(" sim:a=\"1\"", "<sim:b/>", "<density>7800</density><sim:c/><pose sim:d=\"1\"/>")));

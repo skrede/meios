@@ -11,7 +11,7 @@
 namespace meios::detail
 {
 
-// Judges the names of a model, its links, joints and frames, and the visuals, collisions and sensors of the links, taken in
+// Judges the names of a model, its links, joints and frames, and the visuals, collisions and sensors in links and joints, taken in
 // document order. The names stay in the document, which has to outlive this.
 class sdf_names
 {

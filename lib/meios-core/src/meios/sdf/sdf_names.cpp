@@ -20,7 +20,7 @@ namespace meios::detail
 namespace
 {
 
-constexpr std::string_view named_in_link[]  = {"visual", "collision", "sensor"};
+constexpr std::string_view named_in_part[]  = {"visual", "collision", "sensor"};
 constexpr std::string_view named_in_model[] = {"link", "joint", "frame"};
 
 bool holds(std::span<const std::string_view> kinds, std::string_view kind)
@@ -51,10 +51,10 @@ bool sdf_names::admit(pugi::xml_node element, const sdf_input &in)
 {
     const std::string_view kind = element.name();
     bool ok                     = true;
-    if(kind == "link")
-        for(const std::string_view part : named_in_link)
+    if(kind == "link" || kind == "joint")
+        for(const std::string_view part : named_in_part)
             m_taken.erase(part);
-    if(kind == "model" || holds(named_in_model, kind) || holds(named_in_link, kind))
+    if(kind == "model" || holds(named_in_model, kind) || holds(named_in_part, kind))
         take(element, in, ok);
     if(kind == "sensor" && blank(element.attribute("type")))
         report_structural(in.ctx, in.at(element), diagnostic_code::missing_required_field, sdf_named(element) + " declares no type", ok);

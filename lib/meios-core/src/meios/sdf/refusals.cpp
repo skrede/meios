@@ -42,8 +42,6 @@ struct refused_name
     std::string_view reason;
 };
 
-constexpr std::string_view not_read_in_a_joint = "it is not read in a joint yet";
-
 constexpr refused_name refused_names[] = {
         {"", "include", admitted::nothing, "it stands for a model in another file, which this reader does not open"},
         {"sdf", "world", admitted::nothing, "a world is not one robot"},
@@ -54,18 +52,10 @@ constexpr refused_name refused_names[] = {
         {"model", "joint", admitted::a_type_that_is_read, "which are not read, and without it the links would come apart"},
         {"model", "static", admitted::a_false_value, "it is not false, and a model fixed to the world is not modeled"},
         {"link", "kinematic", admitted::a_false_value, "it is not false, and a link that no force moves is not modeled"},
-        {"joint", "gearbox_ratio", admitted::nothing, not_read_in_a_joint},
-        {"joint", "gearbox_reference_body", admitted::nothing, not_read_in_a_joint},
-        {"joint", "thread_pitch", admitted::nothing, not_read_in_a_joint},
-        {"joint", "screw_thread_pitch", admitted::nothing, not_read_in_a_joint},
-        {"joint", "axis", admitted::nothing, not_read_in_a_joint},
-        {"joint", "axis2", admitted::nothing, not_read_in_a_joint},
-        {"joint", "physics", admitted::nothing, not_read_in_a_joint},
-        {"joint", "sensor", admitted::nothing, not_read_in_a_joint},
 };
 
-// Those that joint.sdf lists, but the one that is read. Any other word is no type, which the reader of the joint reports.
-constexpr std::string_view refused_joint_types[] = {"continuous", "revolute", "gearbox", "revolute2", "prismatic", "ball", "screw", "universal"};
+// Those that joint.sdf lists, but the two that are read. Any other word is no type, which the reader of the joint reports.
+constexpr std::string_view refused_joint_types[] = {"continuous", "revolute", "gearbox", "revolute2", "prismatic", "screw", "universal"};
 
 std::string_view joint_type(pugi::xml_node joint)
 {

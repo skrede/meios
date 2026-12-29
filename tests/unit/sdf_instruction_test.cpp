@@ -47,9 +47,10 @@ const std::string chained = in_model("<link name=\"base\">" + frame_off + "<visu
 const std::string framed = in_model("<link name=\"base\"><visual name=\"v\"><pose relative_to=\"tool\"/>" + whole_geometry +
                                     "</visual></link><frame name=\"tool\" attached_to=\"tip\"><pose relative_to=\"base\">1 2 3 0 0 0</pose></frame><link name=\"tip\"/>");
 
-// A joint whose child is a frame, measured in the other link.
-const std::string jointed = in_model("<link name=\"base\"/><link name=\"tip\">" + placed_off + "</link><frame name=\"tool\" attached_to=\"tip\"/><joint name=\"elbow\" type=\"fixed\">" +
-                                     "<pose relative_to=\"base\">1 0 0 0 0 0</pose><parent>base</parent><child>tool</child></joint>");
+// A joint whose child is a frame, measured in the other link, with a sensor and an axis it has no use for.
+const std::string jointed = in_model("<link name=\"base\"/><link name=\"tip\">" + placed_off + "</link><frame name=\"tool\" attached_to=\"tip\"/><joint name=\"elbow\" type=\"ball\">" +
+                                     "<pose relative_to=\"base\">1 0 0 0 0 0</pose><parent>base</parent><child>tool</child>" +
+                                     "<sensor name=\"ft\" type=\"force_torque\"/><axis><xyz>1 0 0</xyz></axis></joint>");
 
 std::vector<std::string> documents()
 {
@@ -136,6 +137,7 @@ TEST_CASE("the documents of the comparisons that hold every element, a chain, a 
     CHECK(read_sdf(chained).sink.links.size() == 2);
     CHECK(read_sdf(framed).sink.frames.size() == 4);
     CHECK(read_sdf(jointed).sink.joints.size() == 1);
+    CHECK(read_sdf(jointed).sink.extensions.size() == 2);
 }
 
 TEST_CASE("a processing instruction named like an element is not taken for it", "[sdf][instruction]")
@@ -175,6 +177,8 @@ TEST_CASE("an instruction alone does not stand for the element it is named like"
     CHECK(read_sdf(in_model("<?joint name=\"elbow\"?><link name=\"base\"/>")).sink.joints.empty());
     const std::string childless = "<joint name=\"elbow\" type=\"fixed\"><parent>base</parent><?child tip?></joint>";
     CHECK(coded(read_sdf(in_model("<link name=\"base\"/><link name=\"tip\"/>" + childless)), diagnostic_code::missing_required_field, "<child>") == 1);
+    CHECK(read_sdf(in_joint("<?axis xyz=\"1 0 0\"?><?sensor name=\"s\"?><?physics?>")).records.empty());
+    CHECK(read_sdf(in_joint("<?axis?><?sensor?>", "ball")).sink.extensions.empty());
     CHECK(coded(read_sdf(in_link("<visual name=\"v\"><?geometry?></visual>")), diagnostic_code::missing_geometry) == 1);
     for(const char *body : {"<?plugin name=\"p\"?>", "<?sensor name=\"s\"?>", "<?include?>", "<?joint?>", "<?inertial?>"})
         CHECK(read_sdf(in_link(body)).records.empty());

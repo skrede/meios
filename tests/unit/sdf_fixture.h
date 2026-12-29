@@ -152,6 +152,11 @@ inline std::string in_link(const std::string &body)
     return in_model("<link name=\"base\">" + body + "</link>");
 }
 
+inline std::string in_joint(const std::string &body, const std::string &type = "fixed")
+{
+    return in_model("<link name=\"base\"/><link name=\"arm\"/><joint name=\"elbow\" type=\"" + type + "\"><parent>base</parent><child>arm</child>" + body + "</joint>");
+}
+
 }
 
 #endif

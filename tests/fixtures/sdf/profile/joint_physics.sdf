@@ -1,0 +1,13 @@
+<sdf version="1.12">
+  <model name="joint_physics">
+    <link name="base"/>
+    <link name="arm"/>
+    <joint name="shoulder" type="fixed">
+      <parent>base</parent>
+      <child>arm</child>
+      <physics>
+        <provide_feedback>true</provide_feedback>
+      </physics>
+    </joint>
+  </model>
+</sdf>
