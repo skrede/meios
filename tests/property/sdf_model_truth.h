@@ -70,7 +70,7 @@ inline placement drawn_place()
 // Often that of the other one, where the reader has nothing to compose.
 inline placement drawn_near(const placement &other)
 {
-    return *rc::gen::element(true, false, false) ? other : drawn_place();
+    return *rc::gen::element(0, 1, 2) == 0 ? other : drawn_place();
 }
 
 inline meios::vector3<double> drawn_direction()
@@ -140,7 +140,7 @@ inline void add_mark(model_truth &out, std::size_t attached)
 inline void add_joint(model_truth &out, std::optional<std::size_t> parent, std::size_t child)
 {
     std::size_t end = child;
-    if(*rc::gen::element(true, false, false))
+    if(*rc::gen::element(0, 1, 2) == 0)
     {
         end = out.frames.size();
         add_mark(out, child);
