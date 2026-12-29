@@ -35,12 +35,17 @@ constexpr named_kind kinds[] = {
         {"ball", joint_kind::ball}, {"fixed", joint_kind::fixed}, {"revolute", joint_kind::revolute}, {"prismatic", joint_kind::prismatic}, {"continuous", joint_kind::continuous},
 };
 
+std::string_view type_of(pugi::xml_node joint)
+{
+    return trim_xml_space(joint.attribute("type").value());
+}
+
 // The walk refused the other types that the format lists.
 std::optional<joint_kind> read_kind(pugi::xml_node node, const sdf_input &in)
 {
-    const std::string type(trim_xml_space(node.attribute("type").value()));
-    if(const auto found = std::ranges::find(kinds, type, &named_kind::type); found != std::ranges::end(kinds))
-        return found->kind;
+    if(const std::optional<joint_kind> kind = sdf_joint_kind(node))
+        return kind;
+    const std::string type(type_of(node));
     bool ok = true;
     if(type.empty())
         report_structural(in.ctx, in.at(node), diagnostic_code::missing_joint_type, sdf_named(node) + " declares no type", ok);
@@ -59,6 +64,12 @@ bool check_child(pugi::xml_node node, const sdf_input &in)
     return ok;
 }
 
+}
+
+std::optional<joint_kind> sdf_joint_kind(pugi::xml_node joint)
+{
+    const auto found = std::ranges::find(kinds, type_of(joint), &named_kind::type);
+    return found == std::ranges::end(kinds) ? std::nullopt : std::optional(found->kind);
 }
 
 std::optional<joint<double>> read_sdf_joint(pugi::xml_node node, const sdf_input &in)

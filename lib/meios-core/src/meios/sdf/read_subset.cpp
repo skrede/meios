@@ -21,9 +21,10 @@ constexpr std::string_view model_children[]     = {"link", "joint", "frame", "po
 constexpr std::string_view link_children[]      = {"inertial", "visual", "collision", "pose"};
 constexpr std::string_view joint_children[]     = {"parent", "child", "axis", "pose"};
 constexpr std::string_view frame_children[]     = {"pose"};
-constexpr std::string_view axis_children[]      = {"xyz", "limit", "dynamics"};
+constexpr std::string_view axis_children[]      = {"xyz", "limit", "dynamics", "mimic"};
 constexpr std::string_view limit_children[]     = {"lower", "upper", "effort", "velocity"};
 constexpr std::string_view dynamics_children[]  = {"damping", "friction", "spring_stiffness", "spring_reference"};
+constexpr std::string_view mimic_children[]     = {"multiplier", "offset", "reference"};
 constexpr std::string_view inertial_children[]  = {"mass", "inertia", "pose"};
 constexpr std::string_view inertia_children[]   = {"ixx", "ixy", "ixz", "iyy", "iyz", "izz"};
 constexpr std::string_view visual_children[]    = {"geometry", "material", "pose"};
@@ -44,7 +45,7 @@ constexpr read_names children_read[] = {
         {"inertial", inertial_children}, {"inertia", inertia_children},   {"visual", visual_children},     {"collision", collision_children}, {"geometry", geometry_children},
         {"box", box_children},           {"sphere", sphere_children},     {"cylinder", cylinder_children}, {"mesh", mesh_children},           {"surface", surface_children},
         {"friction", friction_children}, {"ode", ode_children},           {"bullet", bullet_children},     {"material", material_children},   {"axis", axis_children},
-        {"limit", limit_children},       {"dynamics", dynamics_children},
+        {"limit", limit_children},       {"dynamics", dynamics_children}, {"mimic", mimic_children},
 };
 
 constexpr std::string_view sdf_attributes_read[]      = {"version"};
@@ -53,12 +54,14 @@ constexpr std::string_view name_attribute_read[]      = {"name"};
 constexpr std::string_view joint_attributes_read[]    = {"name", "type"};
 constexpr std::string_view frame_attributes_read[]    = {"name", "attached_to"};
 constexpr std::string_view xyz_attributes_read[]      = {"expressed_in"};
+constexpr std::string_view mimic_attributes_read[]    = {"joint", "axis"};
 constexpr std::string_view inertial_attributes_read[] = {"auto"};
 constexpr std::string_view pose_attributes_read[]     = {"relative_to", "rotation_format", "degrees"};
 
 constexpr read_names attributes_read[] = {
-        {"sdf", sdf_attributes_read},    {"model", model_attributes_read},   {"link", name_attribute_read},          {"joint", joint_attributes_read}, {"frame", frame_attributes_read},
-        {"visual", name_attribute_read}, {"collision", name_attribute_read}, {"inertial", inertial_attributes_read}, {"pose", pose_attributes_read},   {"xyz", xyz_attributes_read},
+        {"sdf", sdf_attributes_read},     {"model", model_attributes_read}, {"link", name_attribute_read},      {"joint", joint_attributes_read},
+        {"frame", frame_attributes_read}, {"visual", name_attribute_read},  {"collision", name_attribute_read}, {"inertial", inertial_attributes_read},
+        {"pose", pose_attributes_read},   {"xyz", xyz_attributes_read},     {"mimic", mimic_attributes_read},
 };
 
 bool holds(std::span<const read_names> table, std::string_view element, std::string_view name)

@@ -91,6 +91,8 @@ TEST_CASE("the documents of the comparisons that hold every element, a chain, a 
     CHECK(read_sdf(jointed).sink.extensions.size() == 2);
     REQUIRE(read_sdf(moving).sink.joints.size() == 1);
     CHECK(read_sdf(moving).sink.joints.front().dyn.has_value());
+    REQUIRE(read_sdf(coupled).sink.joints.size() == 2);
+    CHECK(read_sdf(coupled).sink.joints.front().couple.value().offset == -5.0);
 }
 
 TEST_CASE("a processing instruction named like an element is not taken for it", "[sdf][instruction]")
@@ -135,7 +137,8 @@ TEST_CASE("an instruction alone does not stand for the element it is named like"
     const sdf_reading open = read_sdf(in_joint("<axis><xyz>0 0 1</xyz><?limit?><limit><?lower 1?></limit><?dynamics?><?mimic joint=\"wrist\"?></axis><?axis2?>", "revolute"));
     CHECK(open.records.empty());
     CHECK(open.sink.joints.at(0).limits.value().lower_defaulted);
-    CHECK_FALSE(open.sink.joints.at(0).dyn);
+    CHECK_FALSE((open.sink.joints.at(0).dyn || open.sink.joints.at(0).couple));
+    CHECK(coded(read_sdf(in_joint("<axis><xyz>0 0 1</xyz><mimic joint=\"elbow\"><?offset 1?></mimic></axis>", "revolute")), diagnostic_code::dangling_mimic) == 1);
     CHECK(coded(read_sdf(in_joint("<?axis?>", "revolute")), diagnostic_code::missing_axis) == 1);
     CHECK(coded(read_sdf(in_joint("<axis><?xyz 0 0 1?></axis>", "revolute")), diagnostic_code::missing_axis) == 1);
     CHECK(coded(read_sdf(in_link("<visual name=\"v\"><?geometry?></visual>")), diagnostic_code::missing_geometry) == 1);

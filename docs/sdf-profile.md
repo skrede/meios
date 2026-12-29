@@ -6,13 +6,13 @@ can branch on the code and not on the message text. The [rules](#rules) are in a
 test holds that table to what the reader does.
 
 The reader takes one model: its links with their inertials, visuals, collisions, friction and sensors, each
-inertial, visual and collision at its place in the link, its [joints](#joints) with one axis or none, its [named frames](#named-frames),
-and the poses of the model, its links, joints and frames as they are written. A pose may be measured in
+inertial, visual and collision at its place in the link, its [joints](#joints) with one axis or none, those that
+[follow another one](#mimic) included, its [named frames](#named-frames), and the poses of the model, its links, joints and
+frames as they are written. A pose may be measured in
 [any link, joint or named frame of the model](#the-frame-a-pose-is-measured-in). A robot may be
 [joined to the world](#a-robot-joined-to-the-world). As in URDF, what a link holds is
 [expressed in the frame of the joint that holds it](#the-frame-a-record-is-expressed-in). **A document is refused if a joint of
-it has two axes, is a screw or a gearbox, or follows another joint by a `<mimic>`.** So is one
-that includes another model or describes a world.
+it has two axes, or is a screw or a gearbox.** So is one that includes another model or describes a world.
 Links that no joint holds arrive as separate trees, with a [warning for each](#links-that-nothing-holds).
 
 How a mesh reference is resolved belongs to [asset resolution](asset-resolution.md), and what an extension
@@ -105,7 +105,7 @@ ends the read:
 3. The root element and its version.
 4. Refused constructs, among them the types of joint that are not read, repeats, names, plugins, and one shape per visual
    and collision.
-5. Poses and values, and the type, the two ends, the axis, the limits and the dynamics of each joint.
+5. Poses and values, and the type, the two ends, the axis, the limits, the dynamics and the mimic of each joint.
 6. The names of frames: the canonical link, the `attached_to` of each named frame, the `relative_to` of each pose, and the
    `<parent>`, the `<child>` and the `expressed_in` of each joint.
 7. What each joint and named frame is attached to.
@@ -155,6 +155,7 @@ which one it follows.
 | `<axis>` of a revolute, continuous or prismatic joint | `<xyz>`, and its `expressed_in`, the name of a link, joint or named frame, or `__model__` | `joint::axis`, a [unit vector in the frame of the joint](#the-axis) |
 | `<limit>` in it | `<lower>`, `<upper>`, `<effort>`, `<velocity>` | `joint::limits`, with [a flag for each](#limits) |
 | `<dynamics>` in it | `<damping>`, `<friction>`, `<spring_stiffness>`, `<spring_reference>` | `joint::dyn` |
+| `<mimic>` in it | `joint`, `<multiplier>`, `<offset>`, `<reference>` | `joint::couple`, with the [reference folded into the offset](#mimic) |
 | `<frame>` in `<model>` | `name` | `frame::name` of its [frame](#frames); its line is in `frame::origin_loc` |
 | the same | `attached_to`, the name of a link, joint or named frame, or `__model__` | `frame::body`, the link it [leads to](#named-frames) |
 | `<inertial>` | `<mass>`, and the six components of `<inertia>` | `link::body` |
@@ -177,15 +178,17 @@ which one it follows.
 with an exponent or a leading `+` if you like. A unit after it is not accepted. It has to be finite, except that a
 [limit of a joint](#limits) may be `inf`, `+inf` or `-inf`.
 
-**Numbers arrive as written, with two exceptions, both in a joint**: its [axis](#the-axis) arrives as a unit vector in the frame
-of the joint, and a negative effort or velocity limit as [infinity](#limits). An `origin` and the `offset` of a frame are
+**Numbers arrive as written, with three exceptions, all in a joint**: its [axis](#the-axis) arrives as a unit vector in the frame
+of the joint, a negative effort or velocity limit as [infinity](#limits), and the offset of a [mimic](#mimic) with a
+`<reference>` as the one that needs no reference. An `origin` and the `offset` of a frame are
 computed, from the poses, and [`authored`](#decisions-of-this-profile) beside them holds the numbers of the document.
 
 **A default is never filled in.** Where the document leaves out a value it may leave out, the member of the
 record is empty: `body` without an `<inertial>`, `material_inline` without a `<diffuse>`, `mu` without a
 `<mu>`. Some members cannot be empty: the scale of a mesh is then 1 1 1, and an `origin` without a `<pose>` is the place of
 the frame the pose would be measured in, with `authored` empty beside it. A limit of a joint is then infinite, with a flag that
-says so, and a term left out of a `<dynamics>` is 0. An `<ode>` without values gives an engine without values.
+says so, a term left out of a `<dynamics>` is 0, and a mimic has [1 and 0](#mimic) for what its author left out.
+An `<ode>` without values gives an engine without values.
 
 **The names of visuals and collisions are lost.** They have to be there and be unique, and diagnostics use
 them, but the records have no member for them. The position in `visuals` or `collisions` is what identifies
@@ -266,7 +269,10 @@ warning tells you that its author may have meant another type.
 | its `<axis>` has no `<xyz>`, or a blank one | `missing_axis` | the `<axis>` |
 | an `<xyz>` of zeros | `zero_axis` | the `<xyz>` |
 | an `expressed_in` that names no link, joint or frame of the model | `unknown_frame` | the attribute |
-| a `<mimic>` in an `<axis>` that is read | `unsupported_construct` | the `<mimic>` |
+| a `<mimic>` in an `<axis>` that is read has no `joint`, or a blank one | `dangling_mimic` | the `<mimic>` |
+| its `joint` names no joint of the model, the joint itself, or a fixed or ball joint | `dangling_mimic` | the attribute |
+| its `axis` is neither blank nor `axis` | `unsupported_construct` | the attribute |
+| its offset is too large for a number once the reference is folded into it | `invalid_number` | the `<mimic>` |
 | the child is the joint itself, or is attached to or measured in it | `frame_cycle` | [the last member](#the-frame-a-pose-is-measured-in) of the cycle |
 | both ends lead to one link | `unsupported_construct` | the joint |
 | the joint closes a loop | `unsupported_construct` | the joint |
@@ -326,9 +332,6 @@ its numbers. Only the direction counts, so `0 0 2` is 0 0 1, and any length but 
 did not choose that one. So a joint that moves is refused without it. **An axis of zeros refuses as well**, with `zero_axis`: no
 direction can be made of it. In URDF the same code is a warning, and the zero vector arrives.
 
-A `<mimic>` makes the joint follow another one. It is not read yet, and the document is refused, since the joint would
-otherwise pass for one that moves by itself.
-
 #### Limits
 
 `limits` is set for every joint that moves, with or without a `<limit>`. Positions are in radians for a joint that turns and
@@ -356,6 +359,41 @@ of both, and a joint cannot keep below a negative speed. libsdformat reads both 
 Beside `damping` and `friction` it has the two terms of a spring: `spring_stiffness`, and `spring_reference`, the position the
 spring pulls to. All four have to be finite. URDF has no such spring, so [writing a joint with one](troubleshooting.md) to URDF
 is refused.
+
+#### Mimic
+
+A `<mimic>` in the `<axis>` makes the joint follow another one, its leader:
+
+```xml
+<mimic joint="left_finger">
+  <multiplier>2</multiplier>
+  <offset>0.5</offset>
+  <reference>0.25</reference>
+</mimic>
+```
+
+The specification puts the follower at `multiplier * (leader - reference) + offset`. The record `joint::couple` has the name of the
+leader, a `multiplier` and an `offset`, as for URDF, and **the reference is folded into the offset**, which arrives as
+`offset - multiplier * reference`. In the example that is 0. So a sink that puts the follower at `multiplier * leader + offset`
+puts it where the document does. The reference and the offset as written are in no record. Without a `<reference>`, or
+with one of 0, the offset arrives as written.
+
+**A `<multiplier>`, `<offset>` or `<reference>` that is missing or blank is 1, 0 or 0.** The specification gives these defaults and
+marks the three as required all the same, so to fill them in is a decision of this profile. A `<mimic>` that names only its
+leader then means what its author will expect: both joints move alike.
+
+**The leader has to be a joint that moves**: another revolute, continuous or prismatic joint of the model, which may come later
+in the document. Otherwise the document is refused with `dangling_mimic`, since the follower would have nothing to follow. A
+link or a named frame of that name is no joint. White space around the name does not count.
+
+**A second axis is refused.** The attribute `axis` says which axis of the leader is meant, and `axis2` is that of a joint with two,
+which is [not read](#joints). Blank and `axis` are the same. Any other word is refused as well.
+
+**A leader may follow another joint itself, and joints that follow each other are not judged.** Each record names its own
+leader and no more, so if you go from one to the next, look out for a ring. URDF documents can hold one too.
+
+A `<mimic>` in the `<axis>` of a fixed or ball joint, or in an `<axis2>`, is part of
+[what that joint has no use for](#joints), and is not judged.
 
 ### The frame a record is expressed in
 
@@ -505,7 +543,7 @@ On the model itself a default is silent as elsewhere.
 
 **A refused construct is not read halfway.** Where passing over an element would leave you with another robot
 than the one described, the document is refused instead of warned about: a model fixed to the world, a link no
-force moves, a joint of a type that no record holds, a joint that follows another one, a gripper, a stored state, a nested or an included model.
+force moves, a joint of a type that no record holds, a gripper, a stored state, a nested or an included model.
 
 ### Where an extension belongs
 
@@ -692,9 +730,11 @@ with the default settings. It writes its warnings to the console and does not re
 | `expressed_in` | read, and resolved when you ask for it | resolved in `joint::axis` |
 | A `<limit>`, or a bound in it, that is not written | infinite | the same, with a flag that says so |
 | A negative `<effort>` or `<velocity>` | infinite | the same |
-| A `<lower>` or an `<upper>` that is blank | an error | counts as not written |
+| A blank `<lower>` or `<upper>`, or a blank number of a `<mimic>` | an error | counts as not written |
 | An `<axis2>` in a joint of a type with one axis | read | delivered as an extension, with a warning |
-| `<mimic>` | read | refused |
+| `<mimic>` | read, with the reference beside the offset | read, with the reference folded into the offset |
+| A `<mimic>` of itself, of an unknown or a fixed joint, or of a second axis that is not there | an error | refused |
+| Joints that follow each other | read | the same |
 | The type of a joint in another letter case, such as `Fixed` or `Revolute` | read | refused |
 | A joint that closes a loop, or gives a link a second parent | read | refused |
 | A joint whose parent is `world` | read, and no link stands for the world | read, with a link `world` added |
@@ -768,7 +808,10 @@ the rest of the model; most of what is dropped from the records is delivered as 
 | `<joint>` | a type that moves, without an `<axis>` or without an `<xyz>` in it | refuse | `missing_axis` | `rule:axis-required` |
 | `<axis>` | an `<xyz>` of zeros | refuse | `zero_axis` | `rule:axis-zero` |
 | `<axis>` | an `<xyz>`, also one expressed in another frame of the model | accept, as a unit vector in the frame of the joint | — | `rule:axis-delivered` |
-| `<axis>` | `<mimic>`, not read yet | refuse | `unsupported_construct` | `rule:mimic-refused` |
+| `<axis>` | a `<mimic>` of a joint that moves | accept, with the reference folded into the offset | — | `rule:mimic-delivered` |
+| `<mimic>` | a missing or blank `<multiplier>`, `<offset>` or `<reference>` | accept, as 1, 0 or 0 | — | `rule:mimic-defaults` |
+| `<mimic>` | a `joint` that is missing or blank, or names no joint of the model, the joint itself, or one that is fixed or a ball | refuse | `dangling_mimic` | `rule:mimic-leader` |
+| `<mimic>` | an `axis` other than `axis` | refuse | `unsupported_construct` | `rule:mimic-second-axis` |
 | `<axis>` | `<dynamics>`, with or without a spring | accept | — | `rule:springs-delivered` |
 | `<axis>` | no `<limit>`, or a bound in it that is missing or blank | accept, as an infinite bound with its flag | — | `rule:limits-infinite` |
 | `<limit>` | an `<effort>` or a `<velocity>` below 0 | accept, as an infinite bound without the flag | — | `rule:limits-negative` |

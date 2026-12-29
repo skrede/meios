@@ -11,7 +11,7 @@
 namespace meios::detail
 {
 
-// For a joint that moves: its axis as a unit vector in the frame it is written in, its limits and its dynamics. False after a
+// For a joint that moves: its axis as a unit vector in the frame it is written in, its limits, its dynamics and its mimic. False after a
 // refusal, after every fault of the axis was reported.
 bool read_sdf_axis(pugi::xml_node node, joint<double> &out, const sdf_input &in);
 

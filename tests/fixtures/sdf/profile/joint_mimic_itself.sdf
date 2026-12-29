@@ -1,0 +1,22 @@
+<sdf version="1.12">
+  <model name="joint_mimic_itself">
+    <link name="palm"/>
+    <link name="left"/>
+    <link name="right"/>
+    <joint name="left_finger" type="prismatic">
+      <parent>palm</parent>
+      <child>left</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+      </axis>
+    </joint>
+    <joint name="right_finger" type="prismatic">
+      <parent>palm</parent>
+      <child>right</child>
+      <axis>
+        <xyz>0 -1 0</xyz>
+        <mimic joint="right_finger"/>
+      </axis>
+    </joint>
+  </model>
+</sdf>

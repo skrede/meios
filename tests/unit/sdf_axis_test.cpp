@@ -105,12 +105,6 @@ TEST_CASE("an axis of any length arrives as a unit vector", "[sdf][axis]")
     CHECK(std::abs(std::hypot(both.x, both.y) - 1.0) < 1e-15);
 }
 
-TEST_CASE("a joint that moves with another one is refused at the element that says so", "[sdf][axis]")
-{
-    for(const std::string &type : moving_types)
-        check_refused(in_joint("<axis><xyz>1 0 0</xyz>\n<mimic joint=\"wrist\"/></axis>", type), diagnostic_code::unsupported_construct, "<mimic>");
-}
-
 TEST_CASE("a joint that moves is refused without an axis or a direction in it", "[sdf][axis]")
 {
     for(const std::string &type : moving_types)

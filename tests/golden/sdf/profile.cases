@@ -86,7 +86,13 @@ joint_limit_not_a_number.sdf	refuse	invalid_number	limit-readable	The upper limi
 joint_limit_stiffness.sdf	drop	unsupported_element	limit-spring-unread	The stop of the joint has a spring of its own.
 joint_springs.sdf	accept	-	springs-delivered	A spring pulls the joint to half a radian.
 joint_second_axis.sdf	drop	unsupported_element	axis2-unused	A joint that turns about one axis has two.
-joint_mimic.sdf	refuse	unsupported_construct	mimic-refused	One finger follows the other.
+joint_mimic.sdf	accept	-	mimic-delivered	One finger follows the other.
+joint_mimic_reference.sdf	accept	-	mimic-delivered	The reference goes into the offset, and the leader comes later.
+joint_mimic_defaults.sdf	accept	-	mimic-defaults	The mimic says no more than which joint to follow.
+joint_mimic_unknown.sdf	refuse	dangling_mimic	mimic-leader	The model has no joint of the name to follow.
+joint_mimic_itself.sdf	refuse	dangling_mimic	mimic-leader	The joint would follow itself.
+joint_mimic_fixed_leader.sdf	refuse	dangling_mimic	mimic-leader	The joint to follow does not move.
+joint_mimic_second_axis.sdf	refuse	unsupported_construct	mimic-second-axis	The joint to follow has one axis, and the second is named.
 joint_universal.sdf	refuse	unsupported_construct	joint-type-refused	A joint that turns about two axes.
 joint_revolute2.sdf	refuse	unsupported_construct	joint-type-refused	Two joints that turn, one behind the other.
 joint_screw.sdf	refuse	unsupported_construct	joint-type-refused	A joint that slides as it turns.

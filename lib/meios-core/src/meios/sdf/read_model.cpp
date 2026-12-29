@@ -2,6 +2,7 @@
 #include "collector.h"
 #include "re_express.h"
 #include "read_joint.h"
+#include "read_mimic.h"
 #include "sdf_detail.h"
 #include "world_link.h"
 #include "frame_graph.h"
@@ -139,6 +140,7 @@ std::optional<sdf_records> read_sdf_model(pugi::xml_node root, const sdf_input &
         return refuse_sdf(walked.model, diagnostic_code::no_links, "<model> declares no links", in);
     ok = read_links(walked, read.links, nodes, in) && ok;
     ok = read_joints(walked, read.joints, nodes, in) && ok;
+    ok = check_sdf_mimics(walked.joints, in) && ok;
     ok = read_frames(walked, nodes, in) && ok;
     if(!ok || !settle_frames(walked, std::move(nodes), read, in))
         return std::nullopt;

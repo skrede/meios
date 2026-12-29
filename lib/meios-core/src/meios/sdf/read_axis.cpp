@@ -1,5 +1,6 @@
 #include "walk.h"
 #include "read_axis.h"
+#include "read_mimic.h"
 #include "rigid_pose.h"
 
 #include "meios/urdf/urdf_detail.h"
@@ -76,7 +77,8 @@ bool read_sdf_axis(pugi::xml_node node, joint<double> &out, const sdf_input &in)
     const pugi::xml_node axis = node.child("axis");
     bool ok                   = read_direction(node, out.axis, in);
     ok                        = read_sdf_limits(axis, out.limits.emplace(), in) && ok;
-    return read_dynamics(axis.child("dynamics"), out.dyn, in) && ok;
+    ok                        = read_dynamics(axis.child("dynamics"), out.dyn, in) && ok;
+    return read_sdf_mimic(axis, out.couple, in) && ok;
 }
 
 }

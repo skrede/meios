@@ -48,6 +48,12 @@ const std::string moving =
                  "<dynamics><damping>1</damping><friction>2</friction><spring_stiffness>3</spring_stiffness><spring_reference>4</spring_reference></dynamics></axis>" +
                  "<axis2><xyz>1 0 0</xyz></axis2></joint>");
 
+// A joint that follows the one after it, with every value of a mimic.
+const std::string coupled =
+        in_model("<link name=\"base\"/><link name=\"left\"/><link name=\"right\"/><joint name=\"tail\" type=\"prismatic\"><parent>base</parent><child>left</child>"
+                 "<axis><xyz>0 1 0</xyz><mimic joint=\"lead\" axis=\"axis\"><multiplier>2</multiplier><offset>3</offset><reference>4</reference></mimic></axis></joint>"
+                 "<joint name=\"lead\" type=\"prismatic\"><parent>base</parent><child>right</child><axis><xyz>0 1 0</xyz></axis></joint>");
+
 inline std::vector<std::string> documents()
 {
     std::vector<std::string> all = {everything,
@@ -55,6 +61,7 @@ inline std::vector<std::string> documents()
                                     framed,
                                     jointed,
                                     moving,
+                                    coupled,
                                     in_model("<link name=\"base\"/><joint name=\"elbow\" type=\"fixed\"/>"),
                                     in_model(""),
                                     in_link("<inertial>" + inertia + "</inertial>"),

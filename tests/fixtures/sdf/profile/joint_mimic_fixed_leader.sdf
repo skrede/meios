@@ -1,0 +1,19 @@
+<sdf version="1.12">
+  <model name="joint_mimic_fixed_leader">
+    <link name="palm"/>
+    <link name="left"/>
+    <link name="right"/>
+    <joint name="left_finger" type="fixed">
+      <parent>palm</parent>
+      <child>left</child>
+    </joint>
+    <joint name="right_finger" type="prismatic">
+      <parent>palm</parent>
+      <child>right</child>
+      <axis>
+        <xyz>0 -1 0</xyz>
+        <mimic joint="left_finger"/>
+      </axis>
+    </joint>
+  </model>
+</sdf>
