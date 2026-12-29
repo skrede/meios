@@ -104,8 +104,9 @@ frame (rev. 2022-04-19). The six components meios stores are therefore about tha
 the link's frame; a consumer that wants them about the link's origin applies the parallel-axis
 theorem itself, using the origin the record carries.
 
-**meios composes nothing.** `rpy`, `transform` and `inertia` are stored as the plain numbers the
-document authored, and no part of this library multiplies, converts or normalizes them — there is no
+**From a URDF, meios composes nothing.** `rpy`, `transform` and `inertia` are stored as the plain numbers the
+document authored, and nothing multiplies, converts or normalizes them. Only the SDF reader computes
+origins, as [its profile](sdf-profile.md#the-frame-a-record-is-expressed-in) says. There is no
 rotation conversion in the interface and none is planned for it. That is deliberate: the consumer
 owns kinematics, and a conversion here would be a second implementation to keep honest. What this
 page ships instead is worked evidence.

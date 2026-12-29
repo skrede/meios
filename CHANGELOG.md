@@ -46,8 +46,8 @@ changes onwards to a stable `v1.0.0` release.
   extension tree. `meios::collision` carries one as `surf`, which the URDF reader leaves empty.
 - `meios::frame`, a named frame rigidly attached to a link: its `name`, its `kind` (a `meios::frame_kind`: `model`,
   `link`, `joint`, `explicit_frame`), the link it is attached to as `body`, its `offset` from that link's frame (the
-  identity where the two coincide), the `authored` pose and its location. `model<>::frames` lists them. No reader fills
-  it yet; a URDF load leaves it empty.
+  identity where the two coincide), the `authored` pose and its location. `model<>::frames` lists them. The SDF reader
+  delivers one for the model and for each link, joint and `<frame>`; a URDF load leaves the list empty.
 - `meios::floating_root`, the initial placement of a link that floats freely in its model: the `link`, its `initial`
   pose relative to the model, the `authored` pose and its location. The link itself still arrives as a link.
   `model<>::floating_roots` lists them. No reader fills it yet; a URDF load leaves it empty.
@@ -161,18 +161,38 @@ changes onwards to a stable `v1.0.0` release.
   and needs no other than `core`, `model` and `io`. The new page `docs/sdf-profile.md` states every rule with its
   diagnostic code, the settings, and where meios and libsdformat differ.
   - It reads one model: its links with their inertials, visuals and collisions of a box, sphere, cylinder or mesh, the
-    diffuse color of a visual, and the ODE and Bullet friction of a collision. A mesh is found by the rules of URDF,
-    `model://` included. No default of the specification is filled in: a missing mass, inertia or size refuses, and
-    another value left out stays empty.
-  - Sensors of every type, foreign content, and valid SDF that meios does not model arrive at `on_extension` as located
-    trees. A sensor may hold several `<camera>`. The last kind warns with `unsupported_element`; what only writes the
-    specification's defaults is silent, but for `<self_collide>` and `<enable_wind>` on a link, which override those of
-    the model.
-  - It refuses what it could only misread: joints, frames and poses other than the identity, which are not read yet,
-    `<include>`, nested models, worlds, static models and further constructs with `unsupported_construct`, another version
-    with `unsupported_version`, another root with `unexpected_root`, a pose it cannot read with `malformed_pose`, and a
-    name the format reserves, `world`, `__x__` or one with `::` in it, with `reserved_frame_name`. A refused document
-    gives the sink no call.
+    diffuse color of a visual, the ODE and Bullet friction of a collision, and its joints and frames. A mesh is found by
+    the rules of URDF, `model://` included. A missing mass, inertia or size refuses instead of taking the default of the
+    specification, and most other values left out stay empty.
+  - The poses of the model, its links, joints and frames, and of inertials, visuals and collisions are read, as angles
+    in radians or degrees or as a quaternion, and measured in the link, joint or frame that `relative_to` names. The
+    records are expressed as those of a URDF load are: `joint::origin` in the frame of the parent link, and what a link
+    holds in the frame of the joint that holds it. So a sink that composes origins along the joints places the robot
+    without knowing SDF. The pose as written is in `authored` beside it. Poses or attachments that lead round in a ring
+    refuse with `frame_cycle`, and a name that is not there with `unknown_frame`.
+  - The model, each link, each joint and each `<frame>` arrive at `on_frame`, with the link the frame moves with as
+    `body` and its place there as `offset`. `canonical_link` and `attached_to` decide the body. The pose of the model as
+    written is in the frame `__model__`.
+  - Joints of the types `fixed`, `ball`, `revolute`, `continuous` and `prismatic` are read. The axis arrives as a unit
+    vector in the frame of the joint, turned from the frame `expressed_in` names; a missing one refuses with
+    `missing_axis` and one of zeros with `zero_axis`. A bound of the limits that is not written is infinite and has its
+    flag set, such as `lower_defaulted`, and a negative effort or velocity means no limit. Damping, friction and the
+    spring arrive in `dynamics`. A `<mimic>` arrives with its `<reference>` folded into the offset, as
+    `offset - multiplier * reference`, and refuses with `dangling_mimic` if its leader is missing, is the joint itself,
+    or is a fixed or ball joint.
+  - A joint whose parent is `world` hangs on a link named `world`, without a body, that the reader adds after the links
+    of the document. The origin of such a joint holds the pose of the model, so the robot stands in the world where the
+    document puts it. A link that no joint holds moves freely, and each gives an `undelivered_data` warning at its line.
+  - Sensors of every type, of a link or a joint, foreign content, and valid SDF that meios does not model arrive at
+    `on_extension` as located trees. A sensor may hold several `<camera>`. The last kind warns with
+    `unsupported_element`; what only writes the specification's defaults is silent, but for `<self_collide>` and
+    `<enable_wind>` on a link, which override those of the model.
+  - It refuses what it could only misread: `<include>`, nested models, worlds, static models, joints of the types
+    `universal`, `revolute2`, `gearbox` and `screw`, joints that close a loop and further constructs with
+    `unsupported_construct`, a second parent of a link with `multiple_parents`, another version with
+    `unsupported_version`, another root with `unexpected_root`, a pose it cannot read with `malformed_pose`, and a name
+    the format reserves, `world`, `__x__` or one with `::` in it, with `reserved_frame_name`. A refused document gives
+    the sink no call.
   - A `<plugin>` refuses with `plugin_refused`, or is left out with a `plugin_dropped` warning under
     `meios::plugin_policy::drop`. That setting, the strictness, the sources and the log are members of the
     `meios::sdf_context` the reader is made with.
@@ -209,19 +229,18 @@ changes onwards to a stable `v1.0.0` release.
   directory of a temporary copy, with no warning. Write `package://` there instead. An absolute name is still answered as
   it is.
 - **Breaking.** `meios::diagnostic_code` gains twenty-one enumerators after `unmatched_include_glob`, so no earlier value
-  moves, and a consumer's exhaustive `switch` over the enumeration needs an arm for each. The readers and sources that
-  raise most of them are still to come; the codes arrive together so the enumeration breaks once:
+  moves, and a consumer's exhaustive `switch` over the enumeration needs an arm for each:
   - `unsupported_element`: an element the format defines that meios does not read.
   - `foreign_element_dropped`: an extension tree nested too deep, or an attribute of an inline material that an earlier
     definition gives another value, dropped with a disclosure.
   - `unsupported_construct`: a construct outside the supported subset, such as an include, a nested model, a world, an
-    automatic inertial or an unsupported joint type.
+    automatic inertial, a joint type that is not read, or a loop of joints.
   - `plugin_refused`: a plugin, refused by default.
   - `plugin_dropped`: a plugin dropped under the policy that lowers that refusal.
-  - `malformed_pose`: a pose that cannot be read, including a quaternion not of unit length.
+  - `malformed_pose`: a pose that cannot be read, or that leads to a place too far away for a number.
   - `frame_cycle`: a frame whose placement refers back to itself, directly or through other frames.
   - `unknown_frame`: a reference to a frame that does not exist.
-  - `reserved_frame_name`: a name the format reserves, including a joint whose child is the world.
+  - `reserved_frame_name`: a name the format reserves.
   - `missing_axis`: a joint kind that needs an axis, given none.
   - `unbound_prefix`: a namespace prefix with no declaration in scope.
   - `duplicate_expanded_attribute`: two attributes with the same namespace and local name.
@@ -231,14 +250,15 @@ changes onwards to a stable `v1.0.0` release.
   - `unreadable_archive`: an archive that cannot be read.
   - `unwritable_model`: a model the URDF writer cannot express.
   - `unwritable_joint_kind`: a joint kind URDF cannot express.
-  - `undelivered_data`: data a sink has no callback for, reported at info level.
+  - `undelivered_data`: data a sink has no callback for, reported at info level, or as a warning a link of an SDF model
+    that no joint holds.
   - `unexpected_root`: a root element of another format.
   - `ignored_extension_dropped`: extension content inside a repeated element or a shape the reader passes over.
   - `ambiguous_asset_base`: a relative asset path of an included file that was answered beside the top-level document,
     that names two different files, or whose file no text in the top-level document is sure to lead to.
 - **Breaking.** `meios::joint_kind::ball` is appended after `planar`: a joint rotating freely about a point, with three
-  degrees of freedom. The URDF reader never produces it. A consumer's exhaustive `switch` over the enumeration needs an
-  arm for it.
+  degrees of freedom. The SDF reader produces it, the URDF reader never. A consumer's exhaustive `switch` over the
+  enumeration needs an arm for it.
 - **Breaking.** `meios::emit_status::unwritable` is appended after `io_error`, the status of a model holding what URDF
   cannot express, so an exhaustive `switch` over it needs an arm too. `flatten` and `bundle` refuse a model holding a ball
   joint with `unwritable_joint_kind`, naming the joint, and write nothing.

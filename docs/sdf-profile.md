@@ -872,4 +872,5 @@ are the same as for URDF, and [asset resolution](asset-resolution.md#rules) has 
 
 The claims you compute with `claims_from` are about a document that was delivered. For a refused one, go by the
 error. Most refusals withdraw `parsed`, but a split `<uri>` carries an asset code and withdraws
-`deployment_complete` instead.
+`deployment_complete` instead, `multiple_parents` withdraws `topology_valid`, and `zero_axis`, a warning in URDF,
+withdraws nothing.

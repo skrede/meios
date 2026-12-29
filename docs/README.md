@@ -69,7 +69,7 @@ were trying to do.
   [Evaluation](evaluation.md).
 - [SDF profile](sdf-profile.md) — what the SDF reader makes of a document: what it reads, what arrives as
   an extension, what it refuses and under which code, how to call it, and where it differs from
-  libsdformat. It reads the links of one model so far, not joints, frames or poses.
+  libsdformat. It covers one model, with its links, joints, frames and poses.
 - [Troubleshooting](troubleshooting.md) — keyed on the diagnostic code you were handed or the line
   your configure stopped on: what each one means, what to do about it, and which guide owns the rule
   behind it.

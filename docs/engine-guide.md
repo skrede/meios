@@ -230,6 +230,9 @@ declares a callback for them:
 | `on_floating_root` | `meios::floating_root<double>` | `meios::takes_floating_roots` |
 | `on_loop` | `meios::loop_constraint<double>` | `meios::takes_loops` |
 
+A URDF load fills only the extensions. The SDF reader fills those and the
+[frames](#the-joints-and-frames-of-an-sdf-document).
+
 Each is optional. A sink declaring none of them still satisfies `model_sink`, compiles unchanged and
 receives the five callbacks it has. The callbacks are found by name and parameter type at compile
 time, so a misspelled one, such as `on_loops`, is simply not found. State the callbacks you rely on
@@ -239,7 +242,8 @@ Nothing a sink cannot take is dropped unnoticed. Before the sink's `finish`, mei
 record with the code `undelivered_data` for each stream the sink has no callback for, giving the
 count and the missing callback, for example "1 frame not delivered: the sink has no on_frame". The
 record clears no claim. `load_into` sends it to the log you pass and appends it to the summary's
-`diagnostics`, also when you pass no log.
+`diagnostics`, also when you pass no log. The SDF reader uses the code for one thing more: a warning, with
+its line, for each [link that no joint holds](sdf-profile.md#links-that-nothing-holds).
 
 To push a model you already hold into a sink, call `meios::replay_model(robot, sink, log)` rather
 than looping over its records yourself. It calls `on_robot`, then each material, link and joint,
@@ -343,6 +347,8 @@ with `/` between the steps. An empty `path` means the owner's own element.
 | `<sim:soft/>` in the `<limit>` of the joint `j1` | `joint` | `j1` | 0 | `limit` |
 | an attribute on the `<color>` of the material `red` | `material` | `red` | 0 | `color` |
 | In SDF: anything directly in `<sdf>` or in `<model>` | `robot` | empty | 0 | empty |
+| In SDF: a `<sensor>` in the joint `j1` | `joint` | `j1` | 0 | empty |
+| In SDF: `<sim:note/>` in the `<frame>` named `tool` | `frame` | `tool` | 0 | empty |
 | In SDF: `<ambient>` in the `<material>` of the first visual | `visual` | `base_link` | 0 | `material` |
 | In SDF: `<torsional>` in the friction of the first collision | `collision` | `base_link` | 0 | `surface/friction` |
 
@@ -350,8 +356,8 @@ For an attribute the path names the element that carries it. A visual, a collisi
 have no name of their own that meios keys on, so `name` is their link's. The index counts the
 visuals or collisions meios delivered, so it is the position in the link's `visuals` or
 `collisions`. Content of a named material defined inside a visual is anchored to that material;
-content of a `<material>` that only refers to one stays with the visual, at the path `material`. No
-URDF content has the owner `frame`.
+content of a `<material>` that only refers to one stays with the visual, at the path `material`. Only
+content of an SDF `<frame>` has the owner `frame`.
 
 The extension, each node of its tree and each attribute in it carry a `loc`: an element's names its
 start tag, an attribute's the start of its value. **For xacro input that line is a line of the
@@ -385,20 +391,137 @@ nothing.
 The SDF reader delivers foreign elements and attributes by the rules above, and three kinds of content
 more, all with an empty `ns`:
 
-- **Every `<sensor>`**, whatever its type, without a diagnostic. The tree holds what the document says: no
-  default is filled in, and the `<pose>` is text. A sensor of several cameras holds one `<camera>` for
-  each.
+- **Every `<sensor>`** of a link or a joint, whatever its type, without a diagnostic. The tree holds what
+  the document says: no default is filled in, and the `<pose>` is text. A sensor of several cameras holds
+  one `<camera>` for each.
 - **Valid SDF that meios does not model**, `<self_collide>` or `<light>` for example, each with one
   `unsupported_element` warning. A visual or collision whose shape has no record, a `<capsule>` say, arrives
-  whole this way, as an extension of its link. An element that only writes defaults is not
+  whole this way, as an extension of its link, and so does what a joint has no use for, such as the `<axis>`
+  of a fixed joint, as an extension of the joint. An element that only writes defaults is not
   delivered, but for `<self_collide>` and `<enable_wind>` on a link, which override those of the model.
-- **The attributes `canonical_link` and `optimization`**, with the same warning and the kind
-  `extension_kind::attribute`.
+- **The attribute `optimization`** of a mesh, with the same warning and the kind `extension_kind::attribute`.
 
 The blocks `<gazebo>`, `<ros2_control>` and `<transmission>` mean nothing in SDF and are unknown elements
 there. A `<plugin>` is never delivered, a repeated element refuses the document, and nothing writes SDF. The
 [SDF profile](sdf-profile.md#what-becomes-of-the-rest) states the rules, the anchors and the defaults of a
 sensor.
+
+### The joints and frames of an SDF document
+
+The joints and frames of an SDF model arrive through `on_joint` and `on_frame`. This program reads a model
+of two links with one joint and a named frame, and prints each:
+
+<!-- meios:snippet name=sdf-joints-and-frames tu -->
+```cpp
+#include <meios/sdf.h>
+
+#include <meios/io/source_stack.h>
+
+#include <meios/sink/sink_capabilities.h>
+
+#include <meios/diagnostic/log_sink.h>
+#include <meios/diagnostic/capturing_log_sink.h>
+
+#include <string>
+#include <iostream>
+
+const std::string crane = R"(<sdf version="1.12">
+  <model name="crane">
+    <link name="base"><pose>0 0 0.5 0 0 0</pose></link>
+    <link name="arm"><pose relative_to="base">0 0 1 0 0 0</pose></link>
+    <joint name="shoulder" type="revolute">
+      <parent>base</parent>
+      <child>arm</child>
+      <axis><xyz>0 2 0</xyz></axis>
+    </joint>
+    <frame name="hook" attached_to="arm"><pose>3 0 0 0 0 0</pose></frame>
+  </model>
+</sdf>
+)";
+
+void print(const std::string &label, const meios::vector3<double> &v)
+{
+    std::cout << ", " << label << ' ' << v.x << ' ' << v.y << ' ' << v.z;
+}
+
+struct crane_printer
+{
+    void on_robot(const meios::robot_info &) {}
+    void on_material(const meios::material<double> &) {}
+    void on_link(const meios::link<double> &) {}
+
+    void on_joint(const meios::joint<double> &edge)
+    {
+        std::cout << "joint " << edge.name << ": " << edge.child << " on " << edge.parent;
+        print("origin", edge.origin.translation);
+        print("axis", edge.axis);
+        std::cout << '\n';
+    }
+
+    void on_frame(const meios::frame<double> &item)
+    {
+        std::cout << "frame " << item.name << ": on " << item.body;
+        print("offset", item.offset.translation);
+        std::cout << '\n';
+    }
+
+    void finish() {}
+};
+
+static_assert(meios::takes_frames<crane_printer>);
+
+int main()
+{
+    meios::log_sink_s console{std::cerr};
+    meios::capturing_log_sink log{console};
+    meios::source_stack sources{};
+    meios::sdf_context context{
+        .sources       = sources,
+        .log           = log,
+        .on_missing    = meios::missing_asset::warn,
+        .plugins       = meios::plugin_policy::refuse,
+        .strict        = meios::strictness::fail,
+        .document      = "crane.sdf",
+        .withheld      = meios::completeness::none,
+        .package_roots = {},
+    };
+
+    crane_printer sink;
+    meios::basic_parser<meios::sdf_reader>{context}.parse(crane, sink);
+    return log.errors() == 0 ? 0 : 1;
+}
+```
+
+It prints:
+
+```text
+joint shoulder: arm on base, origin 0 0 1, axis 0 1 0
+frame __model__: on base, offset 0 0 -0.5
+frame base: on base, offset 0 0 0
+frame arm: on arm, offset 0 0 0
+frame shoulder: on arm, offset 0 0 0
+frame hook: on arm, offset 3 0 0
+```
+
+**You need to know nothing of SDF to place the robot.** SDF may write the pose of a link, a joint or a frame
+relative to any other of them. The records have what a URDF load gives: the `origin` of a joint is its place in
+the frame of the parent link, and what the child link holds is expressed in the frame of the joint. So a sink that
+composes origins along the joints works for both formats. Here the joint has no pose, and its origin 0 0 1 comes from
+the pose of `arm`. The axis arrives as a unit vector.
+
+**A frame record is a named place on a link.** The model, each link and each joint have one, and each `<frame>`
+adds one, for a tool point say. `body` is the link that the frame moves with, and `offset` its place in the frame
+that the records of that link use. You also need the record of a link to place a sensor or anything else that
+arrives as text, as the [profile](sdf-profile.md#the-frame-a-record-is-expressed-in) explains.
+
+**`authored` holds the pose as the document wrote it**, with its numbers, its unit and the name in its
+`relative_to`. Links, joints, inertials, visuals, collisions and frames have it, and it is empty where no `<pose>`
+is written. The pose of the model is there in the frame `__model__`.
+
+The program also logs a warning that nothing holds `base`. That link moves freely, and no `origin` has its height
+of 0.5, which you find in its `authored`. A joint whose `<parent>` is `world` would hold it. The sink then gets
+one more link, named `world`, and the [origin of that joint](sdf-profile.md#a-robot-joined-to-the-world) places
+the robot in the world.
 
 ### Writing extensions back
 

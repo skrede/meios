@@ -553,11 +553,34 @@ only a `<gazebo>` or a vendor element names is not copied into the bundle, does 
 manifest, and is not reported as missing, and a `package://` reference to it still names the original
 package. A bundle that needs such a file has to have it added by hand, and its reference changed.
 
-**The SDF reader refuses joints, named frames and every pose but the identity.** A document that holds a
-`<joint>` or a `<frame>`, or a `<pose>` that moves, turns or names a frame, is refused at its line, since
-leaving any of them out would give you another robot. So a model with joints does not load at all, and the
-links of one that does are separate. The poses of sensors are exempt: they arrive as text. The
-[SDF profile](sdf-profile.md) states what is read.
+**A free link of an SDF model is delivered like any other, and only a warning says that it floats.** SDF lets
+a link move freely if no joint holds it. No record marks such a link: each gives one `undelivered_data`
+warning at its line, and `on_floating_root` is not called. Its place in the model is not computed either, but
+arrives as the document writes it, in `authored`. If you put several free links or trees into one scene,
+compose those poses yourself, as the [SDF profile](sdf-profile.md#links-that-nothing-holds) says.
+
+**The SDF reader refuses loops, second parents, and joints with two axes or a screw.** A joint that closes a
+loop, one that holds a link another joint holds already, and the types `universal`, `revolute2`, `gearbox` and
+`screw` refuse the whole document at the joint. So a robot with a parallel linkage or a gear between two
+joints does not load at all, and neither does one that the world holds at two places. Take the joint out of
+the document to read the rest. The [SDF profile](sdf-profile.md#joints) lists what is read.
+
+**Joints that follow each other in a ring arrive as written.** A `<mimic>` may name a joint that itself
+follows another, and nothing looks for a ring among them, in SDF as in URDF. Each joint names its own leader
+and no diagnostic is logged, so a program that goes from leader to leader has to look out for a joint it has
+met. Only a joint that follows itself is refused.
+
+**The pose of an SDF sensor arrives as text, and is not moved with the rest of its link.** So does every other
+pose in an extension. It is measured in the link as SDF has it, while the visuals of the link are in the frame
+of the joint that holds it. The two differ if a pose stands between the joint and the link, and the sensor is
+then misplaced unless you compose the `offset` of the link's frame record with its pose. The [SDF
+profile](sdf-profile.md#the-frame-a-record-is-expressed-in) has the rule for each kind of content.
+
+**`flatten` and `bundle` refuse a joint that URDF cannot hold, though a sink receives it.** That is a ball
+joint, a joint with a spring, and one with a limit that is not finite. The error names the joint and nothing
+is written. Only a continuous joint may lack its position limits, or all four limits. An SDF joint gives an
+infinite limit for each one its author left out, so a model you fill from SDF can hold such a joint. The codes
+and what to do are in [troubleshooting](troubleshooting.md).
 
 **An SDF document is read only from text you hold.** `load` refuses an `<sdf>` root with
 `non_robot_root`, and `load_into`, `flatten`, `bundle` and the command line take no SDF either. Read the
@@ -1675,7 +1698,7 @@ guide](evaluation.md#where-meios-and-xacro-differ) instead.
 
 ## What carries each claim
 
-This page makes one hundred and twenty-three claims — the bold sentence that opens each entry above — and this
+This page makes one hundred and twenty-seven claims — the bold sentence that opens each entry above — and this
 table says, for every one of them, what would fail if the claim stopped being true. A claim is carried
 by a case (named by the stem it lives in and its own wording), by a row in a committed record, or by
 nothing at all. **Nothing at all is a legitimate answer here and it is written as one**, because a good
@@ -1744,7 +1767,11 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 | Extensions are carried as element trees, not interpreted | `urdf_vocabulary.each recognized extension block is delivered as an extension and warns nothing`, `urdf_material.the three robot-level blocks are delivered in document order and none is dropped`, and `urdf_extension.*` over the anchors, the order and what is dropped with a warning. The shape of a captured tree is carried by `xml_namespace.*`, and the write-back by `bundle_extension.*`. The first value of an inline material's attribute: `urdf_extension.an inline material written again with another attribute value keeps the first and names the second`. **Nothing** for a block whose own `xmlns` names a xacro or the `xmlns` namespace: it was measured on one document of each, and no case drives it. The carriage return: `bundle_extension.a carriage return in extension text survives a write and a second load`; that a xacro document's becomes a line feed was measured on one document through both implementations, and no case holds it. |
 | For xacro input, an extension's location names a line of the expanded text | `urdf_extension.an extension of a xacro document is located in the expanded text of the top-level file`, which also pins that an included file's content names the top-level document and that an `unknown_element` warning beside it names the same line. |
 | Asset references inside extensions are neither collected nor rewritten by `bundle` | `bundle_extension.a folder bundle keeps every extension and leaves the assets they name alone`, whose `<gazebo>` block names a file that exists in the package and is absent from the manifest. |
-| The SDF reader refuses joints, named frames and every pose but the identity | The `joint.sdf`, `frame.sdf`, `pose_offset.sdf` and `pose_relative_to.sdf` rows of `tests/golden/sdf/profile.cases`, driven by `sdf_profile.a refusing row gives an error with its code at a line, and the sink no call`, beside `sdf_pose.a pose that moves or turns its owner refuses the document`. The exempt pose: `sdf_pose.the pose of a sensor or of an unmodeled element is delivered and not judged`. |
+| A free link of an SDF model is delivered like any other, and only a warning says that it floats | The `two_free_links.sdf` row of `tests/golden/sdf/profile.cases`, driven by `sdf_profile.an accepting row gives the model with every claim, and no word but on its free links`, beside `sdf_free_root.each link that nothing holds is warned about at its line, in document order` and `sdf_free_root.the warning says that the link is free and what does not arrive`. The place as written: `sdf_frame_record.the pose of a link is kept in the link and in its frame`. **Nothing** for `on_floating_root`, which no code of the reader calls. |
+| The SDF reader refuses loops, second parents, and joints with two axes or a screw | The `joint_loop.sdf`, `joint_parent_world_twice.sdf`, `joint_second_parent.sdf`, `joint_universal.sdf`, `joint_revolute2.sdf`, `joint_gearbox.sdf` and `joint_screw.sdf` rows of `tests/golden/sdf/profile.cases`, driven by `sdf_profile.a refusing row gives an error with its code at a line, and the sink no call`, beside `sdf_joint_graph.the last joint of a loop is refused`, `sdf_joint_graph.a second parent of a link is refused at the later joint` and `sdf_joint.a type of joint that no record holds is refused by its name, and nothing in it is reported`. |
+| Joints that follow each other in a ring arrive as written | For SDF `sdf_mimic.joints that follow each other arrive as written`, and for the joint that follows itself `sdf_mimic_fault.a joint that follows itself is refused at the attribute` and `urdf_identity.a mimic naming an undeclared joint or its own joint is refused`. **Nothing** for a ring in URDF, which was measured on one document of two joints. |
+| The pose of an SDF sensor arrives as text, and is not moved with the rest of its link | `sdf_pose.the pose of a sensor or of an unmodeled element is delivered and not judged`, and `sdf_re_express.a pose that arrives as text is placed through the frame record of the link`, which composes the two and compares with a visual written at the same place. |
+| `flatten` and `bundle` refuse a joint that URDF cannot hold, though a sink receives it | The refusals: `bundle_writer_joint.a ball joint keeps the code and the words of its refusal`, `bundle_writer_joint.a spring is refused, by its stiffness or its reference alone`, `bundle_writer_joint.a sprung joint is not bundled, and no folder is made`, `bundle_writer_joint.a bound that is not finite is refused by its name` and `bundle_writer_joint.a continuous joint is refused where only some of its bounds are missing`. What a sink receives: `sdf_joint_content.a ball joint arrives whole, and the sensor in it beside it`, `sdf_dynamics.each term of the dynamics arrives alone, and the others are zero` and `sdf_limit.a bound that is not written is infinite and says so`. **Nothing** takes an SDF document through a sink to the writer. |
 | An SDF document is read only from text you hold | `load_error.a non-<robot> root yields a load_error with a real location` for the refusal by `load`, whose fixture has an `<sdf>` root; it does not pin the code. **Nothing** for the other entry points, or for the absence of a writer and of an expansion of the text, but `sdf_vocabulary.content xacro should have expanded is unknown` holds that xacro left in it is dropped with a warning. |
 | The names of SDF visuals and collisions are checked and then lost | The check: `sdf_name.an absent, an empty and a blank name refuse at the element`, `sdf_name.a name used twice among siblings of one kind refuses at the second one` and `sdf_name.a name the format reserves refuses at the element`. **Nothing** for the loss, which is the absence of a member. |
 | An SDF extension of `<sdf>` cannot be told from one of its `<model>` | `sdf_anchor.content of the document and of the model belongs to the robot`, which pins one anchor for three pieces of each. |

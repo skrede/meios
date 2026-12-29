@@ -9,7 +9,7 @@
 
 **meios** is a dependency-light C++20 library that reads, resolves, and flattens URDF/xacro across
 packages and hands the resolved robot model to your own code — no intermediate serialization format.
-It also reads the links of an [SDF](docs/sdf-profile.md) model, not its joints yet.
+It also reads the links, joints and frames of an [SDF](docs/sdf-profile.md) model.
 xacro is expanded in process, `package://`, `model://` and `$(find)` are resolved through a layered stack of
 package sources, and every refusal comes back as a typed `file:line` diagnostic. Expression
 evaluation is native — the evaluator is compiled into the library — so a description resolves inside
@@ -85,7 +85,7 @@ which you link by itself to read SDF.
 | Target | Carries | Built |
 |--------|---------|-------|
 | `meios::urdf` | **The public API** — `load`, `load_into`, the URDF reader, the strictness policies | always |
-| `meios::sdf` | The SDF reader for versions 1.8 to 1.12: links with their inertials, shapes, friction and sensors. Joints, frames and poses other than the identity are [refused](docs/sdf-profile.md) so far, and `load` takes no SDF | always |
+| `meios::sdf` | The SDF reader for versions 1.8 to 1.12: one model with its links, joints and frames, its poses resolved to origins as URDF has them. It [refuses](docs/sdf-profile.md) loops, joints with two axes, `<include>` and worlds, among others, and `load` takes no SDF | always |
 | `meios::core` | The compiled nucleus and the single private pugixml edge. It carries **no reader**: linking it reaching for the API is the wrong target | always |
 | `meios::model` | The records — links, joints, materials, topology — plus diagnostic codes, source locations, and completeness claims | always |
 | `meios::io` | Package sources, the ordered source stack, resolved assets | always |
@@ -320,7 +320,7 @@ build instead of rotting on the page.
 - [URDF profile](docs/urdf-profile.md) — every rule the reader applies, the diagnostic code each
   refusal carries, and the frame and unit conventions the numbers follow.
 - [SDF profile](docs/sdf-profile.md) — what the SDF reader reads, delivers and refuses, with the call, the
-  settings and the diagnostic codes. It covers one model's links, not joints or frames yet.
+  settings and the diagnostic codes. It covers one model, with its links, joints, frames and poses.
 - [Known limitations](docs/known-limitations.md) — every defect and caveat live at this point in the
   library's life, described by its user-facing effect.
 - [Description corpus survey](docs/corpus-survey.md) — which public third-party robot descriptions were

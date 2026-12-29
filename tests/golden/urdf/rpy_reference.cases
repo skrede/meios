@@ -4,8 +4,8 @@
 # components in row-major order. quaternion is four space-separated components in w, x, y, z order,
 # for the same rotation. Every number is a full-precision double literal. The note column is free
 # text the loader discards.
-# meios composes nothing and ships no rotation conversion, so this file is not a fixture for library
-# behavior: it is evidence a consumer diffs its own implementation against.
+# From a URDF meios composes nothing, and its interface has no rotation conversion, so this file is evidence a
+# consumer diffs its own implementation against. The rotations that the SDF reader computes are held to it too.
 0.0 0.0 0.0	1.0 0.0 0.0 0.0 1.0 0.0 0.0 0.0 1.0	1.0 0.0 0.0 0.0	The identity: no rotation, so every convention agrees and the row fixes the component layout.
 1.5707963267948966 0.0 0.0	1.0 0.0 0.0 0.0 6.123233995736766e-17 -1.0 0.0 1.0 6.123233995736766e-17	0.7071067811865476 0.7071067811865475 0.0 0.0	A quarter turn of roll about x alone: y goes to z.
 0.0 1.5707963267948966 0.0	6.123233995736766e-17 0.0 1.0 0.0 1.0 0.0 -1.0 0.0 6.123233995736766e-17	0.7071067811865476 0.0 0.7071067811865475 0.0	A quarter turn of pitch about y alone: z goes to x.
