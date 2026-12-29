@@ -87,15 +87,17 @@ std::string pose_fault(const std::optional<std::vector<double>> &numbers, std::s
     return {};
 }
 
-// The model stands beside no frame that its pose could name.
+// The model stands beside no frame that its pose could name, and an inertial is measured in its link only. Whether another
+// frame exists is known once every frame of the model is.
 bool check_frame(pugi::xml_node pose, const sdf_input &in)
 {
     const pugi::xml_attribute frame = pose.attribute("relative_to");
     const std::string named         = "'" + std::string(frame.value()) + "'";
-    if(trim_xml_space(frame.value()).empty())
+    const std::string_view owner    = pose.parent().name();
+    if(trim_xml_space(frame.value()).empty() || (owner != "model" && owner != "inertial"))
         return true;
-    if(pose.parent().name() != std::string_view("model"))
-        return refuse_pose(pose, diagnostic_code::unsupported_construct, "is measured in " + named + ", and poses relative to a named frame are not supported yet", in);
+    if(owner == "inertial")
+        return refuse_pose(pose, diagnostic_code::unsupported_construct, "is measured in " + named + ", and the specification measures an inertial in its link only", in);
     bool ok = true;
     refuse_sdf_attribute(pose, frame, diagnostic_code::unknown_frame, "it names " + named + ", and no frame stands beside " + sdf_named(pose.parent()), in, ok);
     return ok;
@@ -142,7 +144,8 @@ bool read_sdf_pose(pugi::xml_node owner, std::optional<authored_pose<double>> &o
     if(!numbers)
         return false;
     const std::vector<double> &n = *numbers;
-    out                          = authored_pose<double>{{}, {n[0], n[1], n[2]}, rotation_in(n), !sdf_reads_as_false(pose.attribute("degrees").value()), in.at(pose)};
+    const std::string frame(trim_xml_space(pose.attribute("relative_to").value()));
+    out = authored_pose<double>{frame, {n[0], n[1], n[2]}, rotation_in(n), !sdf_reads_as_false(pose.attribute("degrees").value()), in.at(pose)};
     return true;
 }
 

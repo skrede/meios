@@ -1,5 +1,4 @@
 #include "walk.h"
-#include "rigid_pose.h"
 #include "sdf_detail.h"
 
 #include "meios/records/link.h"
@@ -44,8 +43,6 @@ std::optional<visual<double>> read_sdf_visual(pugi::xml_node node, const sdf_inp
     ok                                    = read_sdf_material(node, out.material_inline, in) && ok;
     if(!ok || !shape)
         return std::nullopt;
-    if(out.authored)
-        out.origin = sdf_as_written(*out.authored);
     out.geom = std::move(*shape);
     return out;
 }
@@ -58,8 +55,6 @@ std::optional<collision<double>> read_sdf_collision(pugi::xml_node node, const s
     ok                                    = read_sdf_surface(node, out.surf, in) && ok;
     if(!ok || !shape)
         return std::nullopt;
-    if(out.authored)
-        out.origin = sdf_as_written(*out.authored);
     out.geom = std::move(*shape);
     return out;
 }

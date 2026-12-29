@@ -1,0 +1,8 @@
+<sdf version="1.12">
+  <model name="pose_relative_to_unknown">
+    <link name="base"/>
+    <link name="tip">
+      <pose relative_to="bsae">0 0 1 0 0 0</pose>
+    </link>
+  </model>
+</sdf>

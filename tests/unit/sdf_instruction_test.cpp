@@ -39,10 +39,14 @@ const std::string everything =
 const std::string placed_off = "<pose>1 2 3 0 0 0</pose>";
 const std::string frame_off  = "<pose relative_to=\"tip\">0 0 0 0 0 0</pose>";
 
+// Measured in another link, a link and a visual.
+const std::string chained = in_model("<link name=\"base\">" + frame_off + "<visual name=\"v\"><pose relative_to=\"tip\">1 2 3 0 0 0</pose>" + whole_geometry +
+                                     "</visual></link><link name=\"tip\">" + placed_off + "</link>");
+
 std::vector<std::string> documents()
 {
-    std::vector<std::string> all = {everything, in_model(""), in_link("<inertial>" + inertia + "</inertial>"), in_link("<visual name=\"v\"><geometry/></visual>"),
-                                    in_link("<visual name=\"v\"/>")};
+    std::vector<std::string> all = {
+            everything, chained, in_model(""), in_link("<inertial>" + inertia + "</inertial>"), in_link("<visual name=\"v\"><geometry/></visual>"), in_link("<visual name=\"v\"/>")};
     for(const std::string &pose : {placed_off, frame_off})
         for(const std::string &text : {in_model(pose + "<link name=\"base\"/>"), in_link(pose), in_link("<inertial>" + pose + "<mass>2</mass>" + inertia + "</inertial>"),
                                        in_link("<visual name=\"v\">" + pose + whole_geometry + "</visual>"), in_link("<collision name=\"c\">" + pose + whole_geometry + "</collision>")})
@@ -106,7 +110,7 @@ std::string text_of(const std::filesystem::path &file)
 
 }
 
-TEST_CASE("the document of the comparisons is delivered, with everything in it", "[sdf][instruction]")
+TEST_CASE("the documents of the comparisons that hold every element and a chain are delivered", "[sdf][instruction]")
 {
     const sdf_reading out = read_sdf(everything, setups().back());
     REQUIRE(out.sink.links.size() == 1);
@@ -114,6 +118,7 @@ TEST_CASE("the document of the comparisons is delivered, with everything in it",
     CHECK(out.sink.links.front().collisions.size() == 2);
     CHECK(out.sink.extensions.size() == 6);
     CHECK(coded(out, diagnostic_code::unknown_element, "<gravty>") == 1);
+    CHECK(read_sdf(chained).sink.links.size() == 2);
 }
 
 TEST_CASE("a processing instruction named like an element is not taken for it", "[sdf][instruction]")

@@ -1,4 +1,5 @@
 #include "sdf_fixture.h"
+#include "sdf_refused.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -32,22 +33,6 @@ std::string holding(const std::string &kind, const std::string &attributes)
     if(kind == "sensor")
         return in_link("\n<sensor type=\"imu\"" + attributes + "/>");
     return in_link("\n" + shape(kind, attributes));
-}
-
-void check_refused(const std::string &text, diagnostic_code code, const std::string &naming)
-{
-    for(const meios::strictness strict : {meios::strictness::fail, meios::strictness::warn, meios::strictness::skip})
-    {
-        CAPTURE(text);
-        sdf_setup setup;
-        setup.strict          = strict;
-        const sdf_reading out = read_sdf(text, setup);
-        CHECK(out.sink.calls.empty());
-        CHECK(out.errors == 1);
-        CHECK(coded(out, code, naming) == 1);
-        REQUIRE(out.records.size() == 1);
-        CHECK(out.records.front().loc.line == 2);
-    }
 }
 
 void check_silent(const std::string &text)

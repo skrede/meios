@@ -61,6 +61,31 @@ sdf_frame_graph graph_of(const sdf_walked &walked, const std::optional<authored_
     return sdf_frame_graph(std::move(nodes));
 }
 
+std::vector<pugi::xml_node> parts_of(const sdf_walked &walked)
+{
+    std::vector<pugi::xml_node> out;
+    for(const sdf_link_nodes &one : walked.links)
+    {
+        out.insert(out.end(), one.kept.visuals.begin(), one.kept.visuals.end());
+        out.insert(out.end(), one.kept.collisions.begin(), one.kept.collisions.end());
+    }
+    return out;
+}
+
+// Brings what the links hold to where their frames lead. False after a refusal, which leaves the records half done.
+bool settle_frames(const sdf_walked &walked, const std::optional<authored_pose<double>> &placed, sdf_records &read, const sdf_input &in)
+{
+    sdf_frame_graph graph                      = graph_of(walked, placed, read.links);
+    const std::optional<sdf_frame_edges> edges = find_sdf_edges(graph, parts_of(walked), in);
+    if(!edges || !graph.resolve(*edges, in))
+        return false;
+    std::optional<std::vector<frame<double>>> frames = sdf_frame_records(graph, in);
+    if(!place_sdf_parts(graph, walked.links, read.links, in) || !frames)
+        return false;
+    read.frames = std::move(*frames);
+    return true;
+}
+
 void warn_free_roots(const sdf_walked &walked, const sdf_input &in)
 {
     for(const sdf_link_nodes &one : walked.links)
@@ -83,15 +108,9 @@ std::optional<sdf_records> read_sdf_model(pugi::xml_node root, const sdf_input &
     const bool readable = read_sdf_pose(walked.model, placed, in);
     if(walked.links.empty())
         return refuse_sdf(walked.model, diagnostic_code::no_links, "<model> declares no links", in);
-    if(!read_links(walked, read.links, in) || !readable)
-        return std::nullopt;
-
-    sdf_frame_graph graph                            = graph_of(walked, placed, read.links);
-    std::optional<std::vector<frame<double>>> frames = graph.resolve(in) ? sdf_frame_records(graph, in) : std::nullopt;
-    if(!frames)
+    if(!read_links(walked, read.links, in) || !readable || !settle_frames(walked, placed, read, in))
         return std::nullopt;
     warn_free_roots(walked, in);
-    read.frames     = std::move(*frames);
     read.extensions = collect_sdf(walked.found, in);
     return read;
 }

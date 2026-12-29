@@ -72,7 +72,12 @@ model_pose.sdf	accept	-	pose-delivered	The model is placed in the world, and its
 visual_pose_offset.sdf	accept	-	pose-delivered	A visual placed away from its link.
 collision_pose_degrees.sdf	accept	-	pose-delivered	A collision placed and turned, with its angles in degrees.
 inertial_pose_quaternion.sdf	accept	-	pose-delivered	An inertial turned by a quaternion that is not of unit length.
-pose_relative_to.sdf	refuse	unsupported_construct	pose-in-a-named-frame	A pose in a named frame, zeros or not.
+pose_relative_to_link.sdf	accept	-	pose-delivered	A link is measured in one that comes after it.
+visual_pose_in_another_link.sdf	accept	-	pose-delivered	A visual is measured in another link than its own.
+pose_relative_to.sdf	refuse	frame_cycle	frame-cycle	A link is measured in itself, by zeros or not.
+pose_relative_to_each_other.sdf	refuse	frame_cycle	frame-cycle	Nothing says where either of the two links is.
+pose_relative_to_unknown.sdf	refuse	unknown_frame	frame-known	The model has no link of this name.
+pose_relative_to_world.sdf	refuse	unknown_frame	frame-known	The world is outside the model.
 model_pose_relative_to.sdf	refuse	unknown_frame	frame-known	Nothing beside the model could be named, and its links are inside it.
 canonical_link.sdf	accept	-	canonical-link	The model names its canonical link.
 canonical_link_unknown.sdf	refuse	unknown_frame	canonical-link	The model has no link of this name.

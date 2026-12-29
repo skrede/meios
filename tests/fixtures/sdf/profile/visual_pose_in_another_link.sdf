@@ -1,0 +1,17 @@
+<sdf version="1.12">
+  <model name="visual_pose_in_another_link">
+    <link name="base">
+      <visual name="shell">
+        <pose relative_to="tip">0 0 0.5 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>1 1 1</size>
+          </box>
+        </geometry>
+      </visual>
+    </link>
+    <link name="tip">
+      <pose>1 0 0 0 0 0</pose>
+    </link>
+  </model>
+</sdf>

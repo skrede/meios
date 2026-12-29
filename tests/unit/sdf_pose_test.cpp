@@ -106,11 +106,17 @@ TEST_CASE("the identity is a pose wherever one may stand, however it is written"
         }
 }
 
-TEST_CASE("a pose measured in a named frame refuses the document and names the frame", "[sdf][pose]")
+TEST_CASE("the pose of an inertial is measured in its link and in no named frame", "[sdf][pose]")
+{
+    for(const char *frame : {"tool", "base", "__model__"})
+        for(const char *numbers : {"/>", ">0 0 0 0 0 0</pose>", ">0 0 1 0 0 0</pose>"})
+            check_refused({owners()[2]}, {"<pose relative_to='" + std::string(frame) + "'" + numbers}, diagnostic_code::unsupported_construct, "'" + std::string(frame) + "'");
+}
+
+TEST_CASE("a pose in a frame that is not there is refused on every other element", "[sdf][pose]")
 {
     const std::vector<std::string> poses = {"<pose relative_to='tool'>0 0 0 0 0 0</pose>", "<pose relative_to='tool'/>", "<pose relative_to='tool'>0 0 1 0 0 0</pose>"};
-    check_refused({owners().front()}, poses, diagnostic_code::unknown_frame, "'tool'");
-    check_refused({owners().begin() + 1, owners().end()}, poses, diagnostic_code::unsupported_construct, "'tool'");
+    check_refused({owners()[0], owners()[1], owners()[3], owners()[4]}, poses, diagnostic_code::unknown_frame, "'tool'");
 }
 
 TEST_CASE("a pose that cannot be read is malformed whatever is wrong with it", "[sdf][pose]")
@@ -144,10 +150,10 @@ TEST_CASE("the pose of a sensor or of an unmodeled element is delivered and not 
     }
 }
 
-TEST_CASE("every pose the reader cannot honor is reported at its own line", "[sdf][pose]")
+TEST_CASE("every pose that cannot be read is reported at its own line", "[sdf][pose]")
 {
-    const std::string named = "\n<pose relative_to='tool'>0 0 1 0 0 0</pose>";
-    const sdf_reading out   = read_sdf(in_model(named + "<link name=\"a\">" + named + "</link><link name=\"b\">" + named + "</link>"));
+    const std::string short_of = "\n<pose>0 0 1</pose>";
+    const sdf_reading out      = read_sdf(in_model(short_of + "<link name=\"a\">" + short_of + "</link><link name=\"b\">" + short_of + "</link>"));
     REQUIRE(out.records.size() == 3);
     for(std::int32_t at = 0; at < 3; ++at)
         CHECK(out.records[static_cast<std::size_t>(at)].loc.line == at + 2);

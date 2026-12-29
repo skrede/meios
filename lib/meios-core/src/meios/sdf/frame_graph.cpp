@@ -1,7 +1,7 @@
 #include "walk.h"
 #include "frame_graph.h"
 
-#include "meios/xacro/xml_name.h"
+#include "meios/urdf/urdf_detail.h"
 
 #include "meios/diagnostic/diagnostic_code.h"
 
@@ -10,7 +10,6 @@
 #include <string>
 #include <vector>
 #include <cstddef>
-#include <numeric>
 #include <utility>
 #include <optional>
 #include <algorithm>
@@ -22,26 +21,61 @@ namespace meios::detail
 namespace
 {
 
-constexpr std::size_t the_model = 0;
+constexpr std::size_t most_named = 8;
 
-// Orders the nodes so that each comes after the one its edge leads to. An edge to the node itself ends a chain. The chains
-// are as long as the document likes, so none is followed twice, and none by recursion.
-std::vector<std::size_t> outward(const std::vector<std::size_t> &edges)
+using ring = std::vector<std::size_t>;
+
+struct followed
 {
+    // Each node comes after the one its edge leads to, unless they are on a ring.
     std::vector<std::size_t> order;
+    std::vector<ring> rings;
+};
+
+// The chains are as long as the document likes, so none is followed twice, and none by recursion.
+followed outward(const std::vector<sdf_frame_edge> &edges)
+{
+    followed out;
     std::vector<std::size_t> chain;
     std::vector<bool> met(edges.size(), false);
     for(std::size_t start = 0; start < edges.size(); ++start)
     {
-        for(std::size_t at = start; !met[at]; at = edges[at])
+        std::optional<std::size_t> at = start;
+        for(; at && !met[*at]; at = edges[*at].to)
         {
-            met[at] = true;
-            chain.push_back(at);
+            met[*at] = true;
+            chain.push_back(*at);
         }
-        order.insert(order.end(), chain.rbegin(), chain.rend());
+        const auto closed = at ? std::ranges::find(chain, *at) : chain.end();
+        if(closed != chain.end())
+            out.rings.emplace_back(closed, chain.end());
+        out.order.insert(out.order.end(), chain.rbegin(), chain.rend());
         chain.clear();
     }
-    return order;
+    return out;
+}
+
+std::string ring_text(const std::vector<sdf_frame_node> &nodes, const ring &members)
+{
+    std::string text = "the pose of '" + std::string(nodes[members.front()].name) + "' is measured in itself";
+    for(std::size_t at = 1; at < std::min(members.size(), most_named); ++at)
+        text += (at == 1 ? ", by way of '" : ", '") + std::string(nodes[members[at]].name) + '\'';
+    return members.size() > most_named ? text + " and " + std::to_string(members.size() - most_named) + " more" : text;
+}
+
+// Reports each ring once, at its last member in the document, and the rings in document order.
+void refuse_rings(const std::vector<sdf_frame_node> &nodes, const std::vector<sdf_frame_edge> &edges, std::vector<ring> rings, const sdf_input &in)
+{
+    const auto offset = [&edges](std::size_t at) { return edges[at].element.offset_debug(); };
+    for(ring &one : rings)
+        std::ranges::rotate(one, std::ranges::max_element(one, {}, offset));
+    std::ranges::sort(rings, {}, [&offset](const ring &one) { return offset(one.front()); });
+    bool unused = true;
+    for(const ring &one : rings)
+    {
+        const sdf_frame_edge &last = edges[one.front()];
+        refuse_sdf_attribute(last.element, last.attribute, diagnostic_code::frame_cycle, ring_text(nodes, one), in, unused);
+    }
 }
 
 bool is_identity(const authored_pose<double> &written)
@@ -50,30 +84,13 @@ bool is_identity(const authored_pose<double> &written)
     return shift.x == 0.0 && shift.y == 0.0 && shift.z == 0.0 && turn.roll == 0.0 && turn.pitch == 0.0 && turn.yaw == 0.0;
 }
 
-// Empty after a refusal. A frame that is no link cannot be the body of the model, whatever it is named.
-std::optional<std::size_t> canonical_link(const sdf_frame_graph &graph, const sdf_input &in)
-{
-    const std::vector<sdf_frame_node> &nodes = graph.nodes();
-    const pugi::xml_node model               = nodes[the_model].element;
-    const pugi::xml_attribute written        = model.attribute("canonical_link");
-    const std::string_view name              = trim_xml_space(written.value());
-    if(name.empty())
-        return static_cast<std::size_t>(std::ranges::find(nodes, frame_kind::link, &sdf_frame_node::kind) - nodes.begin());
-    const std::optional<std::size_t> found = graph.find(name);
-    if(found && nodes[*found].kind == frame_kind::link)
-        return found;
-    bool unused = true;
-    refuse_sdf_attribute(model, written, diagnostic_code::unknown_frame, "no link of the model is named '" + std::string(name) + "'", in, unused);
-    return std::nullopt;
-}
-
 }
 
 sdf_frame_graph::sdf_frame_graph(std::vector<sdf_frame_node> nodes)
-        : m_body(nodes.size(), the_model)
+        : m_body(nodes.size(), sdf_model_node)
         , m_in_model(nodes.size(), sdf_identity_pose())
         , m_nodes(std::move(nodes))
-        , m_coincident(m_nodes.size(), the_model)
+        , m_coincident(m_nodes.size(), sdf_model_node)
         , m_names()
 {
     for(std::size_t at = 0; at < m_nodes.size(); ++at)
@@ -91,17 +108,19 @@ std::optional<std::size_t> sdf_frame_graph::find(std::string_view name) const
     return found == m_names.end() ? std::nullopt : std::optional(found->second);
 }
 
-bool sdf_frame_graph::resolve(const sdf_input &in)
+bool sdf_frame_graph::resolve(const sdf_frame_edges &edges, const sdf_input &in)
 {
-    const std::optional<std::size_t> canonical = canonical_link(*this, in);
-    if(!canonical)
+    const followed poses = outward(edges.measured);
+    if(!poses.rings.empty())
+    {
+        refuse_rings(m_nodes, edges.measured, poses.rings, in);
         return false;
-    std::vector<std::size_t> attached(m_nodes.size());
-    std::iota(attached.begin(), attached.end(), std::size_t{0});
-    attached[the_model] = *canonical;
-    attach(attached);
-    measure(std::vector<std::size_t>(m_nodes.size(), the_model));
-    return true;
+    }
+    for(const std::size_t at : outward(edges.attached).order)
+        m_body[at] = edges.attached[at].to ? m_body[*edges.attached[at].to] : at;
+    for(const std::size_t at : poses.order)
+        measure(at, edges.measured[at].to.value_or(at));
+    return check_reach(edges.measured, in);
 }
 
 const rigid_pose &sdf_frame_graph::in_model(std::size_t at) const
@@ -119,23 +138,30 @@ std::size_t sdf_frame_graph::coincident(std::size_t at) const
     return m_coincident[at];
 }
 
-void sdf_frame_graph::attach(const std::vector<std::size_t> &edges)
+// The model keeps the identity whatever pose is written for it: that one places it in the world.
+void sdf_frame_graph::measure(std::size_t at, std::size_t base)
 {
-    for(const std::size_t at : outward(edges))
-        m_body[at] = edges[at] == at ? at : m_body[edges[at]];
+    const std::optional<authored_pose<double>> &written = m_nodes[at].authored;
+    const bool moved                                    = base != at && written && !is_identity(*written);
+    m_in_model[at]                                      = moved ? sdf_composed(m_in_model[base], sdf_rigid(*written)) : m_in_model[base];
+    m_coincident[at]                                    = moved ? at : m_coincident[base];
 }
 
-// The model keeps the identity whatever pose is written for it: that one places it in the world.
-void sdf_frame_graph::measure(const std::vector<std::size_t> &edges)
+// Reports the pose that leads too far away, and none that is measured from there.
+bool sdf_frame_graph::check_reach(const std::vector<sdf_frame_edge> &edges, const sdf_input &in) const
 {
-    for(const std::size_t at : outward(edges))
-    {
-        const std::size_t base                              = edges[at];
-        const std::optional<authored_pose<double>> &written = m_nodes[at].authored;
-        const bool moved                                    = base != at && written && !is_identity(*written);
-        m_in_model[at]                                      = moved ? sdf_composed(m_in_model[base], sdf_rigid(*written)) : m_in_model[base];
-        m_coincident[at]                                    = moved ? at : m_coincident[base];
-    }
+    const auto reached = [this](std::size_t at) { return sdf_finite(sdf_transform(m_in_model[at])); };
+    bool ok            = true;
+    for(std::size_t at = 0; at < m_nodes.size(); ++at)
+        if(!reached(at) && reached(edges[at].to.value_or(at)))
+            refuse_sdf_far_pose(m_nodes[at].element, in, ok);
+    return ok;
+}
+
+void refuse_sdf_far_pose(pugi::xml_node owner, const sdf_input &in, bool &ok)
+{
+    const pugi::xml_node pose = owner.child("pose");
+    report_structural(in.ctx, in.at(pose ? pose : owner), diagnostic_code::malformed_pose, "the pose of " + sdf_placed(owner) + " leads to a place too far away for a number", ok);
 }
 
 }

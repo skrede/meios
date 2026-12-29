@@ -1,9 +1,10 @@
+#include "walk.h"
 #include "re_express.h"
 #include "rigid_pose.h"
 
-#include "meios/urdf/urdf_detail.h"
+#include "meios/records/link.h"
 
-#include "meios/diagnostic/diagnostic_code.h"
+#include <pugixml.hpp>
 
 #include <string>
 #include <vector>
@@ -18,11 +19,23 @@ namespace
 {
 
 // The offset of the model is that of its body turned round, so the pose of the body is the one that wrote it.
-void refuse_place(const sdf_frame_graph &graph, std::size_t at, const sdf_input &in, bool &ok)
+pugi::xml_node writer_of(const sdf_frame_graph &graph, std::size_t at)
 {
-    const sdf_frame_node &node = graph.nodes()[graph.nodes()[at].kind == frame_kind::model ? graph.body(at) : at];
-    report_structural(in.ctx, node.authored ? node.authored->loc : in.at(node.element), diagnostic_code::malformed_pose,
-                      "the pose of '" + std::string(node.name) + "' leads to a place too far away for a number", ok);
+    return graph.nodes()[graph.nodes()[at].kind == frame_kind::model ? graph.body(at) : at].element;
+}
+
+template<typename Part>
+bool place_parts(const sdf_frame_graph &graph, std::size_t link, const std::vector<pugi::xml_node> &nodes, std::vector<Part> &parts, const sdf_input &in)
+{
+    bool ok = true;
+    for(std::size_t at = 0; at < parts.size(); ++at)
+    {
+        const std::optional<authored_pose<double>> &written = parts[at].authored;
+        parts[at].origin                                    = sdf_expressed(graph, sdf_base(graph, written, link), written, link);
+        if(!sdf_finite(parts[at].origin))
+            refuse_sdf_far_pose(nodes[at], in, ok);
+    }
+    return ok;
 }
 
 }
@@ -45,10 +58,22 @@ std::optional<std::vector<frame<double>>> sdf_frame_records(const sdf_frame_grap
         const std::size_t body         = graph.body(at);
         const transform<double> offset = sdf_expressed(graph, at, std::nullopt, body);
         if(!sdf_finite(offset))
-            refuse_place(graph, at, in, ok);
+            refuse_sdf_far_pose(writer_of(graph, at), in, ok);
         out.push_back({std::string(node.name), node.kind, std::string(graph.nodes()[body].name), offset, node.authored, in.at(node.element)});
     }
     return ok ? std::optional(std::move(out)) : std::nullopt;
+}
+
+bool place_sdf_parts(const sdf_frame_graph &graph, const std::vector<sdf_link_nodes> &nodes, std::vector<link<double>> &links, const sdf_input &in)
+{
+    bool ok = true;
+    for(std::size_t at = 0; at < links.size(); ++at)
+    {
+        const std::size_t frame = graph.find(links[at].name).value();
+        ok                      = place_parts(graph, frame, nodes[at].kept.visuals, links[at].visuals, in) && ok;
+        ok                      = place_parts(graph, frame, nodes[at].kept.collisions, links[at].collisions, in) && ok;
+    }
+    return ok;
 }
 
 }

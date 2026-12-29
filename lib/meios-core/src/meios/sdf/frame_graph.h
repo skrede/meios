@@ -26,6 +26,25 @@ struct sdf_frame_node
     std::optional<authored_pose<double>> authored;
 };
 
+// The model is the first node of a graph.
+constexpr std::size_t sdf_model_node = 0;
+
+// Leads to the frame that a pose is measured in or that a frame is attached to, or nowhere where a chain ends. A fault of
+// the edge is reported at its attribute, which writes it, on its element.
+struct sdf_frame_edge
+{
+    std::optional<std::size_t> to;
+    pugi::xml_node element;
+    pugi::xml_attribute attribute;
+};
+
+// One of each for each node.
+struct sdf_frame_edges
+{
+    std::vector<sdf_frame_edge> measured;
+    std::vector<sdf_frame_edge> attached;
+};
+
 // The frames of a model. The pose of each is measured in another one, up to the model, and each is attached to another one,
 // up to a link, its body. The names stay in the document, which has to outlive this.
 class sdf_frame_graph
@@ -39,7 +58,7 @@ public:
     std::optional<std::size_t> find(std::string_view name) const;
 
     // False after a refusal. The functions below answer only once this was true.
-    bool resolve(const sdf_input &in);
+    bool resolve(const sdf_frame_edges &edges, const sdf_input &in);
 
     const rigid_pose &in_model(std::size_t at) const;
 
@@ -56,10 +75,20 @@ private:
     std::vector<std::size_t> m_coincident;
     std::map<std::string_view, std::size_t> m_names;
 
-    void attach(const std::vector<std::size_t> &edges);
+    void measure(std::size_t at, std::size_t base);
 
-    void measure(const std::vector<std::size_t> &edges);
+    bool check_reach(const std::vector<sdf_frame_edge> &edges, const sdf_input &in) const;
 };
+
+// Looks up every frame that the model, the poses of its nodes and those of the given visuals and collisions name. Empty
+// after a refusal.
+std::optional<sdf_frame_edges> find_sdf_edges(const sdf_frame_graph &graph, const std::vector<pugi::xml_node> &parts, const sdf_input &in);
+
+// The frame that a pose names, which has to be one of the graph, or the other one given where it names none.
+std::size_t sdf_base(const sdf_frame_graph &graph, const std::optional<authored_pose<double>> &written, std::size_t otherwise);
+
+// For a pose of finite numbers that composes to one that is not finite. Reports at the owner itself where it has no pose.
+void refuse_sdf_far_pose(pugi::xml_node owner, const sdf_input &in, bool &ok);
 
 }
 
