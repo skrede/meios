@@ -3,6 +3,7 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import compare
 import environment
@@ -109,6 +110,15 @@ class whole_runs(comparing):
     def test_a_vanished_file_fails(self):
         self.assertIn("is no file", self.refused(DUMP, files=[self.path, self.path.with_name("gone.sdf")]))
 
+    def test_another_number_of_files_than_expected_fails(self):
+        with mock.patch.object(compare.environment, "supported", return_value=True), \
+                mock.patch.object(compare, "outside", return_value=0) as outside:
+            self.assertEqual(compare.main(["--expect", "1", str(self.path)]), 0)
+            with self.assertRaises(SystemExit) as stopped:
+                compare.main(["--expect", "2", str(self.path)])
+        self.assertEqual(stopped.exception.code, "sdf oracle: 2 files are expected, and 1 were given")
+        outside.assert_called_once()
+
     def test_a_dump_that_is_not_whole_fails(self):
         for text in ("", "accepted\n", "accepted", DUMP[:-1], DUMP[:-20] + "\n", DUMP + "\n", DUMP + "wheel\ta\n",
                      "refused\n", DUMP.replace("\t0.25\n", "\t0.25\t1\n"), DUMP.replace("0.25", "a quarter"),
@@ -152,8 +162,16 @@ class known_differences(comparing):
         text = compare.KNOWN.read_bytes().decode("utf-8").replace("\r\n", "\n")
         entries = compare.listed(text)
         self.assertEqual(entries, compare.listed(text.replace("\n", "\r\n")))
-        self.assertTrue(entries and all(one.path.is_file() for one in entries))
+        self.assertTrue(entries and not any(map(compare.gone, entries)))
         self.assertEqual(len({one[:2] for one in entries}), len(entries))
+
+    def test_an_entry_names_the_end_of_a_path(self):
+        entry = compare.listed("models/a/model.sdf\tverdict\ta reason\ta source\n")[0]
+        for path, wanted in (("out/models/a/model.sdf", True), ("models/a/model.sdf", True),
+                             ("out/models/b/model.sdf", False), ("out/mymodels/a/model.sdf", False), ("model.sdf", False)):
+            with self.subTest(path=path):
+                self.assertEqual(compare.concerns(entry, Path(path)), wanted)
+        self.assertTrue(compare.gone(entry))
 
     def test_an_entry_without_a_reason_is_refused(self):
         for text in ("a.sdf\tverdict\n", "a.sdf\tverdict\t\ta source\n", "a.sdf\tverdict\treason\tsource\tmore\n"):

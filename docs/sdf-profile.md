@@ -715,6 +715,9 @@ each gives an `unknown_element` warning. The element is delivered whole all the 
 libsdformat is the reference implementation. This compares with its sources at the commit above, for a file loaded
 with the default settings. It writes its warnings to the console and does not return them with the errors.
 
+A CI job also compares what the two make of the joints, frames and poses of hand-written, generated and public models. A
+difference it finds is judged by the specification, and meios is not changed merely to agree.
+
 | Subject | libsdformat | meios |
 |---|---|---|
 | A file of version 1.2 to 1.7 | is converted on loading | refused |
@@ -731,6 +734,7 @@ with the default settings. It writes its warnings to the console and does not re
 | A `<limit>`, or a bound in it, that is not written | infinite | the same, with a flag that says so |
 | A negative `<effort>` or `<velocity>` | infinite | the same |
 | A blank `<lower>` or `<upper>`, or a blank number of a `<mimic>` | an error | counts as not written |
+| An `<axis>` in a fixed or ball joint | read | delivered as an extension, with a warning, unless it only writes defaults |
 | An `<axis2>` in a joint of a type with one axis | read | delivered as an extension, with a warning |
 | `<mimic>` | read, with the reference beside the offset | read, with the reference folded into the offset |
 | A `<mimic>` of itself, of an unknown or a fixed joint, or of a second axis that is not there | an error | refused |
@@ -754,6 +758,7 @@ with the default settings. It writes its warnings to the console and does not re
 | Two shapes in one `<geometry>` | one is taken, without a report | refused |
 | Text after a number, as in `1.5kg`, or a fourth number in a `<size>` | ignored without a report | refused |
 | `inf` or `nan` as a number | read | refused, except `inf` as a limit of a joint |
+| A processing instruction inside an element | an error, though XML allows one there | passed over, unless it splits a value |
 | A value with a comment or an element inside it | the part before it, without a report | refused; a comment only if you do not [lower it](#settings) |
 | A negative `<mu>`, `<mu2>`, `<friction>` or `<friction2>`, or a color outside 0 to 1 | an error, and no model | kept as declared |
 | A dimension of zero or below | replaced by a default size, with a warning | kept as declared |

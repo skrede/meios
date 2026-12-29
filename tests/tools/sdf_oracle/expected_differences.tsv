@@ -1,6 +1,8 @@
 # What compare.py finds different and does not warn about: file, quantity, reason and source, separated by tabs.
 # The source is the sentence of the specification or the decision of the profile that settles the difference. One that
-# neither settles does not belong here, and neither does a fault of libsdformat: both stay warnings.
+# neither settles does not belong here, and neither does a fault of libsdformat: both stay warnings. The file is relative to
+# the repository, or to the directory that public_models.py fetches into.
+PX4/PX4-gazebo-models/models/gimbal/model/model.sdf	verdict	The <image> of a camera holds two <format>, and an element written twice where one is allowed is refused, in a sensor too.	docs/sdf-profile.md, Decisions of this profile
 tests/fixtures/sdf/profile/joint_axis_missing.sdf	verdict	No axis is guessed for a joint that moves.	docs/sdf-profile.md, The axis
 tests/fixtures/sdf/profile/joint_axis_without_xyz.sdf	verdict	An axis without its <xyz> is not taken for the default 0 0 1, which its author did not choose.	docs/sdf-profile.md, The axis
 tests/fixtures/sdf/profile/joint_fixed_axis.sdf	joint shoulder unused axis	An axis is for revolute and prismatic joints, so that of a fixed joint is delivered as an extension.	SDF 1.12, joint.sdf, <axis>: "the axis of rotation for revolute joints, the axis of translation for prismatic joints"

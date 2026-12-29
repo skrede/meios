@@ -19,6 +19,12 @@ if(Python3_Interpreter_FOUND)
             COMMAND ${Python3_EXECUTABLE} -I -m unittest discover
                 -s ${CMAKE_CURRENT_SOURCE_DIR}/tools/sdf_oracle -p test_${sdf_oracle_case}.py)
     endforeach()
+    add_test(NAME sdf_tools.oracle_trees
+        COMMAND ${Python3_EXECUTABLE} -I -m unittest discover
+            -s ${CMAKE_CURRENT_SOURCE_DIR}/tools/sdf_oracle -p test_generate_trees.py)
+    add_test(NAME sdf_tools.oracle_models
+        COMMAND ${Python3_EXECUTABLE} -I -m unittest discover
+            -s ${CMAKE_CURRENT_SOURCE_DIR}/tools/sdf_oracle -p test_public_models.py)
     add_test(NAME archive_tools.hostile_archives
         COMMAND ${Python3_EXECUTABLE} -I -m unittest discover
             -s ${CMAKE_CURRENT_SOURCE_DIR}/tools/archives -p test_hostile_archives.py)

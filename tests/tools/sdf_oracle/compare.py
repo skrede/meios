@@ -9,7 +9,7 @@ import sys
 import argparse
 import platform
 import subprocess
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -17,6 +17,7 @@ sys.path.insert(0, str(HERE))
 import report
 import records
 import environment
+import public_models
 from environment import fail
 from placement import gap
 
@@ -47,8 +48,18 @@ def listed(text):
             fields = line.split("\t")
             if len(fields) != 4 or not all(one.strip() for one in fields):
                 fail("the list of known differences holds {!r}, where file, quantity, reason and source belong", line)
-            entries.append(report.known(REPO / fields[0], *fields[1:]))
+            entries.append(report.known(PurePosixPath(fields[0]), *fields[1:]))
     return entries
+
+
+# A fetched file lies below a directory the caller chose, so an entry names the end of a path.
+def concerns(entry, path):
+    return path.parts[-len(entry.path.parts):] == entry.path.parts
+
+
+def gone(entry):
+    fetched = public_models.listed(public_models.LIST.read_text(encoding="ascii"))
+    return not (REPO / entry.path).is_file() and entry.path not in {one.place(PurePosixPath()) for one in fetched}
 
 
 def names(ours, theirs):
@@ -69,7 +80,7 @@ def differences(ours, theirs):
 
 def judged(path, ours, theirs, entries):
     found = list(differences(ours, theirs))
-    mine = [one for one in entries if one.path == path]
+    mine = [one for one in entries if concerns(one, path)]
     held, wanted = {one.quantity for one in mine}, {one.quantity for one in found}
     return report.result(path, len(names(ours, theirs)), [one for one in found if one.quantity not in held],
                          [one for one in mine if one.quantity in wanted],
@@ -85,7 +96,7 @@ def compared(files, entries, ours_of, theirs_of, out, summary):
         results.append(judged(path, ours, theirs_of(path, ours["verdict"] == "accepted"), entries))
     if not results or len(results) != len(files) or not all(one.count for one in results):
         fail("{} files were given, and {} compared", len(files), len(results))
-    report.written(results, [one for one in entries if not one.path.is_file()], out, summary)
+    report.written(results, [one for one in entries if gone(one)], out, summary)
     return results
 
 
@@ -139,6 +150,7 @@ def main(argv=None):
     parser.add_argument("--dump", type=Path, default=DUMP, help="the program sdf_record_dump")
     parser.add_argument("--root", type=Path, default=environment.ROOT, help="directory of the environment")
     parser.add_argument("--summary", type=Path, help="file a table in Markdown is added to")
+    parser.add_argument("--expect", type=int, help="number of files there have to be")
     parser.add_argument("files", type=Path, nargs="*", metavar="FILE", help="all committed ones without it")
     args = parser.parse_args(argv)
     if not environment.supported(platform.system(), platform.machine()):
@@ -146,6 +158,8 @@ def main(argv=None):
     args.root, args.dump = args.root.resolve(), args.dump.resolve()
     args.summary = args.summary and args.summary.resolve()
     args.files = [one.resolve() for one in args.files] or committed()
+    if args.expect not in (None, len(args.files)):
+        fail("{} files are expected, and {} were given", args.expect, len(args.files))
     if Path(sys.prefix).resolve() == args.root / "env":
         return inside(args) or 0
     return outside(args)

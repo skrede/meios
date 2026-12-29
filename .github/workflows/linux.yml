@@ -547,6 +547,58 @@ jobs:
             diff "$one" "lib/meios-core/src/meios/sdf/$(basename "$one")"
           done
 
+  # A difference is a warning, since libsdformat can be wrong too. Everything else that goes wrong fails the job, and so
+  # does a number of files other than the expected one.
+  sdf-oracle:
+    runs-on: ubuntu-24.04
+    name: sdf-oracle (comparison with libsdformat 16.1.0)
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pugixml
+        run: |
+          git clone https://github.com/zeux/pugixml.git pugixml-src
+          git -C pugixml-src checkout c8033ce9d039e7f9d134877c363397b3cfe20816
+          cmake -S pugixml-src -B pugixml-build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="${{ github.workspace }}/deps"
+          cmake --build pugixml-build
+          cmake --install pugixml-build
+
+      - name: Configure and build
+        env:
+          CC: gcc-14
+          CXX: g++-14
+        run: |
+          cmake . -B build -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_PREFIX_PATH="${{ github.workspace }}/deps" \
+            -DMEIOS_CMAKE_FETCH_DEPS=ON \
+            -DMEIOS_BUILD_TESTS=ON
+          cmake --build build --target sdf_record_dump
+
+      - name: Build the environment of libsdformat from its lockfile
+        run: python3 -I tests/tools/sdf_oracle/environment.py --prove
+
+      - name: Compare the committed files
+        run: |
+          python3 -I tests/tools/sdf_oracle/compare.py --dump build/tests/sdf_record_dump --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Compare the generated files
+        run: |
+          python3 -I tests/tools/sdf_oracle/generate_trees.py --out build/sdf-files/trees
+          python3 -I tests/tools/sdf_oracle/compare.py --dump build/tests/sdf_record_dump --summary "$GITHUB_STEP_SUMMARY" \
+            --expect 200 build/sdf-files/trees/*.sdf
+
+      - name: Compare the public files
+        run: |
+          python3 -I tests/tools/sdf_oracle/public_models.py --out build/sdf-files/public > build/sdf-files/public.txt
+          mapfile -t files < build/sdf-files/public.txt
+          python3 -I tests/tools/sdf_oracle/compare.py --dump build/tests/sdf_record_dump --summary "$GITHUB_STEP_SUMMARY" \
+            --expect 8 "${files[@]}"
+
   # The live differential: renders every minimized and every authored expression case, every
   # minimized binding document and every corpus document the built-in evaluator expands fresh
   # through the pinned upstream, expands/loads the same inputs through meios, and compares the two.
