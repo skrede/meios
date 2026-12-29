@@ -6,10 +6,10 @@ can branch on the code and not on the message text. The [rules](#rules) are in a
 test holds that table to what the reader does.
 
 The reader takes one model: its links with their inertials, visuals, collisions, friction and sensors, each
-inertial, visual and collision at its place in the link. **Joints and frames are not read yet, nor is a model
-or a link placed by a pose other than the identity, and a document holding one of these is refused.** So is one
-that includes another model or describes a world. Because joints are not read, a
-model with several links arrives as that many separate links.
+inertial, visual and collision at its place in the link, and the poses of the model and its links as they are
+written. **Joints and frames are not read yet, nor is a pose measured in a named frame, and a document holding one
+of these is refused.** So is one that includes another model or describes a world. Because joints are not read, a
+model with several links arrives as that many separate links, with a [warning for each](#links-that-nothing-holds).
 
 How a mesh reference is resolved belongs to [asset resolution](asset-resolution.md), and what an extension
 holds to the [engine guide](engine-guide.md#extensions). Neither is repeated here.
@@ -41,6 +41,7 @@ struct link_printer
     void on_material(const meios::material<double> &) {}
     void on_link(const meios::link<double> &node) { std::cout << "  " << node.name << '\n'; }
     void on_joint(const meios::joint<double> &) {}
+    void on_frame(const meios::frame<double> &item) { std::cout << "  frame " << item.name << " in " << item.body << '\n'; }
     void on_extension(const meios::extension &item) { std::cout << "  not read: " << item.local << '\n'; }
     void finish() { complete = true; }
 
@@ -72,8 +73,10 @@ int main()
 }
 ```
 
-Link `meios::sdf`. The sink gets `on_robot`, then an `on_link` per link, then an `on_extension` per
-extension, both in document order, then `finish`. The reader calls neither `on_material` nor `on_joint`.
+Link `meios::sdf`. The sink gets `on_robot`, then an `on_link` per link, then an `on_frame` for the model and
+one per link, then an `on_extension` per extension, each in document order, then `finish`. The reader calls neither
+`on_material` nor `on_joint`. `on_frame` and `on_extension` are optional: for a sink without one of them, an
+`undelivered_data` record at `level::info`, without a line, says how many did not arrive.
 
 **`package_roots` alone does not find a `model://` or `package://` mesh.** It only says which directories a
 resolved path may lie in. What finds the file is a source in `sources`, such as the `directory_source`
@@ -97,8 +100,9 @@ ends the read:
 3. The root element and its version.
 4. Refused constructs, repeats, names, plugins, and one shape per visual and collision.
 5. Poses and values.
+6. The canonical link, and then the place of each frame.
 
-The last two stages go on after a fault and report every one they find.
+Stages 4 and 5 go on after a fault and report every one they find.
 
 ## Authority
 
@@ -125,6 +129,7 @@ which one it follows.
 | Element | Values | Where they arrive |
 |---|---|---|
 | `<model>` | `name` | `robot_info::name` |
+| the same | `canonical_link` | `frame::body` of the [frame `__model__`](#frames) |
 | `<link>` | `name` | `link::name`; its line is in `link::origin_loc` |
 | `<inertial>` | `<mass>`, and the six components of `<inertia>` | `link::body` |
 | `<visual>`, `<collision>` | one shape | one entry each in `link::visuals`, `link::collisions` |
@@ -136,12 +141,13 @@ which one it follows.
 | `<friction>` in a collision's `<surface>` | in `<ode>`: `<mu>`, `<mu2>`, `<fdir1>`, `<slip1>`, `<slip2>` | `collision::surf`, member `ode` |
 | the same | in `<bullet>`: `<friction>`, `<friction2>`, `<fdir1>`, `<rolling_friction>` | `collision::surf`, member `bullet` |
 | `<pose>` of an inertial, visual or collision | position and rotation, in either format and either unit | `origin` of the record, in the frame of the link; the pose as written is in `authored`, with its line |
-| `<pose>` of a model or link | the identity | nothing is set |
+| `<pose>` of a link | the same | as written in `link::authored`, and in `frame::authored` of the link's [frame](#frames) |
+| `<pose>` of a model | the same | as written in `frame::authored` of the [frame `__model__`](#frames) |
 
 **A value is the text of its element**, without the white space around it. A number is a decimal real,
 with an exponent or a leading `+` if you like. It has to be finite, and a unit after it is not accepted.
-Numbers arrive as written, and meios converts none of them. Only an `origin` is computed, from the pose, and
-[`authored`](#decisions-of-this-profile) beside it holds the numbers of the document.
+Numbers arrive as written, and meios converts none of them. Only an `origin` and the `offset` of a frame are
+computed, from the poses, and [`authored`](#decisions-of-this-profile) beside them holds the numbers of the document.
 
 **A default is never filled in.** Where the document leaves out a value it may leave out, the member of the
 record is empty: `body` without an `<inertial>`, `material_inline` without a `<diffuse>`, `mu` without a
@@ -151,6 +157,40 @@ identity, with `authored` empty beside it. An `<ode>` without values gives an en
 **The names of visuals and collisions are lost.** They have to be there and be unique, and diagnostics use
 them, but the records have no member for them. The position in `visuals` or `collisions` is what identifies
 one.
+
+### Frames
+
+The model and each link have a frame, and each frame arrives as a `frame` record through `on_frame`: first the model's,
+named `__model__`, then those of the links in document order. A record comes also where no `<pose>` is written; its
+`authored` is then empty.
+
+| Member | In the frame of the model | In the frame of a link |
+|---|---|---|
+| `name`, `kind` | `__model__`, `frame_kind::model` | the link's name, `frame_kind::link` |
+| `body` | the canonical link: the one `canonical_link` names, or the first link if it is absent or blank | the link itself |
+| `offset` | where the frame of the model stands in its body | the identity |
+| `authored` | the pose of the model in the world, as written | the pose of the link in the model, as written |
+| `origin_loc` | the line of the `<model>` | the line of the `<link>` |
+
+**A `canonical_link` that names no link of the model is refused** with `unknown_frame`, at the attribute. The model
+itself is no link, and `__model__` is refused as well. White space around the name does not count.
+
+**The pose of the model moves nothing.** It arrives as written in `authored` of `__model__`, and no link, `origin` or
+`offset` holds it. A sink that ignores frames therefore gets the robot in its own coordinates, wherever the document puts
+it in the world.
+
+If the `offset` of a frame is too large for a number, because a link stands too far away, the document is refused with
+`malformed_pose` at the pose.
+
+### Links that nothing holds
+
+A link that no joint holds moves freely in its model. The model is delivered whole, and **each free link gives one
+`undelivered_data` warning at the line of the link**, in document order. As joints are not read yet, that is every link.
+The warning says what you do not get yet: no record marks the link as free, and its place in the model is not computed but
+arrives only as written, in `authored`. If you put several free links into one scene, place each by that pose.
+
+The warning withdraws no claim, no setting silences it, and a refused document does not give it. The record at
+`level::info` for a sink [without `on_frame`](#calling-the-reader) has the same code but no line.
 
 ## What becomes of the rest
 
@@ -175,8 +215,8 @@ document, and no setting silences it.
 
 **Valid SDF that is not modeled gets one warning for the whole element**, for example `<gravity>false</gravity>`,
 `<self_collide>`, `<velocity_decay>`, `<light>`, `<density>`, `<ambient>`, `<torsional>`, `<bounce>` and
-`<contact>`. The two attributes `canonical_link` of a model and `optimization` of a mesh are treated the same
-way and arrive as attribute extensions. All have an empty namespace.
+`<contact>`. The attribute `optimization` of a mesh is treated the same way and arrives as an attribute extension. All
+have an empty namespace.
 
 **An element that only writes defaults is silent**, since `<gravity>true</gravity>` says no more than leaving
 it out. This holds when everything inside it is a default too. An element that may stand any number of times,
@@ -279,13 +319,15 @@ too. Nothing says which of the two holds. The one exception is the `<camera>` of
 `multicamera` holds one for each camera, so any number of them is delivered as written.
 
 **Blank means not written.** This goes for the text of an element and for an attribute. A required value is then
-missing, and an optional one is absent. So a blank `<static>`, `<kinematic>` or `placement_frame` passes. The
-exception is `auto` on an `<inertial>`: `auto=""` is refused, and only a value that reads as false passes.
+missing, and an optional one is absent. So a blank `<static>`, `<kinematic>`, `placement_frame`, `canonical_link` or
+`relative_to` passes. The exception is `auto` on an `<inertial>`: `auto=""` is refused, and only a value that reads as
+false passes.
 
 **A truth value is `true`, `false`, `1` or `0`, in any letter case.** `<static>`, `<kinematic>` and `auto` refuse
 unless they read as false, so a misspelled `flase` refuses as well.
 
-**A pose arrives twice: computed in `origin` and as written in `authored`.** `origin` holds the position and the
+**The pose of an inertial, a visual or a collision arrives twice: computed in `origin` and as written in `authored`.** That
+of a model or a link arrives only as written, in its [frame](#frames). `origin` holds the position and the
 roll, pitch and yaw in radians, with the rotation Rz(yaw) · Ry(pitch) · Rx(roll). `authored` holds the numbers of the
 document, as angles with their unit or as a quaternion. The document writes a quaternion with `w` last, and the
 record has it first. A blank pose is the identity, in either rotation format, and is there in `authored`.
@@ -297,9 +339,11 @@ record has it first. A blank pose is the identity, in either rotation format, an
 - `degrees` is the unit of the angles, and a quaternion has none. The two together are refused, even for the
   identity.
 
-**A model or a link takes only the identity as its pose**, and a pose with `relative_to` is refused on every element,
-even if it is all zeros, since the frame it names may be anywhere. The specification gives the pose of an `<inertial>`
-no `relative_to`, so there the attribute also gets an `unknown_attribute` warning. A pose that cannot be read is
+**A pose with `relative_to` is refused on every element**, even if it is all zeros, since the frame it names may be
+anywhere. On the pose of a model the code is `unknown_frame`, at the attribute: the frames of a model are inside it, and
+none stands beside it that its own pose could name. Elsewhere it is `unsupported_construct`, as such poses are not read
+yet. The specification gives the pose of an `<inertial>` no `relative_to`, so there the attribute also gets an
+`unknown_attribute` warning. A pose that cannot be read is
 `malformed_pose`, whatever is wrong with it. The pose of a visual or a collision that is left out is delivered with it
 and not judged.
 
@@ -354,7 +398,8 @@ with the default settings. It writes its warnings to the console and does not re
 | An error in the document | often returned beside a model | nothing is delivered, except where only a mesh reference is at fault |
 | `<include>` | the model is read and put in its place | refused |
 | Joints, frames, `relative_to` | read and checked; a pose is resolved when you ask for it | refused |
-| The pose of a model or a link | read | refused, but for the identity |
+| The pose of a model or a link | read, and composed with others when you ask for it | arrives as written in its frame record |
+| A `canonical_link` that names something else than a link | read, if it is a frame of the model | refused |
 | The pose of an inertial, visual or collision | read | the same, and resolved in `origin` |
 | A quaternion that is not of unit length | used as written, which can misplace what is resolved through it | normalized for `origin` |
 | Worlds, actors, nested models, `<static>` | read | refused |
@@ -382,7 +427,8 @@ with the default settings. It writes its warnings to the console and does not re
 
 *Refuse* means an error at a line of the document and no call to the sink. *Drop* means one warning at a line and
 the rest of the model; most of what is dropped from the records is delivered as an extension, as
-[above](#what-becomes-of-the-rest). *Accept* means no diagnostic at all.
+[above](#what-becomes-of-the-rest). *Accept* means no diagnostic but the warning for a
+[free link](#links-that-nothing-holds), which can also stand beside a drop.
 
 | Element | Construct | Verdict | Diagnostic code | Rule id |
 |---|---|---|---|---|
@@ -414,8 +460,11 @@ the rest of the model; most of what is dropped from the records is delivered as 
 | `<model>` | `<joint>`, not read yet | refuse | `unsupported_construct` | `rule:joint-refused` |
 | `<model>` | `<frame>`, not read yet | refuse | `unsupported_construct` | `rule:frame-refused` |
 | `<inertial>` | an `auto` that is not false, a blank one included | refuse | `unsupported_construct` | `rule:auto-inertia-refused` |
-| `<pose>` | a model or a link with a pose that is not the identity, or a `relative_to` on any pose | refuse | `unsupported_construct` | `rule:pose-identity` |
-| `<pose>` | the pose of an inertial, a visual or a collision, in either format and either unit | accept, resolved and as written | — | `rule:pose-delivered` |
+| `<pose>` | the pose of a model, a link, an inertial, a visual or a collision, in either format and either unit | accept, as written, and resolved in the parts of a link | — | `rule:pose-delivered` |
+| `<pose>` | a `relative_to` that is not blank, except on the pose of a model; not read yet | refuse | `unsupported_construct` | `rule:pose-in-a-named-frame` |
+| `<pose>` | a `relative_to` that is not blank on the pose of a model | refuse | `unknown_frame` | `rule:frame-known` |
+| `<model>` | a `canonical_link` | accept, or refuse if it names no link of the model | `unknown_frame` | `rule:canonical-link` |
+| `<link>` | no joint holds it | deliver, with a warning | `undelivered_data` | `rule:free-root` |
 | `<pose>` | a wrong count of numbers, a number that cannot be read, a quaternion of zeros or one in degrees, an unknown `rotation_format` or `degrees` | refuse | `malformed_pose` | `rule:pose-readable` |
 | any but foreign content | `<plugin>` | refuse, or drop with `plugin_dropped` | `plugin_refused` | `rule:plugin-refused` |
 | `<link>` | no `<inertial>` | accept, and leave `body` empty | — | `rule:inertial-optional` |
@@ -430,7 +479,7 @@ the rest of the model; most of what is dropped from the records is delivered as 
 | any read | a wrong count of numbers | refuse | `vector_arity` | `rule:number-count` |
 | any read | text that is not a finite number | refuse | `invalid_number` | `rule:number-readable` |
 | any read | a valid element that is not modeled | drop | `unsupported_element` | `rule:unread-element` |
-| `<model>`, `<mesh>` | `canonical_link`, `optimization` | drop | `unsupported_element` | `rule:unread-attribute` |
+| `<mesh>` | `optimization` | drop | `unsupported_element` | `rule:unread-attribute` |
 | `<visual>`, `<collision>` | a shape without a record | drop | `unsupported_element` | `rule:shape-without-record` |
 | `<mesh>` | `<submesh>` | drop the visual or collision | `unsupported_element` | `rule:submesh` |
 | any read | an unknown element | drop | `unknown_element` | `rule:unknown-element` |

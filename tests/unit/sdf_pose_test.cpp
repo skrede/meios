@@ -36,12 +36,6 @@ const std::vector<owner> &owners()
     return all;
 }
 
-// The model and the link, whose place among the bodies a pose would change.
-std::vector<owner> bodies()
-{
-    return {owners().begin(), owners().begin() + 2};
-}
-
 std::string quaternion(const std::string &text)
 {
     return "<pose rotation_format='quat_xyzw'>" + text + "</pose>";
@@ -112,18 +106,11 @@ TEST_CASE("the identity is a pose wherever one may stand, however it is written"
         }
 }
 
-TEST_CASE("a pose that moves or turns the model or a link refuses the document", "[sdf][pose]")
-{
-    check_refused(bodies(),
-                  {"<pose>0 0 0.1 0 0 0</pose>", "<pose>0 0 0 0 0 1e-12</pose>", "<pose degrees='true'>0 0 0 0 0 360</pose>", quaternion("0 0 0 0 0 0.7071 0.7071"),
-                   quaternion("0 0 0 1 0 0 0"), quaternion("1 0 0 0 0 0 1")},
-                  diagnostic_code::unsupported_construct, "not the identity");
-}
-
 TEST_CASE("a pose measured in a named frame refuses the document and names the frame", "[sdf][pose]")
 {
-    check_refused(owners(), {"<pose relative_to='tool'>0 0 0 0 0 0</pose>", "<pose relative_to='tool'/>", "<pose relative_to='tool'>0 0 1 0 0 0</pose>"},
-                  diagnostic_code::unsupported_construct, "'tool'");
+    const std::vector<std::string> poses = {"<pose relative_to='tool'>0 0 0 0 0 0</pose>", "<pose relative_to='tool'/>", "<pose relative_to='tool'>0 0 1 0 0 0</pose>"};
+    check_refused({owners().front()}, poses, diagnostic_code::unknown_frame, "'tool'");
+    check_refused({owners().begin() + 1, owners().end()}, poses, diagnostic_code::unsupported_construct, "'tool'");
 }
 
 TEST_CASE("a pose that cannot be read is malformed whatever is wrong with it", "[sdf][pose]")
@@ -159,8 +146,8 @@ TEST_CASE("the pose of a sensor or of an unmodeled element is delivered and not 
 
 TEST_CASE("every pose the reader cannot honor is reported at its own line", "[sdf][pose]")
 {
-    const std::string moved = "\n<pose>0 0 1 0 0 0</pose>";
-    const sdf_reading out   = read_sdf(in_model(moved + "<link name=\"a\">" + moved + "</link><link name=\"b\">" + moved + "</link>"));
+    const std::string named = "\n<pose relative_to='tool'>0 0 1 0 0 0</pose>";
+    const sdf_reading out   = read_sdf(in_model(named + "<link name=\"a\">" + named + "</link><link name=\"b\">" + named + "</link>"));
     REQUIRE(out.records.size() == 3);
     for(std::int32_t at = 0; at < 3; ++at)
         CHECK(out.records[static_cast<std::size_t>(at)].loc.line == at + 2);

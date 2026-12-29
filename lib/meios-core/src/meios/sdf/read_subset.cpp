@@ -42,7 +42,7 @@ constexpr read_names children_read[] = {
 };
 
 constexpr std::string_view sdf_attributes_read[]      = {"version"};
-constexpr std::string_view model_attributes_read[]    = {"name", "placement_frame"};
+constexpr std::string_view model_attributes_read[]    = {"name", "canonical_link", "placement_frame"};
 constexpr std::string_view name_attribute_read[]      = {"name"};
 constexpr std::string_view inertial_attributes_read[] = {"auto"};
 constexpr std::string_view pose_attributes_read[]     = {"relative_to", "rotation_format", "degrees"};

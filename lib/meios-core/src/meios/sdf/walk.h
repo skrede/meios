@@ -8,11 +8,14 @@
 
 #include "meios/records/extension.h"
 
+#include "meios/diagnostic/diagnostic_code.h"
+
 #include <pugixml.hpp>
 
 #include <string>
 #include <vector>
 #include <cstddef>
+#include <string_view>
 
 namespace meios::detail
 {
@@ -69,6 +72,9 @@ std::string sdf_named(pugi::xml_node element);
 
 // Written as `<visual name='shell'> under <link>`: a parent's name would be written out again for each of its children.
 std::string sdf_placed(pugi::xml_node element);
+
+// Reports at the value of the attribute.
+void refuse_sdf_attribute(pugi::xml_node element, pugi::xml_attribute attr, diagnostic_code code, std::string_view reason, const sdf_input &in, bool &ok);
 
 void warn_sdf_dropped(pugi::xml_node element, sdf_class kind, const sdf_input &in);
 

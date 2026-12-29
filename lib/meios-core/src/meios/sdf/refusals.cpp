@@ -53,14 +53,6 @@ const refused_name *find_refused(std::string_view parent, std::string_view name)
     return found == std::ranges::end(refused_names) ? nullptr : found;
 }
 
-void refuse_attribute(pugi::xml_node element, pugi::xml_attribute attr, std::string_view reason, const sdf_input &in, bool &ok)
-{
-    const std::vector<source_location> places = attribute_locations({in.text, in.lines, in.ctx.document, in.ctx.log}, element);
-    const auto position                       = std::distance(element.attributes_begin(), pugi::xml_attribute_iterator(attr, element));
-    report_structural(in.ctx, places[static_cast<std::size_t>(position)], diagnostic_code::unsupported_construct,
-                      "attribute '" + std::string(attr.name()) + "' on " + sdf_named(element) + " is refused: " + std::string(reason), ok);
-}
-
 }
 
 bool sdf_reads_as_false(std::string_view text)
@@ -85,6 +77,14 @@ void refuse_sdf_repeat(pugi::xml_node element, const sdf_input &in, bool &ok)
     report_structural(in.ctx, in.at(element), diagnostic_code::unsupported_construct, sdf_placed(element) + " is written twice, where the specification allows it once", ok);
 }
 
+void refuse_sdf_attribute(pugi::xml_node element, pugi::xml_attribute attr, diagnostic_code code, std::string_view reason, const sdf_input &in, bool &ok)
+{
+    const std::vector<source_location> places = attribute_locations({in.text, in.lines, in.ctx.document, in.ctx.log}, element);
+    const auto position                       = std::distance(element.attributes_begin(), pugi::xml_attribute_iterator(attr, element));
+    report_structural(in.ctx, places[static_cast<std::size_t>(position)], code,
+                      "attribute '" + std::string(attr.name()) + "' on " + sdf_named(element) + " is refused: " + std::string(reason), ok);
+}
+
 void check_sdf_refused_attributes(pugi::xml_node element, const sdf_input &in, bool &ok)
 {
     const std::string_view name = element.name();
@@ -93,10 +93,11 @@ void check_sdf_refused_attributes(pugi::xml_node element, const sdf_input &in, b
         const pugi::xml_attribute automatic = element.attribute("auto");
         const std::string_view value        = automatic.value();
         if(automatic && (trim_xml_space(value).empty() || !sdf_reads_as_false(value)))
-            refuse_attribute(element, automatic, "it is not false, and an inertia computed from the shapes is not supported", in, ok);
+            refuse_sdf_attribute(element, automatic, diagnostic_code::unsupported_construct, "it is not false, and an inertia computed from the shapes is not supported", in, ok);
     }
     if(name == "model" && !trim_xml_space(element.attribute("placement_frame").value()).empty())
-        refuse_attribute(element, element.attribute("placement_frame"), "it places the model by one of its frames, which are not read", in, ok);
+        refuse_sdf_attribute(element, element.attribute("placement_frame"), diagnostic_code::unsupported_construct, "it places the model by one of its frames, which are not read", in,
+                             ok);
 }
 
 }

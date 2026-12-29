@@ -6,6 +6,7 @@
 #include "meios/urdf/parse_context.h"
 
 #include "meios/records/link.h"
+#include "meios/records/frame.h"
 #include "meios/records/visual.h"
 #include "meios/records/surface.h"
 #include "meios/records/geometry.h"
@@ -53,6 +54,7 @@ struct sdf_records
 {
     robot_info robot;
     std::vector<link<double>> links;
+    std::vector<frame<double>> frames;
     std::vector<extension> extensions;
 };
 
@@ -86,9 +88,6 @@ bool read_sdf_surface(pugi::xml_node collision, std::optional<surface<double>> &
 
 // Leaves out empty where no pose is written. False after a refusal.
 bool read_sdf_pose(pugi::xml_node owner, std::optional<authored_pose<double>> &out, const sdf_input &in);
-
-// True for no pose and for one that is the identity in the element's own frame. Any other refuses the document.
-bool check_sdf_pose(pugi::xml_node owner, const sdf_input &in);
 
 enum class sdf_outcome : std::uint8_t
 {

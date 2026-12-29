@@ -87,6 +87,20 @@ std::string pose_fault(const std::optional<std::vector<double>> &numbers, std::s
     return {};
 }
 
+// The model stands beside no frame that its pose could name.
+bool check_frame(pugi::xml_node pose, const sdf_input &in)
+{
+    const pugi::xml_attribute frame = pose.attribute("relative_to");
+    const std::string named         = "'" + std::string(frame.value()) + "'";
+    if(trim_xml_space(frame.value()).empty())
+        return true;
+    if(pose.parent().name() != std::string_view("model"))
+        return refuse_pose(pose, diagnostic_code::unsupported_construct, "is measured in " + named + ", and poses relative to a named frame are not supported yet", in);
+    bool ok = true;
+    refuse_sdf_attribute(pose, frame, diagnostic_code::unknown_frame, "it names " + named + ", and no frame stands beside " + sdf_named(pose.parent()), in, ok);
+    return ok;
+}
+
 // Six numbers, or seven with a quaternion. Blank text gives those of the identity.
 std::optional<std::vector<double>> checked_numbers(pugi::xml_node pose, const sdf_input &in)
 {
@@ -103,9 +117,8 @@ std::optional<std::vector<double>> checked_numbers(pugi::xml_node pose, const sd
     std::optional<std::vector<double>> numbers = sdf_numbers(element_text(pose));
     if(const std::string fault = pose_fault(numbers, *count); !fault.empty())
         return refuse(diagnostic_code::malformed_pose, fault);
-    const std::string_view frame = pose.attribute("relative_to").value();
-    if(!trim_xml_space(frame).empty())
-        return refuse(diagnostic_code::unsupported_construct, "is measured in '" + std::string(frame) + "', and poses relative to a named frame are not supported yet");
+    if(!check_frame(pose, in))
+        return std::nullopt;
     if(numbers->empty())
         numbers = *count == euler_count ? std::vector<double>(euler_count, 0.0) : std::vector<double>{0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0};
     return numbers;
@@ -130,20 +143,6 @@ bool read_sdf_pose(pugi::xml_node owner, std::optional<authored_pose<double>> &o
         return false;
     const std::vector<double> &n = *numbers;
     out                          = authored_pose<double>{{}, {n[0], n[1], n[2]}, rotation_in(n), !sdf_reads_as_false(pose.attribute("degrees").value()), in.at(pose)};
-    return true;
-}
-
-bool check_sdf_pose(pugi::xml_node owner, const sdf_input &in)
-{
-    const pugi::xml_node pose = owner.child("pose");
-    if(!pose)
-        return true;
-    const std::optional<std::vector<double>> numbers = checked_numbers(pose, in);
-    if(!numbers)
-        return false;
-    // The last number of a quaternion is not zero here, and whatever it is, the rotation is the identity.
-    if(!all_zero(std::span(*numbers).first(euler_count)))
-        return refuse_pose(pose, diagnostic_code::unsupported_construct, "is not the identity, and other poses are not supported yet", in);
     return true;
 }
 

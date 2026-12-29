@@ -110,11 +110,27 @@ inline std::string shown(const meios::authored_pose<double> &one)
     return "authored " + shown(one.relative_to) + shown(one.translation) + std::visit(rotation_text{}, one.rotation) + (one.degrees ? "degrees " : "radians ") + spot(one.loc) + ' ';
 }
 
+inline std::string shown(const meios::transform<double> &one)
+{
+    return shown(one.translation) + rotation_text{}(one.rotation);
+}
+
+inline std::string shown(const meios::frame<double> &one)
+{
+    return "frame " + shown(one.name) + std::to_string(static_cast<std::int32_t>(one.kind)) + " in " + shown(one.body) + shown(one.offset) + shown(one.authored) +
+            spot(one.origin_loc.value_or(meios::source_location{}));
+}
+
+inline std::string shown(const meios::captured_diagnostic &one)
+{
+    return std::string(meios::to_string(one.code)) + ' ' + spot(one.loc) + ' ' + one.message;
+}
+
 // The origin of a visual, a collision or an inertial, and the pose it was written as.
 template<typename Part>
 std::string stood(const Part &one)
 {
-    return "origin " + shown(one.origin.translation) + rotation_text{}(one.origin.rotation) + shown(one.authored);
+    return "origin " + shown(one.origin) + shown(one.authored);
 }
 
 template<typename Node>
@@ -133,18 +149,22 @@ inline std::vector<std::string> rendered(const sdf_reading &out)
     std::vector<std::string> all = out.sink.calls;
     for(const meios::link<double> &link : out.sink.links)
     {
-        all.push_back(link.name + ' ' + spot(link.origin_loc.value_or(meios::source_location{})) + ' ' + shown(link.body) + (link.body ? stood(*link.body) : ""));
+        all.push_back(link.name + ' ' + spot(link.origin_loc.value_or(meios::source_location{})) + ' ' + shown(link.authored) + shown(link.body) + (link.body ? stood(*link.body) : ""));
         for(const meios::visual<double> &one : link.visuals)
             all.push_back("visual " + std::visit(shape_text{}, one.geom.shape) + shown(one.material_inline) + stood(one));
         for(const meios::collision<double> &one : link.collisions)
             all.push_back("collision " + std::visit(shape_text{}, one.geom.shape) + shown(one.surf) + stood(one));
     }
+    for(const meios::frame<double> &one : out.sink.frames)
+        all.push_back(shown(one));
     for(const std::string &one : placed(out))
         all.push_back(one);
     for(const meios::extension &one : out.sink.extensions)
         all.push_back(written(one) + " at " + spots(one));
     for(const meios::captured_diagnostic &one : out.records)
-        all.push_back(std::string(meios::to_string(one.code)) + ' ' + spot(one.loc) + ' ' + one.message);
+        all.push_back(shown(one));
+    for(const meios::captured_diagnostic &one : out.free_roots)
+        all.push_back("free root " + shown(one));
     all.push_back("errors " + std::to_string(out.errors) + ", claims " + std::to_string(static_cast<std::int32_t>(out.claims)));
     return all;
 }

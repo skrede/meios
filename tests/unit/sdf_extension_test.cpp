@@ -20,6 +20,11 @@ std::vector<std::string> arrived(const sdf_reading &out)
     return all;
 }
 
+std::string optimized(const std::string &name, const std::string &method)
+{
+    return "<visual name=\"" + name + "\"><geometry><mesh optimization=\"" + method + "\"><uri>model://arm/a.stl</uri></mesh></geometry></visual>";
+}
+
 const std::string marked_mass = "<inertial><mass sim:source=\"cad\">" + whole_inertial.substr(std::string("<inertial><mass>").size());
 
 }
@@ -43,14 +48,13 @@ TEST_CASE("foreign content arrives with its namespace and without a word", "[sdf
 
 TEST_CASE("an unmodeled attribute arrives as one, with an empty namespace and its place", "[sdf][extension]")
 {
-    const std::string mesh = "<visual name=\"shell\"><geometry><mesh optimization=\"convex_hull\"><uri>model://arm/a.stl</uri></mesh></geometry></visual>";
-    const std::string text = in_sdf("\n<model name=\"arm\" canonical_link=\"base\"><link name=\"base\">" + mesh + "</link></model>");
+    const std::string text = in_link("\n" + optimized("shell", "convex_hull") + optimized("grip", "convex_decomposition"));
     const sdf_reading out  = read_sdf(text);
-    REQUIRE(arrived(out) == std::vector<std::string>{"canonical_link \"base\"", "optimization \"convex_hull\""});
+    REQUIRE(arrived(out) == std::vector<std::string>{"optimization \"convex_hull\"", "optimization \"convex_decomposition\""});
     for(const meios::extension &item : out.sink.extensions)
         CHECK(item.kind == meios::extension_kind::attribute);
-    CHECK(spot(out.sink.extensions[0].loc) == spot(text, "base\"><link"));
-    CHECK(spot(out.sink.extensions[1].loc) == spot(text, "convex_hull"));
+    CHECK(spot(out.sink.extensions[0].loc) == spot(text, "convex_hull"));
+    CHECK(spot(out.sink.extensions[1].loc) == spot(text, "convex_decomposition"));
     CHECK(coded(out, diagnostic_code::unsupported_element, "is delivered as an extension") == 2);
 }
 
@@ -67,12 +71,11 @@ TEST_CASE("each foreign attribute of an element arrives at its own place, the fi
 
 TEST_CASE("each piece of content arrives once, in document order, after the links and before the end", "[sdf][extension]")
 {
-    const std::string base = "<link name=\"base\" sim:one=\"1\"><gravity>false</gravity><sim:two><gravity>false</gravity><sim:in/></sim:two>" + marked_mass +
-            "<velocity_decay sim:in=\"1\"><sim:in/><linaer/></velocity_decay><sensor name=\"s\" type=\"imu\" sim:in=\"1\"><sim:in/></sensor></link>";
-    const sdf_reading out =
-            read_sdf(in_sdf("<sim:zero/><model name=\"arm\" canonical_link=\"base\">" + base + "<sim:three/><link name=\"tip\"/></model><light name=\"l\" type=\"spot\"/>"));
+    const std::string base = "<link name=\"base\" sim:one=\"1\">" + optimized("shell", "convex_hull") + "<gravity>false</gravity><sim:two><gravity>false</gravity><sim:in/></sim:two>" +
+            marked_mass + "<velocity_decay sim:in=\"1\"><sim:in/><linaer/></velocity_decay><sensor name=\"s\" type=\"imu\" sim:in=\"1\"><sim:in/></sensor></link>";
+    const sdf_reading out = read_sdf(in_sdf("<sim:zero/><model name=\"arm\">" + base + "<sim:three/><link name=\"tip\"/></model><light name=\"l\" type=\"spot\"/>"));
     CHECK(out.sink.calls ==
-          std::vector<std::string>{"robot arm", "link base", "link tip", "extension zero", "extension canonical_link", "extension one", "extension gravity", "extension two",
+          std::vector<std::string>{"robot arm", "link base", "link tip", "extension zero", "extension one", "extension optimization", "extension gravity", "extension two",
                                    "extension source", "extension velocity_decay", "extension sensor", "extension three", "extension light", "finish"});
 }
 

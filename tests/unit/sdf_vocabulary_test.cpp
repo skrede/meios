@@ -48,6 +48,13 @@ std::string shown(const std::string &name, const std::string &shape)
     return "<visual name=\"" + name + "\">" + pose + "<geometry>" + shape + "</geometry><material><diffuse>1 0 0 1</diffuse></material></visual>";
 }
 
+sdf_reading read_mesh(const std::string &attributes, meios::strictness strict = meios::strictness::fail)
+{
+    sdf_setup setup = without_files();
+    setup.strict    = strict;
+    return read_sdf(in_link("\n" + shown("a", "<mesh " + attributes + "><uri>model://arm/a.stl</uri></mesh>")), setup);
+}
+
 std::string touched(const std::string &surface)
 {
     return "<collision name=\"hull\"><pose/>" + whole_geometry + surface + "</collision>";
@@ -70,7 +77,7 @@ std::string whole_link()
 
 TEST_CASE("the names the reader reads give no diagnostic", "[sdf][vocabulary]")
 {
-    const sdf_reading out = read_sdf(in_sdf("<model name=\"arm\" placement_frame=\"\"><pose/>" + whole_link() + "</model>"), without_files());
+    const sdf_reading out = read_sdf(in_sdf("<model name=\"arm\" placement_frame=\"\" canonical_link=\"base\"><pose/>" + whole_link() + "</model>"), without_files());
     CHECK(found_in(out).empty());
     CHECK(parsed_whole(out));
     CHECK(out.sink.links.size() == 1);
@@ -144,23 +151,17 @@ TEST_CASE("one name is judged by the element that holds it", "[sdf][vocabulary]"
 
 TEST_CASE("a valid attribute the reader does not model is named unless it is empty", "[sdf][vocabulary]")
 {
-    const std::string link     = "<link name=\"base\"/></model>";
-    const sdf_reading declared = read_sdf(in_sdf("<model name=\"arm\" canonical_link=\"base\">" + link));
-    CHECK(found_in(declared) == std::vector<finding>{{diagnostic_code::unsupported_element, 1}});
-    CHECK(coded(declared, diagnostic_code::unsupported_element, "attribute 'canonical_link' on <model name='arm'>") == 1);
-    CHECK(read_sdf(in_sdf("<model name=\"arm\" canonical_link=\"\">" + link)).records.empty());
-
-    const std::string mesh = "<uri>model://arm/a.stl</uri></mesh>";
-    CHECK(found_in(read_sdf(in_link("\n" + shown("a", "<mesh optimization=\"convex_hull\">" + mesh)), without_files())) ==
-          std::vector<finding>{{diagnostic_code::unsupported_element, 2}});
+    const sdf_reading declared = read_mesh("optimization=\"convex_hull\"");
+    CHECK(found_in(declared) == std::vector<finding>{{diagnostic_code::unsupported_element, 2}});
+    CHECK(coded(declared, diagnostic_code::unsupported_element, "attribute 'optimization' on <mesh>") == 1);
+    CHECK(read_mesh("optimization=\"\"").records.empty());
 }
 
 TEST_CASE("of an attribute written twice the first counts", "[sdf][vocabulary]")
 {
-    sdf_setup setup;
-    setup.strict = meios::strictness::skip;
-    CHECK(read_sdf(in_sdf("<model name=\"arm\" canonical_link=\"\" canonical_link=\"base\"><link name=\"base\"/></model>"), setup).records.empty());
-    CHECK(read_sdf(in_sdf("<model name=\"arm\" canonical_link=\"base\" canonical_link=\"base\"><link name=\"base\"/></model>"), setup).records.size() == 1);
+    constexpr meios::strictness twice = meios::strictness::skip;
+    CHECK(read_mesh("optimization=\"\" optimization=\"convex_hull\"", twice).records.empty());
+    CHECK(read_mesh("optimization=\"convex_hull\" optimization=\"convex_hull\"", twice).records.size() == 1);
 }
 
 TEST_CASE("content xacro should have expanded is unknown", "[sdf][vocabulary]")

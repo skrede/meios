@@ -1,6 +1,8 @@
 #ifndef HPP_GUARD_MEIOS_UNIT_SDF_FIXTURE_H
 #define HPP_GUARD_MEIOS_UNIT_SDF_FIXTURE_H
 
+#include "sdf_recorder.h"
+
 #include <meios/io.h>
 #include <meios/sdf.h>
 #include <meios/model.h>
@@ -19,54 +21,14 @@
 namespace
 {
 
-// Keeps what it is given without judging it: the library's recorders judge topology, and links no joint connects fail that.
-struct sdf_recorder
-{
-    std::vector<std::string> calls;
-    std::vector<meios::link<double>> links;
-    std::vector<meios::robot_info> robots;
-    std::vector<meios::extension> extensions;
-
-    void on_robot(const meios::robot_info &robot)
-    {
-        calls.push_back("robot " + robot.name);
-        robots.push_back(robot);
-    }
-
-    void on_material(const meios::material<double> &mat)
-    {
-        calls.push_back("material " + mat.name);
-    }
-
-    void on_link(const meios::link<double> &node)
-    {
-        calls.push_back("link " + node.name);
-        links.push_back(node);
-    }
-
-    void on_joint(const meios::joint<double> &edge)
-    {
-        calls.push_back("joint " + edge.name);
-    }
-
-    void on_extension(const meios::extension &item)
-    {
-        calls.push_back("extension " + item.local);
-        extensions.push_back(item);
-    }
-
-    void finish()
-    {
-        calls.push_back("finish");
-    }
-};
-
 struct sdf_reading
 {
     sdf_recorder sink;
     std::size_t errors;
     meios::completeness claims;
     std::vector<meios::captured_diagnostic> records;
+    // The warnings for links that nothing holds, which are not in records: nearly every document of these tests has one.
+    std::vector<meios::captured_diagnostic> free_roots;
 };
 
 struct sdf_setup
@@ -118,9 +80,19 @@ public:
     {
         const std::size_t mark = m_log.size();
         sdf_recorder sink;
+        parse(text, sink);
+        std::vector<meios::captured_diagnostic> records = m_log.records(mark);
+        const auto free =
+                std::ranges::stable_partition(records, [](const meios::captured_diagnostic &one) { return one.code != meios::diagnostic_code::undelivered_data || one.loc.line == 0; });
+        const std::vector<meios::captured_diagnostic> free_roots(free.begin(), free.end());
+        records.erase(free.begin(), free.end());
+        return {sink, m_log.errors(mark), meios::claims_from(records) & ~m_context.withheld, records, free_roots};
+    }
+
+    template<typename Sink>
+    void parse(std::string_view text, Sink &sink)
+    {
         m_parser.parse(text, sink);
-        const std::vector<meios::captured_diagnostic> records = m_log.records(mark);
-        return {sink, m_log.errors(mark), meios::claims_from(records) & ~m_context.withheld, records};
     }
 
 private:

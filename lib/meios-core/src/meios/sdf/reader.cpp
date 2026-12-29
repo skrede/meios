@@ -72,6 +72,8 @@ void deliver(const detail::sdf_records &read, erased_sink &sink)
     sink.on_robot(read.robot);
     for(const link<double> &node : read.links)
         sink.on_link(node);
+    for(const frame<double> &item : read.frames)
+        sink.on_frame(item);
     for(const extension &item : read.extensions)
         sink.on_extension(item);
     sink.finish();

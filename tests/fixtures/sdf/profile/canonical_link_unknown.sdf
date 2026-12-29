@@ -1,0 +1,5 @@
+<sdf version="1.12">
+  <model name="canonical_link_unknown" canonical_link="bsae">
+    <link name="base"/>
+  </model>
+</sdf>

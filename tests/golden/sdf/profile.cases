@@ -1,9 +1,10 @@
 # fixture <TAB> verdict <TAB> code <TAB> rule <TAB> note. The fixture lies in the profile subdirectory
 # of the SDF fixture directory. The verdict is one of refuse, drop, accept. A refused document gives
 # errors of this code only, and the sink no call. A drop gives one warning of this code and the rest of
-# the model, and an accepted document no record at all; its code column is a bare -. The code column
-# has the to_string spelling of the diagnostic_code, the rule column the name the published profile page
-# gives the rule. The note is free text the loader discards.
+# the model, and an accepted document no record; its code column is a bare -. The warnings that a link
+# is free, one for each link no joint holds, come on top of a drop and of an accepted document, and the
+# rows do not state them. The code column has the to_string spelling of the diagnostic_code, the rule
+# column the name the published profile page gives the rule. The note is free text the loader discards.
 xml_unclosed.sdf	refuse	xml_parse_error	xml-well-formed	The link is never closed.
 xml_forbidden_character.sdf	refuse	xml_parse_error	xml-well-formed	A character reference names a character XML 1.0 forbids.
 root_robot.sdf	refuse	unexpected_root	root-element	A URDF document.
@@ -63,14 +64,19 @@ frame.sdf	refuse	unsupported_construct	frame-refused	A named frame of the model.
 inertial_auto.sdf	refuse	unsupported_construct	auto-inertia-refused	The inertia is to be computed from the shapes.
 inertial_auto_blank.sdf	refuse	unsupported_construct	auto-inertia-refused	A blank value is refused here, unlike elsewhere.
 inertial_auto_false.sdf	accept	-	auto-inertia-refused	The default, written out.
-pose_offset.sdf	refuse	unsupported_construct	pose-identity	The link is placed away from the model.
-pose_after_instruction.sdf	refuse	unsupported_construct	pose-identity	A processing instruction named after the pose is not the pose.
-pose_relative_to.sdf	refuse	unsupported_construct	pose-identity	A pose in a named frame, zeros or not.
-pose_zeros.sdf	accept	-	pose-identity	The identity, written out.
-pose_quaternion.sdf	accept	-	pose-identity	The identity, written as a quaternion.
+pose_offset.sdf	accept	-	pose-delivered	The link is placed away from the model.
+pose_after_instruction.sdf	accept	-	pose-delivered	A processing instruction named after the pose is not the pose.
+pose_zeros.sdf	accept	-	pose-delivered	The identity, written out.
+pose_quaternion.sdf	accept	-	pose-delivered	The identity, written as a quaternion.
+model_pose.sdf	accept	-	pose-delivered	The model is placed in the world, and its links stay where they are in it.
 visual_pose_offset.sdf	accept	-	pose-delivered	A visual placed away from its link.
 collision_pose_degrees.sdf	accept	-	pose-delivered	A collision placed and turned, with its angles in degrees.
 inertial_pose_quaternion.sdf	accept	-	pose-delivered	An inertial turned by a quaternion that is not of unit length.
+pose_relative_to.sdf	refuse	unsupported_construct	pose-in-a-named-frame	A pose in a named frame, zeros or not.
+model_pose_relative_to.sdf	refuse	unknown_frame	frame-known	Nothing beside the model could be named, and its links are inside it.
+canonical_link.sdf	accept	-	canonical-link	The model names its canonical link.
+canonical_link_unknown.sdf	refuse	unknown_frame	canonical-link	The model has no link of this name.
+two_free_links.sdf	accept	-	free-root	Nothing holds the two links together.
 pose_three_numbers.sdf	refuse	malformed_pose	pose-readable	A position without a rotation.
 pose_unknown_format.sdf	refuse	malformed_pose	pose-readable	The specification has no such rotation format.
 pose_unknown_degrees.sdf	refuse	malformed_pose	pose-readable	Neither true nor false, and refused even where every number is zero.
@@ -103,7 +109,6 @@ radius_text.sdf	refuse	invalid_number	number-readable	The radius is a word.
 gravity_off.sdf	drop	unsupported_element	unread-element	Valid, and not modeled.
 link_self_collide_off.sdf	drop	unsupported_element	link-overrides-model	The default, but it would override a value of the model.
 link_enable_wind_off.sdf	drop	unsupported_element	link-overrides-model	The same for the wind.
-canonical_link.sdf	drop	unsupported_element	unread-attribute	The model names its canonical link.
 mesh_optimization.sdf	drop	unsupported_element	unread-attribute	The mesh arrives, and what to make of it does as an extension.
 capsule.sdf	drop	unsupported_element	shape-without-record	The whole collision arrives as an extension.
 capsule_pose_offset.sdf	drop	unsupported_element	shape-without-record	The pose is part of what arrives, and is not judged.

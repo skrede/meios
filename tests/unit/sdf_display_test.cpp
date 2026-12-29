@@ -33,6 +33,20 @@ TEST_CASE("a refusal in an unpacked document names the entry", "[sdf][unpacked]"
     }
 }
 
+TEST_CASE("the frames of an unpacked document and their poses are located in the entry", "[sdf][unpacked]")
+{
+    const sdf_reading out = read_unpacked(in_model("<pose>0 0 1 0 0 0</pose><link name=\"base\"><pose>1 0 0 0 0 0</pose></link>"));
+    CHECK(out.records.empty());
+    REQUIRE(out.sink.frames.size() == 2);
+    for(const meios::frame<double> &one : out.sink.frames)
+    {
+        CHECK(one.origin_loc.value().file.generic_string() == "crate!/arm/arm.sdf");
+        CHECK(one.authored.value().loc.file.generic_string() == "crate!/arm/arm.sdf");
+    }
+    REQUIRE(out.free_roots.size() == 1);
+    CHECK(out.free_roots.front().loc.file.generic_string() == "crate!/arm/arm.sdf");
+}
+
 TEST_CASE("a link of an unpacked document is located in the entry", "[sdf][unpacked]")
 {
     const sdf_reading out = read_unpacked(in_link(""));
