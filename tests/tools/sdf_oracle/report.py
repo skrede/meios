@@ -7,8 +7,11 @@ from pathlib import Path
 from typing import NamedTuple
 
 REPO = Path(__file__).resolve().parents[3]
-HEAD = "### meios and libsdformat\n\n| File | Quantity | meios | libsdformat | Apart |\n|---|---|---|---|---|\n"
+TITLE = "### meios and libsdformat\n\n"
+HEAD = "\n| File | Quantity | meios | libsdformat | Apart |\n|---|---|---|---|---|\n"
 SETTLED = "\n#### Known differences\n\n| File | Quantity | Reason | Source |\n|---|---|---|---|\n"
+# GitHub shows nothing of a step's summary above 1 MiB. Each of the two tables gets this many characters, all of them ASCII.
+ROOM = 400_000
 
 
 class difference(NamedTuple):
@@ -37,8 +40,10 @@ def named(path):
     return path.relative_to(REPO).as_posix() if path.is_relative_to(REPO) else path.as_posix()
 
 
+# The runner takes ##[command] anywhere in a line, and the form with colons only at its start.
 def shown(text):
-    return "".join(one if one.isprintable() else one.encode("unicode_escape").decode("ascii") for one in text)
+    text = "".join(one if one.isprintable() else one.encode("unicode_escape").decode("ascii") for one in text)
+    return text.replace("##[", r"##\x5b")
 
 
 def spelled(value):
@@ -64,18 +69,29 @@ def verdict(one):
     return "{}: {} quantities, {}{}\n".format(shown(named(one.path)), one.count, text, settled)
 
 
+def fitting(rows):
+    used, kept = 0, 0
+    for one in rows:
+        used += len(one)
+        if used > ROOM:
+            break
+        kept += 1
+    rest = "\n{} more are left out here\n".format(len(rows) - kept) if kept < len(rows) else ""
+    return "".join(rows[:kept]) + rest
+
+
 def written(results, gone, out, summary):
-    summary.write(HEAD)
+    rows = []
     for one in results:
         out.write(verdict(one))
         for each in one.open:
             out.write(annotation(one.path, "{}: meios has {}, libsdformat has {}: {}".format(*each)))
-            summary.write(row(named(one.path), *each))
+            rows.append(row(named(one.path), *each))
     for entry in [*gone, *(entry for one in results for entry in one.stale)]:
         out.write(annotation(entry.path, "the known difference {!r} no longer applies".format(entry.quantity)))
-        summary.write(row(named(entry.path), entry.quantity, "", "", "known, and no longer there"))
-    summary.write(SETTLED + "".join(row(named(each.path), *each[1:]) for one in results for each in one.known))
+        rows.append(row(named(entry.path), entry.quantity, "", "", "known, and no longer there"))
+    settled = [row(named(each.path), *each[1:]) for one in results for each in one.known]
     counts = [sum(each) for each in zip(*((one.count, len(one.open), len(one.known)) for one in results))]
     total = "{} files, {} quantities, {} open differences, {} known\n".format(len(results), *counts)
-    summary.write("\n" + total)
+    summary.write(TITLE + total + HEAD + fitting(rows) + SETTLED + fitting(settled))
     out.write(total)

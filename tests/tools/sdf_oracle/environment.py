@@ -78,10 +78,8 @@ def stored(stream, digest, place):
 
 
 def fetched(url, digest, place):
-    if place.is_file():
-        with open(place, "rb") as kept:
-            if hashlib.file_digest(kept, "sha256").hexdigest() == digest:
-                return place
+    if place.is_file() and hashlib.sha256(place.read_bytes()).hexdigest() == digest:
+        return place
     place.parent.mkdir(parents=True, exist_ok=True)
     try:
         with urllib.request.urlopen(url, timeout=60) as stream:

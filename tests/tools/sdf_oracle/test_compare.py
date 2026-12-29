@@ -97,10 +97,9 @@ class quantities(comparing):
         self.assertNotIn("joint rail position", found)
 
     def test_one_side_that_refuses_is_one_difference(self):
-        self.assertEqual(self.found("refused\tmissing_axis\n"), ["verdict"])
+        self.assertEqual(self.found("refused\tmissing_axis\n"), ["verdict missing_axis"])
         self.assertIn("refused: missing_axis", self.out.getvalue())
         self.assertEqual(self.found(DUMP, "refused\tother\n"), ["verdict"])
-        self.assertEqual(self.found("refused\tmissing_axis\n", "refused\tother\n"), [])
 
 
 class whole_runs(comparing):

@@ -176,7 +176,7 @@ which one it follows.
 
 **A value is the text of its element**, without the white space around it. A number is a decimal real,
 with an exponent or a leading `+` if you like. A unit after it is not accepted. It has to be finite, except that a
-[limit of a joint](#limits) may be `inf`, `+inf` or `-inf`.
+[limit of a joint](#limits) may be `inf`, `+inf` or `-inf`, in any letter case or spelled out as `infinity`.
 
 **Numbers arrive as written, with three exceptions, all in a joint**: its [axis](#the-axis) arrives as a unit vector in the frame
 of the joint, a negative effort or velocity limit as [infinity](#limits), and the offset of a [mimic](#mimic) with a
@@ -340,7 +340,7 @@ in meters for one that slides.
 | The document has | The bound arrives as | Its flag, such as `lower_defaulted` |
 |---|---|---|
 | nothing, or a blank element | infinity, negative for `lower` | true |
-| a number, `inf`, `+inf` or `-inf` | what is written | false |
+| a number, or an infinity such as `inf` or `-inf` | what is written | false |
 | an `<effort>` or a `<velocity>` below 0, `-inf` included | infinity | false |
 | `nan`, a number too large for a double such as 1e999, or a text that is no number | nothing: the document is refused with `invalid_number` | |
 

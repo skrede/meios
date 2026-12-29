@@ -155,15 +155,8 @@ int print(const record_printer &sink, const meios::capturing_log_sink &log)
     return std::cout.flush() ? 0 : 3;
 }
 
-int dump(const std::string &path)
+int dump(const std::string &path, const std::string &text)
 {
-    std::ifstream file{path, std::ios::binary};
-    const std::string text{std::istreambuf_iterator<char>{file}, {}};
-    if(!file.is_open() || file.bad())
-    {
-        std::cerr << "sdf_record_dump: the file could not be read\n";
-        return 2;
-    }
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     meios::source_stack sources;
@@ -191,5 +184,12 @@ int main(int argc, char **argv)
         std::cerr << "usage: sdf_record_dump FILE\n";
         return 2;
     }
-    return dump(argv[1]);
+    std::ifstream file{argv[1], std::ios::binary};
+    const std::string text{std::istreambuf_iterator<char>{file}, {}};
+    if(!file.is_open() || file.bad())
+    {
+        std::cerr << "sdf_record_dump: the file could not be read\n";
+        return 2;
+    }
+    return dump(argv[1], text);
 }

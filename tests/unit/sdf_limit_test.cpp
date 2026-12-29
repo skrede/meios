@@ -84,6 +84,8 @@ TEST_CASE("a written bound arrives as itself, an infinite one too", "[sdf][limit
             check_bound(type, one, "1e16", 1e16);
             check_bound(type, one, "inf", infinity);
             check_bound(type, one, "+inf", infinity);
+            check_bound(type, one, "iNf", infinity);
+            check_bound(type, one, "Infinity", infinity);
         }
 }
 

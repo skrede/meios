@@ -69,7 +69,7 @@ def names(ours, theirs):
 def differences(ours, theirs):
     if ours["verdict"] != theirs["verdict"]:
         have, other = (": ".join((side["verdict"], *side.get("why", ()))) for side in (ours, theirs))
-        yield report.difference("verdict", report.shown(have), report.shown(other), "one refuses")
+        yield report.difference(" ".join(("verdict", *ours.get("why", ()))), report.shown(have), report.shown(other), "one refuses")
         return
     for name in names(ours, theirs):
         have, other = (report.spelled(side[name]) if name in side else "nothing" for side in (ours, theirs))
@@ -87,14 +87,22 @@ def judged(path, ours, theirs, entries):
                          [one for one in mine if one.quantity not in wanted])
 
 
+# A document of the profile may be there to be refused. Any other one that both refuse was not compared.
+def check_accepted(path, ours, theirs):
+    if ours["verdict"] == theirs["verdict"] == "refused" and path.parent != PROFILE:
+        fail("both refuse {}, which is there to be compared: {}", path, ", ".join((*ours["why"], *theirs["why"])))
+
+
 def compared(files, entries, ours_of, theirs_of, out, summary):
     results = []
     for path in files:
         if not path.is_file():
             fail("{} is no file", path)
         ours = ours_of(path)
-        results.append(judged(path, ours, theirs_of(path, ours["verdict"] == "accepted"), entries))
-    if not results or len(results) != len(files) or not all(one.count for one in results):
+        theirs = theirs_of(path, ours["verdict"] == "accepted")
+        check_accepted(path, ours, theirs)
+        results.append(judged(path, ours, theirs, entries))
+    if not results or len(results) != len(files):
         fail("{} files were given, and {} compared", len(files), len(results))
     report.written(results, [one for one in entries if gone(one)], out, summary)
     return results
@@ -126,10 +134,12 @@ def resolved(path, whole):
 def inside(args):
     summary = io.StringIO()
     entries = listed(KNOWN.read_text(encoding="utf-8")) if KNOWN.is_file() else []
-    compared(args.files, entries, lambda path: dumped(args.dump, path), resolved, sys.stdout, summary)
+    results = compared(args.files, entries, lambda path: dumped(args.dump, path), resolved, sys.stdout, summary)
     if args.summary:
         with open(args.summary, "a", encoding="utf-8", newline="\n") as out:
             out.write(summary.getvalue())
+    if all(one.count == 1 for one in results):
+        fail("no document was accepted by both, so nothing but verdicts was compared")
 
 
 # The library writes to the standard error and quotes the document there, so each of its lines is shown with a prefix, and
@@ -138,7 +148,10 @@ def outside(args):
     command = [str(environment.ready(args.root)), "-I", str(Path(__file__).resolve()), "--root", str(args.root),
                "--dump", str(args.dump), *(["--summary", str(args.summary)] if args.summary else []),
                "--", *map(str, args.files)]
-    done = subprocess.run(command, env=environment.isolated(args.root), capture_output=True)
+    try:
+        done = subprocess.run(command, env=environment.isolated(args.root), capture_output=True, timeout=1200)
+    except subprocess.TimeoutExpired:
+        fail("the comparison took more than 20 minutes")
     for line in done.stderr.decode("utf-8", "replace").splitlines():
         print("  |", report.shown(line), file=sys.stderr, flush=True)
     sys.stdout.write(done.stdout.decode("utf-8"))
