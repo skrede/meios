@@ -1,6 +1,6 @@
 foreach(stem IN ITEMS sdf_table sdf_gate sdf_display sdf_hygiene sdf_vocabulary sdf_defaults sdf_namespace sdf_refusal sdf_repeat
-        sdf_name sdf_plugin sdf_sensor sdf_extension sdf_anchor sdf_link sdf_value sdf_pieces sdf_instruction sdf_pose sdf_shape sdf_geometry sdf_mesh sdf_mesh_layer
-        sdf_surface sdf_material sdf_claims sdf_profile)
+        sdf_name sdf_plugin sdf_sensor sdf_extension sdf_anchor sdf_link sdf_value sdf_pieces sdf_instruction sdf_pose sdf_origin sdf_rigid_pose sdf_shape sdf_geometry
+        sdf_mesh sdf_mesh_layer sdf_surface sdf_material sdf_claims sdf_profile)
     add_executable(${stem}_test ${CMAKE_CURRENT_SOURCE_DIR}/unit/${stem}_test.cpp)
     target_link_libraries(${stem}_test
         PRIVATE meios::core meios::model meios::io meios::sdf Catch2::Catch2WithMain)
@@ -9,10 +9,12 @@ foreach(stem IN ITEMS sdf_table sdf_gate sdf_display sdf_hygiene sdf_vocabulary 
     catch_discover_tests(${stem}_test TEST_PREFIX "${stem}.")
 endforeach()
 
-# The table is a compiled core-private symbol reached through a module-private header.
-foreach(stem IN ITEMS sdf_table sdf_instruction)
+# The table and the pose math are compiled core-private symbols reached through module-private headers.
+foreach(stem IN ITEMS sdf_table sdf_instruction sdf_rigid_pose)
     target_include_directories(${stem}_test PRIVATE ${meios_SOURCE_DIR}/lib/meios-core/src)
 endforeach()
+
+target_compile_definitions(sdf_rigid_pose_test PRIVATE MEIOS_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/golden")
 
 # Their fixtures are shared with the xacro and URDF tests and include their headers.
 foreach(stem IN ITEMS sdf_display sdf_claims)

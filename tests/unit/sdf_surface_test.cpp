@@ -161,12 +161,12 @@ TEST_CASE("a friction value that cannot be read refuses at every setting", "[sdf
 
 TEST_CASE("every fault of a collision is named", "[sdf][surface]")
 {
-    const std::string pose     = "<pose>1 0 0 0 0 0</pose>";
+    const std::string pose     = "<pose>1 0 0</pose>";
     const std::string friction = "<surface><friction><ode><mu>x</mu><fdir1>1 0</fdir1></ode><bullet><friction>y</friction></bullet></friction></surface>";
     const sdf_reading out      = read_sdf(touched(pose + friction, "<geometry><box/></geometry>"));
     CHECK(out.sink.calls.empty());
     CHECK(out.records.size() == 5);
-    CHECK(coded(out, diagnostic_code::unsupported_construct, "<pose>") == 1);
+    CHECK(coded(out, diagnostic_code::malformed_pose, "<pose>") == 1);
     CHECK(coded(out, diagnostic_code::missing_required_field, "<size>") == 1);
     CHECK(coded(out, diagnostic_code::invalid_number, "mu") == 1);
     CHECK(coded(out, diagnostic_code::vector_arity, "fdir1") == 1);

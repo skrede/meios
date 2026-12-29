@@ -5,9 +5,10 @@ robot, what happens to the rest, and which diagnostic code each refusal and each
 can branch on the code and not on the message text. The [rules](#rules) are in a table at the end, and a
 test holds that table to what the reader does.
 
-The reader takes one model: its links with their inertials, visuals, collisions, friction and sensors.
-**Joints, frames and poses other than the identity are not read yet, and a document holding one is
-refused.** So is one that includes another model or describes a world. Because joints are not read, a
+The reader takes one model: its links with their inertials, visuals, collisions, friction and sensors, each
+inertial, visual and collision at its place in the link. **Joints and frames are not read yet, nor is a model
+or a link placed by a pose other than the identity, and a document holding one of these is refused.** So is one
+that includes another model or describes a world. Because joints are not read, a
 model with several links arrives as that many separate links.
 
 How a mesh reference is resolved belongs to [asset resolution](asset-resolution.md), and what an extension
@@ -134,16 +135,18 @@ which one it follows.
 | `<material>` in a visual | `<diffuse>` | the color of `visual::material_inline`, which has no name |
 | `<friction>` in a collision's `<surface>` | in `<ode>`: `<mu>`, `<mu2>`, `<fdir1>`, `<slip1>`, `<slip2>` | `collision::surf`, member `ode` |
 | the same | in `<bullet>`: `<friction>`, `<friction2>`, `<fdir1>`, `<rolling_friction>` | `collision::surf`, member `bullet` |
-| `<pose>` of a model, link, inertial, visual or collision | the identity | nothing is set; every `origin` is the identity |
+| `<pose>` of an inertial, visual or collision | position and rotation, in either format and either unit | `origin` of the record, in the frame of the link; the pose as written is in `authored`, with its line |
+| `<pose>` of a model or link | the identity | nothing is set |
 
 **A value is the text of its element**, without the white space around it. A number is a decimal real,
 with an exponent or a leading `+` if you like. It has to be finite, and a unit after it is not accepted.
-Numbers arrive as written, and meios converts none of them.
+Numbers arrive as written, and meios converts none of them. Only an `origin` is computed, from the pose, and
+[`authored`](#decisions-of-this-profile) beside it holds the numbers of the document.
 
 **A default is never filled in.** Where the document leaves out a value it may leave out, the member of the
 record is empty: `body` without an `<inertial>`, `material_inline` without a `<diffuse>`, `mu` without a
-`<mu>`. The one exception is the scale of a mesh, whose member cannot be empty and is then 1 1 1. An `<ode>`
-without values gives an engine without values.
+`<mu>`. Two members cannot be empty: the scale of a mesh is then 1 1 1, and an `origin` without a `<pose>` is the
+identity, with `authored` empty beside it. An `<ode>` without values gives an engine without values.
 
 **The names of visuals and collisions are lost.** They have to be there and be unique, and diagnostics use
 them, but the records have no member for them. The position in `visuals` or `collisions` is what identifies
@@ -282,12 +285,23 @@ exception is `auto` on an `<inertial>`: `auto=""` is refused, and only a value t
 **A truth value is `true`, `false`, `1` or `0`, in any letter case.** `<static>`, `<kinematic>` and `auto` refuse
 unless they read as false, so a misspelled `flase` refuses as well.
 
-**Only the identity is accepted as a pose**, on a model, a link, an inertial, a visual and a collision. A blank
-pose is the identity, in either rotation format. A pose with `relative_to` is refused even if it is all zeros,
-since the frame it names may be anywhere. A pose that cannot be read is `malformed_pose`, whatever is wrong with
-it, a `degrees` that is neither true nor false included. The specification gives the pose of an `<inertial>` no
-`relative_to`, so there the attribute also gets an `unknown_attribute` warning. The pose of a visual or a
-collision that is left out is delivered with it and not judged.
+**A pose arrives twice: computed in `origin` and as written in `authored`.** `origin` holds the position and the
+roll, pitch and yaw in radians, with the rotation Rz(yaw) · Ry(pitch) · Rx(roll). `authored` holds the numbers of the
+document, as angles with their unit or as a quaternion. The document writes a quaternion with `w` last, and the
+record has it first. A blank pose is the identity, in either rotation format, and is there in `authored`.
+
+- Angles pass into `origin` as they are written, from degrees where the document says so.
+- A quaternion need not be of unit length. It is normalized for `origin`, and stays as written in `authored`.
+- Where `origin` cannot take the angles from the document, as with a quaternion, they are computed. At a pitch of a
+  quarter turn only a combination of roll and yaw is determined, and yaw is then 0. So compare rotations, not angles.
+- `degrees` is the unit of the angles, and a quaternion has none. The two together are refused, even for the
+  identity.
+
+**A model or a link takes only the identity as its pose**, and a pose with `relative_to` is refused on every element,
+even if it is all zeros, since the frame it names may be anywhere. The specification gives the pose of an `<inertial>`
+no `relative_to`, so there the attribute also gets an `unknown_attribute` warning. A pose that cannot be read is
+`malformed_pose`, whatever is wrong with it. The pose of a visual or a collision that is left out is delivered with it
+and not judged.
 
 **A value in pieces is refused.** If an element, a processing instruction or a dropped plugin stands between two
 pieces of a value, as in `<mass>1<sim:note/>2</mass>`, meios does not join them to 12. The code is
@@ -339,7 +353,10 @@ with the default settings. It writes its warnings to the console and does not re
 | `<sdf>` without a `<model>` | loads without an error | refused |
 | An error in the document | often returned beside a model | nothing is delivered, except where only a mesh reference is at fault |
 | `<include>` | the model is read and put in its place | refused |
-| Joints, frames, poses | read and checked; a pose is resolved when you ask for it | refused, but for the identity pose |
+| Joints, frames, `relative_to` | read and checked; a pose is resolved when you ask for it | refused |
+| The pose of a model or a link | read | refused, but for the identity |
+| The pose of an inertial, visual or collision | read | the same, and resolved in `origin` |
+| A quaternion that is not of unit length | used as written, which can misplace what is resolved through it | normalized for `origin` |
 | Worlds, actors, nested models, `<static>` | read | refused |
 | A value that is left out and has a default, such as `<mass>`, `<size>` or `<mu>` | the default, without a report | refused in an inertial or a shape, otherwise empty; the scale of a mesh is 1 1 1 |
 | A missing name or sensor type, or a required value that is blank | an error, and no model | refused |
@@ -397,8 +414,9 @@ the rest of the model; most of what is dropped from the records is delivered as 
 | `<model>` | `<joint>`, not read yet | refuse | `unsupported_construct` | `rule:joint-refused` |
 | `<model>` | `<frame>`, not read yet | refuse | `unsupported_construct` | `rule:frame-refused` |
 | `<inertial>` | an `auto` that is not false, a blank one included | refuse | `unsupported_construct` | `rule:auto-inertia-refused` |
-| `<pose>` | a pose that is not the identity, or has a `relative_to` | refuse | `unsupported_construct` | `rule:pose-identity` |
-| `<pose>` | a wrong count of numbers, a number that cannot be read, a quaternion of zeros, an unknown `rotation_format` or `degrees` | refuse | `malformed_pose` | `rule:pose-readable` |
+| `<pose>` | a model or a link with a pose that is not the identity, or a `relative_to` on any pose | refuse | `unsupported_construct` | `rule:pose-identity` |
+| `<pose>` | the pose of an inertial, a visual or a collision, in either format and either unit | accept, resolved and as written | — | `rule:pose-delivered` |
+| `<pose>` | a wrong count of numbers, a number that cannot be read, a quaternion of zeros or one in degrees, an unknown `rotation_format` or `degrees` | refuse | `malformed_pose` | `rule:pose-readable` |
 | any but foreign content | `<plugin>` | refuse, or drop with `plugin_dropped` | `plugin_refused` | `rule:plugin-refused` |
 | `<link>` | no `<inertial>` | accept, and leave `body` empty | — | `rule:inertial-optional` |
 | `<inertial>` | a missing or blank `<mass>`, `<inertia>` or component | refuse | `missing_required_field` | `rule:inertial-whole` |

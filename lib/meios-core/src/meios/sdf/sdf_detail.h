@@ -14,6 +14,7 @@
 #include "meios/records/collision.h"
 #include "meios/records/extension.h"
 #include "meios/records/robot_info.h"
+#include "meios/records/authored_pose.h"
 
 #include "meios/detail/text_location.h"
 
@@ -82,6 +83,9 @@ bool read_sdf_material(pugi::xml_node visual, std::optional<material<double>> &o
 
 // A friction engine that is written without a value is set and empty. False after a refusal.
 bool read_sdf_surface(pugi::xml_node collision, std::optional<surface<double>> &out, const sdf_input &in);
+
+// Leaves out empty where no pose is written. False after a refusal.
+bool read_sdf_pose(pugi::xml_node owner, std::optional<authored_pose<double>> &out, const sdf_input &in);
 
 // True for no pose and for one that is the identity in the element's own frame. Any other refuses the document.
 bool check_sdf_pose(pugi::xml_node owner, const sdf_input &in);

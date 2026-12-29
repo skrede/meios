@@ -66,12 +66,15 @@ inertial_auto_false.sdf	accept	-	auto-inertia-refused	The default, written out.
 pose_offset.sdf	refuse	unsupported_construct	pose-identity	The link is placed away from the model.
 pose_after_instruction.sdf	refuse	unsupported_construct	pose-identity	A processing instruction named after the pose is not the pose.
 pose_relative_to.sdf	refuse	unsupported_construct	pose-identity	A pose in a named frame, zeros or not.
-visual_pose_offset.sdf	refuse	unsupported_construct	pose-identity	The rule holds for a visual as for a link.
 pose_zeros.sdf	accept	-	pose-identity	The identity, written out.
 pose_quaternion.sdf	accept	-	pose-identity	The identity, written as a quaternion.
+visual_pose_offset.sdf	accept	-	pose-delivered	A visual placed away from its link.
+collision_pose_degrees.sdf	accept	-	pose-delivered	A collision placed and turned, with its angles in degrees.
+inertial_pose_quaternion.sdf	accept	-	pose-delivered	An inertial turned by a quaternion that is not of unit length.
 pose_three_numbers.sdf	refuse	malformed_pose	pose-readable	A position without a rotation.
 pose_unknown_format.sdf	refuse	malformed_pose	pose-readable	The specification has no such rotation format.
 pose_unknown_degrees.sdf	refuse	malformed_pose	pose-readable	Neither true nor false, and refused even where every number is zero.
+pose_quaternion_degrees.sdf	refuse	malformed_pose	pose-readable	A quaternion has no unit of angle, and is refused in degrees even as the identity.
 plugin_in_root.sdf	refuse	plugin_refused	plugin-refused	Beside the model, where the specification lists no plugin.
 plugin_in_model.sdf	refuse	plugin_refused	plugin-refused	In the model.
 plugin_in_visual.sdf	refuse	plugin_refused	plugin-refused	In a visual.

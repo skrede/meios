@@ -1,0 +1,12 @@
+<sdf version="1.12">
+  <model name="collision_pose_degrees">
+    <link name="base">
+      <collision name="hull">
+        <pose degrees="true">0 0 0.5 90 0 45</pose>
+        <geometry>
+          <box><size>1 1 1</size></box>
+        </geometry>
+      </collision>
+    </link>
+  </model>
+</sdf>

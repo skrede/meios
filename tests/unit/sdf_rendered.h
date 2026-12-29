@@ -34,6 +34,7 @@ std::string shown(const meios::surface<double> &one);
 std::string shown(const meios::inertial<double> &one);
 std::string shown(const meios::material<double> &one);
 std::string shown(const meios::ode_friction<double> &one);
+std::string shown(const meios::authored_pose<double> &one);
 std::string shown(const meios::bullet_friction<double> &one);
 
 template<typename T>
@@ -41,6 +42,18 @@ std::string shown(const std::optional<T> &value)
 {
     return value ? shown(*value) : "- ";
 }
+
+struct rotation_text
+{
+    std::string operator()(const meios::rpy<double> &one) const
+    {
+        return "rpy " + shown(one.roll) + shown(one.pitch) + shown(one.yaw);
+    }
+    std::string operator()(const meios::quaternion<double> &one) const
+    {
+        return "quaternion " + shown(one.w) + shown(one.x) + shown(one.y) + shown(one.z);
+    }
+};
 
 struct shape_text
 {
@@ -92,6 +105,18 @@ inline std::string shown(const meios::inertial<double> &one)
     return "inertial " + shown(one.mass) + shown(one.tensor.ixx) + shown(one.tensor.ixy) + shown(one.tensor.ixz) + shown(one.tensor.iyy) + shown(one.tensor.iyz) + shown(one.tensor.izz);
 }
 
+inline std::string shown(const meios::authored_pose<double> &one)
+{
+    return "authored " + shown(one.relative_to) + shown(one.translation) + std::visit(rotation_text{}, one.rotation) + (one.degrees ? "degrees " : "radians ") + spot(one.loc) + ' ';
+}
+
+// The origin of a visual, a collision or an inertial, and the pose it was written as.
+template<typename Part>
+std::string stood(const Part &one)
+{
+    return "origin " + shown(one.origin.translation) + rotation_text{}(one.origin.rotation) + shown(one.authored);
+}
+
 template<typename Node>
 std::string spots(const Node &node)
 {
@@ -103,17 +128,16 @@ std::string spots(const Node &node)
     return out;
 }
 
-// Everything a reading gives but the origins: a pose that is not the identity is refused.
 inline std::vector<std::string> rendered(const sdf_reading &out)
 {
     std::vector<std::string> all = out.sink.calls;
     for(const meios::link<double> &link : out.sink.links)
     {
-        all.push_back(link.name + ' ' + spot(link.origin_loc.value_or(meios::source_location{})) + ' ' + shown(link.body));
+        all.push_back(link.name + ' ' + spot(link.origin_loc.value_or(meios::source_location{})) + ' ' + shown(link.body) + (link.body ? stood(*link.body) : ""));
         for(const meios::visual<double> &one : link.visuals)
-            all.push_back("visual " + std::visit(shape_text{}, one.geom.shape) + shown(one.material_inline));
+            all.push_back("visual " + std::visit(shape_text{}, one.geom.shape) + shown(one.material_inline) + stood(one));
         for(const meios::collision<double> &one : link.collisions)
-            all.push_back("collision " + std::visit(shape_text{}, one.geom.shape) + shown(one.surf));
+            all.push_back("collision " + std::visit(shape_text{}, one.geom.shape) + shown(one.surf) + stood(one));
     }
     for(const std::string &one : placed(out))
         all.push_back(one);

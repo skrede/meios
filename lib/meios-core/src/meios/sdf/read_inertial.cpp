@@ -1,3 +1,4 @@
+#include "rigid_pose.h"
 #include "sdf_detail.h"
 
 #include "meios/urdf/urdf_detail.h"
@@ -71,7 +72,7 @@ std::optional<inertial<double>> read_sdf_inertial(pugi::xml_node node, const std
 {
     const inertial_input from{node, link_name, in};
     inertial<double> out{};
-    bool ok = check_sdf_pose(node, in);
+    bool ok = read_sdf_pose(node, out.authored, in);
     ok      = read_mass(from, out.mass) && ok;
     ok      = read_tensor(from, out.tensor) && ok;
     if(!ok)
@@ -81,6 +82,8 @@ std::optional<inertial<double>> read_sdf_inertial(pugi::xml_node node, const std
         refuse_inertial(from, fault->code, fault->what);
         return std::nullopt;
     }
+    if(out.authored)
+        out.origin = sdf_as_written(*out.authored);
     return out;
 }
 

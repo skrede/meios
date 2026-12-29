@@ -91,4 +91,16 @@ if(MEIOS_BUILD_PROPERTY_TESTS)
         meios_warnings(xml_namespace_prop)
         catch_discover_tests(xml_namespace_prop TEST_PREFIX "xml_namespace_prop.")
     endif()
+
+    set(sdf_rigid_pose_prop_src ${CMAKE_CURRENT_SOURCE_DIR}/property/sdf_rigid_pose_prop.cpp)
+    if(EXISTS ${sdf_rigid_pose_prop_src})
+        add_executable(sdf_rigid_pose_prop ${sdf_rigid_pose_prop_src})
+        target_include_directories(sdf_rigid_pose_prop PRIVATE ${meios_SOURCE_DIR}/lib/meios-core/src)
+        target_link_libraries(sdf_rigid_pose_prop
+            PRIVATE meios::core meios::model meios::sdf
+                rapidcheck rapidcheck_catch Catch2::Catch2WithMain)
+        meios_enable_coverage(sdf_rigid_pose_prop)
+        meios_warnings(sdf_rigid_pose_prop)
+        catch_discover_tests(sdf_rigid_pose_prop TEST_PREFIX "sdf_rigid_pose_prop.")
+    endif()
 endif()
