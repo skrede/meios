@@ -60,7 +60,6 @@ const std::vector<refused> &refused_constructs()
             {"'auto'", on_inertial("")},
             {"'placement_frame'", placed_by("base")},
             {"<joint name='elbow'>", with_link("<joint name=\"elbow\" type=\"fixed\"><parent>base</parent><child>base</child></joint>")},
-            {"<frame name='tool'>", with_link("<frame name=\"tool\"/>")},
     };
     return constructs;
 }

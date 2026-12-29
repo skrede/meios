@@ -9,6 +9,7 @@
 
 #include <pugixml.hpp>
 
+#include <span>
 #include <string>
 #include <algorithm>
 #include <string_view>
@@ -19,7 +20,13 @@ namespace meios::detail
 namespace
 {
 
-constexpr std::string_view named_in_link[] = {"visual", "collision", "sensor"};
+constexpr std::string_view named_in_link[]  = {"visual", "collision", "sensor"};
+constexpr std::string_view named_in_model[] = {"link", "frame"};
+
+bool holds(std::span<const std::string_view> kinds, std::string_view kind)
+{
+    return std::ranges::find(kinds, kind) != kinds.end();
+}
 
 bool blank(pugi::xml_attribute attr)
 {
@@ -47,7 +54,7 @@ bool sdf_names::admit(pugi::xml_node element, const sdf_input &in)
     if(kind == "link")
         for(const std::string_view part : named_in_link)
             m_taken.erase(part);
-    if(kind == "model" || kind == "link" || std::ranges::find(named_in_link, kind) != std::ranges::end(named_in_link))
+    if(kind == "model" || holds(named_in_model, kind) || holds(named_in_link, kind))
         take(element, in, ok);
     if(kind == "sensor" && blank(element.attribute("type")))
         report_structural(in.ctx, in.at(element), diagnostic_code::missing_required_field, sdf_named(element) + " declares no type", ok);
@@ -63,8 +70,12 @@ void sdf_names::take(pugi::xml_node element, const sdf_input &in, bool &ok)
         return report_structural(in.ctx, in.at(element), diagnostic_code::empty_name, '<' + kind + "> carries no name", ok);
     if(const std::string_view fault = reserved_fault(name.value()); !fault.empty())
         report_structural(in.ctx, in.at(element), diagnostic_code::reserved_frame_name, kind + " name '" + name.value() + "' " + std::string(fault), ok);
-    if(!m_taken[element.name()].insert(name.value()).second)
-        report_structural(in.ctx, in.at(element), diagnostic_code::duplicate_name, kind + " name '" + name.value() + "' is declared twice", ok);
+    const std::string_view set  = holds(named_in_model, kind) ? "link" : element.name();
+    const auto [holder, is_new] = m_taken[set].emplace(name.value(), element.name());
+    if(is_new)
+        return;
+    const std::string fault = holder->second == kind ? "is declared twice" : "is already that of a <" + std::string(holder->second) + '>';
+    report_structural(in.ctx, in.at(element), diagnostic_code::duplicate_name, kind + " name '" + name.value() + "' " + fault, ok);
 }
 
 }

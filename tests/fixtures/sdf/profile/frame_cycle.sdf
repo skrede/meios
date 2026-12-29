@@ -1,0 +1,7 @@
+<sdf version="1.12">
+  <model name="frame_cycle">
+    <link name="base"/>
+    <frame name="tool" attached_to="tip"/>
+    <frame name="tip" attached_to="tool"/>
+  </model>
+</sdf>

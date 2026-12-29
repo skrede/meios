@@ -43,10 +43,19 @@ const std::string frame_off  = "<pose relative_to=\"tip\">0 0 0 0 0 0</pose>";
 const std::string chained = in_model("<link name=\"base\">" + frame_off + "<visual name=\"v\"><pose relative_to=\"tip\">1 2 3 0 0 0</pose>" + whole_geometry +
                                      "</visual></link><link name=\"tip\">" + placed_off + "</link>");
 
+// A visual measured in a frame, which is attached to one link and measured in the other.
+const std::string framed = in_model("<link name=\"base\"><visual name=\"v\"><pose relative_to=\"tool\"/>" + whole_geometry +
+                                    "</visual></link><frame name=\"tool\" attached_to=\"tip\"><pose relative_to=\"base\">1 2 3 0 0 0</pose></frame><link name=\"tip\"/>");
+
 std::vector<std::string> documents()
 {
-    std::vector<std::string> all = {
-            everything, chained, in_model(""), in_link("<inertial>" + inertia + "</inertial>"), in_link("<visual name=\"v\"><geometry/></visual>"), in_link("<visual name=\"v\"/>")};
+    std::vector<std::string> all = {everything,
+                                    chained,
+                                    framed,
+                                    in_model(""),
+                                    in_link("<inertial>" + inertia + "</inertial>"),
+                                    in_link("<visual name=\"v\"><geometry/></visual>"),
+                                    in_link("<visual name=\"v\"/>")};
     for(const std::string &pose : {placed_off, frame_off})
         for(const std::string &text : {in_model(pose + "<link name=\"base\"/>"), in_link(pose), in_link("<inertial>" + pose + "<mass>2</mass>" + inertia + "</inertial>"),
                                        in_link("<visual name=\"v\">" + pose + whole_geometry + "</visual>"), in_link("<collision name=\"c\">" + pose + whole_geometry + "</collision>")})
@@ -110,7 +119,7 @@ std::string text_of(const std::filesystem::path &file)
 
 }
 
-TEST_CASE("the documents of the comparisons that hold every element and a chain are delivered", "[sdf][instruction]")
+TEST_CASE("the documents of the comparisons that hold every element, a chain and a frame are delivered", "[sdf][instruction]")
 {
     const sdf_reading out = read_sdf(everything, setups().back());
     REQUIRE(out.sink.links.size() == 1);
@@ -119,6 +128,7 @@ TEST_CASE("the documents of the comparisons that hold every element and a chain 
     CHECK(out.sink.extensions.size() == 6);
     CHECK(coded(out, diagnostic_code::unknown_element, "<gravty>") == 1);
     CHECK(read_sdf(chained).sink.links.size() == 2);
+    CHECK(read_sdf(framed).sink.frames.size() == 4);
 }
 
 TEST_CASE("a processing instruction named like an element is not taken for it", "[sdf][instruction]")
@@ -154,6 +164,7 @@ TEST_CASE("an instruction alone does not stand for the element it is named like"
     CHECK(read_sdf("<?sdf version=\"1.12\"?>").errors > 0);
     CHECK(coded(read_sdf(in_sdf("<?model name=\"arm\"?>")), diagnostic_code::missing_required_field) == 1);
     CHECK(coded(read_sdf(in_model("<?link name=\"base\"?>")), diagnostic_code::no_links) == 1);
+    CHECK(read_sdf(in_model("<?frame name=\"tool\"?><link name=\"base\"/>")).sink.frames.size() == 2);
     CHECK(coded(read_sdf(in_link("<visual name=\"v\"><?geometry?></visual>")), diagnostic_code::missing_geometry) == 1);
     for(const char *body : {"<?plugin name=\"p\"?>", "<?sensor name=\"s\"?>", "<?include?>", "<?joint?>", "<?inertial?>"})
         CHECK(read_sdf(in_link(body)).records.empty());

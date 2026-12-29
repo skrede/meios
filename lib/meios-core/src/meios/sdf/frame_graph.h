@@ -80,8 +80,8 @@ private:
     bool check_reach(const std::vector<sdf_frame_edge> &edges, const sdf_input &in) const;
 };
 
-// Looks up every frame that the model, the poses of its nodes and those of the given visuals and collisions name. Empty
-// after a refusal.
+// Looks up every frame that the model, its named frames, the poses of its nodes and those of the given visuals and
+// collisions name. Empty after a refusal.
 std::optional<sdf_frame_edges> find_sdf_edges(const sdf_frame_graph &graph, const std::vector<pugi::xml_node> &parts, const sdf_input &in);
 
 // The frame that a pose names, which has to be one of the graph, or the other one given where it names none.

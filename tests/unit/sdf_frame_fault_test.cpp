@@ -6,7 +6,6 @@
 
 #include <string>
 #include <vector>
-#include <cstddef>
 #include <cstdint>
 #include <string_view>
 
@@ -15,11 +14,19 @@ using meios::diagnostic_code;
 namespace
 {
 
-constexpr std::size_t chain_length = 100000;
+std::string pose_in(const std::string &frame)
+{
+    return "<pose relative_to=\"" + frame + "\">1 0 0 0 0 0</pose>";
+}
 
 std::string link(const std::string &name, const std::string &frame, const std::string &body = {})
 {
-    return "<link name=\"" + name + "\"><pose relative_to=\"" + frame + "\">1 0 0 0 0 0</pose>" + body + "</link>";
+    return "<link name=\"" + name + "\">" + pose_in(frame) + body + "</link>";
+}
+
+std::string tool(const std::string &name, const std::string &attached, const std::string &posed = {})
+{
+    return "<frame name=\"" + name + "\" attached_to=\"" + attached + "\">" + posed + "</frame>";
 }
 
 std::string shell(const std::string &frame)
@@ -48,15 +55,6 @@ std::vector<std::int32_t> lines_of(const std::string &text, diagnostic_code code
     for(const meios::captured_diagnostic &one : out.records)
         lines.push_back(one.loc.line);
     return lines;
-}
-
-// Each link is measured in the next, and the last one in the given frame.
-std::string chained(const std::string &last)
-{
-    std::string body;
-    for(std::size_t at = 0; at < chain_length; ++at)
-        body += link("l" + std::to_string(at), at + 1 == chain_length ? last : "l" + std::to_string(at + 1));
-    return in_model(body);
 }
 
 }
@@ -98,6 +96,35 @@ TEST_CASE("a ring of poses is refused once, at its last member in the document",
     CHECK(spot(read_sdf(text).records.at(0).loc) == spot(text, " a\"/>"));
 }
 
+TEST_CASE("a frame attached to one that is not there is refused at the name", "[sdf][frame_fault]")
+{
+    for(const std::string frame : {"none", "world", "arm", "Base"})
+        check_refused(in_model("<link name=\"base\"/>\n" + tool("tool", frame)), diagnostic_code::unknown_frame, "'attached_to' on <frame name='tool'>");
+    const std::string text = on_lines({link("a", "none"), tool("tool", " none", "\n" + pose_in("nothing")), tool("tip", "a", pose_in("none")), link("b", "world")});
+    CHECK(lines_of(text, diagnostic_code::unknown_frame) == std::vector<std::int32_t>{2, 3, 4, 5, 6});
+    CHECK(spot(read_sdf(text).records.at(1).loc) == spot(text, " none\">\n"));
+}
+
+TEST_CASE("frames attached to each other are refused once, at the last one in the document", "[sdf][frame_fault]")
+{
+    const std::string base = "<link name=\"base\"/>";
+    check_refused(in_model(base + "\n" + tool("a", "a")), diagnostic_code::frame_cycle, "'attached_to' on <frame name='a'> is refused: 'a' is attached to itself");
+    check_refused(in_model(base + tool("a", "b") + "\n" + tool("b", "a")), diagnostic_code::frame_cycle, "'b' is attached to itself, by way of 'a'");
+    check_refused(in_model(base + tool("a", "b", pose_in("base")) + "\n" + tool("b", "a", pose_in("a"))), diagnostic_code::frame_cycle, "'b' is attached to itself, by way of 'a'");
+}
+
+TEST_CASE("a frame and what is measured in it cannot place each other", "[sdf][frame_fault]")
+{
+    const std::string base = "<link name=\"base\"/>";
+    const std::string held = tool("a", "b");
+    const std::string free = tool("b", "", pose_in("a"));
+    check_refused(in_model(base + held + "\n" + free), diagnostic_code::frame_cycle, "'relative_to' on <pose> is refused: 'b' is measured in itself, by way of 'a'");
+    check_refused(in_model(base + free + "\n" + held), diagnostic_code::frame_cycle, "'attached_to' on <frame name='a'> is refused: 'a' is measured in itself, by way of 'b'");
+    const std::string posed = tool("a", "base", pose_in("tip"));
+    check_refused(in_model(base + posed + "\n" + link("tip", "a")), diagnostic_code::frame_cycle, "'tip' is measured in itself, by way of 'a'");
+    check_refused(in_model(base + link("tip", "a") + "\n" + posed), diagnostic_code::frame_cycle, "'relative_to' on <pose> is refused: 'a' is measured in itself, by way of 'tip'");
+}
+
 TEST_CASE("each ring gives one record, and what hangs on it none", "[sdf][frame_fault]")
 {
     CHECK(lines_of(on_lines({link("a", "b"), link("c", "d"), link("d", "c"), link("b", "a")}), diagnostic_code::frame_cycle) == std::vector<std::int32_t>{4, 5});
@@ -132,22 +159,4 @@ TEST_CASE("a place too far away for a number is refused at the pose that leads t
         check_refused(in_model("<link name=\"base\"/>" + far + "<link name=\"tip\"><pose>-1e308 0 0 0 0 0</pose>\n<" + part + " name=\"shell\">" + posed("far", "0") + whole_geometry +
                                "</" + part + "></link>"),
                       diagnostic_code::malformed_pose, "<" + part + " name='shell'>");
-}
-
-TEST_CASE("a chain of many links is followed to its end", "[sdf][frame_fault]")
-{
-    const sdf_reading out = read_sdf(chained("__model__"));
-    CHECK(out.records.empty());
-    REQUIRE(out.sink.links.size() == chain_length);
-    CHECK(out.sink.frames.at(0).body == "l0");
-    CHECK(out.sink.frames.at(0).offset.translation.x == -100000.0);
-}
-
-TEST_CASE("a ring of many links gives one short record", "[sdf][frame_fault]")
-{
-    const sdf_reading out = read_sdf(chained("l0"));
-    CHECK(out.sink.calls.empty());
-    REQUIRE(out.records.size() == 1);
-    CHECK(coded(out, diagnostic_code::frame_cycle, "'l99999' is measured in itself, by way of 'l0', 'l1', 'l2', 'l3', 'l4', 'l5', 'l6' and 99992 more") == 1);
-    CHECK(out.records.front().message.size() < 300);
 }

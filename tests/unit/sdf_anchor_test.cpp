@@ -57,6 +57,13 @@ TEST_CASE("content of a link belongs to the link", "[sdf][extension]")
     check_silent_on_foreign(out);
 }
 
+TEST_CASE("content of a named frame belongs to the frame", "[sdf][extension]")
+{
+    const sdf_reading out = read_sdf(in_model("<link name=\"base\"/><frame name=\"tool\" sim:a=\"1\"><sim:b/><pose sim:c=\"1\"/></frame>"));
+    CHECK(placed(out) == anchors{"a @ frame:tool:0:", "b @ frame:tool:0:", "c @ frame:tool:0:pose"});
+    CHECK(out.records.empty());
+}
+
 TEST_CASE("content of an inertial belongs to the inertial under the name of its link", "[sdf][extension]")
 {
     const sdf_reading out = read_sdf(in_link(weighed(" sim:a=\"1\"", "<sim:b/>", "<density>7800</density><sim:c/><pose sim:d=\"1\"/>")));

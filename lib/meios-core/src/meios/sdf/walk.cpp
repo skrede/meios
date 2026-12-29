@@ -40,7 +40,7 @@ public:
             , m_names()
             , m_scopes()
             , m_open()
-            , m_walked{{}, {}, {}, true}
+            , m_walked{{}, {}, {}, {}, true}
     {
     }
 

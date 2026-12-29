@@ -1,0 +1,6 @@
+<sdf version="1.12">
+  <model name="frame_attached_to_unknown">
+    <link name="base"/>
+    <frame name="tool" attached_to="arm"/>
+  </model>
+</sdf>

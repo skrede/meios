@@ -1,0 +1,6 @@
+<sdf version="1.12">
+  <model name="frame_named_like_link">
+    <link name="base"/>
+    <frame name="base"/>
+  </model>
+</sdf>

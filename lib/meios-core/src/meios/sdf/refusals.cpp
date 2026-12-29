@@ -42,7 +42,6 @@ constexpr refused_name refused_names[] = {
         {"model", "model_state", false, "it sets the model to another state than the one it is declared in"},
         {"model", "gripper", false, "the bodies a gripper takes hold of are not modeled"},
         {"model", "joint", false, "joints are not read, and without them the links would come apart"},
-        {"model", "frame", false, "frames are not read, and a pose may be measured in one"},
         {"model", "static", true, "it is not false, and a model fixed to the world is not modeled"},
         {"link", "kinematic", true, "it is not false, and a link that no force moves is not modeled"},
 };
@@ -96,8 +95,8 @@ void check_sdf_refused_attributes(pugi::xml_node element, const sdf_input &in, b
             refuse_sdf_attribute(element, automatic, diagnostic_code::unsupported_construct, "it is not false, and an inertia computed from the shapes is not supported", in, ok);
     }
     if(name == "model" && !trim_xml_space(element.attribute("placement_frame").value()).empty())
-        refuse_sdf_attribute(element, element.attribute("placement_frame"), diagnostic_code::unsupported_construct, "it places the model by one of its frames, which are not read", in,
-                             ok);
+        refuse_sdf_attribute(element, element.attribute("placement_frame"), diagnostic_code::unsupported_construct,
+                             "it places the model by one of its frames, and this reader places a model by its own frame only", in, ok);
 }
 
 }

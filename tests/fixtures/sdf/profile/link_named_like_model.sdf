@@ -1,0 +1,5 @@
+<sdf version="1.12">
+  <model name="link_named_like_model">
+    <link name="link_named_like_model"/>
+  </model>
+</sdf>

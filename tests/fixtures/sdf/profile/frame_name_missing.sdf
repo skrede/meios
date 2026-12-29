@@ -1,0 +1,6 @@
+<sdf version="1.12">
+  <model name="frame_name_missing">
+    <link name="base"/>
+    <frame/>
+  </model>
+</sdf>

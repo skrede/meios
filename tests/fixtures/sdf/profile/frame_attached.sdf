@@ -1,0 +1,11 @@
+<sdf version="1.12">
+  <model name="frame_attached">
+    <link name="base"/>
+    <link name="arm">
+      <pose>0 0 10 0 0 0</pose>
+    </link>
+    <frame name="tool" attached_to="arm">
+      <pose relative_to="base">1 0 10 0 0 0</pose>
+    </frame>
+  </model>
+</sdf>

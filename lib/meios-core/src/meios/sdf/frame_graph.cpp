@@ -55,27 +55,28 @@ followed outward(const std::vector<sdf_frame_edge> &edges)
     return out;
 }
 
-std::string ring_text(const std::vector<sdf_frame_node> &nodes, const ring &members)
+std::string ring_text(const std::vector<sdf_frame_node> &nodes, const ring &members, const std::string &relation)
 {
-    std::string text = "the pose of '" + std::string(nodes[members.front()].name) + "' is measured in itself";
+    std::string text = '\'' + std::string(nodes[members.front()].name) + "' is " + relation + " itself";
     for(std::size_t at = 1; at < std::min(members.size(), most_named); ++at)
         text += (at == 1 ? ", by way of '" : ", '") + std::string(nodes[members[at]].name) + '\'';
     return members.size() > most_named ? text + " and " + std::to_string(members.size() - most_named) + " more" : text;
 }
 
-// Reports each ring once, at its last member in the document, and the rings in document order.
-void refuse_rings(const std::vector<sdf_frame_node> &nodes, const std::vector<sdf_frame_edge> &edges, std::vector<ring> rings, const sdf_input &in)
+// Reports each ring once, at its last member in the document, and the rings in document order. False where there is one.
+bool check_rings(const std::vector<sdf_frame_node> &nodes, const std::vector<sdf_frame_edge> &edges, std::vector<ring> rings, const std::string &relation, const sdf_input &in)
 {
     const auto offset = [&edges](std::size_t at) { return edges[at].element.offset_debug(); };
     for(ring &one : rings)
         std::ranges::rotate(one, std::ranges::max_element(one, {}, offset));
     std::ranges::sort(rings, {}, [&offset](const ring &one) { return offset(one.front()); });
-    bool unused = true;
+    bool ok = true;
     for(const ring &one : rings)
     {
         const sdf_frame_edge &last = edges[one.front()];
-        refuse_sdf_attribute(last.element, last.attribute, diagnostic_code::frame_cycle, ring_text(nodes, one), in, unused);
+        refuse_sdf_attribute(last.element, last.attribute, diagnostic_code::frame_cycle, ring_text(nodes, one, relation), in, ok);
     }
+    return ok;
 }
 
 bool is_identity(const authored_pose<double> &written)
@@ -110,13 +111,13 @@ std::optional<std::size_t> sdf_frame_graph::find(std::string_view name) const
 
 bool sdf_frame_graph::resolve(const sdf_frame_edges &edges, const sdf_input &in)
 {
-    const followed poses = outward(edges.measured);
-    if(!poses.rings.empty())
-    {
-        refuse_rings(m_nodes, edges.measured, poses.rings, in);
+    const followed attachments = outward(edges.attached);
+    if(!check_rings(m_nodes, edges.attached, attachments.rings, "attached to", in))
         return false;
-    }
-    for(const std::size_t at : outward(edges.attached).order)
+    const followed poses = outward(edges.measured);
+    if(!check_rings(m_nodes, edges.measured, poses.rings, "measured in", in))
+        return false;
+    for(const std::size_t at : attachments.order)
         m_body[at] = edges.attached[at].to ? m_body[*edges.attached[at].to] : at;
     for(const std::size_t at : poses.order)
         measure(at, edges.measured[at].to.value_or(at));

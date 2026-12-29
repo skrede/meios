@@ -1,0 +1,6 @@
+<sdf version="1.12">
+  <model name="frame_name_reserved">
+    <link name="base"/>
+    <frame name="world"/>
+  </model>
+</sdf>
