@@ -19,6 +19,7 @@ struct sdf_recorder
     std::vector<meios::robot_info> robots;
     std::vector<meios::extension> extensions;
     std::vector<meios::floating_root<double>> floating_roots;
+    std::vector<meios::loop_constraint<double>> loops;
 
     void on_robot(const meios::robot_info &robot)
     {
@@ -58,6 +59,12 @@ struct sdf_recorder
     void on_floating_root(const meios::floating_root<double> &item)
     {
         floating_roots.push_back(item);
+    }
+
+    void on_loop(const meios::loop_constraint<double> &item)
+    {
+        calls.push_back("loop " + item.joint);
+        loops.push_back(item);
     }
 
     void finish()

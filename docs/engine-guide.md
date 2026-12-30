@@ -232,9 +232,9 @@ declares a callback for them:
 | `on_floating_root` | `meios::floating_root<double>` | `meios::takes_floating_roots` |
 | `on_loop` | `meios::loop_constraint<double>` | `meios::takes_loops` |
 
-A URDF load fills only the extensions. The SDF reader fills those, the
-[frames](#the-joints-and-frames-of-an-sdf-document) and the [floating roots](#where-a-free-body-starts). No
-reader fills the loop constraints, which only a model you build yourself can hold.
+A URDF load fills only the extensions. The SDF reader fills all four: those, the
+[frames](#the-joints-and-frames-of-an-sdf-document), the [floating roots](#where-a-free-body-starts) and the
+[loop constraints](sdf-profile.md#loops), one for each joint that closes a loop.
 
 Each is optional. A sink declaring none of them still satisfies `model_sink`, compiles unchanged and
 receives the five callbacks it has. The callbacks are found by name and parameter type at compile

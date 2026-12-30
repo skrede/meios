@@ -18,6 +18,7 @@
 #include "meios/records/robot_info.h"
 #include "meios/records/authored_pose.h"
 #include "meios/records/floating_root.h"
+#include "meios/records/loop_constraint.h"
 
 #include "meios/detail/text_location.h"
 
@@ -60,6 +61,7 @@ struct sdf_records
     std::vector<frame<double>> frames;
     std::vector<extension> extensions;
     std::vector<floating_root<double>> floating_roots;
+    std::vector<loop_constraint<double>> loops;
 };
 
 // Reports what the caller may lower: a repeated attribute, a second root, text after the root, a comment inside a value.

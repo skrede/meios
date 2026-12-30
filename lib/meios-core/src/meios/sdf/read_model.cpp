@@ -1,4 +1,5 @@
 #include "walk.h"
+#include "loops.h"
 #include "collector.h"
 #include "re_express.h"
 #include "read_joint.h"
@@ -24,6 +25,7 @@
 #include <cstddef>
 #include <utility>
 #include <optional>
+#include <algorithm>
 
 namespace meios::detail
 {
@@ -91,6 +93,16 @@ std::vector<pugi::xml_node> parts_of(const sdf_walked &walked)
     return out;
 }
 
+// Marks the joints that close a loop and puts them behind those that hold a link, so that a sink that builds the tree has both
+// links of each by then.
+void settle_loops(const sdf_frame_graph &graph, const sdf_joint_graph &tree, sdf_records &read)
+{
+    for(joint<double> &one : read.joints)
+        one.closes_loop = tree.closes_loop(graph.find(one.name).value());
+    std::stable_partition(read.joints.begin(), read.joints.end(), [](const joint<double> &one) { return !one.closes_loop; });
+    read.loops = sdf_loops(graph, tree, read.joints);
+}
+
 // Brings the joints, and what the links hold, to where the frames lead. False after a refusal, which leaves the records half
 // done.
 bool settle_frames(const sdf_walked &walked, std::vector<sdf_frame_node> nodes, sdf_records &read, const sdf_input &in)
@@ -107,6 +119,7 @@ bool settle_frames(const sdf_walked &walked, std::vector<sdf_frame_node> nodes, 
     const bool joined                                       = place_sdf_joints(graph, tree, read.joints, in);
     if(!place_sdf_parts(graph, tree, walked.links, read.links, in) || !joined || !frames || !roots)
         return false;
+    settle_loops(graph, tree, read);
     read.frames         = std::move(*frames);
     read.floating_roots = std::move(*roots);
     // Comes after the links of the document, so that each of those keeps its place.
@@ -124,7 +137,7 @@ std::optional<sdf_records> read_sdf_model(pugi::xml_node root, const sdf_input &
         return std::nullopt;
     if(!walked.model)
         return refuse_sdf(root, diagnostic_code::missing_required_field, "<sdf> holds no <model>", in);
-    sdf_records read{{walked.model.attribute("name").value(), std::nullopt}, {}, {}, {}, {}, {}};
+    sdf_records read{{walked.model.attribute("name").value(), std::nullopt}, {}, {}, {}, {}, {}, {}};
     std::vector<sdf_frame_node> nodes{{"__model__", frame_kind::model, walked.model, {}}};
     bool ok = read_sdf_pose(walked.model, nodes.front().authored, in);
     if(walked.links.empty())

@@ -1,5 +1,6 @@
 #include "walk.h"
 #include "joint_graph.h"
+#include "joint_rings.h"
 
 #include "meios/urdf/urdf_detail.h"
 
@@ -19,7 +20,8 @@ namespace meios::detail
 {
 
 sdf_joint_graph::sdf_joint_graph(const sdf_frame_graph &frames)
-        : m_frames(frames)
+        : m_closing(frames.world() + 1, false)
+        , m_frames(frames)
         , m_joined(frames.world() + 1)
         , m_parent(frames.world() + 1)
 {
@@ -28,12 +30,14 @@ sdf_joint_graph::sdf_joint_graph(const sdf_frame_graph &frames)
 
 bool sdf_joint_graph::resolve(const sdf_input &in)
 {
-    const std::vector<sdf_frame_node> &nodes = m_frames.nodes();
-    bool ok                                  = true;
-    for(std::size_t at = 0; at < nodes.size(); ++at)
-        if(nodes[at].kind == frame_kind::joint)
-            ok = join(at, in) && ok;
-    return ok;
+    const std::vector<sdf_joint_ends> joints = all_ends();
+    std::vector<sdf_joint_ends> aside;
+    for(const sdf_joint_ends &one : joints)
+        if(one.parent != one.child && !hold(one))
+            aside.push_back(one);
+    for(const sdf_joint_ends &one : aside)
+        m_closing[one.joint] = set_of(one.parent) == set_of(one.child);
+    return check(joints, in);
 }
 
 std::optional<std::size_t> sdf_joint_graph::parent_joint(std::size_t link) const
@@ -41,9 +45,25 @@ std::optional<std::size_t> sdf_joint_graph::parent_joint(std::size_t link) const
     return m_parent[link];
 }
 
+bool sdf_joint_graph::closes_loop(std::size_t joint) const
+{
+    return m_closing[joint];
+}
+
 std::size_t sdf_joint_graph::frame_of(std::size_t link) const
 {
     return m_parent[link].value_or(link);
+}
+
+std::vector<sdf_joint_ends> sdf_joint_graph::all_ends() const
+{
+    const std::vector<sdf_frame_node> &nodes = m_frames.nodes();
+    const auto linked                        = [&](std::size_t joint, const char *end) { return m_frames.body(sdf_joint_end(m_frames, nodes[joint].element, end)); };
+    std::vector<sdf_joint_ends> out;
+    for(std::size_t at = 0; at < nodes.size(); ++at)
+        if(nodes[at].kind == frame_kind::joint)
+            out.push_back({at, linked(at, "parent"), linked(at, "child")});
+    return out;
 }
 
 // Halves the path as it goes, so that a chain of any length stays cheap to follow.
@@ -57,28 +77,50 @@ std::size_t sdf_joint_graph::set_of(std::size_t link)
     return link;
 }
 
-// A refused joint joins nothing, so that no later one is refused because of it.
-bool sdf_joint_graph::join(std::size_t joint, const sdf_input &in)
+// Never lets a joint hold a link in the tree it leads from, so the joints that hold links form no ring.
+bool sdf_joint_graph::hold(const sdf_joint_ends &one)
 {
-    const pugi::xml_node element = m_frames.nodes()[joint].element;
-    const std::size_t parent     = m_frames.body(sdf_joint_end(m_frames, element, "parent"));
-    const std::size_t child      = m_frames.body(sdf_joint_end(m_frames, element, "child"));
-    const auto named             = [this](std::size_t at) { return sdf_named(m_frames.nodes()[at].element); };
-    const auto refuse            = [&](diagnostic_code code, const std::string &fault)
-    {
-        bool ok = true;
-        report_structural(in.ctx, in.at(element), code, named(joint) + ' ' + fault, ok);
-        return ok;
-    };
-    if(parent == child)
-        return refuse(diagnostic_code::unsupported_construct, "has both ends on " + named(child) + ", and joins nothing");
-    if(set_of(parent) == set_of(child))
-        return refuse(diagnostic_code::link_on_cycle, "closes a loop at " + named(child) + ", and only joints that form no loop are read");
-    if(m_parent[child])
-        return refuse(diagnostic_code::multiple_parents, "holds " + named(child) + ", which " + named(*m_parent[child]) + " holds already");
-    m_joined[set_of(child)] = set_of(parent);
-    m_parent[child]         = joint;
+    const std::size_t above = set_of(one.parent);
+    const std::size_t below = set_of(one.child);
+    if(above == below || m_parent[one.child])
+        return false;
+    m_joined[below]     = above;
+    m_parent[one.child] = one.joint;
     return true;
+}
+
+bool sdf_joint_graph::check(const std::vector<sdf_joint_ends> &joints, const sdf_input &in) const
+{
+    std::optional<std::vector<bool>> on_ring;
+    bool ok = true;
+    for(const sdf_joint_ends &one : joints)
+        if(one.parent == one.child)
+            report_structural(in.ctx, in.at(m_frames.nodes()[one.joint].element), diagnostic_code::unsupported_construct,
+                              named(one.joint) + " has both ends on " + named(one.child) + ", and joins nothing", ok);
+        else if(m_parent[one.child] != one.joint && !m_closing[one.joint])
+        {
+            if(!on_ring)
+                on_ring = sdf_joints_on_rings(m_joined.size(), joints);
+            refuse_second_parent(one, *on_ring, in);
+            ok = false;
+        }
+    return ok;
+}
+
+// Says how to cut a ring where the joint enters it, and does not promise that the document is whole then.
+void sdf_joint_graph::refuse_second_parent(const sdf_joint_ends &one, const std::vector<bool> &on_ring, const sdf_input &in) const
+{
+    const std::size_t holder = m_parent[one.child].value();
+    std::string fault        = named(one.joint) + " holds " + named(one.child) + ", which " + named(holder) + " holds already, and closes no loop that could be cut there";
+    if(on_ring[holder])
+        fault += "; to cut the ring of joints through " + named(one.child) + " at " + named(holder) + " instead, write " + named(one.joint) + " before " + named(holder);
+    bool unused = true;
+    report_structural(in.ctx, in.at(m_frames.nodes()[one.joint].element), diagnostic_code::multiple_parents, fault, unused);
+}
+
+std::string sdf_joint_graph::named(std::size_t at) const
+{
+    return sdf_named(m_frames.nodes()[at].element);
 }
 
 }

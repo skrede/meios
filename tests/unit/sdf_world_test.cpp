@@ -42,6 +42,15 @@ sdf_reading read_whole(const std::string &text)
     return out;
 }
 
+// The one loop of a document that has no fault.
+std::string closing(const std::string &text)
+{
+    const sdf_reading out = read_whole(text);
+    REQUIRE(out.sink.loops.size() == 1);
+    const meios::loop_constraint<double> &found = out.sink.loops.front();
+    return found.joint + " of " + found.parent + " and " + found.child;
+}
+
 // Of the only visual in the first link, for a sink that knows of the first joint and nothing of frames.
 placement first_visual(const sdf_reading &out)
 {
@@ -121,16 +130,17 @@ TEST_CASE("the link of the world is empty and stands at the first parent that na
     CHECK(spot(world.origin_loc.value()) == "2:" + std::to_string(joint("first", "", "base").find("parent>") + 1));
 }
 
-TEST_CASE("the world holds each tree by one joint", "[sdf][world]")
+TEST_CASE("the world holds each tree by the first joint that leads to it, and a second one closes a loop", "[sdf][world]")
 {
     const std::string links = link("a") + link("b") + link("c");
     const std::string first = links + joint("anchor", "world", "a");
-    const sdf_reading out   = read_whole(first + joint("elbow", "a", "b") + joint("stand", "world", "c"));
+    const std::string elbow = joint("elbow", "a", "b");
+    const sdf_reading out   = read_whole(first + elbow + joint("stand", "world", "c"));
     CHECK(std::ranges::count(out.sink.links, "world", &meios::link<double>::name) == 1);
-    CHECK(out.sink.floating_roots.empty());
-    check_refused(in_model(first + "\n" + joint("again", "world", "a")), diagnostic_code::link_on_cycle, "<joint name='again'> closes a loop at <link name='a'>");
-    check_refused(in_model(first + joint("elbow", "a", "b") + "\n" + joint("brace", "world", "b")), diagnostic_code::link_on_cycle, "<joint name='brace'> closes a loop");
-    check_refused(in_model(first + joint("stand", "world", "b") + "\n" + joint("elbow", "a", "b")), diagnostic_code::link_on_cycle, "<joint name='elbow'> closes a loop");
+    CHECK((out.sink.floating_roots.empty() && out.sink.loops.empty()));
+    CHECK(closing(first + joint("again", "world", "a")) == "again of world and a");
+    CHECK(closing(first + elbow + joint("brace", "world", "b")) == "brace of world and b");
+    CHECK(closing(first + joint("stand", "world", "b") + elbow) == "elbow of a and b");
     check_refused(in_model(first + "\n" + joint("elbow", "b", "a")), diagnostic_code::multiple_parents, "<joint name='elbow'> holds <link name='a'>");
 }
 

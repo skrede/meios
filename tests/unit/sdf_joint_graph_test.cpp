@@ -1,6 +1,7 @@
 #include "sdf_tree.h"
 #include "sdf_fixture.h"
 #include "sdf_refused.h"
+#include "sdf_joint_text.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -14,18 +15,11 @@ using meios::diagnostic_code;
 namespace
 {
 
-constexpr std::size_t many = 100000;
-
 const std::string base = "<link name=\"base\"/>";
 
 std::string pose_in(const std::string &frame)
 {
     return "<pose relative_to=\"" + frame + "\">1 0 0 0 0 0</pose>";
-}
-
-std::string link(const std::string &name, const std::string &body = {})
-{
-    return "<link name=\"" + name + "\">" + body + "</link>";
 }
 
 std::string tool(const std::string &attached, const std::string &body = {})
@@ -39,27 +33,19 @@ std::string joint(const std::string &name, const std::string &parent, const std:
     return "<joint name=\"" + name + "\" type=\"fixed\">" + posed + "<parent>" + parent + "</parent>\n<child>" + child + "</child></joint>";
 }
 
-std::string on_one_line(const std::string &name, const std::string &parent, const std::string &child)
-{
-    return "<joint name=\"" + name + "\" type=\"fixed\"><parent>" + parent + "</parent><child>" + child + "</child></joint>";
-}
-
 // Hangs the link of the second number on the one before the first number, or on the base before the first of all.
 std::string holding(std::size_t after, std::size_t held)
 {
     return on_one_line("j" + std::to_string(held), after == 0 ? "base" : "n" + std::to_string(after - 1), "n" + std::to_string(held));
 }
 
-std::vector<std::int32_t> lines_of(const std::string &text, diagnostic_code code)
+std::vector<std::int32_t> second_parents(const std::string &words)
 {
-    CAPTURE(text);
-    const sdf_reading out = read_sdf(text);
+    CAPTURE(words);
+    const sdf_reading out = read_sdf(joined(words));
     CHECK(out.sink.calls.empty());
-    CHECK(coded(out, code) == out.records.size());
-    std::vector<std::int32_t> lines;
-    for(const meios::captured_diagnostic &one : out.records)
-        lines.push_back(one.loc.line);
-    return lines;
+    CHECK(coded(out, diagnostic_code::multiple_parents) == out.records.size());
+    return lines_of(out);
 }
 
 }
@@ -106,20 +92,16 @@ TEST_CASE("a joint measured elsewhere may hold the link that is measured in it",
     CHECK(out.sink.frames.at(2).offset.translation.x == 1.0);
 }
 
-TEST_CASE("the last joint of a loop is refused", "[sdf][joint_graph]")
+TEST_CASE("the last joint of a loop closes it", "[sdf][joint_graph]")
 {
-    const std::string links = link("a") + link("b") + link("c");
-    const std::string pair  = on_one_line("ab", "a", "b") + on_one_line("bc", "b", "c");
-    check_refused(in_model(links + pair + "\n" + on_one_line("ca", "c", "a")), diagnostic_code::link_on_cycle, "<joint name='ca'> closes a loop");
-    check_refused(in_model(links + pair + "\n" + on_one_line("ac", "a", "c")), diagnostic_code::link_on_cycle, "<joint name='ac'> closes a loop");
-    check_refused(in_model(links + on_one_line("ab", "a", "b") + "\n" + on_one_line("again", "a", "b")), diagnostic_code::link_on_cycle, "<joint name='again'> closes a loop");
-    check_refused(in_model(links + on_one_line("ab", "a", "b") + "\n" + on_one_line("ba", "b", "a")), diagnostic_code::link_on_cycle, "<joint name='ba'> closes a loop");
+    for(const std::string words : {"ab bc ca", "ab bc ac", "ab1 ab2", "ab ba"})
+        CHECK(cut_of(words).closing == names{words.substr(words.rfind(' ') + 1)});
 }
 
-TEST_CASE("a refused loop withdraws the claim to a valid topology and no other", "[sdf][joint_graph]")
+TEST_CASE("a refused second parent withdraws the claim to a valid topology and no other", "[sdf][joint_graph]")
 {
-    const sdf_reading out = read_sdf(in_model(link("a") + link("b") + on_one_line("ab", "a", "b") + on_one_line("ba", "b", "a")));
-    CHECK(coded(out, diagnostic_code::link_on_cycle) == 1);
+    const sdf_reading out = read_sdf(in_model(link("a") + link("b") + link("c") + on_one_line("ab", "a", "b") + on_one_line("cb", "c", "b")));
+    CHECK(coded(out, diagnostic_code::multiple_parents) == 1);
     CHECK(out.claims == (meios::all_claims & ~meios::completeness::topology_valid));
 }
 
@@ -127,15 +109,14 @@ TEST_CASE("a second parent of a link is refused at the later joint", "[sdf][join
 {
     const std::string links = link("a") + link("b") + link("c");
     const std::string text  = in_model(links + on_one_line("ab", "a", "b") + "\n" + on_one_line("cb", "c", "b"));
-    check_refused(text, diagnostic_code::multiple_parents, "<joint name='cb'> holds <link name='b'>, which <joint name='ab'> holds already");
+    check_refused(text, diagnostic_code::multiple_parents, "<joint name='cb'> holds <link name='b'>, which <joint name='ab'> holds already, and closes no loop");
 }
 
 TEST_CASE("a refused joint is no reason to refuse a later one", "[sdf][joint_graph]")
 {
-    const std::string links = link("a") + link("b") + link("c") + link("d");
-    const std::string first = links + on_one_line("ab", "a", "b") + "\n" + on_one_line("cb", "c", "b");
-    CHECK(lines_of(in_model(first + "\n" + on_one_line("ac", "a", "c")), diagnostic_code::multiple_parents) == std::vector<std::int32_t>{2});
-    CHECK(lines_of(in_model(first + "\n" + on_one_line("db", "d", "b")), diagnostic_code::multiple_parents) == std::vector<std::int32_t>{2, 3});
+    CHECK(cut_of("ab cb ac").closing == names{"cb"});
+    CHECK(second_parents("ab cb ad") == std::vector<std::int32_t>{3});
+    CHECK(second_parents("ab cb db") == std::vector<std::int32_t>{3, 4});
 }
 
 TEST_CASE("a joint with both ends on one link is refused", "[sdf][joint_graph]")
@@ -164,7 +145,7 @@ TEST_CASE("a chain of many joints is followed to its end, for each joint that ha
     CHECK(out.sink.joints.back().parent == "n49999");
 }
 
-TEST_CASE("the joint that closes a long loop is refused alone", "[sdf][joint_graph]")
+TEST_CASE("the joint that closes a long loop is the only one that closes any", "[sdf][joint_graph]")
 {
     std::string links = base;
     std::string joints;
@@ -173,8 +154,7 @@ TEST_CASE("the joint that closes a long loop is refused alone", "[sdf][joint_gra
         links += link("n" + std::to_string(at));
         joints += holding(at, at);
     }
-    const sdf_reading out = read_sdf(in_model(links + joints + on_one_line("last", "n99999", "base")));
-    CHECK(out.sink.calls.empty());
-    CHECK(out.records.size() == 1);
-    CHECK(coded(out, diagnostic_code::link_on_cycle, "<joint name='last'> closes a loop") == 1);
+    const cut found = cut_of(read_sdf(in_model(links + joints + on_one_line("last", "n99999", "base"))));
+    CHECK(found.closing == names{"last"});
+    CHECK(found.floating == names{"base"});
 }

@@ -8,7 +8,7 @@ test holds that table to what the reader does.
 The reader takes one model: its links with their inertials, visuals, collisions, friction and sensors, each
 inertial, visual and collision at its place in the link, its [joints](#joints) with one axis or none, those that
 [follow another one](#mimic) included, its [named frames](#named-frames), and the poses of the model, its links, joints and
-frames as they are written. A pose may be measured in
+frames as they are written. The joints may form [loops](#loops). A pose may be measured in
 [any link, joint or named frame of the model](#the-frame-a-pose-is-measured-in). A robot may be
 [joined to the world](#a-robot-joined-to-the-world). As in URDF, what a link holds is
 [expressed in the frame of the joint that holds it](#the-frame-a-record-is-expressed-in). **A document is refused if a joint of
@@ -142,9 +142,10 @@ int main()
 
 The sink gets `on_robot`, then an `on_link` per link, then an `on_joint` per joint, then an `on_frame`
 for the model and one per link, joint and named frame, then an `on_extension` per extension, then an `on_floating_root` per
-[link that nothing holds](#links-that-nothing-holds), each in document order, then
-`finish`. A joint may stand before its links in the document, but always arrives after them. The reader does not call
-`on_material`. `on_frame`, `on_extension` and `on_floating_root` are optional: for a sink without one
+[link that nothing holds](#links-that-nothing-holds), then an `on_loop` per [loop](#loops), each in document order, then
+`finish`. Of the joints, those that close a loop come last. A joint may stand before its links in the document, but always
+arrives after them. The reader does not call
+`on_material`. `on_frame`, `on_extension`, `on_floating_root` and `on_loop` are optional: for a sink without one
 of them, an `undelivered_data` record at `level::info`, without a line, says how many did not arrive. For floating roots it is
 [a warning if a place is lost](#links-that-nothing-holds).
 
@@ -179,7 +180,7 @@ ends the read:
    `<parent>`, the `<child>` and the `expressed_in` of each joint.
 7. What each joint and named frame is attached to.
 8. The place of each link, joint and named frame in the model.
-9. Joints with both ends on one link, loops, and second parents.
+9. Joints with both ends on one link, and second parents that close no loop.
 10. The place of each joint, free link, inertial, visual and collision, and the `offset` of each frame.
 
 Stages 4 to 10 go on after a fault and report every one they find. An unknown name ends the read at stage 6, so a cycle,
@@ -293,7 +294,7 @@ If the `offset` of a frame is too large for a number, because a link stands too 
 
 ### Joints
 
-A `<joint>` holds its child link on its parent link. These types are read:
+A `<joint>` holds its child link on its parent link, unless it [closes a loop](#loops). These types are read:
 
 | `type` | The child link | `axis`, `limits` |
 |---|---|---|
@@ -344,13 +345,11 @@ warning tells you that its author may have meant another type.
 | its offset is too large for a number once the reference is folded into it | `invalid_number` | the `<mimic>` |
 | the child is the joint itself, or is attached to or measured in it | `frame_cycle` | [the last member](#the-frame-a-pose-is-measured-in) of the cycle |
 | both ends lead to one link | `unsupported_construct` | the joint |
-| the joint closes a loop | `link_on_cycle` | the joint |
-| the child link has a parent joint already | `multiple_parents` | the joint |
+| the child link has a parent joint already, and the joint closes no loop | `multiple_parents` | the joint |
 
-**The links and joints of a model have to form trees.** The joints are taken in document order, and the first one whose two
-links already hang together, whichever way, closes a loop and is refused. So of two joints between the same two links the
-second one is refused. A joint that closes no loop, but holds a link that an earlier joint holds, is a second parent. The world
-counts as a link here.
+**Each link has one parent joint at most.** A second joint that leads to a link [closes a loop](#loops) if the joints that hold a link
+join its two ends as well, wherever they stand in the document. So of two joints between the same two links the second one closes a
+loop. If nothing else joins its ends, it is a second parent, and the document is refused. The world counts as a link here.
 
 #### A robot joined to the world
 
@@ -381,11 +380,75 @@ model.
 the origin of your scene. Any other root is free, and arrives as a [floating root](#links-that-nothing-holds) with its place in
 the world.
 
-A model may be **more than one tree**. The world may hold several of them, each by one joint, and all of these joints share the one
-link `world`. Two joints from the world into one tree close a loop, and the second one is refused. A tree that the world does not
-hold stays free beside the others.
+A model may be **more than one tree**. The world may hold several of them, and all joints from it share the one link `world`. If two
+of them lead into one tree, the later one [closes a loop](#loops). A tree that the world does not hold stays free beside the others.
 
 `world` is a parent and nothing else. It is no frame, so no pose, `attached_to` or `expressed_in` may name it, and no `<child>`.
+
+#### Loops
+
+The joints of a model may form loops, as in a four-bar linkage. **In each loop one joint is left open, and the others form
+a tree**, in which each link has one parent joint at most. The joint that is left open *closes the loop* and holds no link. Here it
+is `right_head`:
+
+```xml
+<model name="parallelogram">
+  <link name="base"/>
+  <link name="left"/>
+  <link name="right"><pose>1 0 0 0 0 0</pose></link>
+  <link name="top"><pose>0 0 2 0 0 0</pose></link>
+  <joint name="left_foot" type="revolute"><parent>base</parent><child>left</child><axis><xyz>0 1 0</xyz></axis></joint>
+  <joint name="right_foot" type="revolute"><parent>base</parent><child>right</child><axis><xyz>0 1 0</xyz></axis></joint>
+  <joint name="left_head" type="revolute"><parent>left</parent><child>top</child><axis><xyz>0 1 0</xyz></axis></joint>
+  <joint name="right_head" type="revolute">
+    <pose>1 0 0 0 0 0</pose>
+    <parent>right</parent>
+    <child>top</child>
+    <axis><xyz>0 1 0</xyz></axis>
+  </joint>
+</model>
+```
+
+**The order of the document decides which joint that is.** The joints are taken one after another, and the world counts as a link:
+
+- If the joints so far that hold a link join the two links of a joint already, whichever way, it closes a loop.
+- If they do not, and no joint holds its child link yet, it holds that link.
+- If another joint holds its child link, the rest of the document is looked at first. The joint closes a loop if its two links are
+  joined in the end, and is [refused](#joints) if they are not.
+
+So no joint takes a link from an earlier one, the last joint of a ring closes the ring, and the same document always gives the
+same cut. **No joint is ever turned round**: a `<parent>` stays the parent. Where joints lead round in a ring back to
+the link they started from, no joint of the ring holds that link, and it is a [floating root](#links-that-nothing-holds) unless a
+joint from elsewhere holds it. A joint of any type that is read may close a loop.
+
+**What arrives:** `on_joint` gets the joints that hold a link first and then those that close a loop, both in document order. The
+latter have `closes_loop` set, and are otherwise like any other joint, with their limits, their dynamics and their `authored`
+pose. After the floating roots and before `finish`, `on_loop` gets one `loop_constraint` for each of them, in the same order. In
+a loaded model these are `loops`, and `kind` is `structure::closed_chain`.
+
+| Member | What it holds |
+|---|---|
+| `joint` | the name of the joint that closes the loop |
+| `parent`, `child` | the two links, as in the record of that joint; `parent` may be `world` |
+| `kind` | `fixed` for a fixed joint, `hinge` for a revolute or continuous one, `slider` for a prismatic one, `ball` for a ball joint |
+| `axis` | that of the joint, in the frame of the joint; zero for a fixed or ball joint |
+| `parent_offset` | the place of the joint in the [frame of the records](#the-frame-a-record-is-expressed-in) of `parent`, which is the `origin` of the joint |
+| `child_offset` | the place of the joint in the frame of the records of `child`, which is the `offset` of the joint's [frame](#frames) |
+
+**For a consumer:** build the tree from the joints without `closes_loop`. While every joint is at zero, `parent_offset` from the
+one link and `child_offset` from the other lead to one place. In the example they are 0 0 2 from `right` and 1 0 0 from
+`top`. Then let your solver keep the two places together, but for the motion that `kind` allows about or along `axis`. Without
+that, the robot comes apart there as soon as it moves.
+
+**Two kinds of document are refused**, with `multiple_parents` at the joint that is left over:
+
+- **A link with two parent joints that nothing else joins**, such as `base` to `arm` and `post` to `arm`. No joint can be left
+  open there without cutting the robot in two. Exchange the `<parent>` and the `<child>` of one of them, which also turns its
+  motion round, or take it out.
+- **A ring that is entered late.** Joints lead round from `a` to `b` to `c` and back to `a`, and a joint further down in the
+  document leads from outside to `b`. The joint from `a` keeps `b`, so the ring is not cut there, though it could be. The message
+  says so and names both joints: write the one from outside before the one in the ring. It says how to cut the ring at that
+  link, and not that the rest of the document is free of faults.
 
 #### The axis
 
@@ -567,9 +630,9 @@ A place that is too far away for a number is refused with `malformed_pose`, at t
 ### Links that nothing holds
 
 A link that no joint holds moves freely, and so does the tree that hangs on it. **Each such link gives one `floating_root` record
-through `on_floating_root`**, in document order, after the extensions and before `finish`. That is every link of the document that
-is no joint's child, so every model has one at least, unless [the world holds](#a-robot-joined-to-the-world) all of its trees. A
-link that a joint holds gives none, to the world or to another link, and neither does the link `world` that meios adds. The link
+through `on_floating_root`**, in document order, after the extensions. A joint that [closes a loop](#loops) holds none, so every
+model has one at least, unless [the world holds](#a-robot-joined-to-the-world) all of its trees. A link that a joint holds gives
+none, whether the world or another link holds it, and neither does the link `world` that meios adds. The link
 itself still arrives through `on_link`, like any other.
 
 | Member | What it holds |
@@ -773,7 +836,7 @@ The other verbs:
 
 | Verb | With an SDF file |
 |---|---|
-| `validate` | reports by class, and answers with the lowest class it found: 0 for a sound model, 1 (malformed) for any error but these, 2 (connectivity) for a joint that closes a loop or gives a link a second parent. Several roots are no fault, and a mesh that is not found is none either. |
+| `validate` | reports by class, and answers with the lowest class it found: 0 for a sound model, 1 (malformed) for any error but these, 2 (connectivity) for a joint that gives a link a second parent and closes no loop. Loops and several roots are no fault, and a mesh that is not found is none either. |
 | `deps` | lists the mesh files of the visuals and collisions, and what these files need in turn as far as this build of `meios` has a scanner for them. It fails if one is not found. |
 | `resolve` | resolves a reference as if the SDF file had written it. |
 | `args` | prints nothing, since SDF declares no arguments. |
@@ -919,7 +982,8 @@ models. A difference it finds is judged by the specification, and meios is not c
 | A `<mimic>` of itself, of an unknown or a fixed joint, or of a second axis that is not there | an error | refused |
 | Joints that follow each other | read | the same |
 | The type of a joint in another letter case, such as `Fixed` or `Revolute` | read | refused |
-| A joint that closes a loop, or gives a link a second parent | read | refused |
+| A joint that closes a loop | read, like any other joint | read, with `closes_loop` set and a loop constraint beside it |
+| A joint that gives a link a second parent and closes no loop | read | refused |
 | A joint whose parent is `world` | read, and no link stands for the world | read, with a link `world` added |
 | What a child link holds | measured in the link | expressed in the frame of the joint that holds it, as in URDF |
 | Named frames | read and checked; a pose is resolved when you ask for it | the same, and resolved in `body` and `offset` |
@@ -1008,8 +1072,8 @@ the rest of the model; most of what is dropped from the records is delivered as 
 | `<child>` | `world` | refuse | `unsupported_construct` | `rule:joint-child-world` |
 | `<parent>` | `world` | accept, with the pose of the model in the origin of the joint | — | `rule:joint-parent-world` |
 | `<model>` | one joint or more whose parent is `world` | accept, and add one empty link `world` after the others | — | `rule:world-link` |
-| `<joint>` | it closes a loop, two joints from the world into one tree included | refuse | `link_on_cycle` | `rule:joint-loop` |
-| `<joint>` | an earlier joint holds its child link | refuse | `multiple_parents` | `rule:joint-second-parent` |
+| `<joint>` | the joints that hold a link join its two ends without it, two joints from the world into one tree included | accept, as a joint that closes a loop and a loop constraint | — | `rule:joint-loop` |
+| `<joint>` | an earlier joint holds its child link, and it closes no loop | refuse | `multiple_parents` | `rule:joint-second-parent` |
 | `<model>` | `<frame>`, attached to a link, to a joint, to another frame or to the model | accept, as a frame record | — | `rule:frame-delivered` |
 | `<inertial>` | an `auto` that is not false, a blank one included | refuse | `unsupported_construct` | `rule:auto-inertia-refused` |
 | `<pose>` | the pose of a model, a link, a joint, a frame, an inertial, a visual or a collision, in either format and either unit, also measured in a link, a joint or a frame of the model | accept, as written, and resolved in joints, the parts of a link and named frames | — | `rule:pose-delivered` |
@@ -1057,5 +1121,5 @@ are the same as for URDF, and [asset resolution](asset-resolution.md#rules) has 
 
 The claims you compute with `claims_from` are about a document that was delivered. For a refused one, go by the
 error. Most refusals withdraw `parsed`, but a split `<uri>` carries an asset code and withdraws
-`deployment_complete` instead, `multiple_parents` and `link_on_cycle` withdraw `topology_valid`, and `zero_axis`, a warning in URDF,
+`deployment_complete` instead, `multiple_parents` withdraws `topology_valid`, and `zero_axis`, a warning in URDF,
 withdraws nothing.

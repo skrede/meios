@@ -110,9 +110,11 @@ joint_parent_world_model_pose.sdf	accept	-	joint-parent-world	The origin of the 
 joint_parent_world_two_trees.sdf	accept	-	world-link	Two trees share the one link that is added for the world.
 joint_child_itself.sdf	refuse	frame_cycle	frame-cycle	The joint would hold itself.
 joint_child_measured_in_it.sdf	refuse	frame_cycle	frame-cycle	The link is measured in the joint, and the joint in the link.
-joint_loop.sdf	refuse	link_on_cycle	joint-loop	The third joint closes a loop of three links.
-joint_parent_world_twice.sdf	refuse	link_on_cycle	joint-loop	The world would hold one tree at two links.
-joint_second_parent.sdf	refuse	multiple_parents	joint-second-parent	Two joints hold one link.
+joint_loop.sdf	accept	-	joint-loop	The third joint closes a loop of three links.
+joint_loop_ring.sdf	accept	-	joint-loop	The second joint leads back to where the first one starts.
+joint_loop_ahead.sdf	accept	-	joint-loop	The second joint closes a loop that only the third one completes.
+joint_parent_world_twice.sdf	accept	-	joint-loop	The world holds one tree at two links.
+joint_second_parent.sdf	refuse	multiple_parents	joint-second-parent	Two joints hold one link, and nothing else joins their parents.
 frame.sdf	accept	-	frame-delivered	A named frame at the origin of the model.
 frame_attached.sdf	accept	-	frame-delivered	A frame attached to one link and measured in another.
 inertial_auto.sdf	refuse	unsupported_construct	auto-inertia-refused	The inertia is to be computed from the shapes.

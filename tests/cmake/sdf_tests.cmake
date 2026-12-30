@@ -1,12 +1,13 @@
 # Work that grows with the square of a chain of frames or of joints takes longer than this.
 set(sdf_frame_chain_properties PROPERTIES TIMEOUT 120)
 set(sdf_joint_graph_properties PROPERTIES TIMEOUT 120)
+set(sdf_loop_properties PROPERTIES TIMEOUT 120)
 set(sdf_load_properties PROPERTIES TIMEOUT 120)
 
 foreach(stem IN ITEMS sdf_table sdf_gate sdf_display sdf_hygiene sdf_vocabulary sdf_defaults sdf_namespace sdf_refusal sdf_repeat
         sdf_name sdf_plugin sdf_sensor sdf_extension sdf_anchor sdf_link sdf_value sdf_pieces sdf_instruction sdf_pose sdf_origin sdf_rigid_pose sdf_frame_record sdf_floating_root sdf_floating_root_sink
         sdf_relative_pose sdf_frame sdf_frame_fault sdf_frame_chain sdf_joint sdf_joint_content sdf_joint_graph sdf_axis sdf_limit sdf_dynamics sdf_mimic sdf_mimic_fault sdf_re_express sdf_world sdf_shape sdf_geometry sdf_mesh sdf_mesh_layer sdf_surface sdf_material sdf_claims sdf_profile
-        sdf_load sdf_load_refusal sdf_load_into sdf_load_served sdf_bb8)
+        sdf_load sdf_load_refusal sdf_load_into sdf_load_served sdf_bb8 sdf_four_bar sdf_loop)
     add_executable(${stem}_test ${CMAKE_CURRENT_SOURCE_DIR}/unit/${stem}_test.cpp)
     target_link_libraries(${stem}_test
         PRIVATE meios::core meios::model meios::io meios::sdf Catch2::Catch2WithMain)
@@ -33,7 +34,7 @@ foreach(stem IN ITEMS sdf_namespace sdf_mesh sdf_mesh_layer sdf_load sdf_load_re
 endforeach()
 
 set(sdf_profile_cases "${CMAKE_CURRENT_SOURCE_DIR}/golden/sdf/profile.cases")
-foreach(stem IN ITEMS sdf_profile sdf_instruction sdf_load sdf_bb8)
+foreach(stem IN ITEMS sdf_profile sdf_instruction sdf_load sdf_bb8 sdf_four_bar)
     target_compile_definitions(${stem}_test PRIVATE
         MEIOS_PROFILE_CASES="${sdf_profile_cases}"
         MEIOS_SDF_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/sdf")

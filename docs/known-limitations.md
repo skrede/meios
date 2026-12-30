@@ -553,11 +553,13 @@ only a `<gazebo>` or a vendor element names is not copied into the bundle, does 
 manifest, and is not reported as missing, and a `package://` reference to it still names the original
 package. A bundle that needs such a file has to have it added by hand, and its reference changed.
 
-**The SDF reader refuses loops, second parents, and joints with two axes or a screw.** A joint that closes a
-loop, one that holds a link another joint holds already, and the types `universal`, `revolute2`, `gearbox` and
-`screw` refuse the whole document at the joint. So a robot with a parallel linkage or a gear between two
-joints does not load at all, and neither does one that the world holds at two places. Take the joint out of
-the document to read the rest. The [SDF profile](sdf-profile.md#joints) lists what is read.
+**The SDF reader refuses second parents that close no loop, and joints with two axes or a screw.** A joint
+that holds a link another joint holds already, and closes no [loop](sdf-profile.md#loops), and the types
+`universal`, `revolute2`, `gearbox` and `screw` refuse the whole document at the joint. So a robot with a gear
+between two joints does not load at all. Neither does one whose joints form a ring if a joint from outside
+leads to a link that an earlier joint of the ring holds, though the ring could be cut there: the message
+says which joint to write first. Otherwise take the joint out of the document to read the rest. The
+[SDF profile](sdf-profile.md#joints) lists what is read.
 
 **Joints that follow each other in a ring arrive as written.** A `<mimic>` may name a joint that itself
 follows another, and nothing looks for a ring among them, in SDF as in URDF. Each joint names its own leader
@@ -1439,8 +1441,8 @@ output and the completion engine yields no completions, rather than printing a p
 follows from silent-by-default plus the default `fail` topology policy. `meios tree` uses a `warn`
 policy and still prints what it can, unless `--root` names a link on a cycle: that is an error. An *undeclared* link is not in that set: it is reported outside
 the policy tiers and returns from the reader before any record is emitted, so it defeats `tree` too,
-at every setting. In an SDF file a loop or a second parent refuses the document, so `tree` prints nothing of
-it either.
+at every setting. In an SDF file a second parent that closes no loop refuses the document, so `tree`
+prints nothing of it either.
 
 **Unresolved meshes do not stop the reporting verbs.** `info`, `tree`, `validate` and the completion
 engine lower `on_missing` to `warn`, because none of them renders asset bytes and `info`'s mesh
@@ -1460,8 +1462,10 @@ SE(3) and adds 6. `independent_dof` is that total less one coordinate for every 
 `<mimic>` whose group has any. A mimic is the holonomic constraint q_m = k·q + c, which fixes one
 coordinate, so a mimic on a fixed joint removes nothing. Two joints that each mimic the other each
 remove one, which removes one too many where their multipliers multiply to one, because the two
-constraints are then the same constraint; URDF does not forbid that shape. The model `info` reports
-is a tree, because a broken topology fails the verb, so no loop-closure term enters either count.
+constraints are then the same constraint; URDF does not forbid that shape. A URDF model that `info`
+reports is a tree, because a broken topology fails the verb, so no loop-closure term enters either
+count. In an SDF model with [loops](sdf-profile.md#loops) the joint that closes one counts like any
+other, and what the loop takes away is not subtracted.
 Actuation is declared in `<transmission>`, outside URDF's kinematic tree, which is why neither count
 is called actuated: a passive joint and a driven one count alike.
 
@@ -1765,7 +1769,7 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 | Extensions are carried as element trees, not interpreted | `urdf_vocabulary.each recognized extension block is delivered as an extension and warns nothing`, `urdf_material.the three robot-level blocks are delivered in document order and none is dropped`, and `urdf_extension.*` over the anchors, the order and what is dropped with a warning. The shape of a captured tree is carried by `xml_namespace.*`, and the write-back by `bundle_extension.*`. The first value of an inline material's attribute: `urdf_extension.an inline material written again with another attribute value keeps the first and names the second`. **Nothing** for a block whose own `xmlns` names a xacro or the `xmlns` namespace: it was measured on one document of each, and no case drives it. The carriage return: `bundle_extension.a carriage return in extension text survives a write and a second load`; that a xacro document's becomes a line feed was measured on one document through both implementations, and no case holds it. |
 | For xacro input, an extension's location names a line of the expanded text | `urdf_extension.an extension of a xacro document is located in the expanded text of the top-level file`, which also pins that an included file's content names the top-level document and that an `unknown_element` warning beside it names the same line. |
 | Asset references inside extensions are neither collected nor rewritten by `bundle` | `bundle_extension.a folder bundle keeps every extension and leaves the assets they name alone`, whose `<gazebo>` block names a file that exists in the package and is absent from the manifest. |
-| The SDF reader refuses loops, second parents, and joints with two axes or a screw | The `joint_loop.sdf`, `joint_parent_world_twice.sdf`, `joint_second_parent.sdf`, `joint_universal.sdf`, `joint_revolute2.sdf`, `joint_gearbox.sdf` and `joint_screw.sdf` rows of `tests/golden/sdf/profile.cases`, driven by `sdf_profile.a refusing row gives an error with its code at a line, and the sink no call`, beside `sdf_joint_graph.the last joint of a loop is refused`, `sdf_joint_graph.a second parent of a link is refused at the later joint` and `sdf_joint.a type of joint that no record holds is refused by its name, and nothing in it is reported`. |
+| The SDF reader refuses second parents that close no loop, and joints with two axes or a screw | The `joint_second_parent.sdf`, `joint_universal.sdf`, `joint_revolute2.sdf`, `joint_gearbox.sdf` and `joint_screw.sdf` rows of `tests/golden/sdf/profile.cases`, driven by `sdf_profile.a refusing row gives an error with its code at a line, and the sink no call`, beside `sdf_joint_graph.a second parent of a link is refused at the later joint`, `sdf_loop.a joint that enters a ring late is refused with the way to cut the ring where it enters` and `sdf_joint.a type of joint that no record holds is refused by its name, and nothing in it is reported`. |
 | Joints that follow each other in a ring arrive as written | For SDF `sdf_mimic.joints that follow each other arrive as written`, and for the joint that follows itself `sdf_mimic_fault.a joint that follows itself is refused at the attribute` and `urdf_identity.a mimic naming an undeclared joint or its own joint is refused`. **Nothing** for a ring in URDF, which was measured on one document of two joints. |
 | The pose of an SDF sensor arrives as text, and is not moved with the rest of its link | `sdf_pose.the pose of a sensor or of an unmodeled element is delivered and not judged`, and `sdf_re_express.a pose that arrives as text is placed through the frame record of the link`, which composes the two and compares with a visual written at the same place. |
 | `flatten` and `bundle` refuse a floating root and a joint that URDF cannot hold, though a sink receives both | The refusals of a floating root: `bundle_writer_joint.a model with a floating root is not flattened, wherever the root stands`, `bundle_writer_joint.a model with a floating root is not flattened with its sources either`, `bundle_writer_joint.each floating root is refused in the order of the model`, `bundle_writer_joint.a model with floating roots is not bundled, and no folder is made` and `zip_writer.bundle_to_zip refuses a model with floating roots and writes no archive`. Those of a joint: `bundle_writer_joint.a ball joint keeps the code and the words of its refusal`, `bundle_writer_joint.a spring is refused, by its stiffness or its reference alone`, `bundle_writer_joint.a sprung joint is not bundled, and no folder is made`, `bundle_writer_joint.a bound that is not finite is refused by its name` and `bundle_writer_joint.a continuous joint is refused where only some of its bounds are missing`. What a sink receives: `sdf_floating_root_sink.the floating roots come after the extensions and before the end`, `sdf_joint_content.a ball joint arrives whole, and the sensor in it beside it`, `sdf_dynamics.each term of the dynamics arrives alone, and the others are zero` and `sdf_limit.a bound that is not written is infinite and says so`. The writers are driven over models built in the test. **Nothing** takes an SDF document through a load to the writers. |
@@ -1836,7 +1840,7 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 
 | Claim | Carried by |
 |---|---|
-| `info` and the completion engine fail loudly on a broken topology | `cli_verbs: info exits nonzero and prints each failure's typed code exactly once`, `cli_tree: tree exits nonzero and prints each failure's typed code exactly once`, and `cli_tree: an unknown --root link exits nonzero and renders nothing`. For SDF `cli_sdf: validate tells a loop and a second parent as faults of connectivity` holds that such a document is refused, and `cli_sdf: a plugin refuses the document` that `tree` prints nothing of a refused one. |
+| `info` and the completion engine fail loudly on a broken topology | `cli_verbs: info exits nonzero and prints each failure's typed code exactly once`, `cli_tree: tree exits nonzero and prints each failure's typed code exactly once`, and `cli_tree: an unknown --root link exits nonzero and renders nothing`. For SDF `cli_sdf: validate tells a second parent as a fault of connectivity` holds that such a document is refused, and `cli_sdf: a plugin refuses the document` that `tree` prints nothing of a refused one. |
 | Unresolved meshes do not stop the reporting verbs | Half carried. `cli_golden: info prints a mesh that is not found as recorded` drives `info` for URDF, and `cli_sdf: validate finds a sound SDF model sound, with several floating roots or a mesh that is not found` drives `validate` for SDF. `cli_sdf: deps names no file that is missing or lies outside every root` holds that `deps` refuses, and `cli_table_drift: resolve names every accepted asset form and deps carries the override surface` holds the surface. No case drives `tree` or the completion engine over a document whose mesh does not resolve. |
 | The completion engine is not a verb you can type | `cli_verbs: completion bash equals the golden and calls __complete`, `cli_table_drift: the completion verb is part of the shared surface`, and the three `completion_emit` golden cases. |
 | `info` counts degrees of freedom by each joint's motion group | `cli_info: info reports the total and the independent degrees of freedom`, `cli_info: info --format json carries both counts and drops the single count`, `cli_info: a floating, a planar and two revolute joints, one mimicking the other, report eleven and ten`, and `cli_info: a mimic removes one coordinate from a planar joint and none from a fixed one`. The sentence on two joints that each mimic the other is carried by nothing; no case drives that shape. |

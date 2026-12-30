@@ -98,12 +98,14 @@ meios::completeness claims_after(std::string_view code)
     return meios::completeness::none;
 }
 
-// A link that no joint has as its child is a floating root, except the one that stands for the world.
+// A link that no joint holds is a floating root, except the one that stands for the world. A joint that closes a loop holds none.
 bool delivered(const row_reading &read)
 {
     const sdf_recorder &sink = read.out.sink;
     const auto links         = std::ranges::count_if(sink.links, [](const meios::link<double> &one) { return one.name != "world"; });
-    return read.out.errors == 0 && std::ranges::count(sink.calls, "finish") == 1 && sink.floating_roots.size() == static_cast<std::size_t>(links) - sink.joints.size();
+    const auto held          = std::ranges::count(sink.joints, false, &meios::joint<double>::closes_loop);
+    return read.out.errors == 0 && std::ranges::count(sink.calls, "finish") == 1 && std::ssize(sink.floating_roots) == links - held &&
+            std::ssize(sink.loops) == std::ssize(sink.joints) - held;
 }
 
 }

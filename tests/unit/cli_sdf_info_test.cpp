@@ -114,5 +114,6 @@ TEST_CASE("cli_sdf: tree --root completes the links of an SDF model, and nothing
 {
     CHECK(completed_roots(sdf_fixture("cli/floating_roots.sdf")) == "base\narm\nhand\ncart\npedestal\nlamp\nworld\n:4\n");
     CHECK(completed_roots(sdf_fixture("profile/mesh_not_found.sdf")) == "base\n:4\n");
-    CHECK(completed_roots(sdf_fixture("profile/joint_loop.sdf")) == ":4\n");
+    CHECK(completed_roots(sdf_fixture("profile/joint_loop.sdf")) == "base\narm\nhand\n:4\n");
+    CHECK(completed_roots(sdf_fixture("profile/joint_second_parent.sdf")) == ":4\n");
 }

@@ -189,16 +189,22 @@ changes onwards to a stable `v1.0.0` release.
     of the document. The origin of such a joint holds the pose of the model, so the robot stands in the world where the
     document puts it. A link that no joint holds moves freely, and arrives at `on_floating_root` with its place in the
     world. A model may have several.
+  - The joints may form loops, as in a four-bar linkage. A joint whose two links the joints before it join already closes a
+    loop, and so does a second joint to a link if the others join its ends. No joint takes a link from an earlier one, and
+    none is turned round. The joint that closes a loop arrives at `on_joint` after all joints of the tree, with `closes_loop`
+    set, and at `on_loop` as a `loop_constraint` with its place as seen from both links. A joint of every type that is read
+    may close a loop: the constraint is a `hinge` for `revolute` and `continuous`, a `slider` for `prismatic`, and `fixed` or
+    `ball` for those. `load_sdf` keeps the constraints in `loops` and sets `kind` to `structure::closed_chain`. The tree
+    alone leaves the mechanism open, so a program that moves it needs the constraints as well.
   - Sensors of every type, of a link or a joint, foreign content, and valid SDF that meios does not model arrive at
     `on_extension` as located trees. A sensor may hold several `<camera>`. The last kind warns with
     `unsupported_element`; what only writes the specification's defaults is silent, but for `<self_collide>` and
     `<enable_wind>` on a link, which override those of the model.
   - It refuses what it could only misread: `<include>`, nested models, worlds, static models, joints of the types
-    `universal`, `revolute2`, `gearbox` and `screw`, and further constructs with `unsupported_construct`, a joint that
-    closes a loop with `link_on_cycle`, a second parent of a link with `multiple_parents`, another version with
-    `unsupported_version`, another root with `unexpected_root`, a pose it cannot read with `malformed_pose`, and a name
-    the format reserves, `world`, `__x__` or one with `::` in it, with `reserved_frame_name`. A refused document gives
-    the sink no call.
+    `universal`, `revolute2`, `gearbox` and `screw`, and further constructs with `unsupported_construct`, a second
+    parent of a link that closes no loop with `multiple_parents`, another version with `unsupported_version`, another
+    root with `unexpected_root`, a pose it cannot read with `malformed_pose`, and a name the format reserves, `world`,
+    `__x__` or one with `::` in it, with `reserved_frame_name`. A refused document gives the sink no call.
   - A `<plugin>` refuses with `plugin_refused`, or is left out with a `plugin_dropped` warning under
     `meios::plugin_policy::drop`. That setting, the strictness, the sources and the log are members of the
     `meios::sdf_context` the reader is made with.
@@ -228,8 +234,8 @@ changes onwards to a stable `v1.0.0` release.
   - `meios info` prints a line `floating_root: base at 1.0 2.0 0.3 rpy 0.0 0.0 0.0` for each, and `--format json` has them in
     an array `floating_roots`, each with `link` and `initial`, itself with `xyz` and `rpy`. The array is there for every SDF
     file, also when it is empty, and never for URDF.
-  - `meios validate` exits with 0 for a sound model, 2 for a joint that closes a loop or gives a link a second parent, and 1
-    for every other error, or if there are both. Several roots are no fault in SDF.
+  - `meios validate` exits with 0 for a sound model, 2 for a joint that gives a link a second parent and closes no loop, and
+    1 for every other error, or if there are both. Loops and several roots are no fault in SDF.
   - `meios deps` lists the meshes and what they need. A file that names its own package needs `--package-path` with the
     directory above it. `name:=value`, `--eval` and `--eval-policy` have no effect on SDF, and each gives a warning.
   - `meios flatten` and `meios bundle` refuse an SDF file with `unsupported_construct` before they load or write anything:

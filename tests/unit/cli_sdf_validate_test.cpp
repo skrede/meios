@@ -58,7 +58,8 @@ std::string sdf_model(const std::string &content, const std::string &declared = 
     return "<sdf version=\"1.12\"" + declared + "><model name=\"m\">" + content + "</model></sdf>";
 }
 
-const std::string loop = "<joint name=\"j\" type=\"fixed\"><parent>a</parent><child>b</child></joint><joint name=\"k\" type=\"fixed\"><parent>b</parent><child>a</child></joint>";
+const std::string second_parent = "<link name=\"c\"/><joint name=\"j\" type=\"fixed\"><parent>a</parent><child>b</child></joint>"
+                                  "<joint name=\"k\" type=\"fixed\"><parent>c</parent><child>b</child></joint>";
 
 }
 
@@ -70,10 +71,15 @@ TEST_CASE("cli_sdf: validate finds a sound SDF model sound, with several floatin
     require_sound(sdf_fixture("profile/mesh_not_found.sdf"));
 }
 
-TEST_CASE("cli_sdf: validate tells a loop and a second parent as faults of connectivity")
+TEST_CASE("cli_sdf: validate finds a model with loops sound")
 {
-    require_one(sdf_fixture("profile/joint_loop.sdf"), 2, "connectivity", "closes a loop at");
-    require_one(sdf_fixture("profile/joint_parent_world_twice.sdf"), 2, "connectivity", "closes a loop at");
+    require_sound(sdf_fixture("four_bar/four_bar.sdf"));
+    require_sound(sdf_fixture("profile/joint_loop.sdf"));
+    require_sound(sdf_fixture("profile/joint_parent_world_twice.sdf"));
+}
+
+TEST_CASE("cli_sdf: validate tells a second parent as a fault of connectivity")
+{
     require_one(sdf_fixture("profile/joint_second_parent.sdf"), 2, "connectivity", "holds already");
 }
 
@@ -94,14 +100,14 @@ TEST_CASE("cli_sdf: validate tells every other error of the reader as malformed"
 TEST_CASE("cli_sdf: validate shows the errors of both classes and answers with the lower one")
 {
     const scratch_tree tree("meios_cli_sdf_validate_both");
-    const std::string document = tree.write("model.sdf", sdf_model("<link name=\"a\">" + sdf_mesh("http://host/a.stl") + "</link><link name=\"b\"/>" + loop));
+    const std::string document = tree.write("model.sdf", sdf_model("<link name=\"a\">" + sdf_mesh("http://host/a.stl") + "</link><link name=\"b\"/>" + second_parent));
     const verb_run text        = ran_validate(document);
     CAPTURE(text.out);
     CHECK(text.code == 1);
     CHECK(text.out.starts_with("validation: FAIL (exit 1)\n[1] malformed:\n  - "));
     CHECK(occurrences(text.out, "unsupported URI scheme") == 1);
     CHECK(occurrences(text.out, "\n[2] connectivity:\n  - ") == 1);
-    CHECK(occurrences(text.out, "closes a loop at") == 1);
+    CHECK(occurrences(text.out, "holds already") == 1);
     CHECK(occurrences(text.out, "\n") == 5);
 
     const verb_run json = ran_validate(document, "json");
@@ -122,7 +128,7 @@ TEST_CASE("cli_sdf: an SDF document that declares the namespace of xacro is not 
     const scratch_tree tree("meios_cli_sdf_validate_xacro");
     const std::string declared = " xmlns:xacro=\"http://www.ros.org/wiki/xacro\"";
     require_sound(tree.write("sound.sdf", sdf_model("<link name=\"${lambda: 1}\"/>", declared)));
-    require_one(tree.write("looped.sdf", sdf_model("<link name=\"a\"/><link name=\"b\"/>" + loop, declared)), 2, "connectivity", "closes a loop at");
+    require_one(tree.write("held_twice.sdf", sdf_model("<link name=\"a\"/><link name=\"b\"/>" + second_parent, declared)), 2, "connectivity", "holds already");
 }
 
 TEST_CASE("cli_sdf: no name of an SDF document forges a line of the report")

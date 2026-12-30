@@ -87,7 +87,7 @@ which you link by itself to read SDF.
 | Target | Carries | Built |
 |--------|---------|-------|
 | `meios::urdf` | **The public API** — `load_urdf`, `load_urdf_into`, the URDF reader, the strictness policies | always |
-| `meios::sdf` | The SDF reader for versions 1.8 to 1.12: one model with its links, joints and frames, its poses resolved to origins as URDF has them, and a floating root for each link that no joint holds — `load_sdf`, `load_sdf_into`, the SDF parser. It [refuses](docs/sdf-profile.md) loops, joints with two axes, `<include>` and worlds, among others | always |
+| `meios::sdf` | The SDF reader for versions 1.8 to 1.12: one model with its links, joints and frames, its poses resolved to origins as URDF has them, a floating root for each link that no joint holds, and a constraint for each loop its joints form — `load_sdf`, `load_sdf_into`, the SDF parser. It [refuses](docs/sdf-profile.md) joints with two axes, `<include>` and worlds, among others | always |
 | `meios::core` | The compiled nucleus and the single private pugixml edge. It carries **no reader**: linking it reaching for the API is the wrong target | always |
 | `meios::model` | The records — links, joints, materials, topology — plus diagnostic codes, source locations, and completeness claims | always |
 | `meios::io` | Package sources, the ordered source stack, resolved assets | always |
