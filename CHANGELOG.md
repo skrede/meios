@@ -220,6 +220,8 @@ changes onwards to a stable `v1.0.0` release.
   and serve both formats. The two derived types do not convert to each other.
 - The command line takes SDF, which it tells by the root element, without a flag. This changes nothing in what it prints for URDF.
   - `meios tree` marks a floating root, as `base (floating)`, in `--dot` in the label of the node.
+  - A control character beyond ASCII (U+0080 to U+009F, U+2028, U+2029) in a name no longer reaches the terminal from `tree`
+    and completion, in URDF either: it is `?`, and left out in `--dot`, as the ones of ASCII are.
   - `meios tree` does not draw a tree of more than 1000 levels, in URDF either, and `--root` on a link of a cycle is an error
     with `link_on_cycle`. Both could overflow the stack. `--dot` writes a robot of any depth.
   - `meios info` prints a line `floating_root: base at 1.0 2.0 0.3 rpy 0.0 0.0 0.0` for each, and `--format json` has them in

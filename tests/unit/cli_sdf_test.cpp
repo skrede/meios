@@ -1,6 +1,7 @@
 #include "cli_output_fixture.h"
 
 #include "verbs/tree.h"
+#include "verbs/label_escape.h"
 
 #include "meios/model/model.h"
 
@@ -61,6 +62,23 @@ TEST_CASE("cli_sdf: the name of a floating root is escaped beside its mark")
     const model<double> robot = one_floating("evil\"\n\x1b[31m");
     CHECK(cli::render_ascii(robot, cli::child_map(1), {0}) == "evil\"??" "[31m (floating)\n");
     CHECK(cli::render_dot(robot) == "digraph robot {\n  \"evil\\\"\\n[31m\" [label=\"evil\\\"\\n[31m (floating)\"];\n}\n");
+}
+
+TEST_CASE("cli_sdf: a control beyond ASCII in a name does not reach the output, and other letters do")
+{
+    const scratch_tree tree("meios_cli_sdf_controls");
+    const std::string document = tree.write("controls.sdf", "<sdf version=\"1.12\"><model name=\"m&#x9b;2J\"><link name=\"a&#x9b;31m&#x85;&#x2028;\xc3\xa6\xe2\x82\xac\"/></model></sdf>");
+    CHECK(ran_tree(document).out == "a?31m??\xc3\xa6\xe2\x82\xac (floating)\n");
+    CHECK(ran_tree(document, true).out == "digraph robot {\n  \"a31m\xc3\xa6\xe2\x82\xac\" [label=\"a31m\xc3\xa6\xe2\x82\xac (floating)\"];\n}\n");
+    const std::string info = ran_info(document).out;
+    CHECK(info.starts_with("name: m?2J\n"));
+    CHECK(info.find("floating_root: a?31m??\xc3\xa6\xe2\x82\xac at ") != std::string::npos);
+}
+
+TEST_CASE("cli_sdf: a stray byte is replaced up to 0x9F and kept above")
+{
+    CHECK(cli::escape_ascii("a\x9b" "b\xe6") == "a?b\xe6");
+    CHECK(cli::escape_dot("a\x9b" "b\xe6") == "ab\xe6");
 }
 
 TEST_CASE("cli_sdf: a joint of the kind floating marks no link of a URDF robot")

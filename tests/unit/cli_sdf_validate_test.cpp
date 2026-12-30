@@ -1,5 +1,8 @@
 #include "cli_output_fixture.h"
 
+#include "verbs/validate.h"
+#include "verbs/validate_sdf.h"
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
@@ -146,4 +149,10 @@ TEST_CASE("cli_sdf: resolve measures a reference from an SDF document, and args 
     const verb_run listed = ran(ctx);
     CHECK(listed.code == 0);
     CHECK(listed.out.empty());
+}
+
+TEST_CASE("cli_sdf: a file that is gone when it is loaded is malformed and not sound")
+{
+    const cli::validation_report report = cli::classify_sdf(sdf_fixture("this_file_does_not_exist.sdf"), {});
+    CHECK(cli::exit_code(report) == 1);
 }
