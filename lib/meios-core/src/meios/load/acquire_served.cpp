@@ -1,12 +1,9 @@
-#include "load_stage.h"
-#include "load_display.h"
-
-#include "meios/urdf/load.h"
+#include "load_outcome.h"
+#include "acquire_served.h"
 
 #include "meios/io/text_reader.h"
 #include "meios/io/path_grammar.h"
 #include "meios/io/source_stack.h"
-#include "meios/io/served_reference.h"
 #include "meios/io/unpacked_display.h"
 
 #include "meios/xacro/served_lookup.h"
@@ -14,13 +11,10 @@
 #include "meios/xacro/include_target.h"
 
 #include "meios/detail/read_located.h"
-#include "meios/detail/writing_file.h"
 
-#include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/diagnostic_code.h"
 #include "meios/diagnostic/source_location.h"
 #include "meios/diagnostic/operation_failure.h"
-#include "meios/diagnostic/capturing_log_sink.h"
 #include "meios/diagnostic/captured_diagnostic.h"
 
 #include <string>
@@ -40,12 +34,6 @@ struct fault
     diagnostic_code code;
     std::string message;
     std::optional<operation_failure> cause;
-};
-
-struct served_text
-{
-    writing_file document;
-    std::string text;
 };
 
 std::string spelled(const served_reference &document)
@@ -131,19 +119,12 @@ unexpected<load_error> refuse(const served_reference &document, const fault &why
 
 }
 
-}
-
-namespace meios
+expected<served_text, load_error> acquire_served(const served_reference &document, source_stack &sources, const capture_window &window, log_sink &log)
 {
-
-expected<load_result, load_error> load_urdf(const served_reference &document, const urdf_load_options &opts, source_stack &sources, capturing_log_sink &log)
-{
-    capture_window window(log);
-    detail::showing_log_sink showing(sources, window.log());
-    const expected<detail::served_text, detail::fault> acquired = detail::acquire(document, sources, showing);
+    expected<served_text, fault> acquired = acquire(document, sources, log);
     if(!acquired)
-        return detail::shown_outcome(detail::refuse(document, acquired.error(), sources, window), sources);
-    return detail::shown_outcome(detail::drive_text(acquired->text, acquired->document, opts, sources, window, showing), sources);
+        return refuse(document, acquired.error(), sources, window);
+    return std::move(*acquired);
 }
 
 }

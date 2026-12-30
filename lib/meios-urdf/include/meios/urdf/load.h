@@ -4,8 +4,9 @@
 #include "meios/urdf/policy.h"
 #include "meios/urdf/load_result.h"
 
+#include "meios/load/common_load_options.h"
+
 #include "meios/diagnostic/load_error.h"
-#include "meios/diagnostic/missing_asset.h"
 #include "meios/diagnostic/topology_policy.h"
 
 #include "meios/model/model.h"
@@ -28,7 +29,6 @@
 #include <map>
 #include <memory>
 #include <string>
-#include <vector>
 #include <filesystem>
 
 namespace meios
@@ -38,20 +38,18 @@ class source_stack;
 class evaluator_handle;
 class yaml_parser_handle;
 
-struct urdf_load_options
+struct urdf_load_options : common_load_options
 {
     // The body names the module's factory, so linking a caller pulls the archive member in without a static registrar.
     // The gate is a generated installed header: a target's compile definition never reaches an installed consumer.
     urdf_load_options()
-        : on_missing(missing_asset::fail),
+        : common_load_options(),
           topology(topology_policy::fail),
           materials(material_policy::warn),
-          strict(strictness::fail),
           eval(eval_policy::fail),
           includes(),
           backend(),
           yaml(),
-          package_roots(),
           args()
     {
 #ifdef MEIOS_HAS_YAML
@@ -59,18 +57,14 @@ struct urdf_load_options
 #endif
     }
 
-    missing_asset   on_missing;
     topology_policy topology;
     material_policy materials;
-    strictness      strict;
     eval_policy     eval;
     include_options includes;
 
     std::shared_ptr<evaluator_handle> backend;
 
     std::shared_ptr<const yaml_parser_handle> yaml;
-
-    std::vector<std::filesystem::path> package_roots;
 
     // The declared default is seeded only if absent, so a name set here wins over the document's <xacro:arg> default.
     std::map<std::string, std::string> args;

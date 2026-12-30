@@ -1,6 +1,7 @@
 #include <meios/urdf.h>
 #include <meios/model.h>
 #include <meios/io.h>
+#include <meios/config.h>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -63,6 +64,25 @@ TEST_CASE("load_urdf resolves through all four call forms unambiguously", "[urdf
     REQUIRE_FALSE(b.has_value());
     REQUIRE_FALSE(c.has_value());
     REQUIRE_FALSE(d.has_value());
+}
+
+TEST_CASE("urdf_load_options made without arguments is strict and has the built YAML parser", "[urdf][options]")
+{
+    const meios::urdf_load_options opts;
+
+    CHECK(opts.on_missing == meios::missing_asset::fail);
+    CHECK(opts.strict == meios::strictness::fail);
+    CHECK(opts.package_roots.empty());
+    CHECK(opts.topology == meios::topology_policy::fail);
+    CHECK(opts.materials == meios::material_policy::warn);
+    CHECK(opts.eval == meios::eval_policy::fail);
+    CHECK(opts.backend == nullptr);
+    CHECK(opts.args.empty());
+#ifdef MEIOS_HAS_YAML
+    CHECK(opts.yaml != nullptr);
+#else
+    CHECK(opts.yaml == nullptr);
+#endif
 }
 
 TEST_CASE("the unqualified names still load a URDF document in every call form", "[urdf][overload]")

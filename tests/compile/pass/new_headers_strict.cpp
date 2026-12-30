@@ -4,6 +4,9 @@
 #include <meios/sdf/sdf_context.h>
 #include <meios/sdf/plugin_policy.h>
 
+#include <meios/load/load_result.h>
+#include <meios/load/common_load_options.h>
+
 #include <meios/io/source_stack.h>
 
 #include <meios/sink/erased_sink.h>
@@ -103,6 +106,23 @@ meios::detail::undelivered_count strict_undelivered_count()
     meios::detail::undelivered_count count{};
     count.loops = 3;
     return count;
+}
+
+meios::load_summary strict_load_summary()
+{
+    meios::load_result loaded{};
+    loaded.claims = meios::completeness::none;
+
+    meios::load_summary summary{};
+    summary.claims = loaded.claims;
+    return summary;
+}
+
+meios::common_load_options strict_common_load_options()
+{
+    meios::common_load_options opts;
+    opts.on_missing = meios::missing_asset::warn;
+    return opts;
 }
 
 void strict_replay()

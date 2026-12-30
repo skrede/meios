@@ -10,6 +10,8 @@
 #include "meios/urdf/urdf_reader.h"
 #include "meios/urdf/parse_context.h"
 
+#include "meios/load/load_outcome.h"
+
 #include "meios/sink/world_recorder.h"
 
 #include "meios/io/source_stack.h"
@@ -26,16 +28,12 @@
 #include "meios/detail/writing_file.h"
 #include "meios/detail/asset_origins.h"
 
-#include "meios/diagnostic/claims.h"
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/expansion_error.h"
-#include "meios/diagnostic/diagnostic_code.h"
-#include "meios/diagnostic/source_location.h"
 #include "meios/diagnostic/capturing_log_sink.h"
 
 #include <map>
 #include <string>
-#include <vector>
 #include <utility>
 #include <optional>
 #include <filesystem>
@@ -77,25 +75,6 @@ std::optional<expansion_error> drive(std::string_view text, const writing_file &
     return std::nullopt;
 }
 
-unexpected<load_error> make_error(source_location loc, std::string message, diagnostic_code code, std::vector<captured_diagnostic> records,
-                                  std::optional<operation_failure> cause = std::nullopt)
-{
-    return unexpected<load_error>(load_error{std::move(loc), std::move(message), code, std::move(records), cause});
-}
-
-expected<load_result, load_error> assemble(world_recorder &recorder, capture_window &window, const std::filesystem::path &path, completeness withheld)
-{
-    std::vector<captured_diagnostic> records = anchored(window.records(), path);
-    if(window.errors() > 0)
-    {
-        const captured_diagnostic first = *window.first();
-        source_location loc             = first.loc.file.empty() ? source_location{path, 0, 0} : first.loc;
-        return make_error(std::move(loc), first.message, first.code, std::move(records), first.cause);
-    }
-    const completeness claims = claims_from(records) & ~withheld;
-    return load_result{recorder.take_model(), std::move(records), claims};
-}
-
 class null_stage_probe final : public load_stage_probe
 {
 public:
@@ -106,14 +85,6 @@ public:
 
 }
 
-std::vector<captured_diagnostic> anchored(std::vector<captured_diagnostic> records, const std::filesystem::path &path)
-{
-    for(captured_diagnostic &record : records)
-        if(record.loc.file.empty())
-            record.loc.file = path;
-    return records;
-}
-
 expected<load_result, load_error> drive_text(std::string_view text, const writing_file &document, const urdf_load_options &opts, source_stack &sources, capture_window &window,
                                              log_sink &log, load_stage_probe &probe)
 {
@@ -121,7 +92,7 @@ expected<load_result, load_error> drive_text(std::string_view text, const writin
     probe.entered(load_stage_point::sniff);
     const sniff_result sniff = sniff_robot(text, path);
     if(sniff.error)
-        return make_error(sniff.error->loc, sniff.error->message, sniff.error->code, anchored(window.records(), path));
+        return failed_load(sniff.error->loc, sniff.error->message, sniff.error->code, anchored(window.records(), path));
 
     world_recorder recorder(log, opts.topology);
     core_evaluator eval;
@@ -131,8 +102,8 @@ expected<load_result, load_error> drive_text(std::string_view text, const writin
     const std::optional<expansion_error> refused = drive(text, document, sniff.expandable, opts, ctx, recorder);
     probe.entered(load_stage_point::assemble);
     if(refused)
-        return make_error(refused->loc, refused->message, refused->code, anchored(window.records(), path), refused->cause);
-    return assemble(recorder, window, path, ctx.withheld);
+        return failed_load(refused->loc, refused->message, refused->code, anchored(window.records(), path), refused->cause);
+    return assembled(recorder, window, path, ctx.withheld);
 }
 
 expected<load_result, load_error> drive_text(std::string_view text, const writing_file &document, const urdf_load_options &opts, source_stack &sources, capture_window &window,

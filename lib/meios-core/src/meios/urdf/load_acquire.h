@@ -4,13 +4,14 @@
 #include "meios/urdf/load.h"
 #include "meios/urdf/load_result.h"
 
+#include "meios/load/acquire_text.h"
+
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/load_error.h"
 #include "meios/diagnostic/capturing_log_sink.h"
 
 #include "meios/expected.h"
 
-#include <string>
 #include <filesystem>
 
 namespace meios
@@ -44,10 +45,6 @@ protected:
     load_stage_probe(load_stage_probe &&)                 = default;
     load_stage_probe &operator=(load_stage_probe &&)      = default;
 };
-
-expected<std::string, load_error> acquire_load_text(const std::filesystem::path &path, capture_window &window);
-
-expected<std::string, load_error> acquire_load_text(const std::filesystem::path &path, capture_window &window, const text_reader_operations &operations);
 
 expected<load_result, load_error> drive_load(const std::filesystem::path &path, const urdf_load_options &opts, source_stack &sources, capture_window &window, log_sink &log,
                                              const text_reader_operations &operations, load_stage_probe &probe);
