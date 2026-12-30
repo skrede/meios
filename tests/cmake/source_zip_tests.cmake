@@ -3,7 +3,7 @@ if(TARGET meios_source-zip)
     set(zip_source_aspects load exact lifetime stack damage lenient lenient_load lenient_report glob hostile accepted
                            folding limits folders bytes layout manifest tree xacro display display_records display_success
                            display_direct display_remembered flatten flatten_extension flatten_relative equivalence
-                           refused_package unread bundle_steps display_unopened overlap)
+                           refused_package unread bundle_steps display_unopened overlap sdf)
     if(TARGET meios_archive-zip)
         list(APPEND zip_source_aspects bundle)
     endif()
@@ -24,6 +24,10 @@ if(TARGET meios_source-zip)
             meios_warnings(zip_source_${aspect}_test)
             if(aspect STREQUAL "unread")
                 target_include_directories(zip_source_unread_test PRIVATE ${meios_SOURCE_DIR}/lib/meios-source-zip/src)
+            elseif(aspect STREQUAL "sdf")
+                target_link_libraries(zip_source_sdf_test PRIVATE meios::sdf)
+                target_compile_definitions(zip_source_sdf_test PRIVATE
+                    MEIOS_SDF_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/sdf")
             endif()
             catch_discover_tests(zip_source_${aspect}_test TEST_PREFIX "zip_source.${aspect}.")
         endif()

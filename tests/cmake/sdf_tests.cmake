@@ -6,7 +6,7 @@ set(sdf_load_properties PROPERTIES TIMEOUT 120)
 foreach(stem IN ITEMS sdf_table sdf_gate sdf_display sdf_hygiene sdf_vocabulary sdf_defaults sdf_namespace sdf_refusal sdf_repeat
         sdf_name sdf_plugin sdf_sensor sdf_extension sdf_anchor sdf_link sdf_value sdf_pieces sdf_instruction sdf_pose sdf_origin sdf_rigid_pose sdf_frame_record sdf_floating_root sdf_floating_root_sink
         sdf_relative_pose sdf_frame sdf_frame_fault sdf_frame_chain sdf_joint sdf_joint_content sdf_joint_graph sdf_axis sdf_limit sdf_dynamics sdf_mimic sdf_mimic_fault sdf_re_express sdf_world sdf_shape sdf_geometry sdf_mesh sdf_mesh_layer sdf_surface sdf_material sdf_claims sdf_profile
-        sdf_load sdf_load_refusal sdf_load_into sdf_load_served)
+        sdf_load sdf_load_refusal sdf_load_into sdf_load_served sdf_bb8)
     add_executable(${stem}_test ${CMAKE_CURRENT_SOURCE_DIR}/unit/${stem}_test.cpp)
     target_link_libraries(${stem}_test
         PRIVATE meios::core meios::model meios::io meios::sdf Catch2::Catch2WithMain)
@@ -28,12 +28,12 @@ foreach(stem IN ITEMS sdf_display sdf_claims sdf_load_into)
 endforeach()
 
 # Hold both readers to one judgment of a prefixed name, of a mesh reference, and of a document that cannot be read.
-foreach(stem IN ITEMS sdf_namespace sdf_mesh sdf_mesh_layer sdf_load sdf_load_refusal sdf_load_served)
+foreach(stem IN ITEMS sdf_namespace sdf_mesh sdf_mesh_layer sdf_load sdf_load_refusal sdf_load_served sdf_bb8)
     target_link_libraries(${stem}_test PRIVATE meios::xacro meios::urdf)
 endforeach()
 
 set(sdf_profile_cases "${CMAKE_CURRENT_SOURCE_DIR}/golden/sdf/profile.cases")
-foreach(stem IN ITEMS sdf_profile sdf_instruction sdf_load)
+foreach(stem IN ITEMS sdf_profile sdf_instruction sdf_load sdf_bb8)
     target_compile_definitions(${stem}_test PRIVATE
         MEIOS_PROFILE_CASES="${sdf_profile_cases}"
         MEIOS_SDF_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/sdf")

@@ -3,10 +3,13 @@
 #include <meios/archive/zip_writer.h>
 #include <meios/bundle.h>
 
+#include <meios/diagnostic/capturing_log_sink.h>
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <map>
 #include <string>
+#include <vector>
 #include <optional>
 #include <filesystem>
 
@@ -37,6 +40,32 @@ meios::model<double> mesh_model(const std::string &filename, const std::string &
     robot.name = "rob";
     robot.links.push_back(std::move(body));
     return robot;
+}
+
+meios::floating_root<double> floating(const std::string &link, std::optional<meios::source_location> at)
+{
+    meios::floating_root<double> root{};
+    root.link = link;
+    root.initial.translation.z = 0.5;
+    root.origin_loc = std::move(at);
+    return root;
+}
+
+void check_refused(const meios::captured_diagnostic &record, const std::string &link, const meios::source_location &at)
+{
+    CHECK(record.code == meios::diagnostic_code::unwritable_model);
+    CHECK(record.message == "link '" + link + "' floats freely, and URDF cannot hold its place in the world");
+    CHECK(record.loc.file == at.file);
+    CHECK(record.loc.line == at.line);
+}
+
+meios::emit_status bundled(const meios::model<double> &robot, const std::filesystem::path &archive, meios::log_sink &log)
+{
+    meios::source_stack sources;
+    meios::scanner_registry registry;
+    meios::emit_result out{ meios::emit_status::ok, 0, 0 };
+    meios::bundle_to_zip(robot, sources, registry, { archive, "rob", meios::collision_options{ false }, meios::default_zip_compression, false }, out, log);
+    return out.status;
 }
 
 }
@@ -135,5 +164,30 @@ TEST_CASE("bundle_to_zip drives the model overload", "[archive][zip]")
     REQUIRE(manifest.entries.size() == 1);
     const std::map<std::string, std::string> entries = read_archive(archive);
     REQUIRE(entries.at(manifest.entries[0].dest_relative) == "MODEL-MESH");
+    std::filesystem::remove_all(root);
+}
+
+TEST_CASE("bundle_to_zip refuses a model with floating roots and writes no archive", "[archive][zip]")
+{
+    const std::filesystem::path root = scratch_root("floating");
+    const std::filesystem::path archive = root / "rob.zip";
+    const std::filesystem::path src = write_file(root / "asset_floating.stl", "MESH");
+    meios::log_sink silent;
+    meios::capturing_log_sink log{ silent };
+    meios::model<double> robot = mesh_model("package://rob/meshes/base.stl", src.string());
+    robot.floating_roots = { floating("base", meios::source_location{ "arm.sdf", 4, 5 }), floating("cart", std::nullopt) };
+
+    CHECK(bundled(robot, archive, log) == meios::emit_status::unwritable);
+    CHECK_FALSE(std::filesystem::exists(archive));
+    const std::vector<meios::captured_diagnostic> records = log.records();
+    CHECK(log.errors() == 2);
+    REQUIRE(records.size() == 2);
+    check_refused(records[0], "base", { "arm.sdf", 4, 5 });
+    check_refused(records[1], "cart", { "rob", 0, 0 });
+
+    robot.floating_roots.clear();
+    CHECK(bundled(robot, archive, log) == meios::emit_status::ok);
+    CHECK(log.size() == 2);
+    CHECK(read_archive(archive).contains("rob.urdf"));
     std::filesystem::remove_all(root);
 }

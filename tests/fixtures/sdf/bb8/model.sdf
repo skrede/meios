@@ -1,0 +1,68 @@
+<?xml version="1.0"?>
+<!-- A spherical robot in the shape a simulator describes it. The numbers are examples, and so is the namespace. -->
+<sdf version="1.12" xmlns:bb8="https://github.com/skrede/bb8-sim/sdf/1">
+  <model name="bb8">
+    <pose degrees="true">1 2 0 0 0 90</pose>
+    <link name="sphere">
+      <pose>0 0 0.259 0 0 0</pose>
+      <inertial>
+        <mass bb8:source="weighed">1.2</mass>
+        <inertia>
+          <ixx>0.05<bb8:source kind="cad" file="shell.step"/></ixx>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyy>0.05</iyy>
+          <iyz>0</iyz>
+          <izz>0.05</izz>
+        </inertia>
+      </inertial>
+      <visual name="shell">
+        <geometry><mesh><uri>meshes/shell.stl</uri></mesh></geometry>
+      </visual>
+      <collision name="shell">
+        <geometry><sphere><radius bb8:source="datasheet">0.259</radius></sphere></geometry>
+      </collision>
+      <bb8:rolling_contact plane="world" radius="0.259"/>
+    </link>
+    <link name="carrier">
+      <pose relative_to="sphere"/>
+    </link>
+    <link name="pendulum">
+      <pose relative_to="carrier">0 0 -0.1 0 0 0</pose>
+      <visual name="arm">
+        <geometry><mesh><uri>model://bb8/meshes/pendulum.stl</uri></mesh></geometry>
+      </visual>
+      <sensor name="imu" type="imu">
+        <update_rate>200</update_rate>
+        <imu>
+          <angular_velocity>
+            <x><noise type="gaussian"><mean>0</mean><stddev bb8:source="datasheet">0.0003</stddev></noise></x>
+          </angular_velocity>
+        </imu>
+      </sensor>
+    </link>
+    <joint name="drive" type="continuous">
+      <parent>sphere</parent>
+      <child>carrier</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <limit><effort bb8:source="datasheet">4.5</effort></limit>
+      </axis>
+      <bb8:actuator>
+        <bb8:dc_motor torque_constant="0.02" bb8:source="datasheet"/>
+        <bb8:belt ratio="3"/>
+        <bb8:backlash angle="0.01"/>
+        <bb8:driver model="BTS7960"/>
+      </bb8:actuator>
+    </joint>
+    <joint name="s2s" type="revolute">
+      <parent>carrier</parent>
+      <child>pendulum</child>
+      <axis>
+        <xyz>1 0 0</xyz>
+        <limit><lower>-0.5</lower><upper>0.5</upper></limit>
+      </axis>
+      <bb8:potentiometer supply="5"/>
+    </joint>
+  </model>
+</sdf>
