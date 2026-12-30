@@ -29,6 +29,9 @@ struct validation_report
 // The lowest failing code, or 0 for a clean report, so the exit code and the reported status agree.
 int exit_code(const validation_report &report);
 
+// Keeps the findings in the order of their codes.
+void add_finding(validation_report &report, int code, std::string klass, std::vector<std::string> messages);
+
 // Attributes a whole class to the library pass that raised it, never to message text.
 class recording_sink final : public log_sink
 {
@@ -49,8 +52,8 @@ private:
     std::vector<std::string> m_messages;
 };
 
-// Buckets each failure by the pass that raised it: well-formedness and document validity 1, xacro expansion 4,
-// topology 2. Code 3 is retired and never reused.
+// Buckets each failure of a URDF or xacro document by the pass that raised it: well-formedness and document validity 1,
+// xacro expansion 4, topology 2. Code 3 is retired and never reused.
 validation_report classify(const std::filesystem::path &path,
                            const std::vector<std::filesystem::path> &roots);
 

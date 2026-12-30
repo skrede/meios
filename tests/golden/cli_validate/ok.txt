@@ -1,0 +1,1 @@
+validation: OK (exit 0)

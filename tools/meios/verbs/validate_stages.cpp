@@ -1,5 +1,7 @@
 #include "verbs.h"
 #include "validate.h"
+#include "validate_sdf.h"
+#include "document_format.h"
 
 #include "meios/urdf/load.h"
 #include "meios/urdf/yaml_resource.h"
@@ -53,6 +55,13 @@ int exit_code(const validation_report &report)
     return code;
 }
 
+void add_finding(validation_report &report, int code, std::string klass, std::vector<std::string> messages)
+{
+    report.findings.push_back(validation_finding{ code, std::move(klass), std::move(messages) });
+    std::sort(report.findings.begin(), report.findings.end(),
+              [](const validation_finding &a, const validation_finding &b) { return a.code < b.code; });
+}
+
 namespace
 {
 
@@ -87,13 +96,6 @@ bool xacro_expands(std::string_view bytes, const std::filesystem::path &path,
     return expanded.has_value();
 }
 
-void add(validation_report &report, int code, std::string klass, std::vector<std::string> messages)
-{
-    report.findings.push_back(validation_finding{ code, std::move(klass), std::move(messages) });
-    std::sort(report.findings.begin(), report.findings.end(),
-              [](const validation_finding &a, const validation_finding &b) { return a.code < b.code; });
-}
-
 model<double> probe_load(const std::filesystem::path &path,
                          const std::vector<std::filesystem::path> &roots, recording_sink &well_formed)
 {
@@ -118,7 +120,7 @@ validation_report refused_read(const std::filesystem::path &path, const text_rea
                     "cannot read input file \"" + path.string() + "\": "
                         + detail::read_failure_reason(failure));
     validation_report report;
-    add(report, 1, "malformed", well_formed.messages());
+    add_finding(report, 1, "malformed", well_formed.messages());
     return report;
 }
 
@@ -130,11 +132,11 @@ validation_report assemble_report(bool xacro, bool expand_ok, const topology_res
     // Class 1 covers a document, or an immediate asset reference, that cannot be loaded: the one sink records
     // both strictness errors and a source's containment rejection of a root-escaping reference.
     if(well_formed.had_error() && (!xacro || expand_ok))
-        add(report, 1, "malformed", well_formed.messages());
+        add_finding(report, 1, "malformed", well_formed.messages());
     if(xacro && !expand_ok)
-        add(report, 4, "unsupported-feature", expansion.messages());
+        add_finding(report, 4, "unsupported-feature", expansion.messages());
     if(!topo.ok)
-        add(report, 2, "connectivity", topology.messages());
+        add_finding(report, 2, "connectivity", topology.messages());
     return report;
 }
 
@@ -143,6 +145,9 @@ validation_report assemble_report(bool xacro, bool expand_ok, const topology_res
 validation_report classify(const std::filesystem::path &path,
                            const std::vector<std::filesystem::path> &roots)
 {
+    if(format_of(path) == document_format::sdf)
+        return classify_sdf(path, roots);
+
     recording_sink well_formed;
     const text_read_result bytes = read_text_file(path);
     if(!bytes)

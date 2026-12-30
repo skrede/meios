@@ -1,0 +1,3 @@
+validation: FAIL (exit 1)
+[1] malformed:
+  - <fixtures>/orphan_joint.urdf:8:6: joint 'base_to_ghost' names undeclared child link 'ghost'

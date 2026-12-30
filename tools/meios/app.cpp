@@ -67,7 +67,7 @@ int run(int argc, char **argv)
     if(argc >= 2 && std::string_view(argv[1]) == "__complete")
         return run_complete(std::vector<std::string>(argv + 2, argv + argc));
 
-    CLI::App app{ "meios URDF/xacro command-line frontend", "meios" };
+    CLI::App app{ "meios URDF, xacro and SDF command-line frontend", "meios" };
     std::deque<verb_context> contexts;
     int exit_code = 0;
     build(app, contexts, exit_code);

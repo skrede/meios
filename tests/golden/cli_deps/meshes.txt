@@ -1,0 +1,3 @@
+<tree>/meshes/a.stl
+<tree>/meshes/hull.stl
+<tree>/meshes/b.stl

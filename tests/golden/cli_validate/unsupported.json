@@ -1,0 +1,1 @@
+{"status":"fail","exit_code":4,"classes":[{"code":4,"class":"unsupported-feature","messages":["<fixtures>/unsupported_xacro.xacro:6:20: a lambda is not read by the built-in evaluator — use eval-python"]}]}

@@ -25,9 +25,14 @@ flag_spec eval_policy_flag()
                       flag_kind::value, false };
 }
 
-positional_spec model_positional()
+positional_spec xacro_positional()
 {
     return positional_spec{ "model", "Path to the URDF or xacro document.", true };
+}
+
+positional_spec model_positional()
+{
+    return positional_spec{ "model", "Path to the URDF, xacro or SDF document.", true };
 }
 
 positional_spec arg_overrides_positional()
@@ -41,7 +46,7 @@ command_spec flatten_command()
     return command_spec{ "flatten", "flatten",
                          "Expand xacro and resolve a URDF, printing the flattened document.",
                          { package_path_flag(), eval_backend_flag(), eval_policy_flag() },
-                         { model_positional(), arg_overrides_positional() } };
+                         { xacro_positional(), arg_overrides_positional() } };
 }
 
 command_spec bundle_command()
@@ -50,7 +55,7 @@ command_spec bundle_command()
                          "Write a self-contained package folder with rewritten references.",
                          { package_path_flag(),
                            { "--name", "Name of the emitted bundle package.", flag_kind::value, false } },
-                         { model_positional() } };
+                         { xacro_positional() } };
 }
 
 command_spec info_command()
@@ -93,7 +98,7 @@ command_spec args_command()
 {
     return command_spec{ "args", "args",
                          "List the declared arguments of the document.",
-                         { package_path_flag() }, { model_positional() } };
+                         { package_path_flag() }, { xacro_positional() } };
 }
 
 command_spec resolve_command()

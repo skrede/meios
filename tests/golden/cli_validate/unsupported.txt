@@ -1,0 +1,3 @@
+validation: FAIL (exit 4)
+[4] unsupported-feature:
+  - <fixtures>/unsupported_xacro.xacro:6:20: a lambda is not read by the built-in evaluator — use eval-python

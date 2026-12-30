@@ -26,17 +26,22 @@ std::string_view unbound_reason(std::string_view name, std::string_view value)
     return {};
 }
 
+bool well_formed(const std::string &token, log_sink &log)
+{
+    if(token.find(":=") != std::string::npos)
+        return true;
+    log.log(level::error, "malformed argument override '" + token + "'; expected key:=value");
+    return false;
+}
+
 bool bind_override(const std::string &token, std::map<std::string, std::string> &args, log_sink &log)
 {
-    const std::string::size_type split = token.find(":=");
-    if(split == std::string::npos)
-    {
-        log.log(level::error, "malformed argument override '" + token + "'; expected key:=value");
+    if(!well_formed(token, log))
         return false;
-    }
-    const std::string_view name   = detail::python_stripped(std::string_view(token).substr(0, split));
-    const std::string_view value  = detail::python_stripped(std::string_view(token).substr(split + 2));
-    const std::string_view reason = unbound_reason(name, value);
+    const std::string::size_type split = token.find(":=");
+    const std::string_view name        = detail::python_stripped(std::string_view(token).substr(0, split));
+    const std::string_view value       = detail::python_stripped(std::string_view(token).substr(split + 2));
+    const std::string_view reason      = unbound_reason(name, value);
     if(reason.empty())
         args[std::string(name)] = std::string(value);
     else
@@ -54,6 +59,16 @@ bool collect_arg_overrides(const std::vector<std::string> &tokens, std::map<std:
     for(const std::string &token : tokens)
         ok = bind_override(token, args, log) && ok;
     return ok;
+}
+
+void warn_of_xacro_settings(const verb_context &ctx, log_sink &log)
+{
+    for(const std::string &token : ctx.arg_overrides)
+        if(well_formed(token, log))
+            log.log(level::warn, "argument override '" + token + "' binds nothing: an SDF document declares no arguments");
+    for(const std::string flag : {"--eval", "--eval-policy"})
+        if(const auto given = ctx.value_flags.find(flag); given != ctx.value_flags.end() && !given->second.empty())
+            log.log(level::warn, flag + " has no effect: an SDF document holds no expressions");
 }
 
 }

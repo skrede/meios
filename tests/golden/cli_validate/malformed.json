@@ -1,0 +1,1 @@
+{"status":"fail","exit_code":1,"classes":[{"code":1,"class":"malformed","messages":["<fixtures>/orphan_joint.urdf:8:6: joint 'base_to_ghost' names undeclared child link 'ghost'"]}]}

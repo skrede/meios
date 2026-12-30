@@ -1,0 +1,1 @@
+{"status":"fail","exit_code":2,"classes":[{"code":2,"class":"connectivity","messages":["<fixtures>/multi_root.urdf:4:4: link 'root_b' is an additional root"]}]}

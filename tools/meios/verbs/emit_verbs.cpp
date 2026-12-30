@@ -1,7 +1,12 @@
 #include "verbs.h"
+#include "sdf_deps.h"
+#include "label_escape.h"
 #include "arg_overrides.h"
+#include "document_format.h"
 #include "register_scanners.h"
 #include "deferred_error_sink.h"
+
+#include "meios/sdf/load.h"
 
 #include "meios/urdf/load.h"
 
@@ -12,6 +17,8 @@
 
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
+#include "meios/diagnostic/diagnostic_code.h"
+#include "meios/diagnostic/source_location.h"
 
 #include <string>
 #include <filesystem>
@@ -63,10 +70,47 @@ int verdict(const emit_result &out, const asset_manifest &manifest, verb_io &io)
     return 0;
 }
 
+bool refuses_sdf(const verb_context &ctx, verb_io &io)
+{
+    const std::filesystem::path document = positional(ctx, 0);
+    if(format_of(document) != document_format::sdf)
+        return false;
+    io.log.log(level::error, diagnostic_code::unsupported_construct, source_location{document, 0, 0},
+               ctx.id + " writes URDF, and this is an SDF document; meios does not write an SDF model as URDF");
+    return true;
+}
+
+int deps_of_sdf(const verb_context &ctx, verb_io &io)
+{
+    warn_of_xacro_settings(ctx, io.log);
+    if(io.errors != 0)
+        return 1;
+    deferred_error_sink sink(io.log);
+    counting_sink arriving(sink, io.errors);
+    capturing_log_sink capture(arriving);
+    const std::filesystem::path document = positional(ctx, 0);
+    sdf_load_options opts;
+    opts.package_roots                             = to_paths(ctx.package_paths);
+    source_stack sources                           = build_sources(opts.package_roots, capture);
+    const expected<load_result, load_error> loaded = load_sdf(document, opts, sources, capture);
+    if(reported(loaded, sink, io.log))
+        return 1;
+    scanner_registry registry;
+    register_scanners(registry);
+    manifest_builder builder(document.stem().string(), collision_options{false}, sources, io.log);
+    const asset_manifest manifest = needed_assets(loaded->robot, builder, registry);
+    sink.replay_first(io.log);
+    for(const bundle_entry &entry : manifest.entries)
+        io.out << escape_ascii(entry.copy_source.string()) << '\n';
+    return verdict({builder.status(), manifest.entries.size(), manifest.unresolved.size()}, manifest, io);
+}
+
 }
 
 int run_flatten(const verb_context &ctx, verb_io &io)
 {
+    if(refuses_sdf(ctx, io))
+        return 1;
     deferred_error_sink sink(io.log);
     counting_sink arriving(sink, io.errors);
     capturing_log_sink capture(arriving);
@@ -85,6 +129,8 @@ int run_flatten(const verb_context &ctx, verb_io &io)
 
 int run_bundle(const verb_context &ctx, verb_io &io)
 {
+    if(refuses_sdf(ctx, io))
+        return 1;
     deferred_error_sink sink(io.log);
     counting_sink arriving(sink, io.errors);
     capturing_log_sink capture(arriving);
@@ -108,6 +154,8 @@ int run_bundle(const verb_context &ctx, verb_io &io)
 
 int run_deps(const verb_context &ctx, verb_io &io)
 {
+    if(format_of(positional(ctx, 0)) == document_format::sdf)
+        return deps_of_sdf(ctx, io);
     deferred_error_sink sink(io.log);
     counting_sink arriving(sink, io.errors);
     capturing_log_sink capture(arriving);
