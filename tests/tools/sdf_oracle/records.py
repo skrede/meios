@@ -4,20 +4,23 @@ A place is composed as a sink composes it: from the root of each tree down along
 """
 from urllib.parse import unquote
 
+import loops
 import placement
 from environment import fail
 
 PLACE = "place"
 BOUNDS = ("lower", "upper", "effort", "velocity")
 TERMS = ("damping", "friction", "spring_stiffness", "spring_reference")
+CLOSES = {"tree": False, "loop": True}
 FIELDS = {
     "link": (str, str),
     "visual": (str, int, PLACE),
     "collision": (str, int, PLACE),
     "inertial": (str, int, PLACE),
-    "joint": (str, str, str, str, PLACE, *(float,) * 3, *(float,) * 8, str, float, float),
+    "joint": (str, str, str, str, PLACE, *(float,) * 3, *(float,) * 8, str, float, float, CLOSES.__getitem__),
     "frame": (str, str, str, PLACE),
     "floating_root": (str, PLACE),
+    "loop": (str, str, str, str, *(float,) * 3, PLACE, PLACE),
 }
 
 
@@ -59,14 +62,20 @@ def parsed(text):
 class trees:
     def __init__(self, records):
         self.links = {values[0] for kind, values in records if kind == "link"}
-        self.held = {values[3]: (values[2], values[4]) for kind, values in records if kind == "joint"}
+        closed = loops.closing(records)
+        joints = [values for kind, values in records if kind == "joint"]
+        for name, _, parent, child, *_ in joints:
+            if parent == child:
+                fail("the joint {!r} has both ends on one link", name)
+        self.sound = loops.cut([(one[0], one[2], one[3]) for one in joints], closed) == loops.SOUND
+        self.held = {one[3]: (one[2], one[4]) for one in joints if self.sound and one[0] not in closed}
 
     def place(self, link):
         origins = []
-        while link in self.held and len(origins) <= len(self.held):
+        while link in self.held:
             link, origin = self.held[link]
             origins.append(origin)
-        if link not in self.links or link in self.held:
+        if link not in self.links:
             fail("the records lead to {!r}, which is the root of no tree", link)
         place = placement.IDENTITY
         for origin in reversed(origins):
@@ -80,7 +89,7 @@ def placed(name, place):
 
 def joint_quantities(name, kind, parent, child, _, *numbers):
     axis, bounds, terms = numbers[:3], numbers[3:7], numbers[7:11]
-    leader, multiplier, offset = numbers[11:]
+    leader, multiplier, offset, _ = numbers[11:]
     found = {name + " type": kind, name + " parent": parent, name + " child": child}
     if bounds[0] is not None:
         found[name + " axis"] = tuple(axis)
@@ -113,20 +122,29 @@ def root_quantities(records, links):
     return found
 
 
+def loop_quantities(name, tree, kind, parent, child, x, y, z, by_parent, by_child):
+    return {name + " kind": kind, name + " parent": parent, name + " child": child, name + " axis": (x, y, z),
+            **placed(name + " by parent", placement.composed(tree.place(parent), by_parent)),
+            **placed(name + " by child", placement.composed(tree.place(child), by_child))}
+
+
+# The dump stands for its cut: whether it is one is judged by the joints of the library alone.
 def quantities(records):
     tree = trees(records)
     frames = {values[0]: values[3] for kind, values in records if kind == "frame"}
-    found = root_quantities(records, tree.links)
+    found = {"cut": loops.SOUND, **root_quantities(records, tree.links)}
     for kind, (name, *values) in records:
         if kind == "link":
             found.update(link_quantities(name, values[0], tree, frames))
         elif kind == "joint":
             found.update(joint_quantities("joint " + name, *values))
-            found.update(placed("joint " + name, tree.place(values[2])))
+            found.update(placed("joint " + name, placement.composed(tree.place(values[1]), values[3])))
+        elif kind == "loop":
+            found.update(loop_quantities("loop " + name, tree, *values))
         elif kind == "frame":
             found.update({"frame {} kind".format(name): values[0], "frame {} body".format(name): values[1]})
             found.update(placed("frame " + name, placement.composed(tree.place(values[1]), values[2])))
         elif kind != "floating_root":
             label = "inertial " + name if kind == "inertial" else "{} {} {}".format(kind, name, values[0])
             found.update(placed(label, placement.composed(tree.place(name), values[1])))
-    return found
+    return found if tree.sound else loops.without_places(found)

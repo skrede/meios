@@ -1,0 +1,112 @@
+<?xml version="1.0"?>
+<!-- Four loops, closed by strut, crank, slide and tether. The mark of crank gives its child to rod, which is written after it. -->
+<sdf version="1.12">
+  <model name="loops_of_every_kind">
+    <pose>0.5 -0.3 0.8 0.2 -0.4 0.7</pose>
+    <link name="base">
+      <pose>0.1 0.2 0.3 0.3 0.1 -0.2</pose>
+    </link>
+    <link name="upper">
+      <pose relative_to="base">0.4 0 0.5 -0.6 0.2 0.9</pose>
+    </link>
+    <link name="lower">
+      <pose>1.1 0.3 0.9 0.4 0.8 -0.5</pose>
+      <visual name="shell">
+        <pose>0.1 0.2 0 0.3 0 0.4</pose>
+        <geometry>
+          <box>
+            <size>0.1 0.2 0.3</size>
+          </box>
+        </geometry>
+      </visual>
+    </link>
+    <link name="mast">
+      <pose>-0.4 0.7 1.2 -0.3 0.5 1.1</pose>
+    </link>
+    <link name="boom">
+      <pose relative_to="on_the_mast">0.2 0.3 -0.1 0.7 -0.6 0.2</pose>
+    </link>
+    <link name="wheel">
+      <pose>0.6 0.9 1.4 1.0 0.3 -0.8</pose>
+    </link>
+    <frame name="grip" attached_to="lower">
+      <pose>0 0.1 0.2 0.5 0.4 0.3</pose>
+    </frame>
+    <frame name="on_the_mast" attached_to="mast">
+      <pose>0.3 0 0.1 -0.2 0.6 0.4</pose>
+    </frame>
+    <joint name="anchor" type="fixed">
+      <parent>world</parent>
+      <child>base</child>
+    </joint>
+    <joint name="shoulder" type="revolute">
+      <pose>0 0.1 -0.2 0.4 -0.3 0.6</pose>
+      <parent>base</parent>
+      <child>upper</child>
+      <axis>
+        <xyz>0 0.6 0.8</xyz>
+      </axis>
+    </joint>
+    <joint name="extension" type="prismatic">
+      <pose relative_to="upper">0.2 0.1 0.1 0.1 0.7 -0.4</pose>
+      <parent>upper</parent>
+      <child>lower</child>
+      <axis>
+        <xyz>1 0 0</xyz>
+      </axis>
+    </joint>
+    <joint name="slew" type="continuous">
+      <pose>0.1 0 -0.3 0.2 0.2 0.5</pose>
+      <parent>base</parent>
+      <child>mast</child>
+      <axis>
+        <xyz expressed_in="__model__">0 0 1</xyz>
+      </axis>
+    </joint>
+    <joint name="slide" type="prismatic">
+      <pose>0.3 -0.2 0.1 0.9 0.4 -0.7</pose>
+      <parent>base</parent>
+      <child>lower</child>
+      <axis>
+        <xyz expressed_in="mast">2 -1 2</xyz>
+        <limit>
+          <lower>-0.1</lower>
+          <upper>0.4</upper>
+        </limit>
+      </axis>
+    </joint>
+    <joint name="crank" type="revolute">
+      <pose relative_to="grip">0.1 0.2 0.3 -0.5 0.3 0.8</pose>
+      <parent>upper</parent>
+      <child>wheel</child>
+      <axis>
+        <xyz expressed_in="base">0.3 0.4 -1.2</xyz>
+      </axis>
+      <physics>
+        <simbody>
+          <must_be_loop_joint>true</must_be_loop_joint>
+        </simbody>
+      </physics>
+    </joint>
+    <joint name="luff" type="ball">
+      <pose>0.1 0.1 0.2 0.6 -0.2 0.3</pose>
+      <parent>on_the_mast</parent>
+      <child>boom</child>
+    </joint>
+    <joint name="rod" type="fixed">
+      <pose>-0.2 0.1 0 0.3 0.9 0.1</pose>
+      <parent>mast</parent>
+      <child>wheel</child>
+    </joint>
+    <joint name="strut" type="fixed">
+      <pose>0.2 0.2 -0.1 -0.4 0.5 0.6</pose>
+      <parent>boom</parent>
+      <child>grip</child>
+    </joint>
+    <joint name="tether" type="ball">
+      <pose relative_to="slew">0.4 -0.1 0.6 0.8 0.1 -0.3</pose>
+      <parent>world</parent>
+      <child>boom</child>
+    </joint>
+  </model>
+</sdf>

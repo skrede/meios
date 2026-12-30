@@ -56,7 +56,7 @@ class sizes(comparing):
         self.assertEqual(self.out.getvalue().count("::warning"), 20000)
 
     def test_a_small_summary_leaves_nothing_out(self):
-        self.run_on(DUMP.replace("\t0.25\n", "\t0.5\n"))
+        self.run_on(DUMP.replace("\t0.25\t", "\t0.5\t"))
         self.assertIn("joint rail offset", self.summary.getvalue())
         self.assertNotIn("left out", self.summary.getvalue())
 

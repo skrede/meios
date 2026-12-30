@@ -53,6 +53,7 @@ public:
         edge.limits ? m_lines.fields(edge.limits->lower, edge.limits->upper, edge.limits->effort, edge.limits->velocity) : m_lines.fields('-', '-', '-', '-');
         edge.dyn ? m_lines.fields(edge.dyn->damping, edge.dyn->friction, edge.dyn->spring_stiffness, edge.dyn->spring_reference) : m_lines.fields('-', '-', '-', '-');
         edge.couple ? m_lines.fields(escaped(edge.couple->joint), edge.couple->multiplier, edge.couple->offset) : m_lines.fields('-', '-', '-');
+        m_lines.fields(edge.closes_loop ? "loop" : "tree");
         m_lines.end();
     }
 
@@ -64,6 +65,15 @@ public:
     void on_floating_root(const meios::floating_root<double> &item)
     {
         m_lines.placed(item.initial, "floating_root", escaped(item.link));
+    }
+
+    void on_loop(const meios::loop_constraint<double> &item)
+    {
+        m_lines.begin("loop", escaped(item.joint), spelled(item.kind), escaped(item.parent), escaped(item.child));
+        m_lines.numbers(item.axis);
+        m_lines.numbers(item.parent_offset);
+        m_lines.numbers(item.child_offset);
+        m_lines.end();
     }
 
     void finish()

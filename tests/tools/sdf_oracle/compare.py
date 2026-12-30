@@ -14,6 +14,7 @@ from pathlib import Path, PurePosixPath
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import loops
 import report
 import records
 import environment
@@ -27,7 +28,7 @@ KNOWN = HERE / "expected_differences.tsv"
 CASES = HERE / "cases"
 FIXTURES = REPO / "tests" / "fixtures" / "sdf"
 PROFILE = FIXTURES / "profile"
-SIMULATED = FIXTURES / "bb8"
+WHOLE = (CASES, FIXTURES / "bb8", FIXTURES / "four_bar")
 # The documents of the profile on poses, frames and joints.
 STEMS = ("pose_", "visual_pose_", "collision_pose_", "inertial_pose_", "model_pose", "canonical_link", "frame", "joint",
          "two_free_links", "free_link", "link_named_like_model")
@@ -35,7 +36,7 @@ STEMS = ("pose_", "visual_pose_", "collision_pose_", "inertial_pose_", "model_po
 
 def committed():
     found = []
-    for folder, stem in ((CASES, ""), (SIMULATED, ""), *((PROFILE, stem) for stem in STEMS)):
+    for folder, stem in (*((folder, "") for folder in WHOLE), *((PROFILE, stem) for stem in STEMS)):
         held = sorted(folder.glob(stem + "*.sdf"))
         if not held:
             fail("{} holds no document that begins with {!r}", folder, stem)
@@ -65,7 +66,9 @@ def gone(entry):
 
 
 def names(ours, theirs):
-    return [one for one in {**ours, **theirs} if one != "why"] if ours["verdict"] == theirs["verdict"] else ["verdict"]
+    if ours["verdict"] != theirs["verdict"]:
+        return ["verdict"]
+    return [one for one in {**ours, **theirs} if one not in ("why", "closed")]
 
 
 def differences(ours, theirs):
@@ -101,7 +104,7 @@ def compared(files, entries, ours_of, theirs_of, out, summary):
         if not path.is_file():
             fail("{} is no file", path)
         ours = ours_of(path)
-        theirs = theirs_of(path, ours["verdict"] == "accepted")
+        theirs = theirs_of(path, ours.get("closed"))
         check_accepted(path, ours, theirs)
         results.append(judged(path, ours, theirs, entries))
     if not results or len(results) != len(files):
@@ -112,7 +115,9 @@ def compared(files, entries, ours_of, theirs_of, out, summary):
 
 def described(text):
     code, held = records.parsed(text)
-    return {"verdict": "refused", "why": (code,)} if code else {"verdict": "accepted", **records.quantities(held)}
+    if code:
+        return {"verdict": "refused", "why": (code,)}
+    return {"verdict": "accepted", "closed": loops.closing(held), **records.quantities(held)}
 
 
 def dumped(dump, path):
@@ -125,12 +130,12 @@ def dumped(dump, path):
     return described(done.stdout.decode("ascii"))
 
 
-def resolved(path, whole):
+def resolved(path, closed):
     import reference
     model, why = reference.loaded(path)
     if model is None:
         return {"verdict": "refused", "why": (why,)}
-    return {"verdict": "accepted", **(reference.quantities(model) if whole else {})}
+    return {"verdict": "accepted", **({} if closed is None else reference.quantities(model, closed))}
 
 
 def inside(args):

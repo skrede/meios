@@ -6,9 +6,12 @@ import sys
 import importlib.util
 from pathlib import Path
 
+import loops
 import placement
 from environment import fail, installed, recorded
 from records import placed
+
+LOOPS = {"fixed": "fixed", "revolute": "hinge", "continuous": "hinge", "prismatic": "slider", "ball": "ball"}
 
 
 def imported():
@@ -45,16 +48,17 @@ def each(owner, kind):
 
 
 class trees:
-    def __init__(self, model):
+    def __init__(self, model, closed):
+        joints = [(one.name(), one.resolve_parent_link(), one.resolve_child_link()) for one in each(model, "joint")]
+        unknown = closed.difference(name for name, *_ in joints)
+        if unknown:
+            fail("libsdformat has no joint of the names {}, which close loops in the dump", sorted(unknown))
         self.model = model
-        self.held = {one.resolve_child_link(): one.resolve_parent_link() for one in each(model, "joint")}
+        self.cut = loops.cut(joints, closed)
+        self.held = {child: parent for name, parent, child in joints if self.cut == loops.SOUND and name not in closed}
 
     def root(self, link):
-        for _ in self.held:
-            link = self.held.get(link, link)
-        if link in self.held:
-            fail("libsdformat has a loop at the link {!r}", link)
-        return link
+        return loops.root(self.held, link)
 
     def in_world(self, item):
         return placement.composed(place_of(self.model.raw_pose()), place_of(item.semantic_pose().resolve("__model__")))
@@ -99,6 +103,14 @@ def joint_quantities(joint, tree):
     return found
 
 
+def loop_quantities(joint, tree):
+    name, kind, child = "loop " + joint.name(), LOOPS[joint.type().name.lower()], joint.resolve_child_link()
+    axis = tuple(joint.axis(0).resolve_xyz()) if kind in ("hinge", "slider") else (0.0, 0.0, 0.0)
+    place = tree.place(joint, child)
+    return {name + " kind": kind, name + " parent": joint.resolve_parent_link(), name + " child": child, name + " axis": axis,
+            **placed(name + " by parent", place), **placed(name + " by child", place)}
+
+
 # The shapes meios has a record for.
 def recorded_shape(item):
     shape = item.geometry()
@@ -128,11 +140,12 @@ def frame_quantities(name, kind, body, place):
     return {"frame {} kind".format(name): kind, "frame {} body".format(name): body, **placed("frame " + name, place)}
 
 
-def quantities(held):
+# The library has no opinion on which joint closes a loop, so the names of those joints are given. It judges the cut they make.
+def quantities(held, closed):
     model = held[1]
-    tree = trees(model)
+    tree = trees(model, closed)
     canonical = model.canonical_link_and_relative_name()[1]
-    found = frame_quantities("__model__", "model", canonical, tree.model_frame(canonical))
+    found = {"cut": tree.cut, **frame_quantities("__model__", "model", canonical, tree.model_frame(canonical))}
     for link in each(model, "link"):
         found.update(link_quantities(link, tree))
         found.update(frame_quantities(link.name(), "link", link.name(), tree.place(link, link.name())))
@@ -141,8 +154,10 @@ def quantities(held):
     for joint in each(model, "joint"):
         body = joint.resolve_child_link()
         found.update(joint_quantities(joint, tree))
+        if joint.name() in closed:
+            found.update(loop_quantities(joint, tree))
         found.update(frame_quantities(joint.name(), "joint", body, tree.place(joint, body)))
     for frame in each(model, "frame"):
         body = frame.resolve_attached_to_body()
         found.update(frame_quantities(frame.name(), "explicit_frame", body, tree.place(frame, body)))
-    return found
+    return found if tree.cut == loops.SOUND else loops.without_places(found)

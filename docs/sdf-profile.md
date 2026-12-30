@@ -1040,8 +1040,10 @@ each gives an `unknown_element` warning. The element is delivered whole all the 
 libsdformat is the reference implementation. This compares with its sources at the commit above, for a file loaded
 with the default settings. It writes its warnings to the console and does not return them with the errors.
 
-A CI job also compares what the two make of the joints, frames, poses and floating roots of hand-written, generated and public
-models. A difference it finds is judged by the specification, and meios is not changed merely to agree.
+A CI job also compares what the two make of the joints, frames, poses, loops and floating roots of hand-written, generated and
+public models. libsdformat does not say where a loop is cut, so the job takes the closing joints from meios. It checks by the
+joints of libsdformat that the others form trees and that each closing joint lies within one, and compares its place as seen from
+both links. A difference it finds is judged by the specification, and meios is not changed merely to agree.
 
 | Subject | libsdformat | meios |
 |---|---|---|
@@ -1067,6 +1069,7 @@ models. A difference it finds is judged by the specification, and meios is not c
 | The type of a joint in another letter case, such as `Fixed` or `Revolute` | read | refused |
 | A joint that closes a loop | read, like any other joint | read, with `closes_loop` set and a loop constraint beside it |
 | A joint that gives a link a second parent and closes no loop | read | refused |
+| A `<must_be_loop_joint>` that is true, but whose cut cannot be honored | read | refused |
 | A joint whose parent is `world` | read, and no link stands for the world | read, with a link `world` added |
 | What a child link holds | measured in the link | expressed in the frame of the joint that holds it, as in URDF |
 | Named frames | read and checked; a pose is resolved when you ask for it | the same, and resolved in `body` and `offset` |

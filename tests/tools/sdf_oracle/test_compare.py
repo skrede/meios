@@ -25,8 +25,8 @@ def frame(name, kind, body, *place):
 DUMP = "".join((
     "accepted\n", line("link", "base", "-"), line("link", "slide", "-"), line("link", "arm", "body"),
     line("visual", "arm", 0, 0.5, 0, 0, 0.1, 0.2, 0.3), line("inertial", "arm", 0, *UNPLACED),
-    line("joint", "rail", "prismatic", "base", "slide", *UNPLACED, 1, 0, 0, *UNLIMITED, *"----", "elbow", 2, 0.25),
-    line("joint", "elbow", "revolute", "base", "arm", 0, 0, 1, 0, 0, 0, 0, 1, 0, -1.5, 1.5, 20, 2, 0.5, 0, 0, 0, *"---"),
+    line("joint", "rail", "prismatic", "base", "slide", *UNPLACED, 1, 0, 0, *UNLIMITED, *"----", "elbow", 2, 0.25, "tree"),
+    line("joint", "elbow", "revolute", "base", "arm", 0, 0, 1, 0, 0, 0, 0, 1, 0, -1.5, 1.5, 20, 2, 0.5, 0, 0, 0, *"---", "tree"),
     frame("__model__", "model", "base"), frame("base", "link", "base"), frame("slide", "link", "slide"),
     frame("arm", "link", "arm"), frame("rail", "joint", "slide"), frame("elbow", "joint", "arm"),
     frame("tip", "explicit_frame", "arm", 0, 0, 3, 1.5, 0, 0)))
@@ -72,7 +72,7 @@ class quantities(comparing):
                 ("\t1\t0\t-1.5", "\t1\t0.000001\t-1.5", "joint elbow axis"),
                 ("\t-1.5\t1.5\t", "\t-1.5\t1.500001\t", "joint elbow upper"),
                 ("\t-inf\tinf\t", "\t-inf\t1e308\t", "joint rail upper"),
-                ("\t0.25\n", "\t0.250001\n", "joint rail offset"),
+                ("\t0.25\t", "\t0.250001\t", "joint rail offset"),
                 ("\t0\t3\t1.5\t", "\t0\t3.000001\t1.5\t", "frame tip position"),
                 ("revolute", "continuous", "joint elbow type")):
             with self.subTest(quantity=quantity):
@@ -120,7 +120,7 @@ class whole_runs(comparing):
 
     def test_a_dump_that_is_not_whole_fails(self):
         for text in ("", "accepted\n", "accepted", DUMP[:-1], DUMP[:-20] + "\n", DUMP + "\n", DUMP + "wheel\ta\n",
-                     "refused\n", DUMP.replace("\t0.25\n", "\t0.25\t1\n"), DUMP.replace("0.25", "a quarter"),
+                     "refused\n", DUMP.replace("\t0.25\t", "\t0.25\t1\t"), DUMP.replace("0.25", "a quarter"),
                      DUMP.replace("accepted", "maybe"), DUMP.replace("revolute\tbase", "revolute\tnobody"),
                      DUMP.replace("revolute\tbase", "revolute\tarm")):
             with self.subTest(text=text[-40:]):

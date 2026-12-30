@@ -41,6 +41,12 @@ inline std::string_view spelled(meios::frame_kind kind)
     return names.at(static_cast<std::size_t>(kind));
 }
 
+inline std::string_view spelled(meios::loop_kind kind)
+{
+    constexpr std::array<std::string_view, 4> names{"fixed", "hinge", "slider", "ball"};
+    return names.at(static_cast<std::size_t>(kind));
+}
+
 class record_lines
 {
 public:

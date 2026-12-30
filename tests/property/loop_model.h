@@ -63,7 +63,7 @@ inline std::string written(const mechanism &robot, const mechanism_places &place
 {
     std::string body = pose_text(places.model);
     for(std::size_t at = 1; at <= robot.links; ++at)
-        body += link(name_of(at), pose_text(places.links[at]));
+        body += link_text(name_of(at), pose_text(places.links[at]));
     for(std::size_t at = 0; at < robot.joints.size(); ++at)
     {
         const auto &[name, parent, child, marked] = robot.joints[at];
