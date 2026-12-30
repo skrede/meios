@@ -1,6 +1,8 @@
 #ifndef HPP_GUARD_MEIOS_MODEL_MODEL_TOPOLOGY_H
 #define HPP_GUARD_MEIOS_MODEL_MODEL_TOPOLOGY_H
 
+#include "meios/model/detail/link_graph.h"
+
 #include "meios/records/link.h"
 #include "meios/records/joint.h"
 
@@ -12,6 +14,8 @@
 #include <string>
 #include <vector>
 #include <cstddef>
+#include <string_view>
+#include <unordered_map>
 
 namespace meios
 {
@@ -74,11 +78,12 @@ void assign_parents(const std::vector<link<Scalar>> &links,
                     const std::vector<joint<Scalar>> &joints, std::vector<int> &parent_of,
                     std::vector<int> &joint_of, log_sink &log, topology_policy policy, bool &ok)
 {
+    const std::unordered_map<std::string_view, int> names = link_names(links);
     for(std::size_t j = 0; j < joints.size(); ++j)
     {
         const joint<Scalar> &edge = joints[j];
-        const int pi = index_of(links, edge.parent);
-        const int ci = index_of(links, edge.child);
+        const int pi = named_link(names, edge.parent);
+        const int ci = named_link(names, edge.child);
         // A closing joint joins two links the tree places already, so it is no link's parent joint.
         if(!links_resolved(edge, pi, ci, log, ok) || edge.closes_loop)
             continue;
@@ -115,36 +120,16 @@ template <typename Scalar>
 void detect_cycles(const std::vector<link<Scalar>> &links, const std::vector<int> &parent_of,
                    log_sink &log, topology_policy policy, bool &ok)
 {
-    const std::size_t n = parent_of.size();
-    for(std::size_t i = 0; i < n; ++i)
-    {
-        std::vector<bool> seen(n, false);
-        for(int cur = static_cast<int>(i); cur != -1; cur = parent_of[static_cast<std::size_t>(cur)])
-        {
-            if(seen[static_cast<std::size_t>(cur)])
-            {
-                report_topology(log, policy, links[i], diagnostic_code::link_on_cycle,
-                    "link '" + links[i].name + "' lies on a cycle", ok);
-                break;
-            }
-            seen[static_cast<std::size_t>(cur)] = true;
-        }
-    }
-}
-
-inline void push_children(const std::vector<int> &parent_of, int cur, std::vector<int> &stack)
-{
-    std::vector<int> kids;
-    for(std::size_t i = 0; i < parent_of.size(); ++i)
-        if(parent_of[i] == cur)
-            kids.push_back(static_cast<int>(i));
-    // push children descending so the LIFO pops them ascending, giving pre-order ascending children
-    for(std::vector<int>::const_reverse_iterator it = kids.rbegin(); it != kids.rend(); ++it)
-        stack.push_back(*it);
+    const std::vector<bool> cyclic = leads_into_cycle(parent_of);
+    for(std::size_t i = 0; i < cyclic.size(); ++i)
+        if(cyclic[i])
+            report_topology(log, policy, links[i], diagnostic_code::link_on_cycle,
+                "link '" + links[i].name + "' lies on a cycle", ok);
 }
 
 inline std::vector<int> build_order(const std::vector<int> &parent_of, const std::vector<int> &roots)
 {
+    const std::vector<std::vector<int>> children = child_lists(parent_of);
     std::vector<int> order;
     order.reserve(parent_of.size());
     std::vector<bool> seen(parent_of.size(), false);
@@ -157,7 +142,9 @@ inline std::vector<int> build_order(const std::vector<int> &parent_of, const std
             continue;
         seen[static_cast<std::size_t>(cur)] = true;
         order.push_back(cur);
-        push_children(parent_of, cur, stack);
+        // push children descending so the LIFO pops them ascending, giving pre-order ascending children
+        const std::vector<int> &kids = children[static_cast<std::size_t>(cur)];
+        stack.insert(stack.end(), kids.rbegin(), kids.rend());
     }
     return order;
 }

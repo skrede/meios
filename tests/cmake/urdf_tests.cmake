@@ -1,3 +1,6 @@
+# Work that grows with the square of the links takes longer than this.
+set(urdf_topology_properties PROPERTIES TIMEOUT 120)
+
 foreach(stem IN ITEMS urdf_walk urdf_material urdf_topology urdf_mesh urdf_strict)
     set(urdf_test_src ${CMAKE_CURRENT_SOURCE_DIR}/unit/${stem}_test.cpp)
     if(EXISTS ${urdf_test_src})
@@ -9,7 +12,7 @@ foreach(stem IN ITEMS urdf_walk urdf_material urdf_topology urdf_mesh urdf_stric
             MEIOS_URDF_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/urdf")
         meios_enable_coverage(${stem}_test)
         meios_warnings(${stem}_test)
-        catch_discover_tests(${stem}_test TEST_PREFIX "${stem}.")
+        catch_discover_tests(${stem}_test TEST_PREFIX "${stem}." ${${stem}_properties})
     endif()
 endforeach()
 
@@ -19,9 +22,10 @@ if(TARGET urdf_walk_test)
     target_sources(urdf_walk_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/urdf_walk_version_test.cpp)
 endif()
 
-# One stem and one test prefix, compiled from two sources.
+# One stem and one test prefix, compiled from several sources.
 if(TARGET urdf_topology_test)
     target_sources(urdf_topology_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/urdf_topology_forest_test.cpp)
+    target_sources(urdf_topology_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/urdf_topology_scale_test.cpp)
 endif()
 if(TARGET urdf_mesh_test)
     target_sources(urdf_mesh_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/urdf_mesh_refusal_test.cpp)

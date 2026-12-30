@@ -79,6 +79,17 @@ if(MEIOS_BUILD_PROPERTY_TESTS)
         catch_discover_tests(urdf_roundtrip)
     endif()
 
+    set(topology_prop_src ${CMAKE_CURRENT_SOURCE_DIR}/property/topology_prop.cpp)
+    if(EXISTS ${topology_prop_src})
+        add_executable(topology_prop ${topology_prop_src})
+        target_link_libraries(topology_prop
+            PRIVATE meios::core meios::model
+                rapidcheck rapidcheck_catch Catch2::Catch2WithMain)
+        meios_enable_coverage(topology_prop)
+        meios_warnings(topology_prop)
+        catch_discover_tests(topology_prop TEST_PREFIX "topology_prop.")
+    endif()
+
     set(xml_namespace_prop_src ${CMAKE_CURRENT_SOURCE_DIR}/property/xml_namespace_prop.cpp)
     if(EXISTS ${xml_namespace_prop_src})
         add_executable(xml_namespace_prop ${xml_namespace_prop_src})
