@@ -318,6 +318,10 @@ Flattening at build time runs the `meios` binary over one description out of an 
 writes the resolved document beside your program: xacro expanded, arguments applied, `package://`
 and `$(find …)` references resolved, one file with nothing left to look up.
 
+**The description is a URDF or a xacro file.** The binary refuses an SDF one, since it does not write an SDF
+model as URDF, and the build fails with its message. Deploy the SDF file as it is and
+[load it](consumer-guide.md#loading-an-sdf-description) with `load_sdf`.
+
 It is a **deployment convenience**, and it is worth being explicit about what it is not. It exists
 for something downstream that insists on a plain file — a viewer that reads URDF and nothing else, a
 tool that cannot run an expander, a runtime that must not. It is not how this library is meant to be
@@ -524,6 +528,10 @@ A `package://<name>/<path>` reference resolves to `<package root>/<name>/<path>`
 directory must contain the package directory — deploy the tree that *holds* the packages, not one
 package's own root.
 
+`load_sdf` takes the same `package_roots`, and all that follows on missing assets holds for it too: the two
+kinds of options share these members. An SDF file that names its own package, as
+`model://rover/meshes/hull.dae` in the model `rover` does, needs the directory that holds `rover` as a root.
+
 If a reference does not resolve, the load fails: `urdf_load_options::on_missing` defaults to
 `missing_asset::fail`, so a description naming a mesh that is not there never reaches you looking
 complete. Lower it to `missing_asset::warn` when you genuinely want the model without the assets —
@@ -570,7 +578,7 @@ int main()
 ```
 
 The mesh is read from `/opt/gazebo/models/shelf/meshes/shelf.dae`, unless `/opt/robots`, the higher layer,
-holds a `shelf/meshes/shelf.dae` too. The name is that of the model's directory; a `model.config` is not
+holds a `shelf/meshes/shelf.dae` too. `load_sdf` takes the same stack for a description in SDF. The name is that of the model's directory; a `model.config` is not
 read. meios reads no Gazebo environment variable, so a program that honors `GZ_SIM_RESOURCE_PATH` or
 `SDF_PATH` reads the variable itself and adds one `directory_source` per entry.
 

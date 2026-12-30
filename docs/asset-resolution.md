@@ -7,9 +7,15 @@ before anything touches the filesystem, what meios declines to reach, how long a
 valid, what happens when the file is simply absent, and what a document written back out carries.
 
 **An SDF mesh follows the same rules.** Its reference is the text of the `<uri>` in the `<mesh>`. An SDF
-document includes no other file here, so a relative one is looked for beside the document itself. The SDF
-reader asks only the source layers you give it: a package root in its context admits a path and finds
-none, as the [SDF profile](sdf-profile.md#calling-the-reader) says.
+document includes no other file here, so a relative one is looked for beside the document itself.
+
+- `load_sdf` and `load_sdf_into` add a source layer for each directory in `sdf_load_options::package_roots`,
+  as the functions for URDF do. A file that names its own package, `model://arm/meshes/base.stl` in the model
+  `arm`, needs the directory above that package there: the path of the file does not make it a package.
+- With a source stack of yours, only the layers in it are asked for a package, and `package_roots` adds none. In
+  an SDF load a root then only says where a path may lie.
+- The SDF parser, which you give a context, asks only the layers of that context too, as the
+  [SDF profile](sdf-profile.md#text-that-your-program-holds) says.
 
 One boundary, one page. What the surrounding document may legally contain is the
 [URDF profile](urdf-profile.md) or the [SDF profile](sdf-profile.md); what a `${…}` may evaluate to, and how `load_yaml` finds a
@@ -163,8 +169,8 @@ document that reads it and nowhere else.
 
 ### Documents a source layer serves
 
-`load_urdf` and `load_urdf_into` also take a document by its package and its path in it, through a `source_stack`
-your program owns:
+`load_urdf`, `load_urdf_into`, `load_sdf` and `load_sdf_into` also take a document by its package and its path in
+it, through a `source_stack` your program owns:
 
 ```cpp
 const meios::served_reference document{"arm_description", "urdf/arm.urdf.xacro"};
@@ -295,8 +301,8 @@ macOS included, where the operating system's canonical form of such a path is th
 **The admitted roots are the documents' directories, the package roots and the layers' roots.** They
 are the directory of the document that reads the path, as it was named and as it really lives, which
 for a relative mesh or texture is the file the path is written in, for the lookup beside that file
-alone, and the top-level document's; each configured package root, `urdf_load_options::package_roots` under
-`meios::load_urdf` and the trailing `package_roots` of `meios::expand`; and each directory a source layer
+alone, and the top-level document's; each configured package root, `package_roots` in the options of
+`meios::load_urdf` and `meios::load_sdf` and the trailing `package_roots` of `meios::expand`; and each directory a source layer
 was configured with: a directory or bundle layer's root, each `ROS_PACKAGE_PATH` entry and each ament
 prefix's `share`. A [zip source](zip-source.md) admits the directory it unpacks its packages into, as a
 directory layer admits its root. A layer that lists its directories is judged by them alone; a source your program

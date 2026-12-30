@@ -9,7 +9,7 @@
 
 **meios** is a dependency-light C++20 library that reads, resolves, and flattens URDF/xacro across
 packages and hands the resolved robot model to your own code — no intermediate serialization format.
-It also reads the links, joints and frames of an [SDF](docs/sdf-profile.md) model.
+It loads an [SDF](docs/sdf-profile.md) model into the same records, with `load_sdf()`.
 xacro is expanded in process, `package://`, `model://` and `$(find)` are resolved through a layered stack of
 package sources, and every refusal comes back as a typed `file:line` diagnostic. Expression
 evaluation is native — the evaluator is compiled into the library — so a description resolves inside
@@ -20,7 +20,8 @@ and topology out of meios's own `model`. Or declare a type satisfying the `model
 meios drives the description straight into your scene graph, your solver's bodies, or your renderer's
 nodes — one call per robot, material, link, and joint, with no intermediate to copy out of. That
 second path is atomic: the sink is driven only after the model is built, so a failed load leaves your
-types exactly as they were, neither partially filled nor filled and rolled back.
+types exactly as they were, neither partially filled nor filled and rolled back. Both work for SDF too, where a
+link that no joint holds also arrives as a floating root, with its place in the world.
 
 ## Status
 
@@ -33,7 +34,8 @@ the work that would close it.
 
 - **Two consumption tiers:** `load_urdf()` returns an `expected<load_result, load_error>` carrying the
   resolved `model`; `load_urdf_into()` pushes the same description into a type of your own that satisfies
-  `model_sink`. Both link one target and both hand back the same diagnostics.
+  `model_sink`. Both link one target and both hand back the same diagnostics. `load_sdf()` and
+  `load_sdf_into()` do the same for an SDF file.
 - **xacro expanded in process:** properties, arguments, macros, includes, and `xacro:if`/`xacro:unless`
   are resolved by a built-in evaluator that starts no interpreter. Its grammar is range-checked
   arithmetic, comparison, boolean logic, the conditional expression, lists in brackets with their
@@ -85,7 +87,7 @@ which you link by itself to read SDF.
 | Target | Carries | Built |
 |--------|---------|-------|
 | `meios::urdf` | **The public API** — `load_urdf`, `load_urdf_into`, the URDF reader, the strictness policies | always |
-| `meios::sdf` | The SDF reader for versions 1.8 to 1.12: one model with its links, joints and frames, its poses resolved to origins as URDF has them. It [refuses](docs/sdf-profile.md) loops, joints with two axes, `<include>` and worlds, among others, and `load_urdf` takes no SDF | always |
+| `meios::sdf` | The SDF reader for versions 1.8 to 1.12: one model with its links, joints and frames, its poses resolved to origins as URDF has them, and a floating root for each link that no joint holds — `load_sdf`, `load_sdf_into`, the SDF parser. It [refuses](docs/sdf-profile.md) loops, joints with two axes, `<include>` and worlds, among others | always |
 | `meios::core` | The compiled nucleus and the single private pugixml edge. It carries **no reader**: linking it reaching for the API is the wrong target | always |
 | `meios::model` | The records — links, joints, materials, topology — plus diagnostic codes, source locations, and completeness claims | always |
 | `meios::io` | Package sources, the ordered source stack, resolved assets | always |
@@ -321,7 +323,8 @@ build instead of rotting on the page.
 - [URDF profile](docs/urdf-profile.md) — every rule the reader applies, the diagnostic code each
   refusal carries, and the frame and unit conventions the numbers follow.
 - [SDF profile](docs/sdf-profile.md) — what the SDF reader reads, delivers and refuses, with the call, the
-  settings and the diagnostic codes. It covers one model, with its links, joints, frames and poses.
+  settings, the diagnostic codes, and what the command line does with an SDF file. It covers one model, with its
+  links, joints, frames, poses and floating roots.
 - [Known limitations](docs/known-limitations.md) — every defect and caveat live at this point in the
   library's life, described by its user-facing effect.
 - [Description corpus survey](docs/corpus-survey.md) — which public third-party robot descriptions were

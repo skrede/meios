@@ -48,9 +48,11 @@ changes onwards to a stable `v1.0.0` release.
   `link`, `joint`, `explicit_frame`), the link it is attached to as `body`, its `offset` from that link's frame (the
   identity where the two coincide), the `authored` pose and its location. `model<>::frames` lists them. The SDF reader
   delivers one for the model and for each link, joint and `<frame>`; a URDF load leaves the list empty.
-- `meios::floating_root`, the initial placement of a link that floats freely in its model: the `link`, its `initial`
-  pose relative to the model, the `authored` pose and its location. The link itself still arrives as a link.
-  `model<>::floating_roots` lists them. No reader fills it yet; a URDF load leaves it empty.
+- `meios::floating_root`, the initial placement of a link that no joint holds: the `link`, its `initial` pose, which is
+  its place in the world with the pose of the model in it, the `authored` pose of the link as written and its location.
+  The link itself still arrives as a link. `model<>::floating_roots` lists them. The SDF reader delivers one for each such
+  link of the document, in document order after the extensions; a URDF load leaves the list empty. It is not
+  `joint_kind::floating`, which is a joint that a URDF file writes.
 - Optional sink callbacks `on_frame`, `on_extension`, `on_floating_root` and `on_loop`, detected at compile time through
   the public concepts `meios::takes_frames`, `meios::takes_extensions`, `meios::takes_floating_roots` and
   `meios::takes_loops` in `meios/sink/sink_capabilities.h`. Each refines `model_sink`, so a sink with only the five
@@ -58,15 +60,18 @@ changes onwards to a stable `v1.0.0` release.
   or one taking another scalar type is not detected; `static_assert(meios::takes_frames<my_sink>)` turns that into a
   compile error.
 - Data handed to a sink that has no callback for it is counted rather than dropped unnoticed: before the sink's
-  `finish`, one info record with `undelivered_data` per stream gives the count and the missing callback, such as
+  `finish`, one record with `undelivered_data` per stream gives the count and the missing callback, such as
   "2 frames not delivered: the sink has no on_frame", in the order frames, extensions, floating roots, loop constraints.
+  It is at info level, except that a sink without `on_floating_root` gets a warning if a place is lost: if a floating root
+  has an `initial` other than the identity, or if there are several. The warning ends in "so its place in the world is
+  lost". None of them clears a claim.
 - `meios::world_recorder` takes all four streams and keeps each in arrival order in its model; a recorded loop
   constraint makes the model's `kind` `structure::closed_chain`.
 - `meios::replay_model(const model<double> &, Sink &, log_sink &)` in `meios/sink/replay_model.h` replays a stored
   model into any `model_sink`: `on_robot`, every material, link and joint, then the frames, extensions, floating roots
   and loop constraints for a sink that takes them, then `finish`. Joints come in stored order, except that every joint
   closing a loop follows all tree joints, so a sink building a tree has placed both links a closing joint joins. Before
-  `finish` it logs one info record with `undelivered_data` per stream the sink does not take, as the parse path does. A
+  `finish` it logs one `undelivered_data` record per stream the sink does not take, as the parse path does. A
   consumer that keeps its own loop over a stored model's records can drop it for this call.
 - `meios::replay(const model<double> &, Sink &, log_sink &)` and `meios::replay(const tree<double> &, Sink &,
   log_sink &)` in `meios/bundle/replay.h`. The model form forwards to `replay_model` and reports what the sink cannot
@@ -96,10 +101,10 @@ changes onwards to a stable `v1.0.0` release.
   shape it passes over is not delivered and warns with `ignored_extension_dropped`, where it warned with
   `unknown_attribute` before; both withdraw the `parsed` claim.
 - `meios::served_reference{package, relative}` in `meios/io/served_reference.h`, and overloads of `load_urdf` and
-  `load_urdf_into` taking one in place of a path, so a description held in memory or behind a source of your own loads
-  without being written to disk first. They take the `source_stack` your program owns, by reference, and a
-  `capturing_log_sink`; there is no form without a stack, and `load_urdf_into` with a temporary one does not compile.
-  Keep the stack as long as the model: a layer holding bytes owns the files the model names.
+  `load_urdf_into`, as of `load_sdf` and `load_sdf_into`, taking one in place of a path, so a description held in memory
+  or behind a source of your own loads without being written to disk first. They take the `source_stack` your program
+  owns, by reference, and a `capturing_log_sink`; there is no form without a stack, and `load_urdf_into` with a temporary
+  one does not compile. Keep the stack as long as the model: a layer holding bytes owns the files the model names.
   - The document is looked up through the stack in layer order.
   - A relative mesh, texture or include in the document is asked of the layer that served it and of no other. A relative
     `xacro.load_yaml` in a document served as bytes is not covered, and `$(dirname)` and
@@ -110,8 +115,8 @@ changes onwards to a stable `v1.0.0` release.
 - `meios::source_stack::try_locate` has an overload that takes the `source_location` at which to report a layer that
   failed and was passed over. The one without it gives the same warning with no location.
 - `meios::zip_source` in `meios/source_zip/zip_source.h`, a read-only source layer that serves the packages of a zip
-  archive: `zip_source{zip_input::file("robot.zip"), zip_layout::by_folder(), log}`. xacro, URDF, YAML and every asset in
-  it load as from a directory of packages. The guide is [docs/zip-source.md](docs/zip-source.md).
+  archive: `zip_source{zip_input::file("robot.zip"), zip_layout::by_folder(), log}`. xacro, URDF, SDF, YAML and every asset
+  in it load as from a directory of packages. The guide is [docs/zip-source.md](docs/zip-source.md).
   - It is a target and an installed component of its own, `meios::source-zip`, built with `MEIOS_SOURCE_ZIP_SUPPORT`
     (default `OFF`), and needs miniz and no other meios target than the core ones. An installed build is requested as
     `find_package(meios COMPONENTS source-zip)` and needs miniz 3.1.2 or later found there too. A build that fetched
@@ -182,14 +187,15 @@ changes onwards to a stable `v1.0.0` release.
     or is a fixed or ball joint.
   - A joint whose parent is `world` hangs on a link named `world`, without a body, that the reader adds after the links
     of the document. The origin of such a joint holds the pose of the model, so the robot stands in the world where the
-    document puts it. A link that no joint holds moves freely, and each gives an `undelivered_data` warning at its line.
+    document puts it. A link that no joint holds moves freely, and arrives at `on_floating_root` with its place in the
+    world. A model may have several.
   - Sensors of every type, of a link or a joint, foreign content, and valid SDF that meios does not model arrive at
     `on_extension` as located trees. A sensor may hold several `<camera>`. The last kind warns with
     `unsupported_element`; what only writes the specification's defaults is silent, but for `<self_collide>` and
     `<enable_wind>` on a link, which override those of the model.
   - It refuses what it could only misread: `<include>`, nested models, worlds, static models, joints of the types
-    `universal`, `revolute2`, `gearbox` and `screw`, joints that close a loop and further constructs with
-    `unsupported_construct`, a second parent of a link with `multiple_parents`, another version with
+    `universal`, `revolute2`, `gearbox` and `screw`, and further constructs with `unsupported_construct`, a joint that
+    closes a loop with `link_on_cycle`, a second parent of a link with `multiple_parents`, another version with
     `unsupported_version`, another root with `unexpected_root`, a pose it cannot read with `malformed_pose`, and a name
     the format reserves, `world`, `__x__` or one with `::` in it, with `reserved_frame_name`. A refused document gives
     the sink no call.
@@ -197,7 +203,33 @@ changes onwards to a stable `v1.0.0` release.
     `meios::plugin_policy::drop`. That setting, the strictness, the sources and the log are members of the
     `meios::sdf_context` the reader is made with.
   - The names, places and defaults it judges by are a table generated from the published SDFormat 1.12 specification.
-  - `load_urdf`, `load_urdf_into`, `flatten`, `bundle` and the command line take no SDF.
+- `meios::load_sdf` and `meios::load_sdf_into` in `meios/sdf.h`, which load an SDF file by its path into a `model` or into
+  your sink. They have the forms of `load_urdf` and `load_urdf_into`: with or without a log, and with a `source_stack` of
+  yours and a `capturing_log_sink`, for a path or for a `served_reference`, so a description in a zip archive loads too. A
+  temporary stack does not compile. The result types are `load_result`, `load_summary` and `load_error`, as for URDF. Link
+  `meios::sdf`, or request the component `sdf`.
+  - A load refuses where the parser only reports an error: by default a mesh that is not found, with `unresolved_asset`.
+  - `package_roots` adds a source for each directory. A description that names its own package, as
+    `model://rover/meshes/hull.dae` in the model `rover`, needs the directory above the package there.
+  - The topology of the model has a root for each tree. Several roots are no fault and cost no claim.
+  - A sink that places bodies needs `on_floating_root` beside `on_joint`: the place of a free robot is in no joint.
+- `meios::sdf_load_options`, the options of an SDF load, which `meios::sdf_reader::options` names too: `plugins`, which is
+  `plugin_policy::refuse` by default, and the three members of `meios::common_load_options`.
+- `meios::common_load_options` in `meios/load/common_load_options.h`, with `on_missing`, `strict` and `package_roots`, the
+  base of `urdf_load_options` and `sdf_load_options`. A function of yours that sets only these can take a reference to it
+  and serve both formats. The two derived types do not convert to each other.
+- The command line takes SDF, which it tells by the root element, without a flag. This changes nothing in what it prints for URDF.
+  - `meios tree` marks a floating root, as `base (floating)`, in `--dot` in the label of the node.
+  - `meios info` prints a line `floating_root: base at 1.0 2.0 0.3 rpy 0.0 0.0 0.0` for each, and `--format json` has them in
+    an array `floating_roots`, each with `link` and `initial`, itself with `xyz` and `rpy`. The array is there for every SDF
+    file, also when it is empty, and never for URDF.
+  - `meios validate` exits with 0 for a sound model, 2 for a joint that closes a loop or gives a link a second parent, and 1
+    for every other error, or if there are both. Several roots are no fault in SDF.
+  - `meios deps` lists the meshes and what they need. A file that names its own package needs `--package-path` with the
+    directory above it. `name:=value`, `--eval` and `--eval-policy` have no effect on SDF, and each gives a warning.
+  - `meios flatten` and `meios bundle` refuse an SDF file with `unsupported_construct` before they load or write anything:
+    both write URDF, and meios does not write an SDF model as URDF.
+  - A `<plugin>` refuses the file in every verb that loads it, and no flag lowers that.
 - `meios::strictness` has a header of its own, `meios/diagnostic/strictness.h`. `meios/urdf/policy.h` includes it, so no
   code that uses it changes.
 
@@ -209,6 +241,13 @@ changes onwards to a stable `v1.0.0` release.
   names still compile, `load` and `load_into` as forwards in every form and `load_options` as an alias, and will be
   removed before a stable release. One use of them does not compile: a forward declaration `struct load_options;`, since
   the name is an alias now. Write `struct urdf_load_options;`, or include `meios/urdf/load.h`.
+- `on_missing`, `strict` and `package_roots` of `urdf_load_options` are members of its base `common_load_options`. Reading
+  and setting them by name, and their defaults, are as before. `load_result` and `load_summary` stand in
+  `meios/load/load_result.h`, which `meios/urdf/load_result.h` includes.
+- `load_urdf` still refuses an `<sdf>` root with `non_robot_root`, and its message now names `load_sdf`. `load_sdf` refuses a
+  `<robot>` root with `unexpected_root` and names `load_urdf`.
+- `meios::reconstruct_topology`, and with it every load, takes time in proportion to the links and joints, where it grew with
+  their square. The result, the records and their order are the same.
 - **Breaking.** A document in which one element carries two attributes with one namespace and local name under different
   prefixes is refused with a located `duplicate_expanded_attribute` error at every document-validity setting. A default
   namespace on a URDF element is still ignored, and is now disclosed with `extension_ignored`, which clears no claim. An
@@ -240,7 +279,7 @@ changes onwards to a stable `v1.0.0` release.
   - `foreign_element_dropped`: an extension tree nested too deep, or an attribute of an inline material that an earlier
     definition gives another value, dropped with a disclosure.
   - `unsupported_construct`: a construct outside the supported subset, such as an include, a nested model, a world, an
-    automatic inertial, a joint type that is not read, or a loop of joints.
+    automatic inertial or a joint type that is not read, or an SDF file given to `meios flatten` or `meios bundle`.
   - `plugin_refused`: a plugin, refused by default.
   - `plugin_dropped`: a plugin dropped under the policy that lowers that refusal.
   - `malformed_pose`: a pose that cannot be read, or that leads to a place too far away for a number.
@@ -256,8 +295,8 @@ changes onwards to a stable `v1.0.0` release.
   - `unreadable_archive`: an archive that cannot be read.
   - `unwritable_model`: a model the URDF writer cannot express.
   - `unwritable_joint_kind`: a joint kind URDF cannot express.
-  - `undelivered_data`: data a sink has no callback for, reported at info level, or as a warning a link of an SDF model
-    that no joint holds.
+  - `undelivered_data`: data a sink has no callback for, reported at info level, or as a warning if the place of a floating
+    root is lost.
   - `unexpected_root`: a root element of another format.
   - `ignored_extension_dropped`: extension content inside a repeated element or a shape the reader passes over.
   - `ambiguous_asset_base`: a relative asset path of an included file that was answered beside the top-level document,
@@ -272,6 +311,10 @@ changes onwards to a stable `v1.0.0` release.
   naming the joint, and write nothing. A limit that was not finite used to be written as `inf` or `nan`, which no reader
   takes. A continuous joint is still written where it has no bound at all, without a `<limit>`, and where only its position
   is unbounded, with a `<limit>` of `effort` and `velocity` alone.
+- `flatten`, `bundle_to_folder`, `bundle_to_zip` and `urdf_writer` refuse a model that has floating roots, wherever they
+  stand, with one `unwritable_model` error for each at the line of its link, and write nothing: URDF cannot hold the place
+  of a body in the world. That concerns nearly every model from SDF, and one with `floating_roots` that you built yourself.
+  No model from a URDF load has any.
 - **Breaking.** `meios::joint_limits` gains four members after `velocity`, so a brace initializer listing only the four
   bounds warns under `-Wextra` (`-Wmissing-field-initializers`). Value-initialize the record and assign its members, or
   name the new members too.
@@ -310,8 +353,8 @@ changes onwards to a stable `v1.0.0` release.
 - `load_urdf_into`, `flatten` and `bundle` replay the model through `replay_model`, so they share its order and report
   what a sink cannot take: `load_urdf_into` logs each `undelivered_data` record to the log you pass and appends it to
   `load_summary::diagnostics`, also when no log is passed; `flatten` and `bundle` log it to their log. The URDF writer
-  takes none of the optional streams, so a model holding a frame flattens to the same bytes as without it, and the log
-  says so. A URDF load marks no joint as closing a loop, so its joints are replayed in document order, as before.
+  takes no frames and no loop constraints, so a model holding a frame flattens to the same bytes as without it, and the
+  log says so. A URDF load marks no joint as closing a loop, so its joints are replayed in document order, as before.
 - The two-argument `meios::replay(const model<double> &, Sink &)` forwards to `replay_model` too, so a sink taking
   the optional streams now receives them and every joint closing a loop follows the tree joints; it reports what the
   sink cannot take nowhere. Pass a log as the third argument to be told.

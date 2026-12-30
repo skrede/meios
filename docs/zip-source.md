@@ -44,6 +44,40 @@ A `served_reference` names the document by its package and its path in it. The s
 layers too, a directory say, and a description on disk may use packages of the zip: load its path with
 the same stack.
 
+An SDF description loads from an archive in the same way, with `load_sdf`:
+
+<!-- meios:snippet name=zip-load-sdf tu needs=source-zip -->
+```cpp
+#include <meios/sdf.h>
+
+#include <meios/source_zip/zip_source.h>
+
+#include <meios/io/source_stack.h>
+#include <meios/io/served_reference.h>
+
+#include <meios/diagnostic/log_sink.h>
+#include <meios/diagnostic/capturing_log_sink.h>
+
+#include <iostream>
+
+int main()
+{
+    meios::log_sink_s out{std::cerr};
+    meios::capturing_log_sink capture{out};
+    meios::source_stack sources{meios::zip_source{meios::zip_input::file("models.zip"), meios::zip_layout::by_folder(), capture}};
+
+    const meios::served_reference document{"rover", "model.sdf"};
+    const auto loaded = meios::load_sdf(document, meios::sdf_load_options{}, sources, capture);
+    if (!loaded)
+        return 1;
+    std::cout << loaded->robot.links.size() << " links, " << loaded->robot.floating_roots.size() << " of them free\n";
+}
+```
+
+A mesh that the document names as `model://rover/meshes/hull.dae` is found in the archive, since the source holds
+the package `rover`, and so is a relative one. The model is the one that the unpacked directory gives. Only the
+paths differ, those of the files and those in the locations.
+
 An archive in memory opens with `zip_input::bytes(data, "robot.zip")`. The source keeps the bytes it is
 handed, and the name stands in every diagnostic where a file's path would.
 
@@ -245,6 +279,9 @@ it was given: `package_writer`, `zip_writer`, `scan_args`, `read_asset_text`, a 
 For a file from an archive that path lies in the temporary directory.
 
 ## Writing the robot back out
+
+This section is about a robot from a URDF or xacro file. The writers refuse an SDF model with a
+[floating root](sdf-profile.md#links-that-nothing-holds), and so nearly every one.
 
 **Flatten a robot from a zip with the stack you loaded it with:**
 `meios::flatten(robot, sources, out, log)`. Every mesh and texture that is a file of the archive is then

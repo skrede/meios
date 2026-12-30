@@ -14,6 +14,10 @@ cannot be resolved fails loudly, and that includes one whose `package://` meshes
 [resources guide](resources-guide.md) covers how to opt into loading a description without its
 assets, and what the result tells you when you do.
 
+A description in SDF has a call of the same shape, `load_sdf()`, and the
+[last section](#loading-an-sdf-description) is about it. What the sections before it say of the result, the
+meshes and the failure channel holds for both.
+
 ## Loading a description and reading the model
 
 A successful load hands back a `load_result` whose `robot` is the model, alongside the full
@@ -107,3 +111,57 @@ description, because the file used may not be the one they meant:
   withdraws `deployment_complete` although every asset resolved**, since the layer you configured could not
   be read. A program that refuses to run without the claim refuses here too. A message saying
   `cannot be resolved beside that file` reports the same of the directory of an included file.
+
+## Loading an SDF description
+
+`meios::load_sdf` in `meios/sdf.h` reads an SDF file into the same `model`. Link `meios::sdf`, which
+`meios::urdf` does not bring along:
+
+<!-- meios:snippet name=load-sdf-model tu -->
+```cpp
+#include <meios/sdf.h>
+
+#include <iostream>
+
+int main()
+{
+    meios::sdf_load_options opts;
+    opts.package_roots = {"/opt/gazebo/models"};
+
+    const auto loaded = meios::load_sdf("/opt/gazebo/models/rover/model.sdf", opts);
+    if (!loaded)
+    {
+        std::cerr << meios::to_string(loaded.error().loc) << ": " << loaded.error().message << '\n';
+        return 1;
+    }
+
+    const meios::model<double> &robot = loaded->robot;
+    for (const meios::link<double> &node : robot.links)
+        std::cout << node.name << '\n';
+    for (const meios::floating_root<double> &item : robot.floating_roots)
+        std::cout << item.link << " moves freely and starts at a height of " << item.initial.translation.z << '\n';
+}
+```
+
+**`robot.floating_roots` lists the links that no joint holds**, each with its place in the world as `initial`.
+Read it before you place anything: a mobile robot stands free in its description, and the
+height at which it starts is there and in no joint. The list is empty after a URDF load, and where the
+[world holds](sdf-profile.md#a-robot-joined-to-the-world) the whole model. Each floating root is a root in
+`robot.topo` too, and so is the link `world` if a joint names it, so an SDF model may have several roots.
+
+`robot.frames` has the named frames, and `robot.extensions` the sensors and all that the model has no other place for.
+
+**The options of the two formats are separate types with a common base,** `common_load_options`:
+
+| Member | `urdf_load_options` | `sdf_load_options` |
+|---|---|---|
+| `on_missing`, `strict`, `package_roots` | yes | yes |
+| `plugins` | no | yes: a `<plugin>` refuses the load unless you set `plugin_policy::drop` |
+| `topology`, `materials`, `eval`, `includes`, `backend`, `yaml`, `args` | yes | no, since SDF has neither xacro nor these policies |
+
+**A file that names its own package needs a package root, too.** Gazebo models often write
+`model://rover/meshes/hull.dae` for a mesh beside them. The path you load does not say which package it lies in, so
+name the directory above it in `package_roots`, as the example does. Without it the load refuses with
+`unresolved_asset`.
+
+Which parts of SDF are read, and which refuse, is the [SDF profile](sdf-profile.md).

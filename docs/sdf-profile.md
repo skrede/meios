@@ -63,6 +63,10 @@ not found each refuse the load. **`package_roots` names directories that hold pa
 them, so `model://arm/meshes/base.stl` is found below `/opt/gazebo/models` in the example. A relative reference
 starts at the directory of the document.
 
+**A document that names its own package needs a root as well.** The path you load does not say that `model.sdf` belongs to a
+package `arm`. If it names `model://arm/meshes/base.stl` or the same with `package://`, put the directory that holds `arm`
+into `package_roots`, as the example does. Without it the load refuses with `unresolved_asset` at that reference.
+
 Both functions also take a source stack of yours, with the `capturing_log_sink` that its sources report to. Use that for packages
 that are not directories on disk, or for a document that is not: in place of the path, a `meios::served_reference` names it by its
 package and its path in it. A relative mesh is then asked of the layer that served the document, and of no other. With a stack of
@@ -704,6 +708,91 @@ read included.
 **A comment inside a value changes its meaning at the lower settings.** `<mass>1<!-- c -->2</mass>` is refused by
 default. At `warn` and `skip` the pieces are read as one value, and the mass is 12. A comment before or after
 the whole value never matters.
+
+## SDF on the command line
+
+`meios` tells an SDF document by its root element, whatever the file is called, and no flag is needed. Take this
+model, with two bodies that nothing holds:
+
+```xml
+<sdf version="1.12">
+  <model name="cart_and_ball">
+    <pose>2 0 0 0 0 0</pose>
+    <link name="cart">
+      <pose>0 0 0.1 0 0 0</pose>
+    </link>
+    <link name="pole">
+      <pose relative_to="hinge">0 0 0.4 0 0 0</pose>
+    </link>
+    <joint name="hinge" type="revolute">
+      <pose relative_to="cart">0 0 0.05 0 0 0</pose>
+      <parent>cart</parent>
+      <child>pole</child>
+      <axis><xyz>0 1 0</xyz></axis>
+    </joint>
+    <link name="ball">
+      <pose>0 1 0.2 0 0 0</pose>
+    </link>
+  </model>
+</sdf>
+```
+
+**`tree` marks each [floating root](#links-that-nothing-holds)**, in `--dot` too, where the mark is in the label:
+
+```console
+$ meios tree cart.sdf
+# 2 roots
+cart (floating)
+└─ [hinge: revolute] pole
+ball (floating)
+```
+
+A tree that the world holds begins at `world`, which has no mark.
+
+**`info` says where each one starts**: its place in the world, then roll, pitch and yaw in radians.
+
+```console
+$ meios info cart.sdf
+name: cart_and_ball
+links: 3
+joints: 1
+materials: 0
+total_dof: 1
+independent_dof: 1
+joint.revolute: 1
+floating_root: cart at 2.0 0.0 0.1 rpy 0.0 -0.0 0.0
+floating_root: ball at 2.0 1.0 0.2 rpy 0.0 -0.0 0.0
+```
+
+With `--format json` they are the member `floating_roots`, an array that is there also when it is empty. An entry is
+`{"link":"ball","initial":{"xyz":[2.0,1.0,0.2],"rpy":[0.0,-0.0,0.0]}}`. For a URDF file there is neither the line nor the
+member. The degrees of freedom are those of the joints, and a floating root adds none.
+
+The other verbs:
+
+| Verb | With an SDF file |
+|---|---|
+| `validate` | reports by class, and answers with the lowest class it found: 0 for a sound model, 1 (malformed) for any error but these, 2 (connectivity) for a joint that closes a loop or gives a link a second parent. Several roots are no fault, and a mesh that is not found is none either. |
+| `deps` | lists the mesh files of the visuals and collisions, and what these files need in turn as far as this build of `meios` has a scanner for them. It fails if one is not found. |
+| `resolve` | resolves a reference as if the SDF file had written it. |
+| `args` | prints nothing, since SDF declares no arguments. |
+| `flatten`, `bundle` | refuse the file with `unsupported_construct`, and write nothing. Both write URDF, and meios does not write an SDF model as URDF. |
+
+**A file that names its own package needs `--package-path`**, with the directory above the package. For
+`models/arm/model.sdf`, which names `model://arm/meshes/base.stl`:
+
+```console
+$ meios deps models/arm/model.sdf
+models/arm/model.sdf:4:41: [error] (unresolved_asset) could not resolve asset 'model://arm/meshes/base.stl'
+$ meios deps --package-path models models/arm/model.sdf
+```
+
+The second call prints the full path of the mesh. `info` and `tree` only warn of a mesh that is not found.
+
+- **A `<plugin>` refuses the document**, and no flag drops it. Take it out of the file, or load the file in a program with
+  [`plugin_policy::drop`](#settings).
+- **The settings of xacro do nothing here.** `deps` warns of each `name:=value`, of `--eval` and of `--eval-policy`.
+- A file whose XML is torn after its `<sdf>` is still an SDF document: the message begins with `sdf parse error`.
 
 ## Decisions of this profile
 

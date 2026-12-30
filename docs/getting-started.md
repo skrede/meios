@@ -199,3 +199,7 @@ If your description is xacro rather than plain URDF, the call above is unchanged
 inside `load_urdf`, through the built-in evaluator, with nothing to install for it. The grammar it
 evaluates, the rules that refuse the rest, and the ceilings that bound one load are
 [evaluation](evaluation.md).
+
+If you hold an SDF file, link `meios::sdf` and call `meios::load_sdf`, which gives you the same kind of
+result. The consumer guide shows it [in a program](consumer-guide.md#loading-an-sdf-description), with the
+links that no joint holds and where they start.

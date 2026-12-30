@@ -20,6 +20,8 @@ bodies, or your renderer's nodes with no intermediate `model` to copy out of. In
 alongside it captures typed diagnostics into your own record type. Read the
 [engine guide](engine-guide.md).
 
+Both tiers are there for SDF too: `load_sdf()` for the consumer tier and `load_sdf_into()` for the engine tier.
+
 If you are unsure: start on the consumer tier. It is the smaller surface, and every engine-tier
 program can fall back to reading a `model` first. The engine tier pays off once copying out of
 `model` into your own representation is the thing you were going to do anyway.
@@ -44,8 +46,10 @@ were trying to do.
 
 - [Getting started](getting-started.md) — from an empty directory to a program that loads a
   description and prints what is in it, assuming no prior knowledge of the library.
-- [Consumer guide](consumer-guide.md) — `load_urdf()` a description and read the resolved `model`.
-- [Engine guide](engine-guide.md) — receive the resolved robot into your own types via `model_sink`.
+- [Consumer guide](consumer-guide.md) — `load_urdf()` a description, or `load_sdf()` one in SDF, and read the
+  resolved `model`.
+- [Engine guide](engine-guide.md) — receive the resolved robot into your own types via `model_sink`,
+  the places of its free bodies included.
 - [Loading from a zip archive](zip-source.md) — put a `.zip` in the source stack: which folders are
   packages, how long the paths live, what is refused, the ceilings, damaged files, and how to write such a
   robot back out.
@@ -68,8 +72,9 @@ were trying to do.
   starts where expansion ends, so what a `${…}` may evaluate to is not here — that is
   [Evaluation](evaluation.md).
 - [SDF profile](sdf-profile.md) — what the SDF reader makes of a document: what it reads, what arrives as
-  an extension, what it refuses and under which code, how to call it, and where it differs from
-  libsdformat. It covers one model, with its links, joints, frames and poses.
+  an extension, what it refuses and under which code, how to call it, what the verbs of the command line do with
+  an SDF file, and where it differs from libsdformat. It covers one model, with its links, joints, frames, poses
+  and floating roots.
 - [Troubleshooting](troubleshooting.md) — keyed on the diagnostic code you were handed or the line
   your configure stopped on: what each one means, what to do about it, and which guide owns the rule
   behind it.

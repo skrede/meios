@@ -570,16 +570,19 @@ of the joint that holds it. The two differ if a pose stands between the joint an
 then misplaced unless you compose the `offset` of the link's frame record with its pose. The [SDF
 profile](sdf-profile.md#the-frame-a-record-is-expressed-in) has the rule for each kind of content.
 
-**`flatten` and `bundle` refuse a joint that URDF cannot hold, though a sink receives it.** That is a ball
-joint, a joint with a spring, and one with a limit that is not finite. The error names the joint and nothing
-is written. Only a continuous joint may lack its position limits, or all four limits. An SDF joint gives an
-infinite limit for each one its author left out, so a model you fill from SDF can hold such a joint. The codes
-and what to do are in [troubleshooting](troubleshooting.md).
+**`flatten` and `bundle` refuse a floating root and a joint that URDF cannot hold, though a sink receives
+both.** A floating root has a place in the world, for which URDF has no element, so no model that has one is
+written, wherever the root stands. That is nearly every model from SDF, and one with floating roots that you
+built by hand. The joints are a ball joint, a joint with a spring, and one with a limit that is not finite. Only
+a continuous joint may lack its position limits, or all four limits, and an SDF joint gives an infinite limit for
+each one its author left out. The error names the link or the joint, and `flatten`, `bundle_to_folder` and
+`bundle_to_zip` write nothing. The codes and what to do are in [troubleshooting](troubleshooting.md).
 
-**An SDF document is read only from text you hold.** `load_urdf` refuses an `<sdf>` root with
-`non_robot_root`, and `load_urdf_into`, `flatten`, `bundle` and the command line take no SDF either. Read the
-file yourself and give its text to the reader, as the [example](sdf-profile.md#calling-the-reader) does. You
-get what your sink keeps: no `model` is built, xacro in the text is not expanded, and nothing writes SDF.
+**Nothing converts between SDF and URDF, and xacro in an SDF document is not expanded.** `meios flatten` and
+`meios bundle` refuse every SDF file, and nothing writes SDF. The library's `flatten` and bundle writers do not know
+where a model came from. They write one from SDF if URDF can hold its links and joints and it has no floating root,
+but that is no conversion: the frames are left out with an info record, and the friction of a collision without
+any. A xacro element or attribute in an SDF document is dropped with a warning, and `load_sdf` evaluates no `${...}`.
 
 **The names of SDF visuals and collisions are checked and then lost.** Each has to have a name, unique in its
 link and not reserved by the format, and diagnostics use it, but the records have no member for it. A program
@@ -1436,7 +1439,8 @@ output and the completion engine yields no completions, rather than printing a p
 follows from silent-by-default plus the default `fail` topology policy. `meios tree` uses a `warn`
 policy and still prints what it can. An *undeclared* link is not in that set: it is reported outside
 the policy tiers and returns from the reader before any record is emitted, so it defeats `tree` too,
-at every setting.
+at every setting. In an SDF file a loop or a second parent refuses the document, so `tree` prints nothing of
+it either.
 
 **Unresolved meshes do not stop the reporting verbs.** `info`, `tree`, `validate` and the completion
 engine lower `on_missing` to `warn`, because none of them renders asset bytes and `info`'s mesh
@@ -1692,7 +1696,7 @@ guide](evaluation.md#where-meios-and-xacro-differ) instead.
 
 ## What carries each claim
 
-This page makes one hundred and twenty-seven claims — the bold sentence that opens each entry above — and this
+This page makes one hundred and twenty-six claims — the bold sentence that opens each entry above — and this
 table says, for every one of them, what would fail if the claim stopped being true. A claim is carried
 by a case (named by the stem it lives in and its own wording), by a row in a committed record, or by
 nothing at all. **Nothing at all is a legitimate answer here and it is written as one**, because a good
@@ -1764,8 +1768,8 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 | The SDF reader refuses loops, second parents, and joints with two axes or a screw | The `joint_loop.sdf`, `joint_parent_world_twice.sdf`, `joint_second_parent.sdf`, `joint_universal.sdf`, `joint_revolute2.sdf`, `joint_gearbox.sdf` and `joint_screw.sdf` rows of `tests/golden/sdf/profile.cases`, driven by `sdf_profile.a refusing row gives an error with its code at a line, and the sink no call`, beside `sdf_joint_graph.the last joint of a loop is refused`, `sdf_joint_graph.a second parent of a link is refused at the later joint` and `sdf_joint.a type of joint that no record holds is refused by its name, and nothing in it is reported`. |
 | Joints that follow each other in a ring arrive as written | For SDF `sdf_mimic.joints that follow each other arrive as written`, and for the joint that follows itself `sdf_mimic_fault.a joint that follows itself is refused at the attribute` and `urdf_identity.a mimic naming an undeclared joint or its own joint is refused`. **Nothing** for a ring in URDF, which was measured on one document of two joints. |
 | The pose of an SDF sensor arrives as text, and is not moved with the rest of its link | `sdf_pose.the pose of a sensor or of an unmodeled element is delivered and not judged`, and `sdf_re_express.a pose that arrives as text is placed through the frame record of the link`, which composes the two and compares with a visual written at the same place. |
-| `flatten` and `bundle` refuse a joint that URDF cannot hold, though a sink receives it | The refusals: `bundle_writer_joint.a ball joint keeps the code and the words of its refusal`, `bundle_writer_joint.a spring is refused, by its stiffness or its reference alone`, `bundle_writer_joint.a sprung joint is not bundled, and no folder is made`, `bundle_writer_joint.a bound that is not finite is refused by its name` and `bundle_writer_joint.a continuous joint is refused where only some of its bounds are missing`. What a sink receives: `sdf_joint_content.a ball joint arrives whole, and the sensor in it beside it`, `sdf_dynamics.each term of the dynamics arrives alone, and the others are zero` and `sdf_limit.a bound that is not written is infinite and says so`. **Nothing** takes an SDF document through a sink to the writer. |
-| An SDF document is read only from text you hold | `load_error.a non-<robot> root yields a load_error with a real location` for the refusal by `load_urdf`, whose fixture has an `<sdf>` root; it does not pin the code. **Nothing** for the other entry points, or for the absence of a writer and of an expansion of the text, but `sdf_vocabulary.content xacro should have expanded is unknown` holds that xacro left in it is dropped with a warning. |
+| `flatten` and `bundle` refuse a floating root and a joint that URDF cannot hold, though a sink receives both | The refusals of a floating root: `bundle_writer_joint.a model with a floating root is not flattened, wherever the root stands`, `bundle_writer_joint.a model with a floating root is not flattened with its sources either`, `bundle_writer_joint.each floating root is refused in the order of the model`, `bundle_writer_joint.a model with floating roots is not bundled, and no folder is made` and `zip_writer.bundle_to_zip refuses a model with floating roots and writes no archive`. Those of a joint: `bundle_writer_joint.a ball joint keeps the code and the words of its refusal`, `bundle_writer_joint.a spring is refused, by its stiffness or its reference alone`, `bundle_writer_joint.a sprung joint is not bundled, and no folder is made`, `bundle_writer_joint.a bound that is not finite is refused by its name` and `bundle_writer_joint.a continuous joint is refused where only some of its bounds are missing`. What a sink receives: `sdf_floating_root_sink.the floating roots come after the extensions and before the end`, `sdf_joint_content.a ball joint arrives whole, and the sensor in it beside it`, `sdf_dynamics.each term of the dynamics arrives alone, and the others are zero` and `sdf_limit.a bound that is not written is infinite and says so`. The writers are driven over models built in the test. **Nothing** takes an SDF document through a load to the writers. |
+| Nothing converts between SDF and URDF, and xacro in an SDF document is not expanded | For the two verbs `cli_sdf: flatten and bundle refuse every SDF document and leave nothing behind`. For xacro `sdf_vocabulary.content xacro should have expanded is unknown` and `cli_sdf: an SDF document that declares the namespace of xacro is not expanded`. **Nothing** for what the library writes of a model from SDF, which was tried on one model that a joint holds to the world, or for the absence of a writer of SDF. |
 | The names of SDF visuals and collisions are checked and then lost | The check: `sdf_name.an absent, an empty and a blank name refuse at the element`, `sdf_name.a name used twice among siblings of one kind refuses at the second one` and `sdf_name.a name the format reserves refuses at the element`. **Nothing** for the loss, which is the absence of a member. |
 | An SDF extension of `<sdf>` cannot be told from one of its `<model>` | `sdf_anchor.content of the document and of the model belongs to the robot`, which pins one anchor for three pieces of each. |
 | An unreadable `<axis>` on a `fixed` or `floating` joint leaves a zero vector | `urdf_axis.a zero axis on a fixed joint loads clean through the whole entry point`, against `urdf_axis.a zero axis on a turning joint loads with one warning at a real location` and `urdf_axis.every joint kind that uses its axis loads a zero one with one warning`. |
@@ -1832,8 +1836,8 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 
 | Claim | Carried by |
 |---|---|
-| `info` and the completion engine fail loudly on a broken topology | `cli_verbs: info exits nonzero and prints each failure's typed code exactly once`, `cli_tree: tree exits nonzero and prints each failure's typed code exactly once`, and `cli_tree: an unknown --root link exits nonzero and renders nothing`. |
-| Unresolved meshes do not stop the reporting verbs | Half carried. The four lowering sites are one assignment each in the verbs' own sources, and `cli_table_drift: resolve names every accepted asset form and deps carries the override surface` holds the surface; no case drives a reporting verb over a document whose mesh does not resolve. |
+| `info` and the completion engine fail loudly on a broken topology | `cli_verbs: info exits nonzero and prints each failure's typed code exactly once`, `cli_tree: tree exits nonzero and prints each failure's typed code exactly once`, and `cli_tree: an unknown --root link exits nonzero and renders nothing`. For SDF `cli_sdf: validate tells a loop and a second parent as faults of connectivity` holds that such a document is refused, and `cli_sdf: a plugin refuses the document` that `tree` prints nothing of a refused one. |
+| Unresolved meshes do not stop the reporting verbs | Half carried. `cli_golden: info prints a mesh that is not found as recorded` drives `info` for URDF, and `cli_sdf: validate finds a sound SDF model sound, with several floating roots or a mesh that is not found` drives `validate` for SDF. `cli_sdf: deps names no file that is missing or lies outside every root` holds that `deps` refuses, and `cli_table_drift: resolve names every accepted asset form and deps carries the override surface` holds the surface. No case drives `tree` or the completion engine over a document whose mesh does not resolve. |
 | The completion engine is not a verb you can type | `cli_verbs: completion bash equals the golden and calls __complete`, `cli_table_drift: the completion verb is part of the shared surface`, and the three `completion_emit` golden cases. |
 | `info` counts degrees of freedom by each joint's motion group | `cli_info: info reports the total and the independent degrees of freedom`, `cli_info: info --format json carries both counts and drops the single count`, `cli_info: a floating, a planar and two revolute joints, one mimicking the other, report eleven and ten`, and `cli_info: a mimic removes one coordinate from a planar joint and none from a fixed one`. The sentence on two joints that each mimic the other is carried by nothing; no case drives that shape. |
 

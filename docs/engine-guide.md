@@ -6,16 +6,17 @@ of it, you declare a type that satisfies the `model_sink` concept and meios driv
 and a final `finish()`. The resolved description lands in your own representation — a scene graph, a
 solver's body list, a renderer's node table — with no `model` left over for you to free.
 
-There are two entry points and the same sink serves both. `basic_parser<urdf_reader>::parse` drives a sink
+URDF has two entry points and the same sink serves both. `basic_parser<urdf_reader>::parse` drives a sink
 straight from a buffer you already hold. `load_urdf_into` takes a path and runs the whole pipeline behind it —
 file, xacro expansion, `package://` and `$(find)` resolution, diagnostics — then hands your sink the
 result. `load_urdf_into` is the one you want, also for a document that is not on disk, which it [takes through
 a source layer](#loading-a-document-that-is-not-on-disk). `parse` reads a buffer as plain URDF, with no
 expansion.
 
-An SDF document has one entry point, `basic_parser<sdf_reader>::parse` in `meios/sdf.h`, with the target
-`meios::sdf`. It takes the text and drives the same sink. The [SDF profile](sdf-profile.md#calling-the-reader)
-has a whole program and says what is read. `load_urdf_into` takes no SDF.
+SDF has the same two, in `meios/sdf.h` with the target `meios::sdf`. `load_sdf_into` takes a path and
+`basic_parser<sdf_reader>::parse` text you hold, and both drive the sink you have for URDF. The
+[SDF profile](sdf-profile.md#calling-the-reader) says how to call them and what is read. Each load function
+refuses a document of the other format, with a message that names the function for it.
 
 ## Satisfying the concept
 
@@ -211,7 +212,8 @@ int main()
 The relative path `../meshes/base.stl` is asked of the layer that served the document, and of no other
 layer. **Keep the stack for as long as you use the model.** A layer holding bytes writes each file it
 serves to a temporary directory, which the model's resolved paths name and which goes away with the
-layer. `load_urdf_into` takes the same reference and stack, followed by your sink. The rules, and one exception
+layer. `load_urdf_into` takes the same reference and stack, followed by your sink, and `load_sdf` and
+`load_sdf_into` take an SDF document in the same way. The rules, and one exception
 for a relative `xacro.load_yaml`, are in
 [asset resolution](asset-resolution.md#documents-a-source-layer-serves).
 
@@ -230,27 +232,29 @@ declares a callback for them:
 | `on_floating_root` | `meios::floating_root<double>` | `meios::takes_floating_roots` |
 | `on_loop` | `meios::loop_constraint<double>` | `meios::takes_loops` |
 
-A URDF load fills only the extensions. The SDF reader fills those and the
-[frames](#the-joints-and-frames-of-an-sdf-document).
+A URDF load fills only the extensions. The SDF reader fills those, the
+[frames](#the-joints-and-frames-of-an-sdf-document) and the [floating roots](#where-a-free-body-starts). No
+reader fills the loop constraints, which only a model you build yourself can hold.
 
 Each is optional. A sink declaring none of them still satisfies `model_sink`, compiles unchanged and
 receives the five callbacks it has. The callbacks are found by name and parameter type at compile
 time, so a misspelled one, such as `on_loops`, is simply not found. State the callbacks you rely on
 with `static_assert(meios::takes_frames<my_sink>)`, which turns that mistake into a build error.
 
-Nothing a sink cannot take is dropped unnoticed. Before the sink's `finish`, meios logs one info
+Nothing a sink cannot take is dropped unnoticed. Before the sink's `finish`, meios logs one
 record with the code `undelivered_data` for each stream the sink has no callback for, giving the
 count and the missing callback, for example "1 frame not delivered: the sink has no on_frame". The
-record clears no claim. `load_urdf_into` sends it to the log you pass and appends it to the summary's
-`diagnostics`, also when you pass no log. The SDF reader uses the code for one thing more: a warning, with
-its line, for each [link that no joint holds](sdf-profile.md#links-that-nothing-holds).
+record has no line and clears no claim. It is at `level::info`, except that lost floating roots are
+[a warning](#where-a-free-body-starts). `load_urdf_into` and `load_sdf_into` send it to the log you pass and
+append it to the summary's `diagnostics`, also when you pass no log.
 
 To push a model you already hold into a sink, call `meios::replay_model(robot, sink, log)` rather
 than looping over its records yourself. It calls `on_robot`, then each material, link and joint,
 then the frames, extensions, floating roots and loop constraints for a sink that takes them, then
 the undelivered report, then `finish`. Joints keep their stored order, except that every joint
 closing a loop comes after all tree joints, so a sink building a tree has placed both links a
-closing joint joins. `load_urdf_into`, `flatten` and the bundle writers replay through the same order.
+closing joint joins. `load_urdf_into`, `load_sdf_into`, `flatten` and the bundle writers replay through the
+same order.
 The two-argument `meios::replay(robot, sink)` from `meios/bundle/replay.h` uses that order too, but
 reports what the sink cannot take nowhere; pass a log as the third argument to be told.
 
@@ -292,6 +296,70 @@ int main()
     std::cout << scene.bodies.size() << " bodies, " << scene.frames.size() << " frames\n";
 }
 ```
+
+### Where a free body starts
+
+A link of an SDF model that no joint holds moves freely, as the base of a mobile robot does. It arrives
+through `on_link` like any other, and after the joints, frames and extensions through `on_floating_root`,
+which says where it starts:
+
+<!-- meios:snippet name=floating-roots tu -->
+```cpp
+#include <meios/sdf.h>
+#include <meios/model.h>
+
+#include <map>
+#include <string>
+#include <iostream>
+
+struct body
+{
+    meios::transform<double> start;
+    bool floats = false;
+};
+
+struct scene
+{
+    void on_robot(const meios::robot_info &) {}
+    void on_material(const meios::material<double> &) {}
+    void on_link(const meios::link<double> &node) { bodies[node.name]; }
+    void on_joint(const meios::joint<double> &edge) { bodies[edge.child].start = edge.origin; }
+    void on_floating_root(const meios::floating_root<double> &item) { bodies[item.link] = {item.initial, true}; }
+    void finish() { built = true; }
+
+    std::map<std::string, body> bodies;
+    bool built = false;
+};
+
+static_assert(meios::takes_floating_roots<scene>);
+
+int main()
+{
+    meios::log_sink_s log{std::cerr};
+    scene sink;
+    meios::load_sdf_into("model.sdf", meios::sdf_load_options{}, sink, log);
+    if (!sink.built)
+        return 1;
+
+    for (const auto &[name, item] : sink.bodies)
+        std::cout << name << (item.floats ? " starts in the world at " : " is placed in its parent at ") << item.start.translation.x << ' '
+                  << item.start.translation.y << ' ' << item.start.translation.z << '\n';
+}
+```
+
+**`initial` is the place of the link in the world.** The pose of the model is in it, so use it as it is, and
+compose the `origin` of each joint below it as usual. `authored` keeps the pose of the link as the document
+wrote it. A model may have several floating roots beside each other. A link that a joint holds to `world` is
+none of them: its place is the [origin of that joint](sdf-profile.md#a-robot-joined-to-the-world).
+
+**Without the callback you get a warning if a place is lost**, that is, if a floating root starts anywhere
+but at the origin of the world without a turn, or if there are several. It is one `undelivered_data` record
+for all of them. A single one that starts at the origin is reported at `level::info`, since a sink that knows
+nothing of it puts the robot there anyway. The parser, a load and `replay_model` judge this alike.
+
+A joint of the kind `joint_kind::floating` is something else. It is a joint a URDF file writes, between a
+parent and a child, and the URDF reader never calls `on_floating_root`. The
+[SDF profile](sdf-profile.md#links-that-nothing-holds) has the members of the record.
 
 ## Extensions
 
@@ -518,10 +586,10 @@ arrives as text, as the [profile](sdf-profile.md#the-frame-a-record-is-expressed
 `relative_to`. Links, joints, inertials, visuals, collisions and frames have it, and it is empty where no `<pose>`
 is written. The pose of the model is there in the frame `__model__`.
 
-The program also logs a warning that nothing holds `base`. That link moves freely, and no `origin` has its height
-of 0.5, which you find in its `authored`. A joint whose `<parent>` is `world` would hold it. The sink then gets
-one more link, named `world`, and the [origin of that joint](sdf-profile.md#a-robot-joined-to-the-world) places
-the robot in the world.
+The program also logs a warning: one floating root was not delivered. Nothing holds `base`, so it moves freely, and
+its height of 0.5 is in no `origin`. It arrives through [`on_floating_root`](#where-a-free-body-starts), which this
+sink does not have. A joint whose `<parent>` is `world` would hold `base`. The sink would then get one more link, named
+`world`, and the [origin of that joint](sdf-profile.md#a-robot-joined-to-the-world) would place the robot in the world.
 
 ### Writing extensions back
 
@@ -559,7 +627,7 @@ there.
 
 ## Your sink is untouched unless the load succeeded
 
-`load_urdf_into` builds the model internally first and drives your sink only once that has succeeded. A
+`load_urdf_into` and `load_sdf_into` build the model internally first and drive your sink only once that has succeeded. A
 failed load therefore leaves your types exactly as they were — not partially filled, not filled and
 then rolled back — so there is no rollback for you to implement and no half-built state to detect.
 The `built` flag above is a sufficient test: if it is false, nothing else on the sink moved either.
@@ -567,8 +635,12 @@ The `built` flag above is a sufficient test: if it is false, nothing else on the
 The cost of that guarantee, and it is a real one: your types are populated from a staged model rather
 than streamed as the document is read, so peak memory holds the staged model and your own copy at
 once. The staged model is built for the plain `load_urdf()` path regardless, so the increment over that
-path is your own representation. If you cannot afford it, drive `parse` from a buffer instead — it
+path is your own representation. If you cannot afford it for a URDF, drive `parse` from a buffer instead — it
 streams, and it is the same sink either way.
+
+**`parse` does not stream an SDF document.** It collects all records and calls your sink only when nothing was
+refused, so there too a [refused document](sdf-profile.md#a-refused-document-delivers-nothing) leaves the sink
+untouched, and the records are in memory beside your own copy.
 
 ## Diagnostics arrive through the summary, not through the sink
 
@@ -594,7 +666,9 @@ in a later place.
 The concept is the whole contract, and `load_urdf_into` is constrained on that same concept, unchanged.
 A sink you already drive from a buffer works against a path with no edit — the compile-time proof
 lives in `tests/compile/pass/sink_serves_both_entry_points.cpp`, which puts one sink type through
-both entry points and fails to build if either drifts.
+both entry points and fails to build if either drifts. `load_sdf_into` has the same constraint, so the sink
+takes an SDF file too. Add `on_floating_root` to it if it does not have that yet, or the place of a
+free robot is lost.
 
 The runtime proof is `tests/integration/consumer/facade.cpp`, a translation unit in the standalone
 project under `tests/integration/consumer/`. That project finds meios through `find_package` against
