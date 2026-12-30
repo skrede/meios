@@ -71,6 +71,15 @@ child_map build_children(const model<double> &robot, const std::vector<int> &par
     return children;
 }
 
+int draw(const model<double> &robot, const std::vector<int> &parent_of, const std::vector<std::size_t> &roots, verb_io &io)
+{
+    const child_map children = build_children(robot, parent_of);
+    if(!is_drawable(robot, children, roots, io.log))
+        return 1;
+    io.out << render_ascii(robot, children, roots);
+    return 0;
+}
+
 int render_rooted(const model<double> &robot, const std::vector<int> &parent_of,
                   const std::string &root_name, bool dot, verb_io &io)
 {
@@ -85,9 +94,7 @@ int render_rooted(const model<double> &robot, const std::vector<int> &parent_of,
         io.log.log(level::error, "unknown link: " + root_name);
         return 1;
     }
-    io.out << render_ascii(robot, build_children(robot, parent_of),
-                           { static_cast<std::size_t>(entry->second) });
-    return 0;
+    return draw(robot, parent_of, { static_cast<std::size_t>(entry->second) }, io);
 }
 
 int run_tree(const verb_context &ctx, verb_io &io)
@@ -106,10 +113,9 @@ int run_tree(const verb_context &ctx, verb_io &io)
     if(root != ctx.value_flags.end() && !root->second.empty())
         return render_rooted(robot, topo.topo.parent_of, root->second, dot, io);
 
-    if(dot)
-        io.out << render_dot(robot);
-    else
-        io.out << render_ascii(robot, build_children(robot, topo.topo.parent_of), roots_of(topo.topo.parent_of));
+    if(!dot)
+        return draw(robot, topo.topo.parent_of, roots_of(topo.topo.parent_of), io);
+    io.out << render_dot(robot);
     return 0;
 }
 

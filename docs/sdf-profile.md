@@ -747,7 +747,8 @@ cart (floating)
 ball (floating)
 ```
 
-A tree that the world holds begins at `world`, which has no mark.
+A tree that the world holds begins at `world`, which has no mark. A tree of more than 1000 levels is not drawn, in URDF
+either: `tree` ends with an error, and `--dot` writes it.
 
 **`info` says where each one starts**: its place in the world, then roll, pitch and yaw in radians.
 

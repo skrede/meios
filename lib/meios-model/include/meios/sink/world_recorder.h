@@ -51,7 +51,7 @@ public:
         m_model.materials.push_back(mat);
     }
 
-    // emplace keeps the first insert, the index the model's linear scan finds, so both lookups agree on a duplicate.
+    // emplace keeps the first insert, as reconstruct_topology does, so both name the same link for a duplicate.
     void on_link(const link<double> &node)
     {
         m_model.link_index.emplace(node.name, static_cast<int>(m_model.links.size()));

@@ -5,6 +5,8 @@
 
 #include "meios/records/joint.h"
 
+#include "meios/diagnostic/log_sink.h"
+
 #include <string>
 #include <vector>
 #include <cstddef>
@@ -33,6 +35,9 @@ inline constexpr std::string_view floating_mark = " (floating)";
 
 // Views into the model. A root that floats is known by its record, never by the shape of the tree.
 std::unordered_set<std::string_view> floating_links(const model<double> &robot);
+
+// False after an error in the log if the drawing below the link of a root would have no end or go too deep.
+bool is_drawable(const model<double> &robot, const child_map &children, const std::vector<std::size_t> &roots, log_sink &log);
 
 std::string render_ascii(const model<double> &robot, const child_map &children,
                          const std::vector<std::size_t> &roots);

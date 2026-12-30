@@ -1437,7 +1437,7 @@ carries it with no construct pairing. Write `&lt;` for a document both read.
 not reconstruct — a link with more than one parent, or a cycle — `meios info` exits non-zero with no
 output and the completion engine yields no completions, rather than printing a partial view. This
 follows from silent-by-default plus the default `fail` topology policy. `meios tree` uses a `warn`
-policy and still prints what it can. An *undeclared* link is not in that set: it is reported outside
+policy and still prints what it can, unless `--root` names a link on a cycle: that is an error. An *undeclared* link is not in that set: it is reported outside
 the policy tiers and returns from the reader before any record is emitted, so it defeats `tree` too,
 at every setting. In an SDF file a loop or a second parent refuses the document, so `tree` prints nothing of
 it either.

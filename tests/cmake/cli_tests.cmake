@@ -43,6 +43,10 @@ if(TARGET meios_cli)
             ${CMAKE_CURRENT_SOURCE_DIR}/unit/cli_sdf_validate_test.cpp)
     endif()
 
+    if(TARGET cli_tree_test)
+        target_sources(cli_tree_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/cli_tree_depth_test.cpp)
+    endif()
+
     if(TARGET cli_package_path_test)
         target_sources(cli_package_path_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/cli_package_path_mesh_test.cpp)
     endif()
