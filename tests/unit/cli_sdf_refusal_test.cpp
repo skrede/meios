@@ -4,6 +4,7 @@
 
 #include <string>
 #include <vector>
+#include <utility>
 #include <filesystem>
 
 using namespace meios;
@@ -51,17 +52,18 @@ TEST_CASE("cli_sdf: bundle says that it takes no SDF document before it asks for
     require_refused(ran(ctx), "bundle");
 }
 
-TEST_CASE("cli_sdf: flatten and bundle of a file that is no XML fail as before")
+TEST_CASE("cli_sdf: flatten and bundle say of a torn URDF document that it is torn, and refuse a torn SDF one as SDF")
 {
     const scratch_tree tree("meios_cli_sdf_refusal_torn");
+    const std::string torn_urdf = "(xml_parse_error) urdf parse error: ";
     for(const std::string verb : {"flatten", "bundle"})
-        for(const std::string &document : {fixture("malformed_xml.urdf"), sdf_fixture("profile/xml_unclosed.sdf")})
+        for(const auto &[document, said] : {std::pair{fixture("malformed_xml.urdf"), torn_urdf}, std::pair{sdf_fixture("profile/xml_unclosed.sdf"), "(unsupported_construct) " + verb}})
         {
             CAPTURE(verb, document);
             const verb_run run = ran_writing(verb, document);
             CHECK(run.code == 1);
             CHECK(run.out.empty());
-            CHECK(occurrences(run.err, "(xml_parse_error) urdf parse error: ") == 1);
+            CHECK(occurrences(run.err, said) == 1);
             CHECK(std::filesystem::is_empty(tree.path("")));
         }
 }

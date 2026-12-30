@@ -95,6 +95,16 @@ TEST_CASE("cli_sdf: a file that is no SDF document fails as a URDF document does
     require_refused(ran_tree(tree.write("bound.sdf", "<s:sdf xmlns:s=\"urn:s\" version=\"1.12\"/>")), "non_robot_root");
 }
 
+TEST_CASE("cli_sdf: a torn SDF document is reported as SDF, where it is torn")
+{
+    const scratch_tree tree("meios_cli_sdf_torn");
+    const verb_run torn = ran_tree(tree.write("torn.sdf", "<sdf version=\"1.12\">\n<model name=\"m\">\n<link name=\"base\">\n</model></sdf>"));
+    require_refused(torn, "xml_parse_error");
+    CHECK(torn.err.find("torn.sdf:4:") != std::string::npos);
+    CHECK(torn.err.find("sdf parse error: Start-end tags mismatch") != std::string::npos);
+    CHECK(torn.err.find("urdf") == std::string::npos);
+}
+
 TEST_CASE("cli_sdf: a plugin refuses the document")
 {
     require_refused(ran_tree(sdf_fixture("profile/plugin_in_model.sdf")), "plugin_refused");

@@ -12,7 +12,7 @@ enum class document_format
     sdf
 };
 
-// A file that cannot be read or parsed counts as URDF, whose load then says what is wrong with it.
+// A file that cannot be read, or has no root element, counts as URDF, whose load then says what is wrong with it.
 document_format format_of(const std::filesystem::path &path);
 
 }
