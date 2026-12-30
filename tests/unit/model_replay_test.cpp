@@ -185,13 +185,15 @@ TEST_CASE("every datum survives a replay or is counted in its stream's record", 
     CHECK(names(back.extensions, &meios::extension::local) == names(robot.extensions, &meios::extension::local));
     CHECK(names(back.floating_roots, &meios::floating_root<double>::link) == names(robot.floating_roots, &meios::floating_root<double>::link));
     CHECK(names(back.loops, &meios::loop_constraint<double>::joint) == names(robot.loops, &meios::loop_constraint<double>::joint));
+    meios::model<double> open = robot;
+    open.joints.back().closes_loop = false;
+    open.loops.clear();
     std::vector<std::string> events;
     five_member_sink sink{ events };
-    const journal recorded = drive(robot, sink, events);
+    const journal recorded = drive(open, sink, events);
     CHECK(events == std::vector<std::string>{ "robot", "material paint0", "material paint1", "link link0", "link link1", "joint joint0", "joint joint1",
-                                              "log", "log", "log", "log", "finish" });
+                                              "log", "log", "log", "finish" });
     CHECK(recorded.records == std::vector<std::string>{ "info undelivered_data: 2 frames not delivered: the sink has no on_frame",
                                                         "info undelivered_data: 2 extensions not delivered: the sink has no on_extension",
-                                                        "warn undelivered_data: 2 floating roots not delivered: the sink has no on_floating_root, so their places in the world are lost",
-                                                        "info undelivered_data: 2 loop constraints not delivered: the sink has no on_loop" });
+                                                        "warn undelivered_data: 2 floating roots not delivered: the sink has no on_floating_root, so their places in the world are lost" });
 }

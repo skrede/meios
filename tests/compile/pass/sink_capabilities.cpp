@@ -43,6 +43,11 @@ static_assert(meios::takes_extensions<meios::world_recorder>);
 static_assert(meios::takes_floating_roots<meios::world_recorder>);
 static_assert(meios::takes_loops<meios::world_recorder>);
 
+static_assert(meios::model_sink<meios::pod_recorder<meios::closed_chain<>>>);
+static_assert(meios::takes_loops<meios::pod_recorder<meios::closed_chain<>>>);
+static_assert(meios::model_sink<meios::pod_recorder<meios::tree<>>>);
+static_assert(!meios::takes_loops<meios::pod_recorder<meios::tree<>>>);
+
 static_assert(meios::model_sink<misspelled_loop_sink>);
 static_assert(!meios::takes_loops<misspelled_loop_sink>);
 

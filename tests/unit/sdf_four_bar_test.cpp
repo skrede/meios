@@ -1,4 +1,4 @@
-#include "sdf_recorder.h"
+#include "sdf_fixture.h"
 #include "sdf_placement.h"
 
 #include <meios/sdf.h>
@@ -10,10 +10,13 @@
 #include <string>
 #include <vector>
 #include <cstddef>
+#include <fstream>
+#include <iterator>
 #include <algorithm>
 #include <filesystem>
 
-using names = std::vector<std::string>;
+using names          = std::vector<std::string>;
+using chain_recorder = meios::pod_recorder<meios::closed_chain<double>>;
 
 namespace
 {
@@ -34,6 +37,15 @@ sdf_recorder pushed()
     CHECK(summary.claims == meios::all_claims);
     REQUIRE(sink.loops.size() == 1);
     return sink;
+}
+
+template<typename Record>
+names names_of(const std::vector<Record> &records)
+{
+    names out;
+    for(const Record &one : records)
+        out.push_back(one.name);
+    return out;
 }
 
 bool near(const meios::vector3<double> &found, const meios::vector3<double> &expected)
@@ -114,4 +126,44 @@ TEST_CASE("a four-bar linkage loads as a closed chain with one tree and one loop
     REQUIRE(robot.topo.roots.size() == 1);
     CHECK(robot.links.at(static_cast<std::size_t>(robot.topo.roots.front())).name == "world");
     CHECK(robot.topo.parent_of == std::vector<int>{4, 0, 1, 0, -1});
+}
+
+TEST_CASE("a recorder of a closed chain holds a four-bar linkage, from the parser and from a replay", "[sdf][four_bar]")
+{
+    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load_sdf(file);
+    REQUIRE(loaded.has_value());
+    std::ifstream in(file, std::ios::binary);
+    meios::log_sink silent;
+    chain_recorder parsed(silent, meios::topology_policy::fail);
+    chain_recorder replayed(silent, meios::topology_policy::fail);
+    sdf_session(sdf_setup{}).parse(std::string(std::istreambuf_iterator<char>(in), {}), parsed);
+    CHECK(meios::replay_model(loaded->robot, replayed, silent));
+    for(const meios::closed_chain<double> &chain : {parsed.result(), replayed.result()})
+    {
+        CHECK(names_of(chain.base.joints) == names{"world_ground_weld", "world_driver", "world_rocker", "driver_coupler", "coupler_rocker"});
+        CHECK(chain.base.joints.back().closes_loop);
+        CHECK(chain.base.parent_of == loaded->robot.topo.parent_of);
+        REQUIRE(chain.loops.size() == 1);
+        CHECK((chain.loops.front().joint == "coupler_rocker" && chain.loops.front().kind == meios::loop_kind::hinge));
+    }
+}
+
+TEST_CASE("a recorder of a closed chain holds a model without loops as a recorder of a tree does", "[sdf][four_bar]")
+{
+    meios::expected<meios::load_result, meios::load_error> loaded = meios::load_sdf(file);
+    REQUIRE(loaded.has_value());
+    loaded->robot.joints.pop_back();
+    loaded->robot.loops.clear();
+    loaded->robot.materials.emplace_back().name = "paint";
+    meios::log_sink silent;
+    chain_recorder chain(silent, meios::topology_policy::fail);
+    meios::pod_recorder<meios::tree<double>> tree(silent, meios::topology_policy::fail);
+    CHECK((meios::replay_model(loaded->robot, chain, silent) && meios::replay_model(loaded->robot, tree, silent)));
+    CHECK(chain.result().loops.empty());
+    const meios::tree<double> &base = chain.result().base;
+    CHECK(base.name == tree.result().name);
+    CHECK(names_of(base.links) == names_of(tree.result().links));
+    CHECK(names_of(base.joints) == names_of(tree.result().joints));
+    CHECK(names_of(base.materials) == names{"paint"});
+    CHECK(base.parent_of == tree.result().parent_of);
 }

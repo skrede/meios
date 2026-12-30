@@ -59,23 +59,34 @@ changes onwards to a stable `v1.0.0` release.
   `model_sink` members compiles unchanged and satisfies none of them. A callback with another name, such as `on_loops`,
   or one taking another scalar type is not detected; `static_assert(meios::takes_frames<my_sink>)` turns that into a
   compile error.
-- Data handed to a sink that has no callback for it is counted rather than dropped unnoticed: before the sink's
-  `finish`, one record with `undelivered_data` per stream gives the count and the missing callback, such as
-  "2 frames not delivered: the sink has no on_frame", in the order frames, extensions, floating roots, loop constraints.
+- Frames, extensions and floating roots handed to a sink that has no callback for them are counted rather than dropped
+  unnoticed: before the sink's `finish`, one record with `undelivered_data` per stream gives the count and the missing
+  callback, such as "2 frames not delivered: the sink has no on_frame", in the order frames, extensions, floating roots.
   It is at info level, except that a sink without `on_floating_root` gets a warning if a place is lost: if a floating root
   has an `initial` other than the identity, or if there are several. The warning ends in "so its place in the world is
   lost". None of them clears a claim.
+- **Breaking.** A sink without `on_loop` is refused a model with loops: one that has an entry in `loops`, or a joint with
+  `closes_loop`. It gets no call, not even `on_robot`, and one `undelivered_data` error at the first closing joint says "the
+  model closes 1 loop, and the sink has no on_loop, so nothing was delivered". This holds for `load_sdf_into`, whose summary
+  then has no claims, for the parser, for `replay_model` and for `replay`. Such a sink would build the closing joint as an
+  ordinary one, and so another robot. Give the sink `on_loop` to take these models. No model from a URDF load has a loop, so
+  a program that loads URDF alone sees no change.
+- `meios::pod_recorder<meios::closed_chain<double>>` records a mechanism with loops: the joints in `base.joints`, the closing
+  ones last, the parents in `base.parent_of` without them, and the constraints in `loops`. It takes a model without loops
+  too and leaves `loops` empty. `pod_recorder<tree<double>>` has no `on_loop` and refuses a model with loops.
 - `meios::world_recorder` takes all four streams and keeps each in arrival order in its model; a recorded loop
   constraint makes the model's `kind` `structure::closed_chain`.
 - `meios::replay_model(const model<double> &, Sink &, log_sink &)` in `meios/sink/replay_model.h` replays a stored
   model into any `model_sink`: `on_robot`, every material, link and joint, then the frames, extensions, floating roots
   and loop constraints for a sink that takes them, then `finish`. Joints come in stored order, except that every joint
   closing a loop follows all tree joints, so a sink building a tree has placed both links a closing joint joins. Before
-  `finish` it logs one `undelivered_data` record per stream the sink does not take, as the parse path does. A
+  `finish` it logs one `undelivered_data` record per stream the sink does not take, as the parse path does. It returns
+  `true`, or `false` if it refused a model with loops to a sink without `on_loop`. A
   consumer that keeps its own loop over a stored model's records can drop it for this call.
 - `meios::replay(const model<double> &, Sink &, log_sink &)` and `meios::replay(const tree<double> &, Sink &,
   log_sink &)` in `meios/bundle/replay.h`. The model form forwards to `replay_model` and reports what the sink cannot
-  take through the log; a tree carries none of the optional streams, so its form reports nothing.
+  take through the log. A tree carries none of the optional streams, but a joint of it may have `closes_loop`, as in the
+  `base` of a recorded `closed_chain`: such a joint comes after the others, and a sink without `on_loop` is refused the tree.
 - `meios::urdf_writer::on_extension`, so the URDF writer, and with it `flatten`, `bundle` and the zip bundle, writes
   delivered extensions back at their anchors: an element under the element its anchor names, after the standard
   content and in arrival order, an attribute onto that element, and `<gazebo>`, `<ros2_control>`, `<transmission>`
@@ -313,8 +324,8 @@ changes onwards to a stable `v1.0.0` release.
   - `unreadable_archive`: an archive that cannot be read.
   - `unwritable_model`: a model the URDF writer cannot express.
   - `unwritable_joint_kind`: a joint kind URDF cannot express.
-  - `undelivered_data`: data a sink has no callback for, reported at info level, or as a warning if the place of a floating
-    root is lost.
+  - `undelivered_data`: data a sink has no callback for, reported at info level, as a warning if the place of a floating
+    root is lost, or as an error if the model has loops, which refuses the load.
   - `unexpected_root`: a root element of another format.
   - `ignored_extension_dropped`: extension content inside a repeated element or a shape the reader passes over.
   - `ambiguous_asset_base`: a relative asset path of an included file that was answered beside the top-level document,
@@ -333,6 +344,11 @@ changes onwards to a stable `v1.0.0` release.
   stand, with one `unwritable_model` error for each at the line of its link, and write nothing: URDF cannot hold the place
   of a body in the world. That concerns nearly every model from SDF, and one with `floating_roots` that you built yourself.
   No model from a URDF load has any.
+- **Breaking.** `flatten`, `bundle_to_folder`, `bundle_to_zip` and `urdf_writer` refuse a model that has loops, with one
+  `unwritable_model` error for each at the line of its closing joint, and write nothing: in URDF that joint would give a link
+  a second parent. This holds for a `tree<double>` with such a joint too, and for a model that has the constraint alone, whose
+  error names the two links and has no line. `urdf_writer` gains `on_loop` for it. The joint used to be written like any
+  other. No model from a URDF load has a loop, so what is written for those is the same.
 - `flatten`, `bundle_to_folder`, `bundle_to_zip` and `urdf_writer` write a model whose collisions have friction
   (`collision::surf`) without it, since URDF has no element for it, and log one `undelivered_data` warning for each such
   link, with the number of its collisions. No model from a URDF load has any.
@@ -370,12 +386,18 @@ changes onwards to a stable `v1.0.0` release.
 - **Breaking.** `meios::erased_sink` and `meios::sink_adapter` moved from `meios/urdf/urdf_reader.h` to
   `meios/sink/erased_sink.h`, which `urdf_reader.h` still includes. `erased_sink` gains the pure virtuals `on_frame`,
   `on_extension`, `on_floating_root` and `on_loop`, which a class deriving from it must implement, and `sink_adapter`
-  takes a `log_sink` beside the sink, which receives the undelivered-data records.
+  takes a `log_sink` beside the sink, which receives the undelivered-data records. `erased_sink` also gains the pure
+  virtual `accepts_loops`: a class that wraps another sink hands on its answer, and one that takes loops itself returns
+  `true`. The SDF reader, `replay_model` and `replay` ask it before their first call. A `sink_adapter` driven by hand that is given a loop its sink
+  cannot take reports it as an error before `finish`.
 - `load_urdf_into`, `flatten` and `bundle` replay the model through `replay_model`, so they share its order and report
   what a sink cannot take: `load_urdf_into` logs each `undelivered_data` record to the log you pass and appends it to
   `load_summary::diagnostics`, also when no log is passed; `flatten` and `bundle` log it to their log. The URDF writer
-  takes no frames and no loop constraints, so a model holding a frame flattens to the same bytes as without it, and the
+  takes no frames, so a model holding a frame flattens to the same bytes as without it, and the
   log says so. A URDF load marks no joint as closing a loop, so its joints are replayed in document order, as before.
+- **Breaking.** `meios::replay` returns `bool` in place of `void`, in all its forms: `false` if it refused a robot with loops
+  to a sink without `on_loop`, and has not called the sink. A call that ignores the result compiles as before; a pointer to
+  the function, or a `return` of its result from a function returning `void`, has to change.
 - The two-argument `meios::replay(const model<double> &, Sink &)` forwards to `replay_model` too, so a sink taking
   the optional streams now receives them and every joint closing a loop follows the tree joints; it reports what the
   sink cannot take nowhere. Pass a log as the third argument to be told.

@@ -37,27 +37,6 @@ meios::model<double> arm_floating(const std::vector<meios::floating_root<double>
     return robot;
 }
 
-written flattened_model(const meios::model<double> &robot)
-{
-    meios::log_sink silent;
-    meios::capturing_log_sink log{silent};
-    std::ostringstream out;
-    const meios::emit_status status = meios::flatten(robot, out, log).status;
-    return {status, out.str(), log.records()};
-}
-
-written bundled_model(const meios::model<double> &robot, const std::filesystem::path &root)
-{
-    meios::log_sink silent;
-    meios::capturing_log_sink log{silent};
-    meios::source_stack sources;
-    meios::scanner_registry registry;
-    meios::emit_result out{meios::emit_status::ok, 0, 0};
-    meios::bundle_to_folder(robot, sources, registry, {root, "arm", meios::collision_options{false}, false}, out, log);
-    CHECK(log.errors() == log.size());
-    return {out.status, {}, log.records()};
-}
-
 void check_record(const meios::captured_diagnostic &record, const std::string &link, const meios::source_location &at)
 {
     CHECK(record.code == meios::diagnostic_code::unwritable_model);

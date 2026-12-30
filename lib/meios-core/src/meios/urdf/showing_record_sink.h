@@ -15,6 +15,8 @@ class showing_record_sink final : public erased_sink
 public:
     showing_record_sink(const source_stack &sources, erased_sink &inner);
 
+    bool accepts_loops() const override;
+
     void on_robot(const robot_info &robot) override;
 
     void on_material(const material<double> &mat) override;

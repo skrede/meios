@@ -147,6 +147,8 @@ void append_extras(pugi::xml_node node, const joint<double> &edge)
 std::optional<joint_refusal> joint_fault(const joint<double> &edge)
 {
     const std::string owner = "joint '" + edge.name + "'";
+    if(edge.closes_loop)
+        return joint_refusal{diagnostic_code::unwritable_model, owner + " closes a loop, and URDF cannot hold one"};
     if(edge.kind == joint_kind::ball)
         return joint_refusal{diagnostic_code::unwritable_joint_kind, owner + " is a ball joint, and URDF has no ball joint"};
     if(edge.dyn && has_spring(*edge.dyn))

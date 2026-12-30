@@ -9,6 +9,8 @@
 
 #include "meios/io/unpacked_display.h"
 
+#include "meios/sink/detail/undelivered.h"
+
 #include "meios/detail/asset_origins.h"
 #include "meios/detail/text_location.h"
 #include "meios/detail/forbidden_reference.h"
@@ -70,8 +72,10 @@ bool document_admitted(const pugi::xml_parse_result &parsed, const detail::sdf_i
     return true;
 }
 
-void deliver(const detail::sdf_records &read, erased_sink &sink)
+void deliver(const detail::sdf_records &read, log_sink &log, erased_sink &sink)
 {
+    if(!sink.accepts_loops() && detail::refuse_loops(log, read.joints, read.loops))
+        return;
     sink.on_robot(read.robot);
     for(const link<double> &node : read.links)
         sink.on_link(node);
@@ -98,7 +102,7 @@ void read_document(const detail::sdf_input &in, erased_sink &sink)
     if(!detail::check_expanded_names(doc, in.lines, in.ctx.document, in.ctx) || !detail::admit_sdf_root(doc, in))
         return;
     if(const std::optional<detail::sdf_records> read = detail::read_sdf_model(doc.document_element(), in))
-        deliver(*read, sink);
+        deliver(*read, in.ctx.log, sink);
 }
 
 }

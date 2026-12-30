@@ -28,6 +28,9 @@ struct erased_sink
     erased_sink &operator=(erased_sink &&) = default;
     virtual ~erased_sink() = default;
 
+    // Asked before the first call: a model with loops is not handed to a sink that answers no.
+    virtual bool accepts_loops() const = 0;
+
     virtual void on_robot(const robot_info &robot) = 0;
     virtual void on_material(const material<double> &mat) = 0;
     virtual void on_link(const link<double> &node) = 0;
@@ -49,6 +52,8 @@ public:
             , m_undelivered()
     {
     }
+
+    bool accepts_loops() const override { return detail::ready_for_loops(m_sink); }
 
     void on_robot(const robot_info &robot) override { m_sink.on_robot(robot); }
     void on_material(const material<double> &mat) override { m_sink.on_material(mat); }

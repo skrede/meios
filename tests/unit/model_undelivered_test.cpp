@@ -155,10 +155,8 @@ TEST_CASE("a lost place leaves the records of the other streams at information",
     robot.frames.emplace_back();
     robot.extensions.emplace_back();
     robot.floating_roots.push_back(root_at(raised));
-    robot.loops.emplace_back();
     CHECK(replayed<plain_sink>(robot).told == lines{"info undelivered_data: 1 frame not delivered: the sink has no on_frame",
                                                     "info undelivered_data: 1 extension not delivered: the sink has no on_extension",
                                                     one_lost,
-                                                    "info undelivered_data: 1 loop constraint not delivered: the sink has no on_loop",
                                                     "finish"});
 }

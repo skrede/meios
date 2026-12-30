@@ -1,7 +1,11 @@
 #ifndef HPP_GUARD_MEIOS_MODEL_SINK_DETAIL_UNDELIVERED_H
 #define HPP_GUARD_MEIOS_MODEL_SINK_DETAIL_UNDELIVERED_H
 
+#include "meios/sink/sink_capabilities.h"
+
+#include "meios/records/joint.h"
 #include "meios/records/floating_root.h"
+#include "meios/records/loop_constraint.h"
 
 #include "meios/math/vector3.h"
 #include "meios/math/rotations.h"
@@ -13,7 +17,10 @@
 #include "meios/diagnostic/source_location.h"
 
 #include <string>
+#include <vector>
 #include <cstddef>
+#include <concepts>
+#include <algorithm>
 #include <string_view>
 
 namespace meios::detail
@@ -69,7 +76,31 @@ inline void report_undelivered(log_sink &log, const undelivered_count &count)
     report_undelivered_stream(log, level::info, count.frames, "frame", "frames", "on_frame");
     report_undelivered_stream(log, level::info, count.extensions, "extension", "extensions", "on_extension");
     report_undelivered_roots(log, count);
-    report_undelivered_stream(log, level::info, count.loops, "loop constraint", "loop constraints", "on_loop");
+    report_undelivered_stream(log, level::error, count.loops, "loop constraint", "loop constraints", "on_loop");
+}
+
+// A wrapper of another sink, such as sink_adapter, has on_loop whatever that other sink takes, and answers for it.
+template <typename Sink>
+bool ready_for_loops(const Sink &sink)
+{
+    if constexpr(requires { { sink.accepts_loops() } -> std::convertible_to<bool>; })
+        return takes_loops<Sink> && sink.accepts_loops();
+    else
+        return takes_loops<Sink>;
+}
+
+// A program can build a model with a closing joint and no constraint, or the other way round, and a sink that knows no
+// loops loses something by either alone. Has to be asked before the first call to the sink.
+inline bool refuse_loops(log_sink &log, const std::vector<joint<double>> &joints, const std::vector<loop_constraint<double>> &loops)
+{
+    const std::vector<joint<double>>::const_iterator first = std::ranges::find(joints, true, &joint<double>::closes_loop);
+    if(loops.empty() && first == joints.end())
+        return false;
+    const std::size_t count  = loops.empty() ? static_cast<std::size_t>(std::ranges::count(joints, true, &joint<double>::closes_loop)) : loops.size();
+    const source_location at = first == joints.end() ? source_location{} : first->origin_loc.value_or(source_location{});
+    log.log(level::error, diagnostic_code::undelivered_data, at,
+            "the model closes " + std::to_string(count) + (count == 1 ? " loop" : " loops") + ", and the sink has no on_loop, so nothing was delivered");
+    return true;
 }
 
 }

@@ -108,7 +108,10 @@ endif()
 if(TARGET bundle_writer_joint_test)
     target_sources(bundle_writer_joint_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/bundle_writer_limits_test.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/unit/bundle_writer_floating_test.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/unit/bundle_writer_loop_test.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/unit/bundle_writer_friction_test.cpp)
+    target_link_libraries(bundle_writer_joint_test PRIVATE meios::sdf)
+    target_compile_definitions(bundle_writer_joint_test PRIVATE MEIOS_SDF_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/sdf")
 endif()
 if(TARGET bundle_writer_pkg_test)
     target_sources(bundle_writer_pkg_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/bundle_writer_pkg_robot_test.cpp)

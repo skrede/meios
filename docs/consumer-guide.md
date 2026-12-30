@@ -149,6 +149,13 @@ height at which it starts is there and in no joint. The list is empty after a UR
 [world holds](sdf-profile.md#a-robot-joined-to-the-world) the whole model. Each floating root is a root in
 `robot.topo` too, and so is the link `world` if a joint names it, so an SDF model may have several roots.
 
+**`robot.loops` lists the loops of a closed mechanism**, such as a four-bar linkage. The joints of `robot.topo` form a tree,
+and each loop is cut at one joint that is not part of it. That joint is in `robot.joints` as well, after all others and with
+`closes_loop` set, so **a walk along `robot.joints` has to skip the ones with `closes_loop`**, or it meets a link a second
+time. The constraint in `loops` says where the joint sits on each of its two links, and your solver has to keep the two places
+together. [Where a loop was cut](engine-guide.md#where-a-loop-was-cut) shows how. A model without loops, as every one from a
+URDF load is, has an empty list and `structure::tree` as its `kind`, and one with loops has `structure::closed_chain`.
+
 `robot.frames` has the named frames, and `robot.extensions` the sensors and all that the model has no other place for.
 
 **The options of the two formats are separate types with a common base,** `common_load_options`:

@@ -5,8 +5,10 @@
 #include "meios/records/joint.h"
 #include "meios/records/material.h"
 #include "meios/records/robot_info.h"
+#include "meios/records/loop_constraint.h"
 
 #include "meios/model/topology.h"
+#include "meios/model/closed_chain.h"
 
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/topology_policy.h"
@@ -26,6 +28,18 @@ struct topology_scalar<Shape<Scalar, Rot>>
     using type = Scalar;
 };
 
+template <typename Topology>
+Topology &tree_part(Topology &whole)
+{
+    return whole;
+}
+
+template <typename Scalar, typename Rot>
+tree<Scalar, Rot> &tree_part(closed_chain<Scalar, Rot> &whole)
+{
+    return whole.base;
+}
+
 }
 
 template <typename Topology>
@@ -38,28 +52,35 @@ public:
 
     void on_robot(const robot_info &robot)
     {
-        m_result.name = robot.name;
+        detail::tree_part(m_result).name = robot.name;
     }
 
     void on_material(const material<scalar_type> &mat)
     {
-        m_result.materials.push_back(mat);
+        detail::tree_part(m_result).materials.push_back(mat);
     }
 
     void on_link(const link<scalar_type> &node)
     {
-        m_result.links.push_back(node);
+        detail::tree_part(m_result).links.push_back(node);
     }
 
     void on_joint(const joint<scalar_type> &edge)
     {
-        m_result.joints.push_back(edge);
+        detail::tree_part(m_result).joints.push_back(edge);
+    }
+
+    // A topology without room for loops leaves the recorder without this callback, so it is refused a model that has some.
+    void on_loop(const loop_constraint<scalar_type> &item)
+        requires requires(Topology &whole) { whole.loops; }
+    {
+        m_result.loops.push_back(item);
     }
 
     void finish()
     {
-        m_result.parent_of =
-            reconstruct_topology(m_result.links, m_result.joints, m_log, m_policy).topo.parent_of;
+        auto &built     = detail::tree_part(m_result);
+        built.parent_of = reconstruct_topology(built.links, built.joints, m_log, m_policy).topo.parent_of;
     }
 
     const Topology &result() const

@@ -9,10 +9,12 @@
 #include "meios/records/extension.h"
 #include "meios/records/robot_info.h"
 #include "meios/records/floating_root.h"
+#include "meios/records/loop_constraint.h"
 
 #include "meios/diagnostic/log_sink.h"
 
 #include <map>
+#include <set>
 #include <memory>
 #include <string>
 #include <vector>
@@ -84,6 +86,7 @@ public:
     void on_joint(const joint<double> &edge);
     void on_extension(const extension &item);
     void on_floating_root(const floating_root<double> &item);
+    void on_loop(const loop_constraint<double> &item);
     void finish();
 
     const emit_result &status() const;
@@ -94,6 +97,7 @@ private:
     std::string m_bundle_name;
     emit_result m_result;
     std::unique_ptr<document> m_doc;
+    std::set<std::string> m_closing;
     std::vector<reference_record> m_refs;
     std::vector<extension> m_extensions;
     reference_planner m_plan_cb;

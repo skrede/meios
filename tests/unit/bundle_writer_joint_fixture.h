@@ -1,6 +1,7 @@
 #ifndef HPP_GUARD_MEIOS_UNIT_BUNDLE_WRITER_JOINT_FIXTURE_H
 #define HPP_GUARD_MEIOS_UNIT_BUNDLE_WRITER_JOINT_FIXTURE_H
 
+#include <meios/io.h>
 #include <meios/model.h>
 #include <meios/bundle.h>
 
@@ -12,6 +13,7 @@
 #include <string>
 #include <vector>
 #include <sstream>
+#include <filesystem>
 
 namespace
 {
@@ -50,13 +52,31 @@ inline meios::model<double> arm_with(const meios::joint<double> &edge)
     return robot;
 }
 
-inline written flattened(const meios::joint<double> &edge)
+inline written flattened_model(const meios::model<double> &robot)
 {
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     std::ostringstream out;
-    const meios::emit_status status = meios::flatten(arm_with(edge), out, log).status;
+    const meios::emit_status status = meios::flatten(robot, out, log).status;
     return {status, out.str(), log.records()};
+}
+
+template<typename Robot>
+written bundled_model(const Robot &robot, const std::filesystem::path &root)
+{
+    meios::log_sink silent;
+    meios::capturing_log_sink log{silent};
+    meios::source_stack sources;
+    meios::scanner_registry registry;
+    meios::emit_result out{meios::emit_status::ok, 0, 0};
+    meios::bundle_to_folder(robot, sources, registry, {root, "arm", meios::collision_options{false}, false}, out, log);
+    CHECK(log.errors() == log.size());
+    return {out.status, {}, log.records()};
+}
+
+inline written flattened(const meios::joint<double> &edge)
+{
+    return flattened_model(arm_with(edge));
 }
 
 inline void check_refused(const meios::joint<double> &edge, const std::string &fault, meios::diagnostic_code code = meios::diagnostic_code::unwritable_model)

@@ -36,11 +36,6 @@ struct urdf_writer::document
 namespace
 {
 
-source_location located(const source_location &loc, const std::string &bundle_name)
-{
-    return loc.file.empty() ? source_location{ bundle_name, 0, 0 } : loc;
-}
-
 // A planner has rewritten each reference that resolved, so none is stranded behind one.
 emit_status judged(pugi::xml_node root, const std::vector<reference_record> &refs, bool planned, const source_location &at, log_sink &log)
 {
@@ -62,13 +57,13 @@ emit_status judged(pugi::xml_node root, const std::vector<reference_record> &ref
 
 urdf_writer::urdf_writer(std::ostream &out, log_sink &log)
     : m_out(out), m_log(log), m_bundle_name(), m_result{ emit_status::ok, 0, 0 },
-      m_doc(std::make_unique<document>()), m_refs(), m_extensions(), m_plan_cb()
+      m_doc(std::make_unique<document>()), m_closing(), m_refs(), m_extensions(), m_plan_cb()
 {}
 
 urdf_writer::urdf_writer(std::ostream &out, log_sink &log, std::string bundle_name,
                          reference_planner plan_cb)
     : m_out(out), m_log(log), m_bundle_name(std::move(bundle_name)),
-      m_result{ emit_status::ok, 0, 0 }, m_doc(std::make_unique<document>()), m_refs(),
+      m_result{ emit_status::ok, 0, 0 }, m_doc(std::make_unique<document>()), m_closing(), m_refs(),
       m_extensions(), m_plan_cb(std::move(plan_cb))
 {}
 
@@ -111,6 +106,8 @@ void urdf_writer::on_joint(const joint<double> &edge)
     {
         m_log.log(level::error, refusal->code, edge.origin_loc.value_or(source_location{ m_bundle_name, 0, 0 }), refusal->reason);
         m_result.status = emit_status::unwritable;
+        if(edge.closes_loop)
+            m_closing.insert(edge.name);
         return;
     }
     detail::append_joint(m_doc->root, edge);
@@ -125,33 +122,12 @@ void urdf_writer::on_extension(const extension &item)
         m_extensions.push_back(item);
 }
 
-void urdf_writer::on_floating_root(const floating_root<double> &item)
-{
-    m_log.log(level::error, diagnostic_code::unwritable_model, item.origin_loc.value_or(source_location{ m_bundle_name, 0, 0 }),
-              "link '" + item.link + "' floats freely, and URDF cannot hold its place in the world");
-    m_result.status = emit_status::unwritable;
-}
-
-void urdf_writer::refuse(const extension &item, const std::string &reason)
-{
-    m_log.log(level::error, diagnostic_code::unwritable_model, located(item.loc, m_bundle_name),
-              "cannot write the extension " + detail::describe_extension(item) + ": " + reason);
-    m_result.status = emit_status::unwritable;
-}
-
 void urdf_writer::apply_rewrite()
 {
     if(!m_plan_cb.valid())
         return;
     const std::map<std::string, std::string> remap = m_plan_cb(m_refs);
     detail::rewrite_references(m_doc->root, remap);
-}
-
-void urdf_writer::warn_unplaced(const extension &item)
-{
-    m_log.log(level::warn, diagnostic_code::unwritable_model, located(item.loc, m_bundle_name),
-              "skipping the extension " + detail::describe_extension(item) + " at "
-                  + detail::describe_anchor(item.anchor) + ": no element of the written file reads back at that anchor");
 }
 
 // Placed after the rewrite, so extension content is written exactly as delivered; every host is found before any

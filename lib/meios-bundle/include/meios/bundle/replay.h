@@ -4,9 +4,6 @@
 #include "meios/model/tree.h"
 #include "meios/model/model.h"
 
-#include "meios/records/link.h"
-#include "meios/records/joint.h"
-#include "meios/records/material.h"
 #include "meios/records/robot_info.h"
 
 #include "meios/sink/replay_model.h"
@@ -16,40 +13,37 @@
 namespace meios
 {
 
+// Each form returns false, and has not called the sink, where the robot has a loop and the sink no on_loop. A tree holds no
+// constraints, but a joint of it may close a loop, as in the base of a closed chain; it comes after the others.
 template <typename Sink>
-void replay(const tree<double> &robot, Sink &sink)
+bool replay(const tree<double> &robot, Sink &sink, log_sink &log)
 {
-    robot_info info{};
-    info.name = robot.name;
-    sink.on_robot(info);
-    for(const material<double> &mat : robot.materials)
-        sink.on_material(mat);
-    for(const link<double> &node : robot.links)
-        sink.on_link(node);
-    for(const joint<double> &edge : robot.joints)
-        sink.on_joint(edge);
+    if(!detail::ready_for_loops(sink) && detail::refuse_loops(log, robot.joints, {}))
+        return false;
+    detail::replay_structure(robot_info{ .name = robot.name, .version = {} }, robot, sink);
     sink.finish();
+    return true;
 }
 
-// A tree carries none of the optional streams, so there is nothing to report undelivered.
 template <typename Sink>
-void replay(const tree<double> &robot, Sink &sink, log_sink &)
+bool replay(const model<double> &robot, Sink &sink, log_sink &log)
 {
-    replay(robot, sink);
+    return replay_model(robot, sink, log);
 }
 
+// The forms without a log report nowhere what the sink cannot take; pass a log to be told.
 template <typename Sink>
-void replay(const model<double> &robot, Sink &sink, log_sink &log)
-{
-    replay_model(robot, sink, log);
-}
-
-// This form reports what the sink cannot take nowhere; pass a log to be told.
-template <typename Sink>
-void replay(const model<double> &robot, Sink &sink)
+bool replay(const tree<double> &robot, Sink &sink)
 {
     log_sink silent;
-    replay_model(robot, sink, silent);
+    return replay(robot, sink, silent);
+}
+
+template <typename Sink>
+bool replay(const model<double> &robot, Sink &sink)
+{
+    log_sink silent;
+    return replay_model(robot, sink, silent);
 }
 
 }

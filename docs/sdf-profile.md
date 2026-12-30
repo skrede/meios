@@ -146,8 +146,10 @@ for the model and one per link, joint and named frame, then an `on_extension` pe
 `finish`. Of the joints, those that close a loop come last. A joint may stand before its links in the document, but always
 arrives after them. The reader does not call
 `on_material`. `on_frame`, `on_extension`, `on_floating_root` and `on_loop` are optional: for a sink without one
-of them, an `undelivered_data` record at `level::info`, without a line, says how many did not arrive. For floating roots it is
-[a warning if a place is lost](#links-that-nothing-holds).
+of the first three, an `undelivered_data` record at `level::info`, without a line, says how many did not arrive. For floating
+roots it is [a warning if a place is lost](#links-that-nothing-holds). **A sink without `on_loop` gets no call at all for a model
+with loops**, and an `undelivered_data` error stands at the first joint that closes one. `load_sdf_into` refuses alike, and its
+summary then has no claims.
 
 **In a context, `package_roots` alone does not find a `model://` or `package://` mesh.** It only says which directories a
 resolved path may lie in. What finds the file is a source in `sources`, such as the `directory_source`
@@ -476,7 +478,12 @@ a loaded model these are `loops`, and `kind` is `structure::closed_chain`.
 **For a consumer:** build the tree from the joints without `closes_loop`. While every joint is at zero, `parent_offset` from the
 one link and `child_offset` from the other lead to one place. In the example they are 0 0 2 from `right` and 1 0 0 from
 `top`. Then let your solver keep the two places together, but for the motion that `kind` allows about or along `axis`. Without
-that, the robot comes apart there as soon as it moves.
+that, the robot comes apart there as soon as it moves. The [engine guide](engine-guide.md#where-a-loop-was-cut) has a sink that
+does the first part.
+
+**Loops are not written to URDF**, which has no syntax for them: a closing joint would give a link a second parent there. The
+functions `flatten`, `bundle_to_folder` and `bundle_to_zip`, and `urdf_writer`, refuse the model with an `unwritable_model` error
+at each closing joint, and write nothing. The verbs of the command line refuse [every SDF file](#sdf-on-the-command-line).
 
 **Two kinds of document are refused** whether or not a joint is marked, with `multiple_parents` at the joint that is left over:
 

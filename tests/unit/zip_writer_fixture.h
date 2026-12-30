@@ -1,12 +1,19 @@
 #ifndef HPP_GUARD_MEIOS_UNIT_ZIP_WRITER_FIXTURE_H
 #define HPP_GUARD_MEIOS_UNIT_ZIP_WRITER_FIXTURE_H
 
+#include <meios/model.h>
+#include <meios/bundle.h>
+
+#include <meios/archive/zip_writer.h>
+
 #include <miniz.h>
 
 #include <map>
 #include <string>
 #include <cstddef>
 #include <fstream>
+#include <utility>
+#include <optional>
 #include <filesystem>
 
 namespace zip_fixture
@@ -48,6 +55,38 @@ inline std::map<std::string, std::string> read_archive(const std::filesystem::pa
     }
     mz_zip_reader_end(&zip);
     return out;
+}
+
+inline meios::tree<double> mesh_robot(std::string filename, std::optional<std::string> resolved)
+{
+    meios::mesh<double> shape{ std::move(filename), { 1.0, 1.0, 1.0 }, std::move(resolved) };
+    meios::visual<double> vis{ {}, meios::geometry<double>{ std::move(shape) }, std::nullopt };
+    meios::link<double> body{ "base", std::nullopt, { std::move(vis) }, {}, {}, std::nullopt };
+    meios::tree<double> robot;
+    robot.name = "rob";
+    robot.links.push_back(std::move(body));
+    return robot;
+}
+
+inline meios::model<double> mesh_model(const std::string &filename, const std::string &resolved)
+{
+    meios::mesh<double> shape{ filename, { 1.0, 1.0, 1.0 }, resolved };
+    meios::visual<double> vis{ {}, meios::geometry<double>{ std::move(shape) }, std::nullopt };
+    meios::link<double> body{ "base", std::nullopt, { std::move(vis) }, {}, {}, std::nullopt };
+    meios::model<double> robot{};
+    robot.name = "rob";
+    robot.links.push_back(std::move(body));
+    return robot;
+}
+
+template<typename Robot>
+meios::emit_status bundled(const Robot &robot, const std::filesystem::path &archive, meios::log_sink &log)
+{
+    meios::source_stack sources;
+    meios::scanner_registry registry;
+    meios::emit_result out{ meios::emit_status::ok, 0, 0 };
+    meios::bundle_to_zip(robot, sources, registry, { archive, "rob", meios::collision_options{ false }, meios::default_zip_compression, false }, out, log);
+    return out.status;
 }
 
 }

@@ -67,6 +67,11 @@ showing_record_sink::showing_record_sink(const source_stack &sources, erased_sin
 {
 }
 
+bool showing_record_sink::accepts_loops() const
+{
+    return m_inner.accepts_loops();
+}
+
 void showing_record_sink::on_robot(const robot_info &robot)
 {
     m_inner.on_robot(robot);

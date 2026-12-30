@@ -21,7 +21,8 @@
 namespace meios::detail
 {
 
-// The sink is reached only on the success arm, the whole atomicity guarantee: a consumer needs no rollback.
+// The sink is reached only on the success arm, and a replay that refuses has not called it, the whole atomicity guarantee:
+// a consumer needs no rollback.
 template <typename Sink>
     requires model_sink<Sink>
 load_summary emit_on_success(expected<load_result, load_error> loaded, Sink &sink, log_sink &log)
@@ -29,11 +30,11 @@ load_summary emit_on_success(expected<load_result, load_error> loaded, Sink &sin
     if(!loaded)
         return load_summary{ std::move(loaded.error().diagnostics), completeness::none };
     capturing_log_sink capture{ log };
-    replay_model(loaded->robot, sink, capture);
+    const bool delivered = replay_model(loaded->robot, sink, capture);
     std::vector<captured_diagnostic> undelivered = capture.records();
     loaded->diagnostics.insert(loaded->diagnostics.end(), std::make_move_iterator(undelivered.begin()),
                                std::make_move_iterator(undelivered.end()));
-    return load_summary{ std::move(loaded->diagnostics), loaded->claims };
+    return load_summary{ std::move(loaded->diagnostics), delivered ? loaded->claims : completeness::none };
 }
 
 }

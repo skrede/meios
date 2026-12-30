@@ -241,8 +241,12 @@ receives the five callbacks it has. The callbacks are found by name and paramete
 time, so a misspelled one, such as `on_loops`, is simply not found. State the callbacks you rely on
 with `static_assert(meios::takes_frames<my_sink>)`, which turns that mistake into a build error.
 
-Nothing a sink cannot take is dropped unnoticed. Before the sink's `finish`, meios logs one
-record with the code `undelivered_data` for each stream the sink has no callback for, giving the
+**A model with loops is delivered only to a sink that has `on_loop`.** Any other sink would take the joint that
+closes a loop for an ordinary one, or lose it, and build another robot. So it is not called at all, and an
+`undelivered_data` error says so. [Where a loop was cut](#where-a-loop-was-cut) has the details.
+
+Nothing else a sink cannot take is dropped unnoticed either. Before the sink's `finish`, meios logs one
+record with the code `undelivered_data` for each of the other three streams the sink has no callback for, giving the
 count and the missing callback, for example "1 frame not delivered: the sink has no on_frame". The
 record has no line and clears no claim. It is at `level::info`, except that lost floating roots are
 [a warning](#where-a-free-body-starts). `load_urdf_into` and `load_sdf_into` send it to the log you pass and
@@ -255,8 +259,11 @@ the undelivered report, then `finish`. Joints keep their stored order, except th
 closing a loop comes after all tree joints, so a sink building a tree has placed both links a
 closing joint joins. `load_urdf_into`, `load_sdf_into`, `flatten` and the bundle writers replay through the
 same order.
-The two-argument `meios::replay(robot, sink)` from `meios/bundle/replay.h` uses that order too, but
-reports what the sink cannot take nowhere; pass a log as the third argument to be told.
+
+**`replay_model` returns `false` if it refused** a model with loops, and `true` if it drove the sink. So do the
+forms of `meios::replay` in `meios/bundle/replay.h`, which take a `model<double>` or a `tree<double>`, with a log or
+without. The forms without one report nowhere what the sink cannot take, so there the returned value alone
+tells you of a refusal.
 
 <!-- meios:snippet name=optional-callbacks tu -->
 ```cpp
@@ -292,7 +299,8 @@ int main()
         return 1;
 
     frame_aware_scene scene;
-    meios::replay_model(loaded->robot, scene, log);
+    if (!meios::replay_model(loaded->robot, scene, log))
+        return 1;
     std::cout << scene.bodies.size() << " bodies, " << scene.frames.size() << " frames\n";
 }
 ```
@@ -360,6 +368,84 @@ nothing of it puts the robot there anyway. The parser, a load and `replay_model`
 A joint of the kind `joint_kind::floating` is something else. It is a joint a URDF file writes, between a
 parent and a child, and the URDF reader never calls `on_floating_root`. The
 [SDF profile](sdf-profile.md#links-that-nothing-holds) has the members of the record.
+
+### Where a loop was cut
+
+The joints of an SDF model may form [loops](sdf-profile.md#loops), as in a four-bar linkage. meios cuts each loop at
+one joint, so that the others form a tree. **That joint arrives twice**: through `on_joint`, after all joints of the
+tree and with `closes_loop` set, and through `on_loop` as a constraint between two links that the tree has placed
+already. Keep it out of the tree, and give your solver the constraint:
+
+<!-- meios:snippet name=loops tu -->
+```cpp
+#include <meios/sdf.h>
+#include <meios/model.h>
+
+#include <string>
+#include <vector>
+#include <iostream>
+
+struct mechanism
+{
+    void on_robot(const meios::robot_info &) {}
+    void on_material(const meios::material<double> &) {}
+    void on_link(const meios::link<double> &node) { bodies.push_back(node.name); }
+    void on_joint(const meios::joint<double> &edge) { (edge.closes_loop ? closing : tree).push_back(edge); }
+    void on_loop(const meios::loop_constraint<double> &item) { constraints.push_back(item); }
+    void finish() { built = true; }
+
+    std::vector<std::string> bodies;
+    std::vector<meios::joint<double>> tree;
+    std::vector<meios::joint<double>> closing;
+    std::vector<meios::loop_constraint<double>> constraints;
+    bool built = false;
+};
+
+static_assert(meios::takes_loops<mechanism>);
+
+void print(const std::string &link, const meios::transform<double> &offset)
+{
+    const meios::vector3<double> &at = offset.translation;
+    std::cout << "  at " << at.x << ' ' << at.y << ' ' << at.z << " in " << link << '\n';
+}
+
+int main()
+{
+    meios::log_sink_s log{std::cerr};
+    mechanism sink;
+    meios::load_sdf_into("four_bar.sdf", meios::sdf_load_options{}, sink, log);
+    if (!sink.built)
+        return 1;
+
+    for (const meios::loop_constraint<double> &item : sink.constraints)
+    {
+        std::cout << item.joint << " closes a loop\n";
+        print(item.parent, item.parent_offset);
+        print(item.child, item.child_offset);
+    }
+}
+```
+
+**The two offsets are one place, seen from two links.** `parent_offset` is the place of the joint in the frame of the
+link `parent`, and `child_offset` is its place in the frame of the link `child`. While every joint is at zero the two
+coincide. When the mechanism moves, the solver has to hold them together, but for the motion that `kind` leaves free:
+a turn about `axis` for a `hinge`, a shift along it for a `slider`, any turn for a `ball`, and nothing for `fixed`.
+`axis` is in the frame of the joint. The limits and the dynamics of the joint are in the record that `on_joint` got.
+
+**Without `on_loop` the model is refused before the first call**, `on_robot` included. A load, the parser and
+`replay_model` judge this alike: one `undelivered_data` error at the first closing joint says "the model closes 1
+loop, and the sink has no on_loop, so nothing was delivered". The summary of a load then has no claims. `replay` of a
+`tree<double>` refuses a tree that has a joint with `closes_loop` in the same way. No setting drops the loops and
+delivers the rest, since the rest is another robot. A sink that wraps another one and has `on_loop` can hand on the answer
+of that sink through a member `bool accepts_loops() const`, as `meios::sink_adapter` does; the refusal goes by it.
+
+To record a mechanism, use `meios::pod_recorder<meios::closed_chain<double>>`. It keeps the joints, the closing ones
+among them, in `base`, where `parent_of` leaves the closing joints out, and the constraints in `loops`, which is
+empty for a model without loops. `meios::pod_recorder<meios::tree<double>>` has no `on_loop`, so it refuses a model with
+loops and stays empty. `meios::world_recorder` takes both.
+
+**URDF cannot hold a loop**, so `flatten`, `bundle_to_folder`, `bundle_to_zip` and `urdf_writer` refuse a model with
+loops with an `unwritable_model` error for each, and write nothing.
 
 ## Extensions
 

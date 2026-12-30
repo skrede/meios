@@ -139,10 +139,10 @@ TEST_CASE("an adapter counts each stream a five-member sink lacks and reports it
     CHECK(events == expected);
     REQUIRE(recorded.records.size() == 3);
     for(const journal::record &item : recorded.records)
-    {
-        CHECK(item.lvl == meios::level::info);
         CHECK(item.code == meios::diagnostic_code::undelivered_data);
-    }
+    CHECK(recorded.records[0].lvl == meios::level::info);
+    CHECK(recorded.records[1].lvl == meios::level::info);
+    CHECK(recorded.records[2].lvl == meios::level::error);
     CHECK(recorded.records[0].message == "2 frames not delivered: the sink has no on_frame");
     CHECK(recorded.records[1].message == "1 extension not delivered: the sink has no on_extension");
     CHECK(recorded.records[2].message == "3 loop constraints not delivered: the sink has no on_loop");
@@ -177,6 +177,7 @@ TEST_CASE("an adapter counts a loop handed to a sink whose callback is misspelle
     misspelled_sink sink{ { events } };
     const journal recorded = drive(sink, events, { 0, 0, 0, 1 });
     REQUIRE(recorded.records.size() == 1);
+    CHECK(recorded.records[0].lvl == meios::level::error);
     CHECK(recorded.records[0].code == meios::diagnostic_code::undelivered_data);
     CHECK(recorded.records[0].message == "1 loop constraint not delivered: the sink has no on_loop");
 }

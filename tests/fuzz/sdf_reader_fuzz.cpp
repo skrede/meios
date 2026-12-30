@@ -14,7 +14,7 @@ void read_with(std::string_view source, meios::plugin_policy plugins, meios::str
     meios::log_sink silent;
     meios::source_stack sources;
     meios::sdf_context context{sources, silent, meios::missing_asset::warn, plugins, strict, "fuzz.sdf", meios::completeness::none, {}};
-    meios::pod_recorder<meios::tree<double>> recorder(silent, meios::topology_policy::warn);
+    meios::pod_recorder<meios::closed_chain<double>> recorder(silent, meios::topology_policy::warn);
     meios::basic_parser<meios::sdf_reader> parser(context);
     parser.parse(source, recorder);
     (void)recorder.result();

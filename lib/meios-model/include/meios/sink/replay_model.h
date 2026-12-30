@@ -32,10 +32,10 @@ void replay_joints(const std::vector<joint<double>> &joints, bool closing, Sink 
             sink.on_joint(edge);
 }
 
-template <typename Sink>
-void replay_structure(const model<double> &robot, Sink &sink)
+template <typename Robot, typename Sink>
+void replay_structure(const robot_info &info, const Robot &robot, Sink &sink)
 {
-    sink.on_robot(robot_info{ .name = robot.name, .version = robot.version });
+    sink.on_robot(info);
     for(const material<double> &mat : robot.materials)
         sink.on_material(mat);
     for(const link<double> &node : robot.links)
@@ -84,15 +84,11 @@ void replay_floating_roots(const model<double> &robot, Sink &sink, undelivered_c
 }
 
 template <typename Sink>
-void replay_loops(const model<double> &robot, Sink &sink, undelivered_count &count)
+void replay_loops(const model<double> &robot, Sink &sink)
 {
     if constexpr(takes_loops<Sink>)
-    {
         for(const loop_constraint<double> &item : robot.loops)
             sink.on_loop(item);
-    }
-    else
-        count.loops = robot.loops.size();
 }
 
 }
@@ -102,18 +98,22 @@ namespace meios
 
 // Robot, materials, links, joints, frames, extensions, floating roots, loops, the undelivered report, then finish.
 // Every tree joint comes before any closing joint, so a sink building a tree has placed both links a closing joint joins.
+// False says that the model has loops and the sink no on_loop: that is one error in the log, and the sink was not called.
 template <typename Sink>
     requires model_sink<Sink>
-void replay_model(const model<double> &robot, Sink &sink, log_sink &log)
+bool replay_model(const model<double> &robot, Sink &sink, log_sink &log)
 {
-    detail::replay_structure(robot, sink);
+    if(!detail::ready_for_loops(sink) && detail::refuse_loops(log, robot.joints, robot.loops))
+        return false;
+    detail::replay_structure(robot_info{ .name = robot.name, .version = robot.version }, robot, sink);
     detail::undelivered_count count{};
     detail::replay_frames(robot, sink, count);
     detail::replay_extensions(robot, sink, count);
     detail::replay_floating_roots(robot, sink, count);
-    detail::replay_loops(robot, sink, count);
+    detail::replay_loops(robot, sink);
     detail::report_undelivered(log, count);
     sink.finish();
+    return true;
 }
 
 }

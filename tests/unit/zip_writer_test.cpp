@@ -16,31 +16,12 @@
 namespace
 {
 
+using zip_fixture::bundled;
+using zip_fixture::mesh_model;
+using zip_fixture::mesh_robot;
 using zip_fixture::write_file;
 using zip_fixture::read_archive;
 using zip_fixture::scratch_root;
-
-meios::tree<double> mesh_robot(std::string filename, std::optional<std::string> resolved)
-{
-    meios::mesh<double> shape{ std::move(filename), { 1.0, 1.0, 1.0 }, std::move(resolved) };
-    meios::visual<double> vis{ {}, meios::geometry<double>{ std::move(shape) }, std::nullopt };
-    meios::link<double> body{ "base", std::nullopt, { std::move(vis) }, {}, {}, std::nullopt };
-    meios::tree<double> robot;
-    robot.name = "rob";
-    robot.links.push_back(std::move(body));
-    return robot;
-}
-
-meios::model<double> mesh_model(const std::string &filename, const std::string &resolved)
-{
-    meios::mesh<double> shape{ filename, { 1.0, 1.0, 1.0 }, resolved };
-    meios::visual<double> vis{ {}, meios::geometry<double>{ std::move(shape) }, std::nullopt };
-    meios::link<double> body{ "base", std::nullopt, { std::move(vis) }, {}, {}, std::nullopt };
-    meios::model<double> robot{};
-    robot.name = "rob";
-    robot.links.push_back(std::move(body));
-    return robot;
-}
 
 meios::floating_root<double> floating(const std::string &link, std::optional<meios::source_location> at)
 {
@@ -51,21 +32,12 @@ meios::floating_root<double> floating(const std::string &link, std::optional<mei
     return root;
 }
 
-void check_refused(const meios::captured_diagnostic &record, const std::string &link, const meios::source_location &at)
+void check_refused(const meios::captured_diagnostic &record, const std::string &message, const meios::source_location &at)
 {
     CHECK(record.code == meios::diagnostic_code::unwritable_model);
-    CHECK(record.message == "link '" + link + "' floats freely, and URDF cannot hold its place in the world");
+    CHECK(record.message == message);
     CHECK(record.loc.file == at.file);
     CHECK(record.loc.line == at.line);
-}
-
-meios::emit_status bundled(const meios::model<double> &robot, const std::filesystem::path &archive, meios::log_sink &log)
-{
-    meios::source_stack sources;
-    meios::scanner_registry registry;
-    meios::emit_result out{ meios::emit_status::ok, 0, 0 };
-    meios::bundle_to_zip(robot, sources, registry, { archive, "rob", meios::collision_options{ false }, meios::default_zip_compression, false }, out, log);
-    return out.status;
 }
 
 }
@@ -182,10 +154,43 @@ TEST_CASE("bundle_to_zip refuses a model with floating roots and writes no archi
     const std::vector<meios::captured_diagnostic> records = log.records();
     CHECK(log.errors() == 2);
     REQUIRE(records.size() == 2);
-    check_refused(records[0], "base", { "arm.sdf", 4, 5 });
-    check_refused(records[1], "cart", { "rob", 0, 0 });
+    check_refused(records[0], "link 'base' floats freely, and URDF cannot hold its place in the world", { "arm.sdf", 4, 5 });
+    check_refused(records[1], "link 'cart' floats freely, and URDF cannot hold its place in the world", { "rob", 0, 0 });
 
     robot.floating_roots.clear();
+    CHECK(bundled(robot, archive, log) == meios::emit_status::ok);
+    CHECK(log.size() == 2);
+    CHECK(read_archive(archive).contains("rob.urdf"));
+    std::filesystem::remove_all(root);
+}
+
+TEST_CASE("bundle_to_zip refuses a closing joint, of a model with its loop and of a tree alone, and writes no archive", "[archive][zip]")
+{
+    const std::filesystem::path root = scratch_root("loop");
+    const std::filesystem::path archive = root / "rob.zip";
+    const std::string src = write_file(root / "asset_loop.stl", "MESH").string();
+    meios::log_sink silent;
+    meios::capturing_log_sink log{ silent };
+    meios::model<double> robot = mesh_model("package://rob/meshes/base.stl", src);
+    meios::tree<double> tree = mesh_robot("package://rob/meshes/base.stl", src);
+    meios::joint<double> &brace = tree.joints.emplace_back();
+    brace.name = "brace";
+    brace.closes_loop = true;
+    brace.origin_loc = meios::source_location{ "arm.sdf", 9, 5 };
+    robot.joints = tree.joints;
+    robot.loops.emplace_back().joint = "brace";
+
+    CHECK(bundled(robot, archive, log) == meios::emit_status::unwritable);
+    CHECK(bundled(tree, archive, log) == meios::emit_status::unwritable);
+    CHECK_FALSE(std::filesystem::exists(archive));
+    const std::vector<meios::captured_diagnostic> records = log.records();
+    CHECK(log.errors() == 2);
+    REQUIRE(records.size() == 2);
+    for(const meios::captured_diagnostic &one : records)
+        check_refused(one, "joint 'brace' closes a loop, and URDF cannot hold one", { "arm.sdf", 9, 5 });
+
+    robot.joints.clear();
+    robot.loops.clear();
     CHECK(bundled(robot, archive, log) == meios::emit_status::ok);
     CHECK(log.size() == 2);
     CHECK(read_archive(archive).contains("rob.urdf"));
