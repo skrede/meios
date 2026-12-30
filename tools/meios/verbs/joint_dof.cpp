@@ -28,7 +28,8 @@ std::size_t total_dof(const model<double> &robot)
 {
     std::size_t total = 0;
     for(const joint<double> &edge : robot.joints)
-        total += motion_dimension(edge.kind);
+        if(!edge.closes_loop)
+            total += motion_dimension(edge.kind);
     return total;
 }
 
@@ -36,7 +37,7 @@ std::size_t independent_dof(const model<double> &robot)
 {
     std::size_t constrained = 0;
     for(const joint<double> &edge : robot.joints)
-        if(edge.couple)
+        if(edge.couple && !edge.closes_loop)
             constrained += std::min<std::size_t>(1, motion_dimension(edge.kind));
     return total_dof(robot) - constrained;
 }

@@ -1,0 +1,12 @@
+digraph robot {
+  "ground";
+  "driver";
+  "coupler";
+  "rocker";
+  "world";
+  "world" -> "ground" [label="world_ground_weld: fixed", style=dashed];
+  "ground" -> "driver" [label="world_driver: revolute", style=solid];
+  "ground" -> "rocker" [label="world_rocker: revolute", style=solid];
+  "driver" -> "coupler" [label="driver_coupler: revolute", style=solid];
+  "coupler" -> "rocker" [label="coupler_rocker: revolute", style=dotted, color=red];
+}

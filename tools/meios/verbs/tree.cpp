@@ -22,6 +22,26 @@
 namespace meios::cli
 {
 
+namespace
+{
+
+struct joint_ends
+{
+    std::size_t parent;
+    std::size_t child;
+};
+
+std::optional<joint_ends> ends_of(const model<double> &robot, const joint<double> &edge)
+{
+    const std::unordered_map<std::string, int>::const_iterator parent = robot.link_index.find(edge.parent);
+    const std::unordered_map<std::string, int>::const_iterator child  = robot.link_index.find(edge.child);
+    if(parent == robot.link_index.end() || child == robot.link_index.end())
+        return std::nullopt;
+    return joint_ends{static_cast<std::size_t>(parent->second), static_cast<std::size_t>(child->second)};
+}
+
+}
+
 std::string_view joint_kind_label(joint_kind kind)
 {
     switch(kind)
@@ -59,16 +79,21 @@ child_map build_children(const model<double> &robot, const std::vector<int> &par
     child_map children(robot.links.size());
     for(std::size_t j = 0; j < robot.joints.size(); ++j)
     {
-        const std::unordered_map<std::string, int>::const_iterator ci =
-            robot.link_index.find(robot.joints[j].child);
-        const std::unordered_map<std::string, int>::const_iterator pi =
-            robot.link_index.find(robot.joints[j].parent);
-        if(ci == robot.link_index.end() || pi == robot.link_index.end())
-            continue;
-        if(parent_of[static_cast<std::size_t>(ci->second)] == pi->second)
-            children[static_cast<std::size_t>(pi->second)].push_back({ static_cast<std::size_t>(ci->second), j });
+        const std::optional<joint_ends> ends = ends_of(robot, robot.joints[j]);
+        if(ends && !robot.joints[j].closes_loop && parent_of[ends->child] == static_cast<int>(ends->parent))
+            children[ends->parent].push_back({ends->child, j});
     }
     return children;
+}
+
+child_map build_closing(const model<double> &robot)
+{
+    child_map closing(robot.links.size());
+    for(std::size_t j = 0; j < robot.joints.size(); ++j)
+        if(robot.joints[j].closes_loop)
+            if(const std::optional<joint_ends> ends = ends_of(robot, robot.joints[j]))
+                closing[ends->parent].push_back({ends->child, j});
+    return closing;
 }
 
 int draw(const model<double> &robot, const std::vector<int> &parent_of, const std::vector<std::size_t> &roots, verb_io &io)

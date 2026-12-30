@@ -1,0 +1,6 @@
+world
+└─ [world_ground_weld: fixed] ground
+   ├─ [world_driver: revolute] driver
+   │  └─ [driver_coupler: revolute] coupler
+   │     └─ [coupler_rocker: revolute] rocker (closes a loop)
+   └─ [world_rocker: revolute] rocker

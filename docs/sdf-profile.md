@@ -481,6 +481,8 @@ one link and `child_offset` from the other lead to one place. In the example the
 that, the robot comes apart there as soon as it moves. The [engine guide](engine-guide.md#where-a-loop-was-cut) has a sink that
 does the first part.
 
+On the command line `meios tree` and `meios info` [show where each loop was cut](#sdf-on-the-command-line).
+
 **Loops are not written to URDF**, which has no syntax for them: a closing joint would give a link a second parent there. The
 functions `flatten`, `bundle_to_folder` and `bundle_to_zip`, and `urdf_writer`, refuse the model with an `unwritable_model` error
 at each closing joint, and write nothing. The verbs of the command line refuse [every SDF file](#sdf-on-the-command-line).
@@ -879,6 +881,39 @@ floating_root: ball at 2.0 1.0 0.2 rpy 0.0 -0.0 0.0
 With `--format json` they are the member `floating_roots`, an array that is there also when it is empty. An entry is
 `{"link":"ball","initial":{"xyz":[2.0,1.0,0.2],"rpy":[0.0,-0.0,0.0]}}`. For a URDF file there is neither the line nor the
 member. The degrees of freedom are those of the joints, and a floating root adds none.
+
+**`tree` and `info` show where each [loop](#loops) was cut.** This is Drake's
+[four-bar linkage](../tests/fixtures/sdf/four_bar/four_bar.sdf), in which the joint `coupler_rocker` closes the loop:
+
+```console
+$ meios tree four_bar.sdf
+world
+└─ [world_ground_weld: fixed] ground
+   ├─ [world_driver: revolute] driver
+   │  └─ [driver_coupler: revolute] coupler
+   │     └─ [coupler_rocker: revolute] rocker (closes a loop)
+   └─ [world_rocker: revolute] rocker
+$ meios info four_bar.sdf
+name: four_bar
+links: 5
+joints: 5
+materials: 0
+total_dof: 3
+independent_dof: 3
+joint.fixed: 1
+joint.revolute: 4
+loop: coupler_rocker (hinge) between coupler and rocker
+```
+
+`tree` draws a joint that closes a loop after the joints that hold a link, and draws nothing below it: the link it leads to
+stands below the joint that holds it. `--dot` draws such a joint dotted and red. In `info` the word in brackets is the
+[`kind`](#what-arrives-with-a-loop) of the loop. With `--format json` the loops are the member `loops`, after `floating_roots`,
+an array that is there also when it is empty. An entry is
+`{"joint":"coupler_rocker","kind":"hinge","parent":"coupler","child":"rocker"}`. For a URDF file there is no such line or member.
+
+**The degrees of freedom count the joints of the tree alone**, while `joints` and the counts by kind have every joint. So
+`total_dof` and `independent_dof` are not the mobility of the mechanism: how many of them the loops take away depends on the
+geometry, and the four-bar has three and can move in one way.
 
 The other verbs:
 

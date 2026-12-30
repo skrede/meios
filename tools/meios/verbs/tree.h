@@ -29,9 +29,13 @@ std::string_view joint_kind_label(joint_kind kind);
 // Loop-closure joints are not tree edges.
 child_map build_children(const model<double> &robot, const std::vector<int> &parent_of);
 
+// The joints that close loops, by parent link. The drawing never goes down through one: round a ring it would not end.
+child_map build_closing(const model<double> &robot);
+
 std::vector<std::size_t> roots_of(const std::vector<int> &parent_of);
 
 inline constexpr std::string_view floating_mark = " (floating)";
+inline constexpr std::string_view closing_mark  = " (closes a loop)";
 
 // Views into the model. A root that floats is known by its record, never by the shape of the tree.
 std::unordered_set<std::string_view> floating_links(const model<double> &robot);

@@ -1,5 +1,6 @@
 #include "verbs.h"
 #include "joint_dof.h"
+#include "info_loops.h"
 #include "open_model.h"
 #include "json_escape.h"
 #include "label_escape.h"
@@ -93,7 +94,10 @@ void print_info(const model<double> &robot, document_format format, std::ostream
     print_joint_histogram(robot, out);
     print_mesh_list(robot, format, out);
     if(format == document_format::sdf)
+    {
         print_floating_roots(robot, out);
+        print_loops(robot, out);
+    }
 }
 
 void write_histogram_json(const model<double> &robot, std::ostream &out)
@@ -155,6 +159,8 @@ void print_info_json(const model<double> &robot, document_format format, std::os
     {
         out << ",\"floating_roots\":";
         write_floating_roots_json(robot, out);
+        out << ",\"loops\":";
+        write_loops_json(robot, out);
     }
     out << "}\n";
 }

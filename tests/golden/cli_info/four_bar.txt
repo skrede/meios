@@ -1,0 +1,9 @@
+name: four_bar
+links: 5
+joints: 5
+materials: 0
+total_dof: 3
+independent_dof: 3
+joint.fixed: 1
+joint.revolute: 4
+loop: coupler_rocker (hinge) between coupler and rocker

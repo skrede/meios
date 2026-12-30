@@ -39,6 +39,7 @@ if(TARGET meios_cli)
         target_sources(cli_sdf_test PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/unit/cli_sdf_deps_test.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/unit/cli_sdf_info_test.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/unit/cli_sdf_loop_test.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/unit/cli_sdf_refusal_test.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/unit/cli_sdf_validate_test.cpp)
     endif()

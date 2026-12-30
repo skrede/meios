@@ -13,6 +13,7 @@ namespace meios::cli
 // in SO(2), prismatic in R, planar in SE(2), ball in SO(3), floating in SE(3).
 std::size_t motion_dimension(joint_kind kind);
 
+// Of the joints of the tree alone: a joint that closes a loop moves with them and adds no coordinate.
 std::size_t total_dof(const model<double> &robot);
 
 // A mimic is the holonomic constraint q_m = k*q + c, so it removes one coordinate from a joint

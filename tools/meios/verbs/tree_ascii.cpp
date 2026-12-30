@@ -18,25 +18,38 @@ namespace meios::cli
 namespace
 {
 
-void render_edge(std::ostream &out, const model<double> &robot, const child_map &children,
-                 const tree_edge &edge, const std::string &prefix, bool last);
-
-void render_subtree(std::ostream &out, const model<double> &robot, const child_map &children,
-                    std::size_t link, const std::string &prefix)
+struct drawing
 {
-    const std::vector<tree_edge> &edges = children[link];
-    for(std::size_t i = 0; i < edges.size(); ++i)
-        render_edge(out, robot, children, edges[i], prefix, i + 1 == edges.size());
+    std::ostream &out;
+    const model<double> &robot;
+    const child_map &children;
+    const child_map &closing;
+};
+
+void draw_joint(const drawing &on, const tree_edge &edge, const std::string &prefix, bool last)
+{
+    const joint<double> &drawn = on.robot.joints[edge.joint];
+    on.out << prefix << (last ? "└─ " : "├─ ")
+           << '[' << escape_ascii(drawn.name) << ": " << joint_kind_label(drawn.kind) << "] "
+           << escape_ascii(on.robot.links[edge.child].name);
 }
 
-void render_edge(std::ostream &out, const model<double> &robot, const child_map &children,
-                 const tree_edge &edge, const std::string &prefix, bool last)
+void draw_below(const drawing &on, std::size_t link, const std::string &prefix)
 {
-    const joint<double> &link_edge = robot.joints[edge.joint];
-    out << prefix << (last ? "└─ " : "├─ ")
-        << '[' << escape_ascii(link_edge.name) << ": " << joint_kind_label(link_edge.kind) << "] "
-        << escape_ascii(robot.links[edge.child].name) << '\n';
-    render_subtree(out, robot, children, edge.child, prefix + (last ? "   " : "│  "));
+    const std::vector<tree_edge> &edges   = on.children[link];
+    const std::vector<tree_edge> &closing = on.closing[link];
+    for(std::size_t i = 0; i < edges.size(); ++i)
+    {
+        const bool last = closing.empty() && i + 1 == edges.size();
+        draw_joint(on, edges[i], prefix, last);
+        on.out << '\n';
+        draw_below(on, edges[i].child, prefix + (last ? "   " : "│  "));
+    }
+    for(std::size_t i = 0; i < closing.size(); ++i)
+    {
+        draw_joint(on, closing[i], prefix, i + 1 == closing.size());
+        on.out << closing_mark << '\n';
+    }
 }
 
 }
@@ -45,14 +58,16 @@ std::string render_ascii(const model<double> &robot, const child_map &children,
                          const std::vector<std::size_t> &roots)
 {
     const std::unordered_set<std::string_view> floating = floating_links(robot);
+    const child_map closing                             = build_closing(robot);
     std::ostringstream out;
+    const drawing on{out, robot, children, closing};
     if(roots.size() > 1)
         out << "# " << roots.size() << " roots\n";
     for(const std::size_t root : roots)
     {
         const std::string &name = robot.links[root].name;
         out << escape_ascii(name) << (floating.contains(name) ? floating_mark : "") << '\n';
-        render_subtree(out, robot, children, root, "");
+        draw_below(on, root, "");
     }
     return out.str();
 }

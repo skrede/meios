@@ -69,7 +69,7 @@ TEST_CASE("cli_sdf: info of a model that the world holds has an empty array and 
 {
     const std::string held = sdf_fixture("profile/joint_parent_world_two_trees.sdf");
     CHECK(ran_info(held).out.find("floating_root") == std::string::npos);
-    CHECK(ran_info(held, "json").out.ends_with(",\"meshes\":[],\"floating_roots\":[]}\n"));
+    CHECK(ran_info(held, "json").out.ends_with(",\"meshes\":[],\"floating_roots\":[],\"loops\":[]}\n"));
 }
 
 TEST_CASE("cli_sdf: info names the meshes of an SDF model as it does those of a URDF robot")

@@ -1463,9 +1463,10 @@ SE(3) and adds 6. `independent_dof` is that total less one coordinate for every 
 coordinate, so a mimic on a fixed joint removes nothing. Two joints that each mimic the other each
 remove one, which removes one too many where their multipliers multiply to one, because the two
 constraints are then the same constraint; URDF does not forbid that shape. A URDF model that `info`
-reports is a tree, because a broken topology fails the verb, so no loop-closure term enters either
-count. In an SDF model with [loops](sdf-profile.md#loops) the joint that closes one counts like any
-other, and what the loop takes away is not subtracted.
+reports is a tree, because a broken topology fails the verb. An SDF model may have
+[loops](sdf-profile.md#loops), and a joint that closes one is not counted in either number: they are
+those of the tree. What a loop takes away from them depends on the geometry and is not subtracted, so
+neither is the mobility of a mechanism with loops.
 Actuation is declared in `<transmission>`, outside URDF's kinematic tree, which is why neither count
 is called actuated: a passive joint and a driven one count alike.
 
@@ -1843,7 +1844,7 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 | `info` and the completion engine fail loudly on a broken topology | `cli_verbs: info exits nonzero and prints each failure's typed code exactly once`, `cli_tree: tree exits nonzero and prints each failure's typed code exactly once`, and `cli_tree: an unknown --root link exits nonzero and renders nothing`. For SDF `cli_sdf: validate tells a second parent as a fault of connectivity` holds that such a document is refused, and `cli_sdf: a plugin refuses the document` that `tree` prints nothing of a refused one. |
 | Unresolved meshes do not stop the reporting verbs | Half carried. `cli_golden: info prints a mesh that is not found as recorded` drives `info` for URDF, and `cli_sdf: validate finds a sound SDF model sound, with several floating roots or a mesh that is not found` drives `validate` for SDF. `cli_sdf: deps names no file that is missing or lies outside every root` holds that `deps` refuses, and `cli_table_drift: resolve names every accepted asset form and deps carries the override surface` holds the surface. No case drives `tree` or the completion engine over a document whose mesh does not resolve. |
 | The completion engine is not a verb you can type | `cli_verbs: completion bash equals the golden and calls __complete`, `cli_table_drift: the completion verb is part of the shared surface`, and the three `completion_emit` golden cases. |
-| `info` counts degrees of freedom by each joint's motion group | `cli_info: info reports the total and the independent degrees of freedom`, `cli_info: info --format json carries both counts and drops the single count`, `cli_info: a floating, a planar and two revolute joints, one mimicking the other, report eleven and ten`, and `cli_info: a mimic removes one coordinate from a planar joint and none from a fixed one`. The sentence on two joints that each mimic the other is carried by nothing; no case drives that shape. |
+| `info` counts degrees of freedom by each joint's motion group | `cli_info: info reports the total and the independent degrees of freedom`, `cli_info: info --format json carries both counts and drops the single count`, `cli_info: a floating, a planar and two revolute joints, one mimicking the other, report eleven and ten`, `cli_info: a mimic removes one coordinate from a planar joint and none from a fixed one`, and, for the joint that closes a loop, `cli_sdf_loop: info names the kind of each loop, and counts no closing joint in the degrees of freedom`. The sentence on two joints that each mimic the other is carried by nothing; no case drives that shape. |
 
 ### What the description corpus proves
 

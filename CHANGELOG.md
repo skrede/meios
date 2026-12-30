@@ -251,6 +251,12 @@ changes onwards to a stable `v1.0.0` release.
   - `meios info` prints a line `floating_root: base at 1.0 2.0 0.3 rpy 0.0 0.0 0.0` for each, and `--format json` has them in
     an array `floating_roots`, each with `link` and `initial`, itself with `xyz` and `rpy`. The array is there for every SDF
     file, also when it is empty, and never for URDF.
+  - `meios tree` draws a joint that closes a loop below its parent link, after the other joints, as
+    `[coupler_rocker: revolute] rocker (closes a loop)`, and nothing below it. `--dot` draws it dotted and red.
+  - `meios info` prints a line `loop: coupler_rocker (hinge) between coupler and rocker` for each loop, and `--format json` has
+    them in an array `loops`, each with `joint`, `kind`, `parent` and `child`. The array is there for every SDF file, also when it
+    is empty, and never for URDF. `total_dof` and `independent_dof` leave out the joints that close a loop, so they are the
+    coordinates of the tree and not the mobility of the mechanism; `joints` and the counts by kind have every joint.
   - `meios validate` exits with 0 for a sound model, 2 for a joint that gives a link a second parent and closes no loop or for
     a `<must_be_loop_joint>` that cannot be honored, and 1 for every other error, or if there are both. Loops and several
     roots are no fault in SDF.
