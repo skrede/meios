@@ -77,7 +77,10 @@ void replay_floating_roots(const model<double> &robot, Sink &sink, undelivered_c
             sink.on_floating_root(item);
     }
     else
-        count.floating_roots = robot.floating_roots.size();
+    {
+        for(const floating_root<double> &item : robot.floating_roots)
+            count_undelivered_root(count, item);
+    }
 }
 
 template <typename Sink>

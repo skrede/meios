@@ -8,6 +8,7 @@
 #include "meios/records/material.h"
 #include "meios/records/extension.h"
 #include "meios/records/robot_info.h"
+#include "meios/records/floating_root.h"
 
 #include "meios/diagnostic/log_sink.h"
 
@@ -82,6 +83,7 @@ public:
     void on_link(const link<double> &node);
     void on_joint(const joint<double> &edge);
     void on_extension(const extension &item);
+    void on_floating_root(const floating_root<double> &item);
     void finish();
 
     const emit_result &status() const;

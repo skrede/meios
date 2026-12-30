@@ -76,7 +76,7 @@ public:
         if constexpr(takes_floating_roots<Sink>)
             m_sink.on_floating_root(item);
         else
-            ++m_undelivered.floating_roots;
+            detail::count_undelivered_root(m_undelivered, item);
     }
 
     void on_loop(const loop_constraint<double> &item) override

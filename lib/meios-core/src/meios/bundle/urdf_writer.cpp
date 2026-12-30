@@ -121,6 +121,13 @@ void urdf_writer::on_extension(const extension &item)
         m_extensions.push_back(item);
 }
 
+void urdf_writer::on_floating_root(const floating_root<double> &item)
+{
+    m_log.log(level::error, diagnostic_code::unwritable_model, item.origin_loc.value_or(source_location{ m_bundle_name, 0, 0 }),
+              "link '" + item.link + "' floats freely, and URDF cannot hold its place in the world");
+    m_result.status = emit_status::unwritable;
+}
+
 void urdf_writer::refuse(const extension &item, const std::string &reason)
 {
     m_log.log(level::error, diagnostic_code::unwritable_model, located(item.loc, m_bundle_name),

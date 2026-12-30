@@ -192,6 +192,6 @@ TEST_CASE("every datum survives a replay or is counted in its stream's record", 
                                               "log", "log", "log", "log", "finish" });
     CHECK(recorded.records == std::vector<std::string>{ "info undelivered_data: 2 frames not delivered: the sink has no on_frame",
                                                         "info undelivered_data: 2 extensions not delivered: the sink has no on_extension",
-                                                        "info undelivered_data: 2 floating roots not delivered: the sink has no on_floating_root",
+                                                        "warn undelivered_data: 2 floating roots not delivered: the sink has no on_floating_root, so their places in the world are lost",
                                                         "info undelivered_data: 2 loop constraints not delivered: the sink has no on_loop" });
 }
