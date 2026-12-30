@@ -315,6 +315,9 @@ changes onwards to a stable `v1.0.0` release.
   stand, with one `unwritable_model` error for each at the line of its link, and write nothing: URDF cannot hold the place
   of a body in the world. That concerns nearly every model from SDF, and one with `floating_roots` that you built yourself.
   No model from a URDF load has any.
+- `flatten`, `bundle_to_folder`, `bundle_to_zip` and `urdf_writer` write a model whose collisions have friction
+  (`collision::surf`) without it, since URDF has no element for it, and log one `undelivered_data` warning for each such
+  link, with the number of its collisions. No model from a URDF load has any.
 - **Breaking.** `meios::joint_limits` gains four members after `velocity`, so a brace initializer listing only the four
   bounds warns under `-Wextra` (`-Wmissing-field-initializers`). Value-initialize the record and assign its members, or
   name the new members too.

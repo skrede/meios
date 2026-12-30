@@ -581,8 +581,8 @@ each one its author left out. The error names the link or the joint, and `flatte
 **Nothing converts between SDF and URDF, and xacro in an SDF document is not expanded.** `meios flatten` and
 `meios bundle` refuse every SDF file, and nothing writes SDF. The library's `flatten` and bundle writers do not know
 where a model came from. They write one from SDF if URDF can hold its links and joints and it has no floating root,
-but that is no conversion: the frames are left out with an info record, and the friction of a collision without
-any. A xacro element or attribute in an SDF document is dropped with a warning, and `load_sdf` evaluates no `${...}`.
+but that is no conversion: the frames are left out with an info record, and the friction of a collision with a
+warning for each link. A xacro element or attribute in an SDF document is dropped with a warning, and `load_sdf` evaluates no `${...}`.
 
 **The names of SDF visuals and collisions are checked and then lost.** Each has to have a name, unique in its
 link and not reserved by the format, and diagnostics use it, but the records have no member for it. A program

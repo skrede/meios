@@ -107,7 +107,8 @@ if(TARGET bundle_writer_test)
 endif()
 if(TARGET bundle_writer_joint_test)
     target_sources(bundle_writer_joint_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/bundle_writer_limits_test.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/unit/bundle_writer_floating_test.cpp)
+        ${CMAKE_CURRENT_SOURCE_DIR}/unit/bundle_writer_floating_test.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/unit/bundle_writer_friction_test.cpp)
 endif()
 if(TARGET bundle_writer_pkg_test)
     target_sources(bundle_writer_pkg_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/bundle_writer_pkg_robot_test.cpp)

@@ -16,7 +16,9 @@
 
 #include <string>
 #include <vector>
+#include <cstddef>
 #include <optional>
+#include <algorithm>
 
 namespace meios::detail
 {
@@ -92,6 +94,12 @@ void append_link(pugi::xml_node parent, const link<double> &node,
         append_visual(element, vis, refs);
     for(const collision<double> &col : node.collisions)
         append_collision(element, col, refs);
+}
+
+std::size_t frictions_of(const link<double> &node)
+{
+    return static_cast<std::size_t>(std::count_if(node.collisions.begin(), node.collisions.end(), [](const collision<double> &col)
+                                                  { return col.surf.has_value(); }));
 }
 
 }

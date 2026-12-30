@@ -17,6 +17,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <cstddef>
 #include <utility>
 #include <optional>
 #include <functional>
@@ -98,6 +99,9 @@ void urdf_writer::on_link(const link<double> &node)
 {
     warn_empty(node.name);
     detail::append_link(m_doc->root, node, m_refs);
+    if(const std::size_t lost = detail::frictions_of(node); lost > 0)
+        m_log.log(level::warn, diagnostic_code::undelivered_data, node.origin_loc.value_or(source_location{ m_bundle_name, 0, 0 }),
+                  "leaving out the friction of " + std::to_string(lost) + (lost == 1 ? " collision" : " collisions") + " of link '" + node.name + "', which URDF cannot hold");
 }
 
 void urdf_writer::on_joint(const joint<double> &edge)

@@ -19,6 +19,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include <cstddef>
 #include <ostream>
 #include <optional>
 #include <functional>
@@ -72,6 +73,9 @@ void rewrite_references(pugi::xml_node node, const std::map<std::string, std::st
 
 void append_link(pugi::xml_node parent, const link<double> &node,
                  std::vector<reference_record> &refs);
+
+// How many collisions of the link have a friction, which URDF has no element for.
+std::size_t frictions_of(const link<double> &node);
 
 struct joint_refusal
 {
