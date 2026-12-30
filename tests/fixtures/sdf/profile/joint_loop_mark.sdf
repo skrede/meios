@@ -1,0 +1,24 @@
+<sdf version="1.12">
+  <model name="joint_loop_mark">
+    <link name="base"/>
+    <link name="arm"/>
+    <link name="hand"/>
+    <joint name="shoulder" type="fixed">
+      <parent>base</parent>
+      <child>arm</child>
+    </joint>
+    <joint name="wrist" type="fixed">
+      <parent>arm</parent>
+      <child>hand</child>
+      <physics>
+        <simbody>
+          <must_be_loop_joint>true</must_be_loop_joint>
+        </simbody>
+      </physics>
+    </joint>
+    <joint name="brace" type="fixed">
+      <parent>base</parent>
+      <child>hand</child>
+    </joint>
+  </model>
+</sdf>

@@ -71,7 +71,7 @@ TEST_CASE("content of a joint belongs to the joint", "[sdf][extension]")
     {
         const sdf_reading out = read_sdf(in_joint(body, type));
         CHECK(placed(out) ==
-              anchors{"b @ joint:elbow:0:", "sensor @ joint:elbow:0:", "axis @ joint:elbow:0:", "physics @ joint:elbow:0:", "d @ joint:elbow:0:pose", "e @ joint:elbow:0:pose"});
+              anchors{"b @ joint:elbow:0:", "sensor @ joint:elbow:0:", "axis @ joint:elbow:0:", "c @ joint:elbow:0:physics", "d @ joint:elbow:0:pose", "e @ joint:elbow:0:pose"});
         check_silent_on_foreign(out);
     }
 }

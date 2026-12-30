@@ -37,7 +37,8 @@ std::vector<std::int32_t> refused(const std::string &words, const names &ways_ou
 std::string way_out(const std::string &link, const std::string &holder, const std::string &late)
 {
     const auto joint = [](const std::string &name) { return "<joint name='" + name + "'>"; };
-    return "; to cut the ring of joints through <link name='" + link + "'> at " + joint(holder) + " instead, write " + joint(late) + " before " + joint(holder);
+    return "; to cut the ring of joints through <link name='" + link + "'> at " + joint(holder) + " instead, write " + joint(late) + " before " + joint(holder) + ", or mark " +
+            joint(holder) + " with <must_be_loop_joint>";
 }
 
 }

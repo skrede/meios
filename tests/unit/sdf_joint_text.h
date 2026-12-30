@@ -57,6 +57,27 @@ inline std::string joined(const std::string &words, const std::string &posed = {
     return in_model(posed + links + joints);
 }
 
+const std::string loop_mark = "<physics><simbody><must_be_loop_joint>true</must_be_loop_joint></simbody></physics>";
+
+inline std::string with_marks(std::string text, const names &joints, const std::string &mark = loop_mark)
+{
+    for(const std::string &one : joints)
+        text.insert(text.find("</joint>", text.find("<joint name=\"" + one + '"')), mark);
+    return text;
+}
+
+// The line of the mark in each of the joints.
+inline std::vector<std::int32_t> mark_lines(const std::string &text, const names &joints)
+{
+    std::vector<std::int32_t> lines;
+    for(const std::string &one : joints)
+    {
+        const std::size_t at = text.find("<must_be_loop_joint", text.find("<joint name=\"" + one + '"'));
+        lines.push_back(static_cast<std::int32_t>(1 + std::count(text.begin(), text.begin() + static_cast<std::ptrdiff_t>(at), '\n')));
+    }
+    return lines;
+}
+
 inline std::vector<std::int32_t> lines_of(const sdf_reading &out)
 {
     std::vector<std::int32_t> lines;

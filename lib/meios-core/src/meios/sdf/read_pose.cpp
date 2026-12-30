@@ -56,17 +56,12 @@ std::optional<std::size_t> pose_count(pugi::xml_node pose)
     return format == "quat_xyzw" ? std::optional<std::size_t>(quaternion_count) : std::nullopt;
 }
 
-bool is_truth_value(std::string_view text)
-{
-    return sdf_reads_as_false(text) || writes_sdf_default(sdf_kind::truth, "true", text);
-}
-
 std::string form_fault(pugi::xml_node pose, const std::optional<std::size_t> &count)
 {
     const std::string_view degrees = pose.attribute("degrees").value();
     if(!count)
         return "has a rotation_format that is neither euler_rpy nor quat_xyzw";
-    if(!is_truth_value(degrees))
+    if(!is_sdf_truth_value(degrees))
         return "has a degrees attribute that is neither true nor false";
     if(*count == quaternion_count && !sdf_reads_as_false(degrees))
         return "is in degrees and has a quaternion, which has no unit of angle";

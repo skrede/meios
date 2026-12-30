@@ -175,12 +175,13 @@ ends the read:
 3. The root element and its version.
 4. Refused constructs, among them the types of joint that are not read, repeats, names, plugins, and one shape per visual
    and collision.
-5. Poses and values, and the type, the two ends, the axis, the limits, the dynamics and the mimic of each joint.
+5. Poses and values, and the type, the two ends, the axis, the limits, the dynamics, the mimic and the
+   [loop mark](#loops) of each joint.
 6. The names of frames: the canonical link, the `attached_to` of each named frame, the `relative_to` of each pose, and the
    `<parent>`, the `<child>` and the `expressed_in` of each joint.
 7. What each joint and named frame is attached to.
 8. The place of each link, joint and named frame in the model.
-9. Joints with both ends on one link, and second parents that close no loop.
+9. Joints with both ends on one link, second parents that close no loop, and loop marks that cannot be honored.
 10. The place of each joint, free link, inertial, visual and collision, and the `offset` of each frame.
 
 Stages 4 to 10 go on after a fault and report every one they find. An unknown name ends the read at stage 6, so a cycle,
@@ -323,9 +324,11 @@ no types, though libsdformat reads them.
 | `<sensor>`, any number of them | an [extension](#where-an-extension-belongs) of the joint, without a diagnostic, as in a link |
 | `<axis>` in a fixed or ball joint | silent if it only writes defaults; otherwise one `unsupported_element` warning, and an extension of the joint |
 | `<axis2>` in any joint that is read, a second axis for a joint that has one or none | the same |
-| `<physics>`, `<gearbox_ratio>`, `<gearbox_reference_body>`, `<thread_pitch>`, `<screw_thread_pitch>` | the same |
+| `<gearbox_ratio>`, `<gearbox_reference_body>`, `<thread_pitch>`, `<screw_thread_pitch>` | the same |
+| `<must_be_loop_joint>` in `<physics><simbody>` | read: it says [where a loop is cut](#loops) |
+| `<provide_feedback>`, `<ode>` and any other element in `<physics>` or in its `<simbody>` | the same as `<axis2>`, each by itself, with the path `physics` or `physics/simbody` |
 | `<stiffness>` and `<dissipation>` in the `<limit>` of a joint that moves: the spring at its stop | the same, with the path `axis/limit` |
-| foreign content | an extension of the joint, without a diagnostic |
+| foreign content | an extension of the joint, without a diagnostic; that of a read element has its path, such as `physics` |
 
 **An `<axis>` says nothing about a joint that has none.** A fixed joint with an axis and limits is a fixed joint, and the
 warning tells you that its author may have meant another type.
@@ -346,6 +349,8 @@ warning tells you that its author may have meant another type.
 | the child is the joint itself, or is attached to or measured in it | `frame_cycle` | [the last member](#the-frame-a-pose-is-measured-in) of the cycle |
 | both ends lead to one link | `unsupported_construct` | the joint |
 | the child link has a parent joint already, and the joint closes no loop | `multiple_parents` | the joint |
+| a `<must_be_loop_joint>` that is neither true nor false | `unsupported_construct` | the `<must_be_loop_joint>` |
+| one that is true, but the cut cannot be honored together with the other joints | `link_on_cycle` | the `<must_be_loop_joint>` |
 
 **Each link has one parent joint at most.** A second joint that leads to a link [closes a loop](#loops) if the joints that hold a link
 join its two ends as well, wherever they stand in the document. So of two joints between the same two links the second one closes a
@@ -409,7 +414,8 @@ is `right_head`:
 </model>
 ```
 
-**The order of the document decides which joint that is.** The joints are taken one after another, and the world counts as a link:
+**The order of the document decides which joint that is**, unless the author [marks one](#the-author-decides-where-a-loop-is-cut).
+The joints are taken one after another, and the world counts as a link:
 
 - If the joints so far that hold a link join the two links of a joint already, whichever way, it closes a loop.
 - If they do not, and no joint holds its child link yet, it holds that link.
@@ -420,6 +426,38 @@ So no joint takes a link from an earlier one, the last joint of a ring closes th
 same cut. **No joint is ever turned round**: a `<parent>` stays the parent. Where joints lead round in a ring back to
 the link they started from, no joint of the ring holds that link, and it is a [floating root](#links-that-nothing-holds) unless a
 joint from elsewhere holds it. A joint of any type that is read may close a loop.
+
+##### The author decides where a loop is cut
+
+A joint with `<must_be_loop_joint>` closes its loop before any joint without it does. In the example this cuts the linkage
+between `left` and `top`, and `right_head` holds `top`, though it comes last:
+
+```xml
+<joint name="left_head" type="revolute">
+  <parent>left</parent>
+  <child>top</child>
+  <axis><xyz>0 1 0</xyz></axis>
+  <physics><simbody><must_be_loop_joint>true</must_be_loop_joint></simbody></physics>
+</joint>
+```
+
+**The joints without a mark are judged first**, by the three points above and as if the marked ones were not there. Then the
+marked ones are judged in the same way, in document order. So a marked joint holds a link only where the joints judged before it
+leave its two links apart, and every valid cut can be had: mark the joints that are to close loops, and no others. The value is
+`true`, `false`, `1` or `0` in any letter case, and blank counts as false. One of three things becomes of a mark that is true:
+
+| The marked joint | What happens |
+|---|---|
+| closes a loop | nothing is reported, and `closes_loop` is set |
+| is in no loop, or another marked joint has cut its loop already | it is read as an ordinary joint, with one `extension_ignored` warning at the mark; the model is whole and keeps every claim |
+| cannot be left open together with the other joints, as where no other joint could hold its child link | the document is refused with `link_on_cycle` at the mark |
+
+In the last case the message says that the joints judged before the marked one leave its two links in different trees. These are
+the joints without a mark, and the marked ones that stand further up. If the loop were cut there all the same, the robot would
+come apart or a joint would have to be turned round. Take the mark away, or mark instead a joint of the loop whose child link
+another joint leads to as well. Where the reader refuses a document, it says nothing of marks without effect.
+
+##### What arrives with a loop
 
 **What arrives:** `on_joint` gets the joints that hold a link first and then those that close a loop, both in document order. The
 latter have `closes_loop` set, and are otherwise like any other joint, with their limits, their dynamics and their `authored`
@@ -440,15 +478,17 @@ one link and `child_offset` from the other lead to one place. In the example the
 `top`. Then let your solver keep the two places together, but for the motion that `kind` allows about or along `axis`. Without
 that, the robot comes apart there as soon as it moves.
 
-**Two kinds of document are refused**, with `multiple_parents` at the joint that is left over:
+**Two kinds of document are refused** whether or not a joint is marked, with `multiple_parents` at the joint that is left over:
 
 - **A link with two parent joints that nothing else joins**, such as `base` to `arm` and `post` to `arm`. No joint can be left
   open there without cutting the robot in two. Exchange the `<parent>` and the `<child>` of one of them, which also turns its
   motion round, or take it out.
 - **A ring that is entered late.** Joints lead round from `a` to `b` to `c` and back to `a`, and a joint further down in the
   document leads from outside to `b`. The joint from `a` keeps `b`, so the ring is not cut there, though it could be. The message
-  says so and names both joints: write the one from outside before the one in the ring. It says how to cut the ring at that
-  link, and not that the rest of the document is free of faults.
+  says so and names both joints: write the one from outside before the one in the ring, or mark the one in the ring with
+  `<must_be_loop_joint>`. If the joint from outside is marked itself, it is judged late for that reason, and the message says to mark
+  the one in the ring and not that one. It says how to cut the ring at that link, and not that the rest of the document is free
+  of faults. Where several errors name a way, one may take back what another one did: follow the other one then.
 
 #### The axis
 
@@ -668,6 +708,7 @@ lost: if a floating root stands anywhere but at the origin of the world without 
 | A name whose prefix is bound to nothing, or that is malformed | `unbound_prefix` warning | no | yes |
 | xacro left in the document | `unknown_element` or `unknown_attribute` warning | no | yes |
 | A default namespace, `xmlns="..."` | `extension_ignored` warning | the content is read as if it were not there | no |
+| A [loop mark](#the-author-decides-where-a-loop-is-cut) without effect | `extension_ignored` warning | no | no |
 | A tree nested deeper than 128 levels | `foreign_element_dropped` warning | no | no by itself |
 | A `<plugin>` | `plugin_refused` error, or `plugin_dropped` warning if you [lower it](#settings) | no | by the error only |
 | Text directly in an element that holds other elements | none | no | no |
@@ -836,7 +877,7 @@ The other verbs:
 
 | Verb | With an SDF file |
 |---|---|
-| `validate` | reports by class, and answers with the lowest class it found: 0 for a sound model, 1 (malformed) for any error but these, 2 (connectivity) for a joint that gives a link a second parent and closes no loop. Loops and several roots are no fault, and a mesh that is not found is none either. |
+| `validate` | reports by class, and answers with the lowest class it found: 0 for a sound model, 1 (malformed) for any error but these, 2 (connectivity) for a joint that gives a link a second parent and closes no loop, and for a loop mark that cannot be honored. Loops and several roots are no fault, and a mesh that is not found is none either. |
 | `deps` | lists the mesh files of the visuals and collisions, and what these files need in turn as far as this build of `meios` has a scanner for them. It fails if one is not found. |
 | `resolve` | resolves a reference as if the SDF file had written it. |
 | `args` | prints nothing, since SDF declares no arguments. |
@@ -1074,6 +1115,10 @@ the rest of the model; most of what is dropped from the records is delivered as 
 | `<model>` | one joint or more whose parent is `world` | accept, and add one empty link `world` after the others | — | `rule:world-link` |
 | `<joint>` | the joints that hold a link join its two ends without it, two joints from the world into one tree included | accept, as a joint that closes a loop and a loop constraint | — | `rule:joint-loop` |
 | `<joint>` | an earlier joint holds its child link, and it closes no loop | refuse | `multiple_parents` | `rule:joint-second-parent` |
+| `<joint>` | a `<must_be_loop_joint>` that is true, in a loop that is not cut yet | accept, and cut the loop at this joint | — | `rule:loop-mark` |
+| `<joint>` | one in no loop, or in one that another marked joint has cut | ignore and warn | `extension_ignored` | `rule:loop-mark-without-effect` |
+| `<joint>` | one whose cut cannot be honored together with the other joints | refuse | `link_on_cycle` | `rule:loop-mark-possible` |
+| `<simbody>` | a `<must_be_loop_joint>` that is neither true nor false | refuse | `unsupported_construct` | `rule:loop-mark-readable` |
 | `<model>` | `<frame>`, attached to a link, to a joint, to another frame or to the model | accept, as a frame record | — | `rule:frame-delivered` |
 | `<inertial>` | an `auto` that is not false, a blank one included | refuse | `unsupported_construct` | `rule:auto-inertia-refused` |
 | `<pose>` | the pose of a model, a link, a joint, a frame, an inertial, a visual or a collision, in either format and either unit, also measured in a link, a joint or a frame of the model | accept, as written, and resolved in joints, the parts of a link and named frames | — | `rule:pose-delivered` |
@@ -1121,5 +1166,5 @@ are the same as for URDF, and [asset resolution](asset-resolution.md#rules) has 
 
 The claims you compute with `claims_from` are about a document that was delivered. For a refused one, go by the
 error. Most refusals withdraw `parsed`, but a split `<uri>` carries an asset code and withdraws
-`deployment_complete` instead, `multiple_parents` withdraws `topology_valid`, and `zero_axis`, a warning in URDF,
-withdraws nothing.
+`deployment_complete` instead, `multiple_parents` and `link_on_cycle` withdraw `topology_valid`, and `zero_axis`, a
+warning in URDF, withdraws nothing.

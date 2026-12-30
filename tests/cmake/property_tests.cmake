@@ -125,4 +125,19 @@ if(MEIOS_BUILD_PROPERTY_TESTS)
         meios_warnings(sdf_frame_prop)
         catch_discover_tests(sdf_frame_prop TEST_PREFIX "sdf_frame_prop.")
     endif()
+
+    set(sdf_loop_prop_src ${CMAKE_CURRENT_SOURCE_DIR}/property/sdf_loop_prop.cpp)
+    if(EXISTS ${sdf_loop_prop_src})
+        add_executable(sdf_loop_prop ${sdf_loop_prop_src})
+        target_sources(sdf_loop_prop PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/property/sdf_loop_cut_prop.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/property/sdf_loop_use_prop.cpp)
+        target_compile_definitions(sdf_loop_prop PRIVATE MEIOS_SDF_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/sdf")
+        target_link_libraries(sdf_loop_prop
+            PRIVATE meios::core meios::model meios::io meios::sdf
+                rapidcheck rapidcheck_catch Catch2::Catch2WithMain)
+        meios_enable_coverage(sdf_loop_prop)
+        meios_warnings(sdf_loop_prop)
+        catch_discover_tests(sdf_loop_prop TEST_PREFIX "sdf_loop_prop.")
+    endif()
 endif()

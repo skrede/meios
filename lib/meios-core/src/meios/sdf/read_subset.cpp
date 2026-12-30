@@ -19,9 +19,11 @@ struct read_names
 constexpr std::string_view sdf_children[]       = {"model"};
 constexpr std::string_view model_children[]     = {"link", "joint", "frame", "pose"};
 constexpr std::string_view link_children[]      = {"inertial", "visual", "collision", "pose"};
-constexpr std::string_view joint_children[]     = {"parent", "child", "axis", "pose"};
+constexpr std::string_view joint_children[]     = {"parent", "child", "axis", "pose", "physics"};
 constexpr std::string_view frame_children[]     = {"pose"};
 constexpr std::string_view axis_children[]      = {"xyz", "limit", "dynamics", "mimic"};
+constexpr std::string_view physics_children[]   = {"simbody"};
+constexpr std::string_view simbody_children[]   = {"must_be_loop_joint"};
 constexpr std::string_view limit_children[]     = {"lower", "upper", "effort", "velocity"};
 constexpr std::string_view dynamics_children[]  = {"damping", "friction", "spring_stiffness", "spring_reference"};
 constexpr std::string_view mimic_children[]     = {"multiplier", "offset", "reference"};
@@ -45,7 +47,7 @@ constexpr read_names children_read[] = {
         {"inertial", inertial_children}, {"inertia", inertia_children},   {"visual", visual_children},     {"collision", collision_children}, {"geometry", geometry_children},
         {"box", box_children},           {"sphere", sphere_children},     {"cylinder", cylinder_children}, {"mesh", mesh_children},           {"surface", surface_children},
         {"friction", friction_children}, {"ode", ode_children},           {"bullet", bullet_children},     {"material", material_children},   {"axis", axis_children},
-        {"limit", limit_children},       {"dynamics", dynamics_children}, {"mimic", mimic_children},
+        {"limit", limit_children},       {"dynamics", dynamics_children}, {"mimic", mimic_children},       {"physics", physics_children},     {"simbody", simbody_children},
 };
 
 constexpr std::string_view sdf_attributes_read[]      = {"version"};

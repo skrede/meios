@@ -125,6 +125,7 @@ bool settle_frames(const sdf_walked &walked, std::vector<sdf_frame_node> nodes, 
     // Comes after the links of the document, so that each of those keeps its place.
     if(std::optional<link<double>> world = sdf_world_link(walked.joints, in))
         read.links.push_back(std::move(*world));
+    tree.warn_idle_marks(in);
     return true;
 }
 

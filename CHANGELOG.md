@@ -196,6 +196,12 @@ changes onwards to a stable `v1.0.0` release.
     may close a loop: the constraint is a `hinge` for `revolute` and `continuous`, a `slider` for `prismatic`, and `fixed` or
     `ball` for those. `load_sdf` keeps the constraints in `loops` and sets `kind` to `structure::closed_chain`. The tree
     alone leaves the mechanism open, so a program that moves it needs the constraints as well.
+  - `<must_be_loop_joint>` in the `<physics><simbody>` of a joint decides where a loop is cut: a joint with it closes its loop
+    before any other does. In no loop, or in one that another marked joint has cut, it has no effect and warns with
+    `extension_ignored`. A cut that cannot be honored together with the other joints refuses with `link_on_cycle` at the
+    mark, and a value that is neither true nor false with `unsupported_construct`.
+  - What else stands in the `<physics>` of a joint arrives in pieces: `<provide_feedback>` and `<ode>` are each an extension
+    of their own, with the path `physics`, and there is none for `<physics>` as a whole.
   - Sensors of every type, of a link or a joint, foreign content, and valid SDF that meios does not model arrive at
     `on_extension` as located trees. A sensor may hold several `<camera>`. The last kind warns with
     `unsupported_element`; what only writes the specification's defaults is silent, but for `<self_collide>` and
@@ -234,8 +240,9 @@ changes onwards to a stable `v1.0.0` release.
   - `meios info` prints a line `floating_root: base at 1.0 2.0 0.3 rpy 0.0 0.0 0.0` for each, and `--format json` has them in
     an array `floating_roots`, each with `link` and `initial`, itself with `xyz` and `rpy`. The array is there for every SDF
     file, also when it is empty, and never for URDF.
-  - `meios validate` exits with 0 for a sound model, 2 for a joint that gives a link a second parent and closes no loop, and
-    1 for every other error, or if there are both. Loops and several roots are no fault in SDF.
+  - `meios validate` exits with 0 for a sound model, 2 for a joint that gives a link a second parent and closes no loop or for
+    a `<must_be_loop_joint>` that cannot be honored, and 1 for every other error, or if there are both. Loops and several
+    roots are no fault in SDF.
   - `meios deps` lists the meshes and what they need. A file that names its own package needs `--package-path` with the
     directory above it. `name:=value`, `--eval` and `--eval-policy` have no effect on SDF, and each gives a warning.
   - `meios flatten` and `meios bundle` refuse an SDF file with `unsupported_construct` before they load or write anything:

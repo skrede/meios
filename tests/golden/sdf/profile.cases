@@ -115,6 +115,10 @@ joint_loop_ring.sdf	accept	-	joint-loop	The second joint leads back to where the
 joint_loop_ahead.sdf	accept	-	joint-loop	The second joint closes a loop that only the third one completes.
 joint_parent_world_twice.sdf	accept	-	joint-loop	The world holds one tree at two links.
 joint_second_parent.sdf	refuse	multiple_parents	joint-second-parent	Two joints hold one link, and nothing else joins their parents.
+joint_loop_mark.sdf	accept	-	loop-mark	The second joint is marked, so the third one holds the hand.
+joint_loop_mark_without_loop.sdf	drop	extension_ignored	loop-mark-without-effect	The marked joint is in no loop.
+joint_loop_mark_alone.sdf	refuse	link_on_cycle	loop-mark-possible	No other joint could hold the arm.
+joint_loop_mark_unreadable.sdf	refuse	unsupported_construct	loop-mark-readable	The mark is neither true nor false.
 frame.sdf	accept	-	frame-delivered	A named frame at the origin of the model.
 frame_attached.sdf	accept	-	frame-delivered	A frame attached to one link and measured in another.
 inertial_auto.sdf	refuse	unsupported_construct	auto-inertia-refused	The inertia is to be computed from the shapes.

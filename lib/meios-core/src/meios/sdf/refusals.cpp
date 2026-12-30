@@ -82,6 +82,11 @@ bool sdf_reads_as_false(std::string_view text)
     return writes_sdf_default(sdf_kind::truth, "false", text);
 }
 
+bool is_sdf_truth_value(std::string_view text)
+{
+    return sdf_reads_as_false(text) || writes_sdf_default(sdf_kind::truth, "true", text);
+}
+
 bool sdf_refuses(std::string_view parent, pugi::xml_node child)
 {
     const refused_name *found = find_refused(parent, child.name());

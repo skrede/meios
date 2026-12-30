@@ -1,5 +1,6 @@
 #include "walk.h"
 #include "classify.h"
+#include "loop_mark.h"
 #include "read_axis.h"
 #include "read_joint.h"
 
@@ -84,6 +85,7 @@ std::optional<joint<double>> read_sdf_joint(pugi::xml_node node, const sdf_input
     ok                                   = check_child(node, in) && ok;
     ok                                   = (!kind || !sdf_uses_axis(node) || read_sdf_axis(node, out, in)) && ok;
     ok                                   = read_sdf_pose(node, out.authored, in) && ok;
+    ok                                   = check_sdf_loop_mark(node, in) && ok;
     return ok ? std::optional(out) : std::nullopt;
 }
 

@@ -1,0 +1,15 @@
+<sdf version="1.12">
+  <model name="joint_loop_mark_unreadable">
+    <link name="base"/>
+    <link name="arm"/>
+    <joint name="shoulder" type="fixed">
+      <parent>base</parent>
+      <child>arm</child>
+      <physics>
+        <simbody>
+          <must_be_loop_joint>yes</must_be_loop_joint>
+        </simbody>
+      </physics>
+    </joint>
+  </model>
+</sdf>
