@@ -2,6 +2,7 @@
 #define HPP_GUARD_MEIOS_SDF_SDF_READER_H
 
 #include "meios/sdf/sdf_context.h"
+#include "meios/sdf/sdf_load_options.h"
 
 #include "meios/sink/model_sink.h"
 #include "meios/sink/erased_sink.h"
@@ -18,7 +19,8 @@ namespace meios
 
 struct sdf_reader
 {
-    using model = tree<double, rpy<double>>;
+    using model   = tree<double, rpy<double>>;
+    using options = sdf_load_options;
 };
 
 template<>

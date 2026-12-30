@@ -21,9 +21,55 @@ holds to the [engine guide](engine-guide.md#extensions). Neither is repeated her
 
 ## Calling the reader
 
-You hand the parser the text, a context and a sink. Reading from a path is not offered here: read the file
-yourself and give its path as `document`, which names it in diagnostics and is where relative mesh
-references start.
+`load_sdf` loads a file by its path and returns the model, or an error with every diagnostic:
+
+<!-- meios:snippet name=load-sdf tu -->
+```cpp
+#include <meios/sdf.h>
+
+#include <iostream>
+
+int main()
+{
+    meios::sdf_load_options opts;
+    opts.package_roots = {"/opt/gazebo/models"};
+
+    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load_sdf("/opt/gazebo/models/arm/model.sdf", opts);
+    if(!loaded)
+    {
+        std::cerr << meios::to_string(loaded.error().loc) << ": " << loaded.error().message << '\n';
+        return 1;
+    }
+
+    for(const meios::link<double> &node : loaded->robot.links)
+        std::cout << node.name << '\n';
+    for(const meios::floating_root<double> &item : loaded->robot.floating_roots)
+    {
+        const meios::vector3<double> &at = item.initial.translation;
+        std::cout << item.link << " floats, and starts at " << at.x << ' ' << at.y << ' ' << at.z << '\n';
+    }
+    return 0;
+}
+```
+
+Link `meios::sdf`. The functions have the shape of `load_urdf` and `load_urdf_into`, and the same result types:
+
+- `load_sdf(path, opts, log)` also writes each diagnostic to your log. `opts` and `log` may be left out.
+- `load_sdf_into(path, opts, sink, log)` hands the records to a sink of yours in place of a model, and returns the
+  diagnostics and the claims. The sink gets no call unless the load succeeds. `log` may be left out.
+
+The options are a `sdf_load_options`, which has [four members](#settings). By default a plugin, a fault of the XML and a mesh that is
+not found each refuse the load. **`package_roots` names directories that hold packages.** The load adds a source for each of
+them, so `model://arm/meshes/base.stl` is found below `/opt/gazebo/models` in the example. A relative reference
+starts at the directory of the document.
+
+The model has its [floating roots](#links-that-nothing-holds) and its topology, in which every tree has a root of its own. More
+than one root is no fault in SDF: nothing is reported for it and it costs no claim.
+
+### Text that your program holds
+
+For text that is not in a file, call the parser with the text, a context and a sink. The context's `document` names the text in
+diagnostics and is where relative mesh references start.
 
 <!-- meios:snippet name=read-sdf tu -->
 ```cpp
@@ -83,7 +129,7 @@ int main()
 }
 ```
 
-Link `meios::sdf`. The sink gets `on_robot`, then an `on_link` per link, then an `on_joint` per joint, then an `on_frame`
+The sink gets `on_robot`, then an `on_link` per link, then an `on_joint` per joint, then an `on_frame`
 for the model and one per link, joint and named frame, then an `on_extension` per extension, then an `on_floating_root` per
 [link that nothing holds](#links-that-nothing-holds), each in document order, then
 `finish`. A joint may stand before its links in the document, but always arrives after them. The reader does not call
@@ -91,9 +137,9 @@ for the model and one per link, joint and named frame, then an `on_extension` pe
 of them, an `undelivered_data` record at `level::info`, without a line, says how many did not arrive. For floating roots it is
 [a warning if a place is lost](#links-that-nothing-holds).
 
-**`package_roots` alone does not find a `model://` or `package://` mesh.** It only says which directories a
+**In a context, `package_roots` alone does not find a `model://` or `package://` mesh.** It only says which directories a
 resolved path may lie in. What finds the file is a source in `sources`, such as the `directory_source`
-above, as it is for the URDF parser. `meios::load_urdf` adds a source for each root itself; this parser does not.
+above, as it is for the URDF parser. `load_sdf` adds a source for each root itself; the parser does not.
 
 ### A refused document delivers nothing
 
@@ -103,7 +149,11 @@ therefore say that some content "is delivered as an extension" when nothing is d
 
 A faulty mesh reference is different. It is a fault of that asset and not of the document: the model
 arrives without a resolved path for the mesh, also where the fault is logged as an error. Check both
-`finish` and the error count, as the example does.
+`finish` and the error count, as the example of the parser does.
+
+**A load is stricter there.** `load_sdf` and `load_sdf_into` return an error if anything was logged as an error. So a mesh that is
+not found refuses the load at `missing_asset::fail`, which is the default, though the parser delivers that model. With
+`missing_asset::warn` the load gives the model, a warning, and no `deployment_complete`.
 
 One read does not always name every fault. The stages run in this order, and the first one that refuses
 ends the read:
@@ -615,14 +665,22 @@ stands, as it does for such a tree in URDF. Look for the code if you rely on the
 
 ## Settings
 
-| Member of `sdf_context` | Value | What it does |
+`sdf_load_options`, for a load, and `sdf_context`, for the parser, both have these members. In the options each has the value named
+first below; in a context you set every member yourself.
+
+| Member | Value | What it does |
 |---|---|---|
 | `plugins` | `plugin_policy::refuse` | A `<plugin>` refuses the document with `plugin_refused`. |
 | | `plugin_policy::drop` | Each one is left out with a `plugin_dropped` warning and the rest is read. |
 | `strict` | `strictness::fail` | Four faults of the XML refuse the document. |
 | | `strictness::warn` | They are warnings, and `parsed` is withdrawn. |
 | | `strictness::skip` | They are not reported. `parsed` is withdrawn through `withheld`. |
-| `on_missing` | `missing_asset::fail`, `warn`, `skip` | A mesh that is not there is an `unresolved_asset` error, a warning, or not reported. The model arrives in all three cases, and `deployment_complete` is withdrawn. |
+| `on_missing` | `missing_asset::fail`, `warn`, `skip` | A mesh that is not there is an `unresolved_asset` error, a warning, or not reported. The parser delivers the model in all three cases, and a load [only at `warn` and `skip`](#a-refused-document-delivers-nothing). `deployment_complete` is withdrawn. |
+| `package_roots` | directories, none by default | A load looks up `model://` and `package://` below each of them. For both, a mesh may lie in them. |
+
+The members `on_missing`, `strict` and `package_roots` come from `common_load_options`, the base that `sdf_load_options` shares with
+`urdf_load_options`. The two types do not convert to each other, and the URDF settings for topology, materials, xacro and YAML have
+no counterpart here. A context has four members more: `sources`, `log`, `document` and `withheld`.
 
 **`plugins` holds wherever a plugin stands**: in a model, a visual or a sensor, in valid SDF that is not modeled, and
 also where the specification lists none, such as in a link or directly in `<sdf>`. A plugin names code to load, which

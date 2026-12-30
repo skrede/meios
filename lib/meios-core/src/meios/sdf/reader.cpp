@@ -1,3 +1,4 @@
+#include "read_text.h"
 #include "sdf_detail.h"
 #include "reading_context.h"
 
@@ -8,6 +9,7 @@
 
 #include "meios/io/unpacked_display.h"
 
+#include "meios/detail/asset_origins.h"
 #include "meios/detail/text_location.h"
 #include "meios/detail/forbidden_reference.h"
 
@@ -21,6 +23,7 @@
 #include <string>
 #include <cstddef>
 #include <optional>
+#include <functional>
 #include <string_view>
 
 namespace meios
@@ -98,15 +101,25 @@ void read_document(const detail::sdf_input &in, erased_sink &sink)
 
 }
 
+namespace detail
+{
+
+void read_sdf_text(std::string_view source, sdf_context &context, std::optional<std::reference_wrapper<asset_origins>> origins, erased_sink &sink)
+{
+    reading_context reading(context, origins);
+    const line_index lines(source);
+    const sdf_input in{source, lines, reading.context(), context.plugins};
+    if(shown_names(context.sources).empty())
+        return read_document(in, sink);
+    showing_record_sink records(context.sources, sink);
+    read_document(in, records);
+}
+
+}
+
 void basic_parser<sdf_reader>::parse_erased(std::string_view source, erased_sink &sink)
 {
-    detail::reading_context reading(m_context);
-    const detail::line_index lines(source);
-    const detail::sdf_input in{source, lines, reading.context(), m_context.plugins};
-    if(detail::shown_names(m_context.sources).empty())
-        return read_document(in, sink);
-    detail::showing_record_sink records(m_context.sources, sink);
-    read_document(in, records);
+    detail::read_sdf_text(source, m_context, std::nullopt, sink);
 }
 
 }

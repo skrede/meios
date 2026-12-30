@@ -9,7 +9,10 @@
 
 #include "meios/io/unpacked_display.h"
 
+#include "meios/detail/asset_origins.h"
+
 #include <optional>
+#include <functional>
 
 namespace meios::detail
 {
@@ -19,12 +22,12 @@ namespace meios::detail
 class reading_context
 {
 public:
-    explicit reading_context(sdf_context &caller)
+    reading_context(sdf_context &caller, std::optional<std::reference_wrapper<asset_origins>> origins)
             : m_caller(caller)
             , m_eval()
             , m_log(caller.sources, caller.log)
             , m_context{caller.sources, m_eval,          m_log,           caller.on_missing,    topology_policy::warn, material_policy::warn,
-                        caller.strict,  caller.document, caller.withheld, caller.package_roots, include_options(),     std::nullopt}
+                        caller.strict,  caller.document, caller.withheld, caller.package_roots, include_options(),     origins}
     {
     }
 

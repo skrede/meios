@@ -1,8 +1,11 @@
 #include <meios/sdf.h>
 
+#include <meios/sdf/load.h>
+#include <meios/sdf/load_into.h>
 #include <meios/sdf/sdf_reader.h>
 #include <meios/sdf/sdf_context.h>
 #include <meios/sdf/plugin_policy.h>
+#include <meios/sdf/sdf_load_options.h>
 
 #include <meios/load/load_result.h>
 #include <meios/load/common_load_options.h>
@@ -140,4 +143,15 @@ void strict_sdf_parse()
     meios::world_recorder recorder(quiet, meios::topology_policy::warn);
     meios::basic_parser<meios::sdf_reader> parser(context);
     parser.parse("<sdf version=\"1.12\"/>", recorder);
+}
+
+meios::load_summary strict_sdf_load()
+{
+    meios::sdf_load_options opts;
+    opts.plugins = meios::plugin_policy::drop;
+
+    meios::log_sink quiet;
+    meios::world_recorder recorder(quiet, meios::topology_policy::skip);
+    static_cast<void>(meios::load_sdf("arm.sdf", opts, quiet));
+    return meios::load_sdf_into("arm.sdf", opts, recorder, quiet);
 }

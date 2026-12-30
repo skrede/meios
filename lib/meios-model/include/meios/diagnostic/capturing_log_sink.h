@@ -32,19 +32,19 @@ public:
 
     void log(level lvl, const std::string &message) override
     {
-        capture(lvl, {diagnostic_code::unspecified, source_location{}, message});
+        capture(lvl, {diagnostic_code::unspecified, source_location{}, message, std::nullopt});
         m_inner.log(lvl, message);
     }
 
     void log(level lvl, const source_location &location, const std::string &message) override
     {
-        capture(lvl, {diagnostic_code::unspecified, location, message});
+        capture(lvl, {diagnostic_code::unspecified, location, message, std::nullopt});
         m_inner.log(lvl, location, message);
     }
 
     void log(level lvl, diagnostic_code code, const source_location &location, const std::string &message) override
     {
-        capture(lvl, {code, location, message});
+        capture(lvl, {code, location, message, std::nullopt});
         m_inner.log(lvl, code, location, message);
     }
 
