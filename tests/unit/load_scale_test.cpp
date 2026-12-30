@@ -1,3 +1,5 @@
+#include "pace_probe.h"
+
 #include <meios/io.h>
 #include <meios/urdf.h>
 #include <meios/model.h>
@@ -5,12 +7,11 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <ctime>
 #include <string>
 #include <vector>
 #include <cstddef>
 #include <cstdint>
-#include <algorithm>
+#include <utility>
 #include <functional>
 
 namespace
@@ -18,6 +19,7 @@ namespace
 
 constexpr std::size_t elements     = 60;
 constexpr std::size_t expressions  = 8000;
+constexpr std::size_t table_keys   = 16000;
 constexpr std::int32_t moved_lines = 20000;
 
 struct recorder
@@ -107,29 +109,6 @@ std::vector<meios::source_location> expanded_places(const std::string &document)
     return places;
 }
 
-double seconds(const std::function<void()> &work)
-{
-    const std::clock_t began = std::clock();
-    work();
-    return static_cast<double>(std::clock() - began) / CLOCKS_PER_SEC;
-}
-
-// Both sides run in this process, so the machine, the build type and a sanitizer weigh on both alike.
-bool keeps_pace(const std::function<void()> &work, const std::function<void()> &reference)
-{
-    std::string measured;
-    for(std::int32_t attempt = 0; attempt < 3; ++attempt)
-    {
-        const double expected = std::max(seconds(reference), 0.01);
-        const double took     = seconds(work);
-        if(took <= 10 * expected)
-            return true;
-        measured += std::to_string(took) + " s against " + std::to_string(expected) + " s, a ratio of " + std::to_string(took / expected) + '\n';
-    }
-    UNSCOPED_INFO(measured);
-    return false;
-}
-
 void check_moved(const std::vector<meios::source_location> &early, const std::vector<meios::source_location> &late)
 {
     REQUIRE(early.size() >= elements);
@@ -139,6 +118,17 @@ void check_moved(const std::vector<meios::source_location> &early, const std::ve
         if(early[at].line > 1 && late[at].line == early[at].line + moved_lines && late[at].column == early[at].column)
             ++moved;
     CHECK(moved == early.size());
+}
+
+void build_tables(std::size_t keys_of_each)
+{
+    for(std::size_t built = 0; built < table_keys; built += keys_of_each)
+    {
+        std::vector<meios::value::entry> entries;
+        for(std::size_t at = 0; at < keys_of_each; ++at)
+            entries.emplace_back(meios::detail::scalar_key("joint_" + std::to_string(at)), meios::value(true));
+        REQUIRE(meios::value::make_mapping(std::move(entries)).size() == keys_of_each);
+    }
 }
 
 }
@@ -151,7 +141,7 @@ TEST_CASE("a URDF element far into the document costs no more to load", "[load][
     std::vector<meios::source_location> early_places;
     std::vector<meios::source_location> late_places;
 
-    CHECK(keeps_pace([&] { late_places = parsed_places(late); }, [&] { early_places = parsed_places(early); }));
+    CHECK(pace_test::keeps_pace([&] { late_places = parsed_places(late); }, [&] { early_places = parsed_places(early); }));
     check_moved(early_places, late_places);
 }
 
@@ -165,7 +155,7 @@ TEST_CASE("a xacro element far into the document costs no more to expand", "[loa
     std::vector<meios::source_location> early_places;
     std::vector<meios::source_location> late_places;
 
-    CHECK(keeps_pace([&] { late_places = expanded_places(late); }, [&] { early_places = expanded_places(early); }));
+    CHECK(pace_test::keeps_pace([&] { late_places = expanded_places(late); }, [&] { early_places = expanded_places(early); }));
     check_moved(early_places, late_places);
 }
 
@@ -176,7 +166,7 @@ TEST_CASE("an expression in a long attribute costs no more than in the text of a
     const std::string attribute = robot(property + "<note text=\"" + many + "\"/>");
     const std::string text      = robot(property + "<note>" + many + "</note>");
 
-    CHECK(keeps_pace([&] { expanded_places(attribute); }, [&] { expanded_places(text); }));
+    CHECK(pace_test::keeps_pace([&] { expanded_places(attribute); }, [&] { expanded_places(text); }));
 }
 
 TEST_CASE("an expression in a tag of many attributes costs no more than beside them", "[load][scale]")
@@ -186,5 +176,10 @@ TEST_CASE("an expression in a tag of many attributes costs no more than beside t
     const std::string inside   = robot(property + "<note" + repeated(expressions, [](const std::string &number) { return " a" + number + "=\"${w}\""; }) + "/>");
     const std::string beside   = robot(property + "<note" + repeated(expressions, [](const std::string &number) { return " a" + number + "=\"1\""; }) + ">" + many + "</note>");
 
-    CHECK(keeps_pace([&] { expanded_places(inside); }, [&] { expanded_places(beside); }));
+    CHECK(pace_test::keeps_pace([&] { expanded_places(inside); }, [&] { expanded_places(beside); }));
+}
+
+TEST_CASE("a key of a long mapping costs no more than one of a short mapping", "[load][scale]")
+{
+    CHECK(pace_test::keeps_pace([] { build_tables(table_keys); }, [] { build_tables(16); }));
 }

@@ -16,21 +16,33 @@ namespace meios
 namespace detail
 {
 
+inline std::optional<std::int64_t> exact_integer(double number)
+{
+    constexpr double span = 9223372036854775808.0;
+    if(!(number >= -span) || !(number < span) || number != std::trunc(number))
+        return std::nullopt;
+    return static_cast<std::int64_t>(number);
+}
+
 // Python compares an int and a float exactly, which int64_t == double does not above 2^53; truncating the double back
 // is exact over the whole int64 range.
 inline bool integer_equals_real(std::int64_t number, double other)
 {
-    constexpr double span = 9223372036854775808.0;
-    if(!(other >= -span) || !(other < span))
-        return false;
-    return other == std::trunc(other) && static_cast<std::int64_t>(other) == number;
+    return exact_integer(other) == number;
 }
+
+struct nan_identity
+{
+    bool operator<(const nan_identity &) const { return false; }
+};
 
 // Equality is Python's on the key object: boolean, integer and real compare by numeric value, text and null only within
 // their own kind, so 1 and true are one key and '1' and 1 are two.
 class scalar_key
 {
 public:
+    using identity = std::variant<std::monostate, nan_identity, std::int64_t, double, std::string_view>;
+
     scalar_key() : m_data() {}
     explicit scalar_key(bool flag) : m_data(flag) {}
     explicit scalar_key(double number) : m_data(number) {}
@@ -59,6 +71,25 @@ public:
     {
         const std::string *stored = std::get_if<std::string>(&m_data);
         return stored != nullptr && *stored == other;
+    }
+
+    // One ordered value for all the keys a Python dict holds as one. Every NaN is one key, unlike in the comparison:
+    // PyYAML reads each NaN spelling as one shared object, and a dict matches a key by identity before equality.
+    // A text is borrowed from this key.
+    identity dict_identity() const
+    {
+        if(const std::string *text = std::get_if<std::string>(&m_data))
+            return std::string_view(*text);
+        if(const std::optional<std::int64_t> number = whole())
+            return *number;
+        const double *number = std::get_if<double>(&m_data);
+        if(number == nullptr)
+            return std::monostate{};
+        if(std::isnan(*number))
+            return nan_identity{};
+        if(const std::optional<std::int64_t> exact = exact_integer(*number))
+            return *exact;
+        return *number;
     }
 
 private:

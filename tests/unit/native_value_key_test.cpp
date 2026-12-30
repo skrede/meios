@@ -6,6 +6,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cmath>
+#include <limits>
 #include <string>
 #include <vector>
 #include <cstddef>
@@ -40,6 +42,28 @@ TEST_CASE("an integer key compares against a real without losing precision", "[n
     CHECK_FALSE(key{std::int64_t{9007199254740993}} == key{9007199254740992.0});
     CHECK_FALSE(key{INT64_MAX} == key{9223372036854775808.0});
     CHECK_FALSE(key{std::int64_t{1}} == key{1.5});
+}
+
+TEST_CASE("two keys are one key of a mapping exactly when they are equal, and every NaN is one key", "[native][value]")
+{
+    const double limit = 9223372036854775808.0;
+    const double nan   = std::numeric_limits<double>::quiet_NaN();
+    const double inf   = std::numeric_limits<double>::infinity();
+    const key pool[]   = {key{}, key{true}, key{false}, key{std::int64_t{0}}, key{std::int64_t{1}}, key{std::int64_t{-1}}, key{INT64_MAX}, key{INT64_MIN},
+                          key{std::int64_t{9007199254740992}}, key{std::int64_t{9007199254740993}}, key{9007199254740992.0}, key{0.0}, key{-0.0}, key{1.0}, key{-1.0},
+                          key{1.5}, key{-0.5}, key{limit}, key{-limit}, key{1e300}, key{inf}, key{-inf}, key{nan}, key{-nan}, key{""}, key{"1"}, key{"null"}, key{"nan"}};
+    for(const key &first : pool)
+        for(const key &second : pool)
+        {
+            const bool both_nan = first.real() && second.real() && std::isnan(*first.real()) && std::isnan(*second.real());
+            const meios::value table = meios::value::make_mapping({{first, string_value("a")}, {key{"between"}, string_value("b")}, {second, string_value("c")}});
+            INFO("keys " << (&first - pool) << " and " << (&second - pool));
+
+            REQUIRE(table.size() == (both_nan || first == second ? 2u : 3u));
+            CHECK(table.key_at(0)->kind() == first.kind());
+            CHECK(table.at(std::size_t{0}) == std::optional<meios::value>(string_value(table.size() == 2 ? "c" : "a")));
+            CHECK(table.key_at(1) == std::optional<key>(key{"between"}));
+        }
 }
 
 TEST_CASE("a key equal to an earlier one in another scalar kind keeps the earlier key and takes the later value", "[native][value]")

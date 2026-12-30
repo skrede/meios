@@ -6,15 +6,14 @@
 
 #include "meios/xacro/value.h"
 
+#include <map>
 #include <cmath>
 #include <memory>
-#include <ranges>
 #include <string>
 #include <vector>
 #include <cstddef>
 #include <utility>
 #include <optional>
-#include <algorithm>
 #include <string_view>
 
 namespace meios
@@ -37,28 +36,38 @@ inline value value::make_sequence(std::vector<value> items)
     return value(std::make_shared<const detail::sequence_node>(std::move(items)));
 }
 
+namespace detail
+{
+
+// The place of each entry's key among the distinct ones. Ordered and not hashed: a document could choose keys that collide.
+inline std::vector<std::size_t> distinct_places(const std::vector<value::entry> &entries)
+{
+    std::vector<std::size_t> places;
+    std::map<scalar_key::identity, std::size_t> known;
+    places.reserve(entries.size());
+    for(const value::entry &one : entries)
+        places.push_back(known.try_emplace(one.first.dict_identity(), known.size()).first->second);
+    return places;
+}
+
+}
+
 // A repeated key keeps its first position and its last value, which is what a Python
-// dict holds for the same authored mapping. Every NaN key is one key: PyYAML reads each NaN
-// spelling as one shared object, and a dict matches a key by identity before equality.
+// dict holds for the same authored mapping.
 inline value value::make_mapping(std::vector<entry> entries)
 {
-    const auto nan_key = [](const detail::scalar_key &key) { return key.real() && std::isnan(*key.real()); };
+    const std::vector<std::size_t> places = detail::distinct_places(entries);
     std::vector<detail::scalar_key> keys;
     std::vector<value> items;
-    for(entry &incoming : entries)
+    for(std::size_t at = 0; at < entries.size(); ++at)
     {
-        const std::vector<detail::scalar_key>::iterator seen = std::ranges::find_if(keys, [&](const detail::scalar_key &held) {
-            return held == incoming.first || (nan_key(held) && nan_key(incoming.first));
-        });
-        if(seen == keys.end())
+        if(places[at] < keys.size())
         {
-            keys.push_back(std::move(incoming.first));
-            items.push_back(std::move(incoming.second));
+            items[places[at]] = std::move(entries[at].second);
+            continue;
         }
-        else
-        {
-            items[static_cast<std::size_t>(seen - keys.begin())] = std::move(incoming.second);
-        }
+        keys.push_back(std::move(entries[at].first));
+        items.push_back(std::move(entries[at].second));
     }
     return value(std::make_shared<const detail::mapping_node>(std::move(keys), std::move(items)));
 }

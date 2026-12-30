@@ -492,6 +492,8 @@ changes onwards to a stable `v1.0.0` release.
   long. Each element, attribute and expression was located by counting from the start of the document, of its tag or of its
   value. `meios info` over a URDF of 10,000 links takes under 1 s in a debug build, where it took 160 s. The lines and columns
   of the diagnostics are unchanged.
+- A YAML mapping of many keys loads without comparing each key with all keys before it. One of 12,000 keys took 22 s in a debug
+  build, and takes under 1 s. The mapping it gives is unchanged. The same holds for a mapping built with `value::make_mapping`.
 
 ## v0.3.0
 
