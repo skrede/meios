@@ -13,7 +13,7 @@ using meios::diagnostic_code;
 namespace
 {
 
-std::string link(const std::string &name, const std::string &body = {})
+std::string link_text(const std::string &name, const std::string &body = {})
 {
     return "<link name=\"" + name + "\">" + body + "</link>";
 }
@@ -96,13 +96,13 @@ std::vector<entry> told(const std::string &body)
 TEST_CASE("the floating roots come after the extensions and before the end", "[sdf][floating_root]")
 {
     noting_recorder sink;
-    sdf_session(sdf_setup()).parse(in_model(link("a", "<sim:mark/>") + link("b") + "<sim:mark/>"), sink);
+    sdf_session(sdf_setup()).parse(in_model(link_text("a", "<sim:mark/>") + link_text("b") + "<sim:mark/>"), sink);
     CHECK(sink.calls == std::vector<std::string>{"robot arm", "link a", "link b", "extension mark", "extension mark", "floating root a", "floating root b", "finish"});
 }
 
 TEST_CASE("a sink that takes no floating roots is warned once where a place is lost", "[sdf][floating_root]")
 {
-    for(const std::string &text : {link("zeta") + link("alpha"), link("base", "<pose>1 0 0 0 0 0</pose>")})
+    for(const std::string &text : {link_text("zeta") + link_text("alpha"), link_text("base", "<pose>1 0 0 0 0 0</pose>")})
     {
         const std::vector<entry> warned = told(text);
         REQUIRE(warned.size() == 1);
@@ -110,8 +110,8 @@ TEST_CASE("a sink that takes no floating roots is warned once where a place is l
         CHECK(warned.front().code == diagnostic_code::undelivered_data);
         CHECK(warned.front().loc.line == 0);
     }
-    const std::vector<entry> informed = told(link("base"));
+    const std::vector<entry> informed = told(link_text("base"));
     REQUIRE(informed.size() == 1);
     CHECK(informed.front().grade == level::info);
-    CHECK(told(link("base") + joint("anchor", "world", "base")).empty());
+    CHECK(told(link_text("base") + joint("anchor", "world", "base")).empty());
 }
