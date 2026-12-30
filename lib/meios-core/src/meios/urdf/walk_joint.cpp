@@ -109,7 +109,7 @@ bool names_no_direction(const vector3<double> &axis)
 // The wiki states that fixed and floating joints do not use the axis field, so the warning is
 // raised only where the axis decides what the joint does. The axis is read verbatim: a non-unit
 // axis is what the author wrote, and rescaling it here would invent a value.
-vector3<double> read_axis(pugi::xml_node node, joint_kind kind, std::string_view text,
+vector3<double> read_axis(pugi::xml_node node, joint_kind kind, const line_index &lines,
                           parse_context &ctx, const source_location &loc)
 {
     const pugi::xml_node axis = node.child("axis");
@@ -120,7 +120,7 @@ vector3<double> read_axis(pugi::xml_node node, joint_kind kind, std::string_view
     vector3<double> out{ 0.0, 0.0, 0.0 };
     read_vec3(axis.attribute("xyz").value(), out, ctx, loc, "axis");
     if(uses_axis(kind) && names_no_direction(out))
-        ctx.log.log(level::warn, diagnostic_code::zero_axis, node_location(axis, text, loc.file),
+        ctx.log.log(level::warn, diagnostic_code::zero_axis, node_location(axis, lines, loc.file),
                     "joint '" + std::string(node.attribute("name").value())
                         + "' moves about an <axis> that names no direction");
     return out;
@@ -128,11 +128,11 @@ vector3<double> read_axis(pugi::xml_node node, joint_kind kind, std::string_view
 
 // A joint is structural and is never dropped, so an unreadable <origin> is refused under
 // the strict setting and disclosed under the permissive ones; there is no element to drop.
-void read_detail(pugi::xml_node node, std::string_view text, joint<double> &out,
+void read_detail(pugi::xml_node node, const line_index &lines, joint<double> &out,
                  parse_context &ctx, const source_location &loc)
 {
     read_transform(node.child("origin"), out.origin, ctx, loc);
-    out.axis = read_axis(node, out.kind, text, ctx, loc);
+    out.axis = read_axis(node, out.kind, lines, ctx, loc);
     out.limits = read_limits(node, ctx, loc);
     out.couple = read_mimic(node, ctx, loc);
     out.dyn = read_dynamics(node, ctx, loc);
@@ -152,17 +152,17 @@ std::optional<joint<double>> refuse_unbounded(const std::string &owner, parse_co
 
 }
 
-std::optional<joint<double>> extract_joint(pugi::xml_node node, std::string_view text,
+std::optional<joint<double>> extract_joint(pugi::xml_node node, const line_index &lines,
                                            const std::filesystem::path &file, parse_context &ctx)
 {
-    const source_location loc = node_location(node, text, file);
+    const source_location loc = node_location(node, lines, file);
     joint<double> out{};
     out.name = node.attribute("name").value();
     if(!resolve_kind(node, out.kind, ctx, loc))
         return std::nullopt;
     out.parent = node.child("parent").attribute("link").value();
     out.child = node.child("child").attribute("link").value();
-    read_detail(node, text, out, ctx, loc);
+    read_detail(node, lines, out, ctx, loc);
     out.closes_loop = false;
     out.origin_loc = loc;
     if(requires_limit(out.kind) && !out.limits)

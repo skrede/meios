@@ -24,29 +24,29 @@ bool blank(std::string_view text)
                        [](unsigned char c) { return std::isspace(c) != 0; });
 }
 
-bool has_name(pugi::xml_node node, std::string_view text, const std::filesystem::path &file,
+bool has_name(pugi::xml_node node, const line_index &lines, const std::filesystem::path &file,
               parse_context &ctx, bool &ok)
 {
     const pugi::xml_attribute name = node.attribute("name");
     if(name && !blank(name.value()))
         return true;
-    report_structural(ctx, node_location(node, text, file), diagnostic_code::empty_name,
+    report_structural(ctx, node_location(node, lines, file), diagnostic_code::empty_name,
                       std::string("<") + node.name() + "> carries no name", ok);
     return false;
 }
 
 // Names compare as the bytes written: folding case or whitespace would invent an equivalence the document never stated.
-name_set collect_names(pugi::xml_node robot, const char *kind, std::string_view text,
+name_set collect_names(pugi::xml_node robot, const char *kind, const line_index &lines,
                        const std::filesystem::path &file, parse_context &ctx, bool &ok)
 {
     name_set names;
     for(pugi::xml_node node : robot.children(kind))
     {
-        if(!has_name(node, text, file, ctx, ok))
+        if(!has_name(node, lines, file, ctx, ok))
             continue;
         const std::string name = node.attribute("name").value();
         if(!names.insert(name).second)
-            report_structural(ctx, node_location(node, text, file),
+            report_structural(ctx, node_location(node, lines, file),
                               diagnostic_code::duplicate_name,
                               std::string(kind) + " name '" + name + "' is declared twice", ok);
     }
@@ -55,7 +55,7 @@ name_set collect_names(pugi::xml_node robot, const char *kind, std::string_view 
 
 // An absent <parent> and one with no link attribute both read as the empty string, so both are refused here.
 void check_link_ref(pugi::xml_node edge, const char *side, const name_set &links,
-                    std::string_view text, const std::filesystem::path &file, parse_context &ctx,
+                    const line_index &lines, const std::filesystem::path &file, parse_context &ctx,
                     bool &ok)
 {
     const std::string owner = edge.attribute("name").value();
@@ -63,19 +63,19 @@ void check_link_ref(pugi::xml_node edge, const char *side, const name_set &links
     const pugi::xml_attribute ref = end.attribute("link");
     if(!ref || blank(ref.value()))
     {
-        report_structural(ctx, node_location(end ? end : edge, text, file),
+        report_structural(ctx, node_location(end ? end : edge, lines, file),
                           diagnostic_code::empty_name,
                           "joint '" + owner + "' names no " + side + " link", ok);
         return;
     }
     if(links.count(ref.value()) == 0)
-        report_structural(ctx, node_location(end, text, file), diagnostic_code::undeclared_link,
+        report_structural(ctx, node_location(end, lines, file), diagnostic_code::undeclared_link,
                           "joint '" + owner + "' names undeclared " + side + " link '"
                               + ref.value() + "'",
                           ok);
 }
 
-void check_mimic(pugi::xml_node edge, const name_set &joints, std::string_view text,
+void check_mimic(pugi::xml_node edge, const name_set &joints, const line_index &lines,
                  const std::filesystem::path &file, parse_context &ctx, bool &ok)
 {
     const pugi::xml_node source = edge.child("mimic");
@@ -84,15 +84,15 @@ void check_mimic(pugi::xml_node edge, const name_set &joints, std::string_view t
     const std::string owner = edge.attribute("name").value();
     const std::string target = source.attribute("joint").value();
     if(target == owner)
-        report_structural(ctx, node_location(source, text, file), diagnostic_code::dangling_mimic,
+        report_structural(ctx, node_location(source, lines, file), diagnostic_code::dangling_mimic,
                           "joint '" + owner + "' mimics itself", ok);
     else if(joints.count(target) == 0)
-        report_structural(ctx, node_location(source, text, file), diagnostic_code::dangling_mimic,
+        report_structural(ctx, node_location(source, lines, file), diagnostic_code::dangling_mimic,
                           "joint '" + owner + "' mimics undeclared joint '" + target + "'", ok);
 }
 
 // A <material> under a <visual> with no name, color or texture references and declares nothing, so it is skipped.
-void check_visual_materials(pugi::xml_node node, std::string_view text,
+void check_visual_materials(pugi::xml_node node, const line_index &lines,
                             const std::filesystem::path &file, parse_context &ctx, bool &ok)
 {
     for(pugi::xml_node vis : node.children("visual"))
@@ -102,33 +102,33 @@ void check_visual_materials(pugi::xml_node node, std::string_view text,
                 continue;
             const pugi::xml_attribute name = mat.attribute("name");
             if(!name || blank(name.value()))
-                report_structural(ctx, node_location(mat, text, file), diagnostic_code::empty_name,
+                report_structural(ctx, node_location(mat, lines, file), diagnostic_code::empty_name,
                                   "<material> under a <visual> names no material", ok);
         }
 }
 
 }
 
-bool check_identity(pugi::xml_node robot, std::string_view text, const std::filesystem::path &file,
+bool check_identity(pugi::xml_node robot, const line_index &lines, const std::filesystem::path &file,
                     parse_context &ctx)
 {
     bool ok = true;
-    const name_set links = collect_names(robot, "link", text, file, ctx, ok);
-    const name_set joints = collect_names(robot, "joint", text, file, ctx, ok);
-    collect_names(robot, "material", text, file, ctx, ok);
+    const name_set links = collect_names(robot, "link", lines, file, ctx, ok);
+    const name_set joints = collect_names(robot, "joint", lines, file, ctx, ok);
+    collect_names(robot, "material", lines, file, ctx, ok);
     if(!robot.child("link"))
-        report_structural(ctx, node_location(robot, text, file), diagnostic_code::no_links,
+        report_structural(ctx, node_location(robot, lines, file), diagnostic_code::no_links,
                           "robot '" + std::string(robot.attribute("name").value())
                               + "' declares no links",
                           ok);
     for(pugi::xml_node edge : robot.children("joint"))
     {
-        check_link_ref(edge, "parent", links, text, file, ctx, ok);
-        check_link_ref(edge, "child", links, text, file, ctx, ok);
-        check_mimic(edge, joints, text, file, ctx, ok);
+        check_link_ref(edge, "parent", links, lines, file, ctx, ok);
+        check_link_ref(edge, "child", links, lines, file, ctx, ok);
+        check_mimic(edge, joints, lines, file, ctx, ok);
     }
     for(pugi::xml_node node : robot.children("link"))
-        check_visual_materials(node, text, file, ctx, ok);
+        check_visual_materials(node, lines, file, ctx, ok);
     return ok;
 }
 

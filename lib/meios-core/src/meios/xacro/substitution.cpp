@@ -100,7 +100,7 @@ expected<refined_text, expansion_error> substitute_refined(
     std::string_view raw, const eval_scope &scope, source_stack &sources,
     const std::filesystem::path &document, eval_policy policy,
     const std::shared_ptr<evaluator_handle> &backend, eval_session &session, log_sink &log,
-    const source_location &at, pugi::xml_node host, std::string_view host_text,
+    const source_location &at, pugi::xml_node host, const std::shared_ptr<document_index> &host_index,
     std::optional<std::size_t> attr_index)
 {
     subst_ctx ctx(log, sources, scope, document, policy, backend, session, at);
@@ -108,7 +108,7 @@ expected<refined_text, expansion_error> substitute_refined(
     latching_sink reader(ctx);
     const anchor_guard anchor(session, at, reader);
     ctx.host = host;
-    ctx.host_text = host_text;
+    ctx.host_index = host_index;
     ctx.attr_index = attr_index;
     refined_text resolved{ std::string(), false };
     if(!scan(ctx, raw, resolved.text, 0))

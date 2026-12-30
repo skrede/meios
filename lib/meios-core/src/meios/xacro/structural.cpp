@@ -15,6 +15,7 @@
 #include "meios/detail/writing_file.h"
 #include "meios/detail/asset_origins.h"
 #include "meios/detail/text_location.h"
+#include "meios/detail/document_index.h"
 #include "meios/detail/forbidden_reference.h"
 
 #include "meios/diagnostic/level.h"
@@ -60,7 +61,7 @@ void seed_document(detail::expand_ctx &ctx, std::string_view source, const detai
     std::filesystem::path canonical_key = std::filesystem::weakly_canonical(document, canon_ec);
     ctx.include_stack.push_back(canon_ec ? document : canonical_key);
     ctx.scope.set_unnamed_document_directory(ctx.includes.unnamed_document_directory);
-    ctx.origins.push_back(detail::emit_origin{ document, source, ctx.writers.enter(top) });
+    ctx.origins.push_back(detail::emit_origin{ document, std::make_shared<detail::document_index>(source), ctx.writers.enter(top) });
     ctx.served   = top.served;
     ctx.scope.set_active_document(document, detail::reads_served_bytes(ctx));
     ctx.admitted = expansion_roots(ctx, document);

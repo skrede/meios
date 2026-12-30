@@ -173,12 +173,8 @@ std::vector<value_span> attr_value_spans(std::string_view text, std::size_t tag_
     return spans;
 }
 
-std::optional<replayed_value> replay_attr_value(std::string_view text, std::size_t tag_offset, std::size_t attr_index)
+replayed_value replay_attr_value(std::string_view text, value_span span)
 {
-    const std::vector<value_span> spans = attr_value_spans(text, tag_offset);
-    if(attr_index >= spans.size())
-        return std::nullopt;
-    const value_span span = spans[attr_index];
     replayed_value out{span.start, {}, {}};
     out.decoded.reserve(span.stop - span.start);
     out.raw_at.reserve(span.stop - span.start);

@@ -25,13 +25,13 @@ bool has_non_space(std::string_view text)
                        [](unsigned char c) { return std::isspace(c) == 0; });
 }
 
-void scan_element(pugi::xml_node element, std::string_view text, const std::filesystem::path &file,
+void scan_element(pugi::xml_node element, const line_index &lines, const std::filesystem::path &file,
                   parse_context &ctx, scope_cursor &scopes, bool &ok, bool governed)
 {
     std::set<std::string> seen;
     for(pugi::xml_attribute attr = element.first_attribute(); attr; attr = attr.next_attribute())
         if(!seen.insert(attr.name()).second)
-            report(ctx, node_location(element, text, file), diagnostic_code::duplicate_attribute,
+            report(ctx, node_location(element, lines, file), diagnostic_code::duplicate_attribute,
                    "duplicate attribute '" + std::string(attr.name()) + "'", ok);
     bool text_value = false;
     for(pugi::xml_node child : element.children())
@@ -39,13 +39,13 @@ void scan_element(pugi::xml_node element, std::string_view text, const std::file
             text_value = true;
     for(pugi::xml_node child : element.children())
         if(child.type() == pugi::node_comment && text_value)
-            report(ctx, node_location(child, text, file), diagnostic_code::comment_interrupting,
+            report(ctx, node_location(child, lines, file), diagnostic_code::comment_interrupting,
                    "comment interrupting element text", ok);
-    if(governed && !check_vocabulary(element, text, file, ctx, scopes))
+    if(governed && !check_vocabulary(element, lines, file, ctx, scopes))
         ok = false;
     for(pugi::xml_node child : element.children())
         if(child.type() == pugi::node_element)
-            scan_element(child, text, file, ctx, scopes, ok,
+            scan_element(child, lines, file, ctx, scopes, ok,
                          governed && vocabulary_governs(element.name(), child.name()));
 }
 
@@ -91,10 +91,11 @@ void check_multiple_roots(pugi::xml_node document, const line_index &lines,
 
 // pugixml drops content after the root in document mode; a fragment reparse of
 // the same bytes surfaces it as a top-level pcdata sibling to flag.
-void check_trailing_garbage(std::string_view text, const line_index &lines,
-                            const std::filesystem::path &file, parse_context &ctx, bool &ok)
+void check_trailing_garbage(const line_index &lines, const std::filesystem::path &file,
+                            parse_context &ctx, bool &ok)
 {
     pugi::xml_document fragment;
+    const std::string_view text = lines.text();
     fragment.load_buffer(text.data(), text.size(), pugi::parse_fragment | pugi::parse_ws_pcdata);
     bool seen_root = false;
     for(pugi::xml_node child : fragment.children())
@@ -107,17 +108,16 @@ void check_trailing_garbage(std::string_view text, const line_index &lines,
     }
 }
 
-bool run_strictness(pugi::xml_node document, std::string_view text,
+bool run_strictness(pugi::xml_node document, const line_index &lines,
                     const std::filesystem::path &file, parse_context &ctx)
 {
     bool ok = true;
     scope_cursor scopes;
-    const line_index lines(text);
     check_multiple_roots(document, lines, file, ctx, ok);
-    check_trailing_garbage(text, lines, file, ctx, ok);
+    check_trailing_garbage(lines, file, ctx, ok);
     for(pugi::xml_node child : document.children())
         if(child.type() == pugi::node_element)
-            scan_element(child, text, file, ctx, scopes, ok, child.name() == std::string_view("robot"));
+            scan_element(child, lines, file, ctx, scopes, ok, child.name() == std::string_view("robot"));
     return ok;
 }
 

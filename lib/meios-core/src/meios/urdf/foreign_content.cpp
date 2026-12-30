@@ -108,7 +108,7 @@ std::string drop_message(pugi::xml_node element, pugi::xml_attribute attr, attri
     return base;
 }
 
-void check_declarations(pugi::xml_node element, std::string_view text, const std::filesystem::path &file, parse_context &ctx)
+void check_declarations(pugi::xml_node element, const line_index &lines, const std::filesystem::path &file, parse_context &ctx)
 {
     std::string owner;
     source_location at;
@@ -117,7 +117,7 @@ void check_declarations(pugi::xml_node element, std::string_view text, const std
         if(owner.empty())
         {
             owner = named(element);
-            at    = node_location(element, text, file);
+            at    = node_location(element, lines, file);
         }
         ctx.log.log(level::warn, code, at, "ignoring " + what + " on <" + owner + ">: " + rule);
     };

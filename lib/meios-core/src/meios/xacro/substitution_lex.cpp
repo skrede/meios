@@ -1,7 +1,7 @@
 #include "substitution_lex.h"
 #include "substitution_detail.h"
 
-#include "meios/detail/text_location.h"
+#include "meios/detail/document_index.h"
 
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
@@ -54,10 +54,9 @@ bool refuse_dollar_run(subst_ctx &ctx, std::string_view raw, std::size_t dollar,
 // so a column ctx.at carries is always one the scan confirmed.
 void refine_span_column(subst_ctx &ctx, std::size_t decoded_offset)
 {
-    if(!ctx.attr_index || !ctx.host)
+    if(!ctx.attr_index || !ctx.host || !ctx.host_index)
         return;
-    ctx.at.column = refine_attr_column(ctx.host_text, ctx.host, *ctx.attr_index, decoded_offset,
-                                       ctx.node_anchor).column;
+    ctx.at.column = ctx.host_index->token(ctx.host, *ctx.attr_index, decoded_offset, ctx.node_anchor).column;
 }
 
 bool fail_unterminated(subst_ctx &ctx, char opener, std::size_t at)

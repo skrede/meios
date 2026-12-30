@@ -37,16 +37,20 @@ std::vector<declaration_report> entered(namespace_scope &scope, pugi::xml_node e
 
 TEST_CASE("line_index locates every offset exactly as offset_location does")
 {
-    const std::string text = "ab\n\ncd\n";
-    const meios::detail::line_index lines(text);
     const std::filesystem::path file("lines.urdf");
-    for(std::ptrdiff_t offset = -1; offset <= static_cast<std::ptrdiff_t>(text.size()) + 1; ++offset)
+    for(const std::string text : {"ab\n\ncd\n", "", "\n", "abc", "\nab", "a\n\n\n\nb", "ab\r\n\r\ncd\r\n", "\xC3\xA6\xE2\x82\xAC\nx\xC3\xB8", "ab\ncd"})
     {
-        const meios::source_location expected = meios::detail::offset_location(text, offset, file);
-        const meios::source_location found    = lines.locate(offset, file);
-        CHECK(found.file == expected.file);
-        CHECK(found.line == expected.line);
-        CHECK(found.column == expected.column);
+        const meios::detail::line_index lines(text);
+        CHECK(lines.text() == text);
+        for(std::ptrdiff_t offset = -1; offset <= static_cast<std::ptrdiff_t>(text.size()) + 1; ++offset)
+        {
+            INFO("offset " << offset << " of " << text);
+            const meios::source_location expected = meios::detail::offset_location(text, offset, file);
+            const meios::source_location found    = lines.locate(offset, file);
+            CHECK(found.file == expected.file);
+            CHECK(found.line == expected.line);
+            CHECK(found.column == expected.column);
+        }
     }
 }
 

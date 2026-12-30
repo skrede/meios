@@ -17,7 +17,7 @@
 #include "meios/xacro/detail/table_chain.h"
 #include "meios/xacro/detail/scoped_exchange.h"
 
-#include "meios/detail/text_location.h"
+#include "meios/detail/document_index.h"
 
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/diagnostic_code.h"
@@ -45,9 +45,9 @@ namespace
 source_location definition_at(const expand_ctx &ctx, std::size_t origin)
 {
     const deferred_origin &from = ctx.deferred[origin];
-    if(from.host.offset_debug() < 0)
+    if(!from.origin.index || from.host.offset_debug() < 0)
         return source_location{ from.origin.path, 0, 0 };
-    return offset_location(from.origin.text, from.host.offset_debug(), from.origin.path);
+    return from.origin.index->node(from.host, from.origin.path);
 }
 
 // One resolution's span level, released by the same unwind that abandons it. A crossed ceiling is
@@ -80,18 +80,23 @@ private:
     bool m_entered;
 };
 
+// Kept out of substitute_level, whose frame each nested read holds and which needs only one of the two results.
+std::optional<value> substitute_mixed(expand_ctx &ctx, const deferred_origin &from, std::string_view text,
+                                      const source_location &at, log_sink &log)
+{
+    const expected<refined_text, expansion_error> mixed =
+        substitute_refined(text, ctx.scope, ctx.sources, from.document, ctx.mode, ctx.backend, ctx.session, log,
+                           at, from.host, from.origin.index, from.attr_index);
+    return mixed ? std::optional<value>(read_literal(mixed->bound())) : std::nullopt;
+}
+
 std::optional<value> substitute_level(expand_ctx &ctx, const deferred_origin &from, std::string_view text,
                                       log_sink &log)
 {
     const source_location at = locate(ctx, from.host);
     const std::optional<std::string_view> inner = exact_expression(text);
     if(!inner)
-    {
-        const expected<refined_text, expansion_error> mixed =
-            substitute_refined(text, ctx.scope, ctx.sources, from.document, ctx.mode, ctx.backend, ctx.session, log,
-                               at, from.host, from.origin.text, from.attr_index);
-        return mixed ? std::optional<value>(read_literal(mixed->bound())) : std::nullopt;
-    }
+        return substitute_mixed(ctx, from, text, at, log);
     const std::size_t base = static_cast<std::size_t>(inner->data() - text.data());
     const expected<value, expansion_error> exact = substitute_exact(
         *inner, base, ctx.scope, ctx.sources, from.document, ctx.mode, ctx.backend, ctx.session, log, at);

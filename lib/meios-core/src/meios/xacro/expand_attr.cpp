@@ -14,6 +14,7 @@
 
 #include <pugixml.hpp>
 
+#include <memory>
 #include <string>
 #include <cstddef>
 #include <optional>
@@ -53,11 +54,11 @@ value substituted_text(expand_ctx &ctx, pugi::xml_node in, std::string_view raw,
                        std::optional<std::size_t> attr_index)
 {
     const source_location at = locate(ctx, in);
-    const std::string_view host_text =
-        ctx.origins.empty() ? std::string_view{} : ctx.origins.back().text;
+    const std::shared_ptr<document_index> host_index =
+        ctx.origins.empty() ? std::shared_ptr<document_index>() : ctx.origins.back().index;
     const expected<refined_text, expansion_error> result =
         substitute_refined(raw, ctx.scope, ctx.sources, document, policy, ctx.backend,
-                           ctx.session, ctx.log, at, in, host_text, attr_index);
+                           ctx.session, ctx.log, at, in, host_index, attr_index);
     if(!result)
         return bound_or_recorded(ctx, unexpected<expansion_error>(result.error()), ok);
     return bound_or_recorded(ctx, result->bound(), ok);

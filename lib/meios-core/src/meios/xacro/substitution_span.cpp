@@ -100,6 +100,15 @@ std::string_view written_span(const subst_ctx &ctx, const std::string &result)
     return marks_nonfinite(result) ? std::string_view(result).substr(1) : std::string_view(result);
 }
 
+// Kept out of expand_span so the views it writes take no slot in each nested span's frame.
+bool write_span(subst_ctx &ctx, const std::optional<std::string> &result, std::string_view span, std::size_t span_offset, std::string &out)
+{
+    if(!result)
+        return leave_verbatim(ctx, span, span_offset, out);
+    out.append(written_span(ctx, *result));
+    return true;
+}
+
 }
 
 bool expand_span(subst_ctx &ctx, std::string_view raw, std::size_t dollar, std::string &out,
@@ -115,10 +124,7 @@ bool expand_span(subst_ctx &ctx, std::string_view raw, std::size_t dollar, std::
     if(!lexes_at(raw, close + 1))
         return refuse_follower(ctx, raw, close + 1, base);
     std::string_view inner = raw.substr(dollar + 2, close - dollar - 2);
-    std::optional<std::string> result = resolve_span(ctx, opener, inner, span_offset);
-    if(result)
-        out.append(written_span(ctx, *result));
-    else if(!leave_verbatim(ctx, raw.substr(dollar, close - dollar + 1), span_offset, out))
+    if(!write_span(ctx, resolve_span(ctx, opener, inner, span_offset), raw.substr(dollar, close - dollar + 1), span_offset, out))
         return false;
     cursor = close + 1;
     return true;

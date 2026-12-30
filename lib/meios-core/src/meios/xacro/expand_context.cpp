@@ -1,6 +1,6 @@
 #include "expand_context.h"
 
-#include "meios/detail/text_location.h"
+#include "meios/detail/document_index.h"
 
 #include "meios/diagnostic/level.h"
 
@@ -182,10 +182,10 @@ source_location locate(const expand_ctx &ctx, pugi::xml_node in)
 {
     if(in.offset_debug() < 0 && ctx.insert_site)
         return *ctx.insert_site;
-    if(ctx.origins.empty() || in.offset_debug() < 0)
+    if(ctx.origins.empty() || !ctx.origins.back().index || in.offset_debug() < 0)
         return source_location{ ctx.origins.empty() ? std::filesystem::path{} : ctx.origins.back().path,
                                 0, 0 };
-    return offset_location(ctx.origins.back().text, in.offset_debug(), ctx.origins.back().path);
+    return ctx.origins.back().index->node(in, ctx.origins.back().path);
 }
 
 }

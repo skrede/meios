@@ -63,7 +63,7 @@ bool read_transform(pugi::xml_node origin, transform<double> &out, parse_context
                     const source_location &loc);
 
 // Empty for a refused color: the <material> is dropped rather than carried with a color the document never wrote.
-std::optional<material<double>> extract_material(pugi::xml_node node, std::string_view text,
+std::optional<material<double>> extract_material(pugi::xml_node node, const line_index &lines,
                                                  const std::filesystem::path &file,
                                                  parse_context &ctx);
 
@@ -76,13 +76,13 @@ struct kept_elements
     pugi::xml_node inertial;
 };
 
-link<double> extract_link(pugi::xml_node node, std::string_view text,
+link<double> extract_link(pugi::xml_node node, const line_index &lines,
                           const std::filesystem::path &file, parse_context &ctx,
                           const material_table &materials, kept_elements &kept);
 
 // Empty for an unresolvable kind or a bounded kind with no usable limit: a joint is structural, so a malformed one is
 // refused rather than completed.
-std::optional<joint<double>> extract_joint(pugi::xml_node node, std::string_view text,
+std::optional<joint<double>> extract_joint(pugi::xml_node node, const line_index &lines,
                                            const std::filesystem::path &file, parse_context &ctx);
 
 std::optional<inertial<double>> read_inertial(pugi::xml_node node, parse_context &ctx,
@@ -134,10 +134,10 @@ void report_structural(parse_context &ctx, const source_location &loc, diagnosti
 void check_multiple_roots(pugi::xml_node document, const line_index &lines,
                           const std::filesystem::path &file, parse_context &ctx, bool &ok);
 
-void check_trailing_garbage(std::string_view text, const line_index &lines,
-                            const std::filesystem::path &file, parse_context &ctx, bool &ok);
+void check_trailing_garbage(const line_index &lines, const std::filesystem::path &file,
+                            parse_context &ctx, bool &ok);
 
-bool run_strictness(pugi::xml_node document, std::string_view text,
+bool run_strictness(pugi::xml_node document, const line_index &lines,
                     const std::filesystem::path &file, parse_context &ctx);
 
 // Extension blocks, foreign and unrecognized elements hold content this library does not describe, so the descent skips
@@ -148,17 +148,17 @@ bool vocabulary_names(std::string_view element, std::string_view attribute);
 
 // The returned flag is cleared only by a structural refusal, never by a disclosure: dropping unrecognized content is
 // legal at every document-validity setting.
-bool check_vocabulary(pugi::xml_node element, std::string_view text,
+bool check_vocabulary(pugi::xml_node element, const line_index &lines,
                       const std::filesystem::path &file, parse_context &ctx, scope_cursor &scopes);
 
 // False when an element anywhere carries two attributes with one namespace and local name under different prefixes,
 // which https://www.w3.org/TR/xml-names/#uniqAttrs forbids and no document-validity setting admits.
-bool check_expanded_names(pugi::xml_node document, std::string_view text,
+bool check_expanded_names(pugi::xml_node document, const line_index &lines,
                           const std::filesystem::path &file, parse_context &ctx);
 
 // Also refuses joints naming a link or mimic target the document never declared. Every rule is structural, so the flag
 // is false at every document-validity setting; it reads the pugi node because a record carries no file and line.
-bool check_identity(pugi::xml_node robot, std::string_view text,
+bool check_identity(pugi::xml_node robot, const line_index &lines,
                     const std::filesystem::path &file, parse_context &ctx);
 
 }

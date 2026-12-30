@@ -1,41 +1,29 @@
 #include "text_location.h"
-#include "attr_value_replay.h"
 
-#include <string>
 #include <cstddef>
 #include <cstdint>
-#include <optional>
 #include <algorithm>
 #include <string_view>
 
 namespace meios::detail
 {
 
-namespace
-{
-
-pugi::xml_attribute attribute_at(pugi::xml_node host, std::size_t attr_index)
-{
-    std::size_t idx = 0;
-    for(pugi::xml_attribute a : host.attributes())
-        if(idx++ == attr_index)
-            return a;
-    return pugi::xml_attribute();
-}
-
-}
-
 line_index::line_index(std::string_view text)
-        : m_size(text.size())
+        : m_text(text)
         , m_breaks()
 {
     for(std::size_t at = text.find('\n'); at != std::string_view::npos; at = text.find('\n', at + 1))
         m_breaks.push_back(at);
 }
 
+std::string_view line_index::text() const
+{
+    return m_text;
+}
+
 source_location line_index::locate(std::ptrdiff_t offset, const std::filesystem::path &file) const
 {
-    const std::size_t stop   = offset < 0 ? 0 : std::min(static_cast<std::size_t>(offset), m_size);
+    const std::size_t stop   = offset < 0 ? 0 : std::min(static_cast<std::size_t>(offset), m_text.size());
     const auto after         = std::ranges::lower_bound(m_breaks, stop);
     const std::size_t before = static_cast<std::size_t>(after - m_breaks.begin());
     const std::size_t column = before == 0 ? stop + 1 : stop - m_breaks[before - 1];
@@ -61,25 +49,9 @@ source_location offset_location(std::string_view text, std::ptrdiff_t offset, co
     return source_location{file, offset_to_line(text, offset), column};
 }
 
-source_location node_location(pugi::xml_node node, std::string_view text, const std::filesystem::path &file)
+source_location node_location(pugi::xml_node node, const line_index &lines, const std::filesystem::path &file)
 {
-    return offset_location(text, node.offset_debug(), file);
-}
-
-source_location refine_attr_column(std::string_view text, pugi::xml_node host, std::size_t attr_index, std::size_t decoded_offset, const source_location &fallback)
-{
-    const std::ptrdiff_t node_off = host.offset_debug();
-    if(node_off < 0 || text.empty() || static_cast<std::size_t>(node_off) >= text.size())
-        return fallback;
-    const std::optional<replayed_value> value = replay_attr_value(text, static_cast<std::size_t>(node_off), attr_index);
-    const pugi::xml_attribute attr            = attribute_at(host, attr_index);
-    if(!value || !attr)
-        return fallback;
-    // Only a decode that reproduces attr.value() byte for byte proves the map mirrors pugixml for this value; on a
-    // divergence, or an offset the map cannot place, a coarse value-start column beats a confidently wrong one.
-    if(std::string_view(value->decoded) != std::string_view(attr.value()) || decoded_offset >= value->raw_at.size())
-        return offset_location(text, static_cast<std::ptrdiff_t>(value->start), fallback.file);
-    return offset_location(text, static_cast<std::ptrdiff_t>(value->raw_at[decoded_offset]), fallback.file);
+    return lines.locate(node.offset_debug(), file);
 }
 
 }

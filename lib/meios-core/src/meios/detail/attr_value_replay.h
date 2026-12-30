@@ -4,7 +4,6 @@
 #include <string>
 #include <vector>
 #include <cstddef>
-#include <optional>
 #include <string_view>
 
 namespace meios::detail
@@ -24,13 +23,12 @@ struct replayed_value
     std::vector<std::size_t> raw_at;
 };
 
-// Every attribute value of the validated start tag at tag_offset, by position.
+// Every attribute value of the validated start tag at tag_offset, by position because pugixml admits duplicate and
+// namespace-prefixed names.
 std::vector<value_span> attr_value_spans(std::string_view text, std::size_t tag_offset);
 
-// Replays pugixml's default attribute decoding (parse_escapes, parse_eol, parse_wconv_attribute) over DOM attribute
-// attr_index of the validated start tag at tag_offset, matched by position because pugixml admits duplicate and
-// namespace-prefixed names.
-std::optional<replayed_value> replay_attr_value(std::string_view text, std::size_t tag_offset, std::size_t attr_index);
+// Replays pugixml's default attribute decoding (parse_escapes, parse_eol, parse_wconv_attribute) over one value.
+replayed_value replay_attr_value(std::string_view text, value_span span);
 
 }
 

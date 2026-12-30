@@ -488,6 +488,10 @@ changes onwards to a stable `v1.0.0` release.
   for two files, with an error naming both. One of the files was silently used for both.
 - `bundle` no longer refuses with "claimed by two distinct source roots" where one relative path leads through a linked
   directory and another does not. Files under the second root are copied below `<bundle>-<hash>/`.
+- The time to load a URDF or a xacro document now grows with its length, where twice the length used to take four times as
+  long. Each element, attribute and expression was located by counting from the start of the document, of its tag or of its
+  value. `meios info` over a URDF of 10,000 links takes under 1 s in a debug build, where it took 160 s. The lines and columns
+  of the diagnostics are unchanged.
 
 ## v0.3.0
 

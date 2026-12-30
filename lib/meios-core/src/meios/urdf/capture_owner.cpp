@@ -50,10 +50,9 @@ std::string below(const std::string &path, const char *step)
 
 }
 
-extension_collector::extension_collector(std::string_view text, const std::filesystem::path &file, log_sink &log)
-        : m_lines(text)
-        , m_scopes()
-        , m_input{text, m_lines, file, log}
+extension_collector::extension_collector(const line_index &lines, const std::filesystem::path &file, log_sink &log)
+        : m_scopes()
+        , m_input{lines.text(), lines, file, log}
         , m_found()
         , m_on_materials()
 {

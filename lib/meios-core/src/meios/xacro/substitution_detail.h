@@ -35,6 +35,8 @@ class source_stack;
 namespace detail
 {
 
+class document_index;
+
 inline std::string_view trim(std::string_view text)
 {
     std::size_t begin = text.find_first_not_of(" \t");
@@ -88,7 +90,7 @@ struct subst_ctx
     std::optional<expansion_error> terminal;
     // Forward-scan refinement inputs, empty on the public substitute() path.
     pugi::xml_node host{};
-    std::string_view host_text{};
+    std::shared_ptr<document_index> host_index{};
     std::optional<std::size_t> attr_index{};
     // Present only while an include filename is substituted; the find command records each package it renders.
     std::optional<include_record> include;
@@ -187,11 +189,9 @@ struct refined_text
 // Charges the load's own session and lets an attribute-hosted failing token refine the node anchor's column; the public
 // substitute() keeps the node anchor and charges a session that lives only as long as the call.
 expected<refined_text, expansion_error> substitute_refined(
-    std::string_view raw, const eval_scope &scope, source_stack &sources,
-    const std::filesystem::path &document, eval_policy policy,
-    const std::shared_ptr<evaluator_handle> &backend, eval_session &session, log_sink &log,
-    const source_location &at, pugi::xml_node host = {}, std::string_view host_text = {},
-    std::optional<std::size_t> attr_index = std::nullopt);
+    std::string_view raw, const eval_scope &scope, source_stack &sources, const std::filesystem::path &document,
+    eval_policy policy, const std::shared_ptr<evaluator_handle> &backend, eval_session &session, log_sink &log,
+    const source_location &at, pugi::xml_node host = {}, const std::shared_ptr<document_index> &host_index = {}, std::optional<std::size_t> attr_index = std::nullopt);
 
 }
 

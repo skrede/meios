@@ -81,9 +81,9 @@ private:
 void warn_ignored(pugi::xml_node ignored, scope_cursor &scopes, const capture_input &in);
 
 // Names a default declaration, which no URDF element takes, and each declaration the namespace rules forbid.
-void check_declarations(pugi::xml_node element, std::string_view text, const std::filesystem::path &file, parse_context &ctx);
+void check_declarations(pugi::xml_node element, const line_index &lines, const std::filesystem::path &file, parse_context &ctx);
 
-// The text, the file and the log are borrowed for the one parse the collector is built for.
+// The index, the file and the log are borrowed for the one parse the collector is built for.
 class extension_collector
 {
     struct located
@@ -93,7 +93,7 @@ class extension_collector
     };
 
 public:
-    extension_collector(std::string_view text, const std::filesystem::path &file, log_sink &log);
+    extension_collector(const line_index &lines, const std::filesystem::path &file, log_sink &log);
 
     extension_collector(const extension_collector &) = delete;
 
@@ -107,7 +107,6 @@ public:
     std::vector<extension> sorted();
 
 private:
-    line_index m_lines;
     scope_cursor m_scopes;
     capture_input m_input;
     std::vector<located> m_found;

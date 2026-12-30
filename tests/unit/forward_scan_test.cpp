@@ -1,10 +1,13 @@
 #include "meios/detail/text_location.h"
+#include "meios/detail/document_index.h"
 
 #include <pugixml.hpp>
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <tuple>
 #include <string>
+#include <vector>
 #include <cstddef>
 #include <utility>
 #include <string_view>
@@ -26,7 +29,7 @@ struct fixture
 
     meios::source_location anchor() const
     {
-        return meios::detail::node_location(element(), text, "doc.xml");
+        return meios::detail::node_location(element(), meios::detail::line_index(text), "doc.xml");
     }
 
     int column_of(char needle) const
@@ -44,8 +47,7 @@ struct fixture
 
 meios::source_location refine(const fixture &f, std::size_t attr_index, std::size_t decoded_offset)
 {
-    return meios::detail::refine_attr_column(f.text, f.element(), attr_index, decoded_offset,
-                                             f.anchor());
+    return meios::detail::document_index(f.text).token(f.element(), attr_index, decoded_offset, f.anchor());
 }
 
 }
@@ -142,8 +144,7 @@ TEST_CASE("forward scan degrades to value-start when the decode diverges")
     // and the column degrades to the value start.
     fixture f("<a v=\"hello\"/>");
     const std::size_t value_start = f.text.find("hello");
-    meios::source_location loc = meios::detail::refine_attr_column(
-        "<a v=\"hELLo\"/>", f.element(), 0, 2, f.anchor());
+    const meios::source_location loc = meios::detail::document_index("<a v=\"hELLo\"/>").token(f.element(), 0, 2, f.anchor());
 
     REQUIRE(loc.column == f.column_at(value_start));
     REQUIRE(loc.column != f.column_at(value_start + 2));
@@ -176,9 +177,24 @@ TEST_CASE("forward scan degrades to the node anchor for a synthesized node")
     pugi::xml_node node = doc.append_child("x");
     node.append_attribute("v").set_value("${q}");
     const meios::source_location fallback{ "doc.xml", 7, 3 };
-    const meios::source_location loc =
-        meios::detail::refine_attr_column("<x v=\"${q}\"/>", node, 0, 0, fallback);
+    const meios::source_location loc = meios::detail::document_index("<x v=\"${q}\"/>").token(node, 0, 0, fallback);
 
     REQUIRE(loc.line == fallback.line);
     REQUIRE(loc.column == fallback.column);
+}
+
+TEST_CASE("one index answers the tokens of several tags in any order as a fresh index does")
+{
+    const fixture f("<a p=\"${x}\" q=\"&amp;${y}\">\n  <b r='12 ${z}' s=\"\"/>\n</a>");
+    const pugi::xml_node outer = f.element(), inner = outer.child("b");
+    const std::vector<std::tuple<pugi::xml_node, std::size_t, std::size_t>> asked{{outer, 0, 0}, {inner, 0, 3}, {outer, 1, 1}, {outer, 0, 2}, {inner, 1, 0}, {inner, 0, 4},
+                                                                                  {outer, 1, 9}, {outer, 2, 0}, {inner, 0, 0}, {outer, 1, 0}};
+    meios::detail::document_index shared(f.text);
+    for(const auto &[host, attr_index, offset] : asked)
+    {
+        INFO(host.name() << ", attribute " << attr_index << ", offset " << offset);
+        const meios::source_location fresh = meios::detail::document_index(f.text).token(host, attr_index, offset, f.anchor());
+        const meios::source_location found = shared.token(host, attr_index, offset, f.anchor());
+        CHECK(std::pair(found.line, found.column) == std::pair(fresh.line, fresh.column));
+    }
 }

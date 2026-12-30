@@ -42,7 +42,7 @@ sniff_result sniff_robot(std::string_view bytes, const std::filesystem::path &pa
         return {load_error{offset_location(bytes, parsed.offset, path), std::string("urdf parse error: ") + parsed.description(), diagnostic_code::xml_parse_error}, false};
     const pugi::xml_node root = first_element(probe);
     if(std::string_view(root.name()) != "robot")
-        return {load_error{node_location(root, bytes, path), refused_root(root.name()), diagnostic_code::non_robot_root}, false};
+        return {load_error{node_location(root, line_index(bytes), path), refused_root(root.name()), diagnostic_code::non_robot_root}, false};
     return {std::nullopt, declares_xacro(root)};
 }
 

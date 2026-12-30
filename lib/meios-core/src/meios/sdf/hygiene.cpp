@@ -65,7 +65,7 @@ bool check_sdf_hygiene(pugi::xml_node document, const sdf_input &in)
 {
     bool ok = true;
     check_multiple_roots(document, in.lines, in.ctx.document, in.ctx, ok);
-    check_trailing_garbage(in.text, in.lines, in.ctx.document, in.ctx, ok);
+    check_trailing_garbage(in.lines, in.ctx.document, in.ctx, ok);
     std::vector<pugi::xml_node> open;
     open_children(document, open);
     while(!open.empty())

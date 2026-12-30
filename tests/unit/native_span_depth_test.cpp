@@ -4,6 +4,8 @@
 #include "meios/xacro/expand_context.h"
 #include "meios/xacro/structural_detail.h"
 
+#include "meios/detail/document_index.h"
+
 #include <meios/xacro/budget.h>
 #include <meios/xacro/include_options.h>
 #include <meios/xacro/evaluator_limits.h>
@@ -14,6 +16,7 @@
 
 #include <pugixml.hpp>
 
+#include <memory>
 #include <string>
 #include <vector>
 #include <cstddef>
@@ -51,7 +54,7 @@ walked walk(const std::string &source, std::size_t step_ceiling)
     const meios::detail::resolver_guard resolver(ctx);
     pugi::xml_document &doc = ctx.park();
     doc.load_buffer(source.data(), source.size());
-    ctx.origins.push_back(meios::detail::emit_origin{"inline.xacro", source});
+    ctx.origins.push_back(meios::detail::emit_origin{"inline.xacro", std::make_shared<meios::detail::document_index>(source)});
     pugi::xml_document result;
     bool ok = true;
     for(pugi::xml_node child : doc.children())

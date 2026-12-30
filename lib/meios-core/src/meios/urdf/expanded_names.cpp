@@ -67,10 +67,9 @@ std::optional<std::string> repeated_name(pugi::xml_node element, const namespace
 
 }
 
-bool check_expanded_names(pugi::xml_node document, std::string_view text, const std::filesystem::path &file, parse_context &ctx)
+bool check_expanded_names(pugi::xml_node document, const line_index &lines, const std::filesystem::path &file, parse_context &ctx)
 {
     bool ok = true;
-    const line_index lines(text);
     namespace_scope scope;
     std::vector<open_element> open;
     std::vector<declaration_report> discarded;

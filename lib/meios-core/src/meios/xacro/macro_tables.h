@@ -27,10 +27,13 @@ class eval_scope;
 namespace meios::detail
 {
 
+class document_index;
+
 struct emit_origin
 {
     std::filesystem::path path;
-    std::string_view text;
+    // Shared, since a definition, a block or a deferred read outlasts the include that made it.
+    std::shared_ptr<document_index> index;
     std::uint32_t file;
 };
 

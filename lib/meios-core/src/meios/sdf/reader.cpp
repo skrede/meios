@@ -93,7 +93,7 @@ void read_document(const detail::sdf_input &in, erased_sink &sink)
         return;
     // The shared readers of values grade by this setting, and a value that cannot be read refuses whatever the caller chose.
     in.ctx.strict = strictness::fail;
-    if(!detail::check_expanded_names(doc, in.text, in.ctx.document, in.ctx) || !detail::admit_sdf_root(doc, in))
+    if(!detail::check_expanded_names(doc, in.lines, in.ctx.document, in.ctx) || !detail::admit_sdf_root(doc, in))
         return;
     if(const std::optional<detail::sdf_records> read = detail::read_sdf_model(doc.document_element(), in))
         deliver(*read, sink);

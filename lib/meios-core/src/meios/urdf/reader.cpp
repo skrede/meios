@@ -42,12 +42,12 @@ pugi::xml_node robot_root(pugi::xml_node document)
 }
 
 template <typename Sink>
-void emit_materials(pugi::xml_node robot, std::string_view text, const std::filesystem::path &file,
+void emit_materials(pugi::xml_node robot, const detail::line_index &lines, const std::filesystem::path &file,
                     parse_context &ctx, detail::material_table &table,
                     detail::extension_collector &collector, Sink &sink)
 {
     for(pugi::xml_node node : robot.children("material"))
-        if(std::optional<material<double>> mat = detail::extract_material(node, text, file, ctx))
+        if(std::optional<material<double>> mat = detail::extract_material(node, lines, file, ctx))
         {
             table.emplace(mat->name, *mat);
             sink.on_material(*mat);
@@ -70,14 +70,14 @@ void lift_inline_materials(link<double> &built, detail::material_table &table, S
 }
 
 template <typename Sink>
-void emit_links(pugi::xml_node robot, std::string_view text, const std::filesystem::path &file,
+void emit_links(pugi::xml_node robot, const detail::line_index &lines, const std::filesystem::path &file,
                 parse_context &ctx, detail::material_table &table,
                 detail::extension_collector &collector, Sink &sink)
 {
     for(pugi::xml_node node : robot.children("link"))
     {
         detail::kept_elements kept;
-        link<double> built = detail::extract_link(node, text, file, ctx, table, kept);
+        link<double> built = detail::extract_link(node, lines, file, ctx, table, kept);
         collector.collect_link(node, built, kept);
         lift_inline_materials(built, table, sink);
         sink.on_link(built);
@@ -92,26 +92,26 @@ std::optional<std::string> declared_version(pugi::xml_node robot)
 }
 
 template <typename Sink>
-void emit_joints(pugi::xml_node robot, std::string_view text, const std::filesystem::path &file,
+void emit_joints(pugi::xml_node robot, const detail::line_index &lines, const std::filesystem::path &file,
                  parse_context &ctx, detail::extension_collector &collector, Sink &sink)
 {
     for(pugi::xml_node node : robot.children("joint"))
-        if(std::optional<joint<double>> built = detail::extract_joint(node, text, file, ctx))
+        if(std::optional<joint<double>> built = detail::extract_joint(node, lines, file, ctx))
         {
             sink.on_joint(*built);
             collector.collect(node, extension_owner::joint, built->name, 0);
         }
 }
 
-void emit_robot(pugi::xml_node robot, std::string_view text, const std::filesystem::path &file, parse_context &ctx, erased_sink &sink)
+void emit_robot(pugi::xml_node robot, const detail::line_index &lines, const std::filesystem::path &file, parse_context &ctx, erased_sink &sink)
 {
     detail::material_table table;
-    detail::extension_collector collector(text, file, ctx.log);
+    detail::extension_collector collector(lines, file, ctx.log);
     collector.collect(robot, extension_owner::robot, {}, 0);
     sink.on_robot(robot_info{ std::string(robot.attribute("name").value()), declared_version(robot) });
-    emit_materials(robot, text, file, ctx, table, collector, sink);
-    emit_links(robot, text, file, ctx, table, collector, sink);
-    emit_joints(robot, text, file, ctx, collector, sink);
+    emit_materials(robot, lines, file, ctx, table, collector, sink);
+    emit_links(robot, lines, file, ctx, table, collector, sink);
+    emit_joints(robot, lines, file, ctx, collector, sink);
     for(const extension &item : collector.sorted())
         sink.on_extension(item);
     sink.finish();
@@ -135,11 +135,11 @@ bool document_admitted(std::string_view source, const pugi::xml_parse_result &pa
     return true;
 }
 
-bool origins_aligned(const pugi::xml_document &doc, std::string_view source, parse_context &context)
+bool origins_aligned(const pugi::xml_document &doc, const detail::line_index &lines, parse_context &context)
 {
     if(!context.origins || context.origins->get().align(doc))
         return true;
-    context.log.log(level::error, diagnostic_code::xacro_structural_error, detail::node_location(robot_root(doc), source, context.document),
+    context.log.log(level::error, diagnostic_code::xacro_structural_error, detail::node_location(robot_root(doc), lines, context.document),
                     "the asset references of the expanded document are not the ones recorded while expanding it, so the file each was written in is not known");
     return false;
 }
@@ -149,16 +149,19 @@ void read_document(std::string_view source, parse_context &context, erased_sink 
     pugi::xml_document doc;
     const unsigned flags = pugi::parse_default | pugi::parse_comments | pugi::parse_ws_pcdata;
     const pugi::xml_parse_result parsed = doc.load_buffer(source.data(), source.size(), flags);
-    if(!document_admitted(source, parsed, context) || !origins_aligned(doc, source, context))
+    if(!document_admitted(source, parsed, context))
+        return;
+    const detail::line_index lines(source);
+    if(!origins_aligned(doc, lines, context))
         return;
     const std::filesystem::path &file = context.document;
-    if(!detail::run_strictness(doc, source, file, context) && context.strict == strictness::fail)
+    if(!detail::run_strictness(doc, lines, file, context) && context.strict == strictness::fail)
         return;
-    if(!detail::check_expanded_names(doc, source, file, context))
+    if(!detail::check_expanded_names(doc, lines, file, context))
         return;
     const pugi::xml_node robot = robot_root(doc);
-    if(detail::check_identity(robot, source, file, context))
-        emit_robot(robot, source, file, context, sink);
+    if(detail::check_identity(robot, lines, file, context))
+        emit_robot(robot, lines, file, context, sink);
 }
 
 }

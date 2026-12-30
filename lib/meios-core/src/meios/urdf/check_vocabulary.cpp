@@ -97,7 +97,7 @@ const entry *lookup(std::string_view element)
     return nullptr;
 }
 
-void check_children(pugi::xml_node element, std::string_view text, const std::filesystem::path &file, parse_context &ctx, scope_cursor &scopes)
+void check_children(pugi::xml_node element, const line_index &lines, const std::filesystem::path &file, parse_context &ctx, scope_cursor &scopes)
 {
     for(pugi::xml_node child : element.children())
     {
@@ -108,11 +108,11 @@ void check_children(pugi::xml_node element, std::string_view text, const std::fi
             continue;
         const bool unnamed = kind == child_class::unbound || kind == child_class::malformed;
         ctx.log.log(level::warn, unnamed ? diagnostic_code::unbound_prefix : diagnostic_code::unknown_element,
-                    node_location(child, text, file), drop_message(element, child, kind));
+                    node_location(child, lines, file), drop_message(element, child, kind));
     }
 }
 
-void check_attributes(pugi::xml_node element, std::string_view text, const std::filesystem::path &file, parse_context &ctx, scope_cursor &scopes)
+void check_attributes(pugi::xml_node element, const line_index &lines, const std::filesystem::path &file, parse_context &ctx, scope_cursor &scopes)
 {
     for(pugi::xml_attribute attr : element.attributes())
     {
@@ -121,18 +121,18 @@ void check_attributes(pugi::xml_node element, std::string_view text, const std::
             continue;
         const bool unnamed = kind == attribute_class::unbound || kind == attribute_class::malformed;
         ctx.log.log(level::warn, unnamed ? diagnostic_code::unbound_prefix : diagnostic_code::unknown_attribute,
-                    node_location(element, text, file), drop_message(element, attr, kind));
+                    node_location(element, lines, file), drop_message(element, attr, kind));
     }
 }
 
-bool check_version(pugi::xml_node robot, std::string_view text, const std::filesystem::path &file,
+bool check_version(pugi::xml_node robot, const line_index &lines, const std::filesystem::path &file,
                    parse_context &ctx)
 {
     const pugi::xml_attribute declared = robot.attribute("version");
     if(!declared || declared.value() == supported_version)
         return true;
     bool ok = true;
-    report_structural(ctx, node_location(robot, text, file), diagnostic_code::unsupported_version,
+    report_structural(ctx, node_location(robot, lines, file), diagnostic_code::unsupported_version,
                       "robot declares version '" + std::string(declared.value())
                           + "', and this library implements only version "
                           + std::string(supported_version),
@@ -154,17 +154,17 @@ bool vocabulary_names(std::string_view element, std::string_view attribute)
     return known != nullptr && contains(known->attributes, attribute);
 }
 
-bool check_vocabulary(pugi::xml_node element, std::string_view text,
+bool check_vocabulary(pugi::xml_node element, const line_index &lines,
                       const std::filesystem::path &file, parse_context &ctx, scope_cursor &scopes)
 {
     if(lookup(element.name()) == nullptr)
         return true;
-    check_declarations(element, text, file, ctx);
-    check_attributes(element, text, file, ctx, scopes);
-    check_children(element, text, file, ctx, scopes);
+    check_declarations(element, lines, file, ctx);
+    check_attributes(element, lines, file, ctx, scopes);
+    check_children(element, lines, file, ctx, scopes);
     if(element.name() != std::string_view("robot"))
         return true;
-    return check_version(element, text, file, ctx);
+    return check_version(element, lines, file, ctx);
 }
 
 }
