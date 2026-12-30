@@ -10,7 +10,10 @@
 
 #include "meios/sink/detail/emit_on_success.h"
 
+#include "meios/io/served_reference.h"
+
 #include "meios/diagnostic/log_sink.h"
+#include "meios/diagnostic/capturing_log_sink.h"
 
 #include <filesystem>
 
@@ -23,6 +26,30 @@ load_summary load_sdf_into(const std::filesystem::path &path, const sdf_load_opt
 {
     return detail::emit_on_success(load_sdf(path, opts, log), sink, log);
 }
+
+// The stack is the caller's, built against this same capture and kept past the call; the deleted twin names that intent
+// and keeps refusing a temporary should the parameter ever be relaxed to const.
+template<typename Sink>
+    requires model_sink<Sink>
+load_summary load_sdf_into(const std::filesystem::path &path, const sdf_load_options &opts, source_stack &sources, Sink &sink, capturing_log_sink &log)
+{
+    return detail::emit_on_success(load_sdf(path, opts, sources, log), sink, log);
+}
+
+template<typename Sink>
+    requires model_sink<Sink>
+load_summary load_sdf_into(const std::filesystem::path &path, const sdf_load_options &opts, source_stack &&sources, Sink &sink, capturing_log_sink &log) = delete;
+
+template<typename Sink>
+    requires model_sink<Sink>
+load_summary load_sdf_into(const served_reference &document, const sdf_load_options &opts, source_stack &sources, Sink &sink, capturing_log_sink &log)
+{
+    return detail::emit_on_success(load_sdf(document, opts, sources, log), sink, log);
+}
+
+template<typename Sink>
+    requires model_sink<Sink>
+load_summary load_sdf_into(const served_reference &document, const sdf_load_options &opts, source_stack &&sources, Sink &sink, capturing_log_sink &log) = delete;
 
 template<typename Sink>
     requires model_sink<Sink>

@@ -53,6 +53,15 @@ struct link_sink
     }
 };
 
+bool refuses_absent_file()
+{
+    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load_sdf("absent.sdf");
+    if(loaded)
+        return false;
+    std::cout << "sdf-consumer: refused=" << meios::to_string(loaded.error().code) << std::endl;
+    return loaded.error().code == meios::diagnostic_code::cannot_open;
+}
+
 }
 
 int main()
@@ -63,5 +72,5 @@ int main()
     meios::basic_parser<meios::sdf_reader> parser(context);
     link_sink sink;
     parser.parse(text, sink);
-    return sink.read.empty() ? 1 : 0;
+    return !sink.read.empty() && refuses_absent_file() ? 0 : 1;
 }

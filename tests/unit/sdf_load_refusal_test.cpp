@@ -9,6 +9,7 @@
 #include <optional>
 #include <algorithm>
 #include <filesystem>
+#include <string_view>
 
 using meios::strictness;
 using meios::completeness;
@@ -43,6 +44,13 @@ void check_refused(const load_outcome &loaded, diagnostic_code code, const std::
     CHECK(loaded.error().loc.file == file);
     CHECK(loaded.error().loc.line > 0);
     CHECK(std::ranges::count(loaded.error().diagnostics, code, &meios::captured_diagnostic::code) == 1);
+}
+
+void check_message(const load_outcome &loaded, diagnostic_code code, std::string_view message)
+{
+    REQUIRE_FALSE(loaded.has_value());
+    CHECK(loaded.error().code == code);
+    CHECK(loaded.error().message == message);
 }
 
 void check_warned(const load_outcome &loaded, diagnostic_code code, completeness withdrawn)
@@ -154,4 +162,19 @@ TEST_CASE("text after the document refuses the load unless the options ask for l
     REQUIRE(quiet.has_value());
     CHECK(quiet->diagnostics.empty());
     CHECK(quiet->claims == (meios::all_claims & ~completeness::parsed));
+}
+
+TEST_CASE("a load of the other format is refused by a message that names its function, and any other root is not", "[sdf][load_sdf]")
+{
+    const include_tree::tree held;
+    const std::filesystem::path sdf   = written(held, in_model(bare_link));
+    const std::filesystem::path urdf  = held.write("arm.urdf", include_tree::robot("<link name=\"base\"/>"));
+    const std::filesystem::path other = held.write("arm.launch", "<launch/>");
+    REQUIRE(meios::load_sdf(sdf).has_value());
+    REQUIRE(meios::load_urdf(urdf).has_value());
+
+    check_message(meios::load_urdf(sdf), diagnostic_code::non_robot_root, "expected a <robot> root element, found <sdf>; load_sdf reads an SDF document");
+    check_message(meios::load_sdf(urdf), diagnostic_code::unexpected_root, "the root element is <robot>, and an SDF document has <sdf>; load_urdf reads a URDF document");
+    check_message(meios::load_urdf(other), diagnostic_code::non_robot_root, "expected a <robot> root element, found <launch>");
+    check_message(meios::load_sdf(other), diagnostic_code::unexpected_root, "the root element is <launch>, and an SDF document has <sdf>");
 }

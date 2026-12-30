@@ -13,7 +13,7 @@ foreach(source IN LISTS compile_fail_sources)
     endif()
     add_library(${stem} OBJECT EXCLUDE_FROM_ALL ${source})
     target_link_libraries(${stem} PRIVATE
-        meios::core meios::model meios::xacro meios::io meios::completion meios::urdf)
+        meios::core meios::model meios::xacro meios::io meios::completion meios::urdf meios::sdf)
     # One case here pins a declaration that lives in the core's private sources, which no linked
     # target puts on the include path. Given to every stem rather than to one: a case that cannot
     # find its header fails for the wrong reason and WILL_FAIL scores it green.

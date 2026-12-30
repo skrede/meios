@@ -63,12 +63,19 @@ not found each refuse the load. **`package_roots` names directories that hold pa
 them, so `model://arm/meshes/base.stl` is found below `/opt/gazebo/models` in the example. A relative reference
 starts at the directory of the document.
 
+Both functions also take a source stack of yours, with the `capturing_log_sink` that its sources report to. Use that for packages
+that are not directories on disk, or for a document that is not: in place of the path, a `meios::served_reference` names it by its
+package and its path in it. A relative mesh is then asked of the layer that served the document, and of no other. With a stack of
+yours, `package_roots` adds no source to it. **Keep the stack for as long as you use the model**, since a layer that holds bytes owns
+the files the model names; `load_sdf_into` does not compile with a temporary one. The engine guide shows
+[a whole program](engine-guide.md#loading-a-document-that-is-not-on-disk) with `load_urdf`, which takes the same arguments.
+
 The model has its [floating roots](#links-that-nothing-holds) and its topology, in which every tree has a root of its own. More
 than one root is no fault in SDF: nothing is reported for it and it costs no claim.
 
 ### Text that your program holds
 
-For text that is not in a file, call the parser with the text, a context and a sink. The context's `document` names the text in
+For text that is in no file and in no source, call the parser with the text, a context and a sink. The context's `document` names the text in
 diagnostics and is where relative mesh references start.
 
 <!-- meios:snippet name=read-sdf tu -->

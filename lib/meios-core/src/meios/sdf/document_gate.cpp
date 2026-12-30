@@ -44,6 +44,12 @@ bool admit_version(pugi::xml_node root, const sdf_input &in)
     return ok;
 }
 
+std::string refused_root(std::string_view name)
+{
+    const std::string found = "the root element is <" + std::string(name) + ">, and an SDF document has <sdf>";
+    return name == "robot" ? found + "; load_urdf reads a URDF document" : found;
+}
+
 }
 
 bool admit_sdf_root(pugi::xml_node document, const sdf_input &in)
@@ -52,7 +58,7 @@ bool admit_sdf_root(pugi::xml_node document, const sdf_input &in)
     if(root.name() == std::string_view("sdf"))
         return admit_version(root, in);
     bool ok = true;
-    report_structural(in.ctx, in.at(root), diagnostic_code::unexpected_root, "the root element is <" + std::string(root.name()) + ">, and an SDF document has <sdf>", ok);
+    report_structural(in.ctx, in.at(root), diagnostic_code::unexpected_root, refused_root(root.name()), ok);
     return ok;
 }
 

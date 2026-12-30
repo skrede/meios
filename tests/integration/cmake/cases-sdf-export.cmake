@@ -9,7 +9,7 @@ set(_sdf_export_build "-DFX_MEIOS_SOURCE_DIR=${meios_SOURCE_DIR}" -DFX_PARENT_IN
                       -DMEIOS_ROS_PACKAGE_SUPPORT=OFF -DMEIOS_YAML_SUPPORT=OFF)
 
 set(_sdf_export_headers "${CMAKE_INSTALL_INCLUDEDIR}/meios/sdf.h")
-foreach(_sdf_export_name IN ITEMS sdf_reader sdf_context plugin_policy)
+foreach(_sdf_export_name IN ITEMS sdf_reader sdf_context plugin_policy load load_into sdf_load_options)
     string(APPEND _sdf_export_headers
         ",${CMAKE_INSTALL_INCLUDEDIR}/meios/sdf/${_sdf_export_name}.h")
 endforeach()
@@ -24,7 +24,8 @@ string(CONCAT _sdf_export_interface
     "INTERFACE_LINK_LIBRARIES[ \t]+.meios::core.meios::model.meios::io.[\r\n]")
 
 string(JOIN "[ \t\r\n]+" _sdf_export_found meios-fixture: found meios=TRUE
-    "sdf=TRUE.*sdf-consumer:" link=base "mass=2[.]5.*sdf-consumer:" finished=TRUE)
+    "sdf=TRUE.*sdf-consumer:" link=base "mass=2[.]5.*sdf-consumer:" "finished=TRUE.*sdf-consumer:"
+    refused=cannot_open)
 meios_cmake_case(cmake_install_exports_sdf
     FIXTURE subproject
     DRIVER  meios_subproject_case.cmake

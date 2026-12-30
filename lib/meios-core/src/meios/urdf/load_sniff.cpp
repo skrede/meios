@@ -31,6 +31,12 @@ bool declares_xacro(pugi::xml_node root)
     return std::ranges::any_of(root.attributes(), [](pugi::xml_attribute attr) { return std::string_view(attr.name()) == "xmlns:xacro"; });
 }
 
+std::string refused_root(std::string_view name)
+{
+    const std::string found = "expected a <robot> root element, found <" + std::string(name) + ">";
+    return name == "sdf" ? found + "; load_sdf reads an SDF document" : found;
+}
+
 }
 
 sniff_result sniff_robot(std::string_view bytes, const std::filesystem::path &path)
@@ -42,7 +48,7 @@ sniff_result sniff_robot(std::string_view bytes, const std::filesystem::path &pa
         return {load_error{offset_location(bytes, parsed.offset, path), std::string("urdf parse error: ") + parsed.description(), diagnostic_code::xml_parse_error}, false};
     const pugi::xml_node root = first_element(probe);
     if(std::string_view(root.name()) != "robot")
-        return {load_error{node_location(root, bytes, path), "expected a <robot> root element, found <" + std::string(root.name()) + ">", diagnostic_code::non_robot_root}, false};
+        return {load_error{node_location(root, bytes, path), refused_root(root.name()), diagnostic_code::non_robot_root}, false};
     return {std::nullopt, declares_xacro(root)};
 }
 
