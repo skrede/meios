@@ -1,58 +1,27 @@
+#include "record_lines.h"
+
 #include <meios/sdf.h>
 
 #include <meios/io/source_stack.h>
 
 #include <meios/diagnostic/capturing_log_sink.h>
 
-#include <array>
 #include <string>
 #include <cstddef>
-#include <cstdint>
 #include <fstream>
-#include <sstream>
 #include <iostream>
 #include <iterator>
-#include <string_view>
 
 namespace
 {
-
-// Leaves printable ASCII alone, so that a name can end neither a field nor a line on any system.
-std::string escaped(std::string_view name)
-{
-    constexpr std::string_view digits = "0123456789ABCDEF";
-    std::string out;
-    for(const char one : name)
-    {
-        const auto byte = static_cast<std::uint8_t>(one);
-        if(byte >= 0x20 && byte < 0x7F && byte != '%')
-            out += one;
-        else
-            out.append({'%', digits[byte >> 4], digits[byte & 0x0F]});
-    }
-    return out;
-}
-
-std::string_view spelled(meios::joint_kind kind)
-{
-    constexpr std::array<std::string_view, 7> names{"fixed", "revolute", "continuous", "prismatic", "floating", "planar", "ball"};
-    return names.at(static_cast<std::size_t>(kind));
-}
-
-std::string_view spelled(meios::frame_kind kind)
-{
-    constexpr std::array<std::string_view, 4> names{"model", "link", "joint", "explicit_frame"};
-    return names.at(static_cast<std::size_t>(kind));
-}
 
 class record_printer
 {
 public:
     record_printer()
             : complete(false)
-            , m_out()
+            , m_lines()
     {
-        m_out.precision(17);
     }
 
     bool complete;
@@ -67,29 +36,34 @@ public:
 
     void on_link(const meios::link<double> &node)
     {
-        line("link", escaped(node.name), node.body ? "body" : "-");
+        m_lines.line("link", escaped(node.name), node.body ? "body" : "-");
         for(std::size_t at = 0; at < node.visuals.size(); ++at)
-            placed(node.visuals[at].origin, "visual", escaped(node.name), at);
+            m_lines.placed(node.visuals[at].origin, "visual", escaped(node.name), at);
         for(std::size_t at = 0; at < node.collisions.size(); ++at)
-            placed(node.collisions[at].origin, "collision", escaped(node.name), at);
+            m_lines.placed(node.collisions[at].origin, "collision", escaped(node.name), at);
         if(node.body)
-            placed(node.body->origin, "inertial", escaped(node.name), 0);
+            m_lines.placed(node.body->origin, "inertial", escaped(node.name), 0);
     }
 
     void on_joint(const meios::joint<double> &edge)
     {
-        m_out << "joint\t" << escaped(edge.name) << '\t' << spelled(edge.kind) << '\t' << escaped(edge.parent) << '\t' << escaped(edge.child);
-        numbers(edge.origin);
-        numbers(edge.axis);
-        edge.limits ? fields(edge.limits->lower, edge.limits->upper, edge.limits->effort, edge.limits->velocity) : fields('-', '-', '-', '-');
-        edge.dyn ? fields(edge.dyn->damping, edge.dyn->friction, edge.dyn->spring_stiffness, edge.dyn->spring_reference) : fields('-', '-', '-', '-');
-        edge.couple ? fields(escaped(edge.couple->joint), edge.couple->multiplier, edge.couple->offset) : fields('-', '-', '-');
-        m_out << '\n';
+        m_lines.begin("joint", escaped(edge.name), spelled(edge.kind), escaped(edge.parent), escaped(edge.child));
+        m_lines.numbers(edge.origin);
+        m_lines.numbers(edge.axis);
+        edge.limits ? m_lines.fields(edge.limits->lower, edge.limits->upper, edge.limits->effort, edge.limits->velocity) : m_lines.fields('-', '-', '-', '-');
+        edge.dyn ? m_lines.fields(edge.dyn->damping, edge.dyn->friction, edge.dyn->spring_stiffness, edge.dyn->spring_reference) : m_lines.fields('-', '-', '-', '-');
+        edge.couple ? m_lines.fields(escaped(edge.couple->joint), edge.couple->multiplier, edge.couple->offset) : m_lines.fields('-', '-', '-');
+        m_lines.end();
     }
 
     void on_frame(const meios::frame<double> &item)
     {
-        placed(item.offset, "frame", escaped(item.name), spelled(item.kind), escaped(item.body));
+        m_lines.placed(item.offset, "frame", escaped(item.name), spelled(item.kind), escaped(item.body));
+    }
+
+    void on_floating_root(const meios::floating_root<double> &item)
+    {
+        m_lines.placed(item.initial, "floating_root", escaped(item.link));
     }
 
     void finish()
@@ -99,45 +73,11 @@ public:
 
     std::string text() const
     {
-        return m_out.str();
+        return m_lines.text();
     }
 
 private:
-    std::ostringstream m_out;
-
-    template<typename... Fields>
-    void fields(const Fields &...each)
-    {
-        ((m_out << '\t' << each), ...);
-    }
-
-    void numbers(const meios::vector3<double> &v)
-    {
-        fields(v.x, v.y, v.z);
-    }
-
-    void numbers(const meios::transform<double> &one)
-    {
-        numbers(one.translation);
-        fields(one.rotation.roll, one.rotation.pitch, one.rotation.yaw);
-    }
-
-    template<typename... Fields>
-    void line(std::string_view kind, const Fields &...each)
-    {
-        m_out << kind;
-        fields(each...);
-        m_out << '\n';
-    }
-
-    template<typename... Fields>
-    void placed(const meios::transform<double> &origin, std::string_view kind, const Fields &...each)
-    {
-        m_out << kind;
-        fields(each...);
-        numbers(origin);
-        m_out << '\n';
-    }
+    record_lines m_lines;
 };
 
 int print(const record_printer &sink, const meios::capturing_log_sink &log)

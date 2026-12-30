@@ -17,6 +17,7 @@ FIELDS = {
     "inertial": (str, int, PLACE),
     "joint": (str, str, str, str, PLACE, *(float,) * 3, *(float,) * 8, str, float, float),
     "frame": (str, str, str, PLACE),
+    "floating_root": (str, PLACE),
 }
 
 
@@ -100,10 +101,22 @@ def link_quantities(name, body, tree, frames):
     return found
 
 
+def root_quantities(records, links):
+    found = {}
+    for name, place in (values for kind, values in records if kind == "floating_root"):
+        label = "floating root " + name
+        if name not in links:
+            fail("the records have the {!r}, which is no link", label)
+        if label + " position" in found:
+            fail("the records have the {!r} twice", label)
+        found.update(placed(label, place))
+    return found
+
+
 def quantities(records):
     tree = trees(records)
     frames = {values[0]: values[3] for kind, values in records if kind == "frame"}
-    found = {}
+    found = root_quantities(records, tree.links)
     for kind, (name, *values) in records:
         if kind == "link":
             found.update(link_quantities(name, values[0], tree, frames))
@@ -113,7 +126,7 @@ def quantities(records):
         elif kind == "frame":
             found.update({"frame {} kind".format(name): values[0], "frame {} body".format(name): values[1]})
             found.update(placed("frame " + name, placement.composed(tree.place(values[1]), values[2])))
-        else:
+        elif kind != "floating_root":
             label = "inertial " + name if kind == "inertial" else "{} {} {}".format(kind, name, values[0])
             found.update(placed(label, placement.composed(tree.place(name), values[1])))
     return found

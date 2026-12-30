@@ -25,15 +25,17 @@ REPO = HERE.parents[2]
 DUMP = REPO / "build" / "dev" / "tests" / "sdf_record_dump"
 KNOWN = HERE / "expected_differences.tsv"
 CASES = HERE / "cases"
-PROFILE = REPO / "tests" / "fixtures" / "sdf" / "profile"
+FIXTURES = REPO / "tests" / "fixtures" / "sdf"
+PROFILE = FIXTURES / "profile"
+SIMULATED = FIXTURES / "bb8"
 # The documents of the profile on poses, frames and joints.
 STEMS = ("pose_", "visual_pose_", "collision_pose_", "inertial_pose_", "model_pose", "canonical_link", "frame", "joint",
-         "two_free_links", "link_named_like_model")
+         "two_free_links", "free_link", "link_named_like_model")
 
 
 def committed():
     found = []
-    for folder, stem in ((CASES, ""), *((PROFILE, stem) for stem in STEMS)):
+    for folder, stem in ((CASES, ""), (SIMULATED, ""), *((PROFILE, stem) for stem in STEMS)):
         held = sorted(folder.glob(stem + "*.sdf"))
         if not held:
             fail("{} holds no document that begins with {!r}", folder, stem)

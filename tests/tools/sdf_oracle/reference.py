@@ -56,12 +56,15 @@ class trees:
             fail("libsdformat has a loop at the link {!r}", link)
         return link
 
+    def in_world(self, item):
+        return placement.composed(place_of(self.model.raw_pose()), place_of(item.semantic_pose().resolve("__model__")))
+
     # The library has no link for the world, so a tree that hangs from it goes through the pose of the model.
     def place(self, item, link):
         root = self.root(link)
         if root != "world":
             return place_of(item.semantic_pose().resolve(root))
-        return placement.composed(place_of(self.model.raw_pose()), place_of(item.semantic_pose().resolve("__model__")))
+        return self.in_world(item)
 
     def model_frame(self, link):
         root = self.root(link)
@@ -133,6 +136,8 @@ def quantities(held):
     for link in each(model, "link"):
         found.update(link_quantities(link, tree))
         found.update(frame_quantities(link.name(), "link", link.name(), tree.place(link, link.name())))
+        if tree.root(link.name()) == link.name():
+            found.update(placed("floating root " + link.name(), tree.in_world(link)))
     for joint in each(model, "joint"):
         body = joint.resolve_child_link()
         found.update(joint_quantities(joint, tree))

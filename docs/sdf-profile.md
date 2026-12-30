@@ -893,8 +893,8 @@ each gives an `unknown_element` warning. The element is delivered whole all the 
 libsdformat is the reference implementation. This compares with its sources at the commit above, for a file loaded
 with the default settings. It writes its warnings to the console and does not return them with the errors.
 
-A CI job also compares what the two make of the joints, frames and poses of hand-written, generated and public models. A
-difference it finds is judged by the specification, and meios is not changed merely to agree.
+A CI job also compares what the two make of the joints, frames, poses and floating roots of hand-written, generated and public
+models. A difference it finds is judged by the specification, and meios is not changed merely to agree.
 
 | Subject | libsdformat | meios |
 |---|---|---|
@@ -924,6 +924,7 @@ difference it finds is judged by the specification, and meios is not changed mer
 | Named frames | read and checked; a pose is resolved when you ask for it | the same, and resolved in `body` and `offset` |
 | `relative_to` | read, and resolved when you ask for it | resolved in `origin` and `offset` |
 | The pose of a model or a link | read, and composed with others when you ask for it | arrives as written in its frame record, and composed in a floating root or a joint on the world |
+| Poses that together lead to a place too far away for a number | read | refused |
 | A `canonical_link` that names something else than a link | read, if it is a frame of the model | refused |
 | The pose of an inertial, visual or collision | read | the same, and resolved in `origin` |
 | A quaternion that is not of unit length | used as written, which can misplace what is resolved through it | normalized for `origin` |
