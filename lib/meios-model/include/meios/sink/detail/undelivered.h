@@ -83,8 +83,11 @@ inline void report_undelivered(log_sink &log, const undelivered_count &count)
 template <typename Sink>
 bool ready_for_loops(const Sink &sink)
 {
-    if constexpr(requires { { sink.accepts_loops() } -> std::convertible_to<bool>; })
+    if constexpr(requires(Sink &any) { any.accepts_loops(); })
+    {
+        static_assert(requires { { sink.accepts_loops() } -> std::convertible_to<bool>; }, "accepts_loops has to be const and return bool");
         return takes_loops<Sink> && sink.accepts_loops();
+    }
     else
         return takes_loops<Sink>;
 }

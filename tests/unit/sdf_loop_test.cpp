@@ -52,7 +52,7 @@ TEST_CASE("a joint of each type closes a loop of its kind, and stays the joint t
     {
         CAPTURE(type);
         const bool moves      = type != "fixed" && type != "ball";
-        const sdf_reading out = read_sdf(in_model(link("a") + link("b") + on_one_line("ab", "a", "b") + on_one_line("brace", "a", "b", type, moves ? moved : pose)));
+        const sdf_reading out = read_sdf(in_model(link_text("a") + link_text("b") + on_one_line("ab", "a", "b") + on_one_line("brace", "a", "b", type, moves ? moved : pose)));
         REQUIRE(cut_of(out) == cut{{"brace"}, {"a"}});
         const meios::joint<double> &closing         = out.sink.joints.back();
         const meios::loop_constraint<double> &found = out.sink.loops.front();
@@ -67,7 +67,7 @@ TEST_CASE("a joint of each type closes a loop of its kind, and stays the joint t
 
 TEST_CASE("the two offsets of a loop lead to one place from links that are turned", "[sdf][loop]")
 {
-    const std::string links = link("a", "<pose>1 0 0 0 0 0</pose>") + link("b", "<pose degrees=\"true\">0 2 0 0 0 90</pose>") + link("c", "<pose degrees=\"true\">0 0 3 90 0 0</pose>");
+    const std::string links = link_text("a", "<pose>1 0 0 0 0 0</pose>") + link_text("b", "<pose degrees=\"true\">0 2 0 0 0 90</pose>") + link_text("c", "<pose degrees=\"true\">0 0 3 90 0 0</pose>");
     const std::string tree  = on_one_line("ab", "a", "b") + on_one_line("ac", "a", "c", "fixed", "<pose>0 0 1 0 0 0</pose>");
     const sdf_reading out   = read_sdf(in_model(links + tree + on_one_line("bc", "b", "c", "fixed", "<pose degrees=\"true\">1 0 0 90 0 0</pose>")));
     REQUIRE(cut_of(out) == cut{{"bc"}, {"a"}});
@@ -137,7 +137,7 @@ TEST_CASE("many joints that wait for the last one to join their links all close 
     for(const std::string from : {"hub", "late"})
         for(std::size_t at = 0; at < many; ++at)
             joints += on_one_line(from + std::to_string(at), from, "x" + std::to_string(at));
-    const sdf_reading out = read_sdf(in_model(link("hub") + link("late") + numbered("x", many) + joints + on_one_line("last", "hub", "late")));
+    const sdf_reading out = read_sdf(in_model(link_text("hub") + link_text("late") + numbered("x", many) + joints + on_one_line("last", "hub", "late")));
     const cut found       = cut_of(out);
     CHECK(found.floating == names{"hub"});
     REQUIRE(found.closing.size() == many);
@@ -166,7 +166,7 @@ TEST_CASE("each of many joints that enter a long ring late is told how to cut it
         ring += on_one_line("to_" + held, "x" + std::to_string(at), held);
         late += held == "x0" ? "" : on_one_line("late_" + held, "late", held);
     }
-    const sdf_reading out = read_sdf(in_model(numbered("x", many) + link("late") + ring + late));
+    const sdf_reading out = read_sdf(in_model(numbered("x", many) + link_text("late") + ring + late));
     CHECK(out.sink.calls.empty());
     CHECK(coded(out, diagnostic_code::multiple_parents, cut_there + "; to cut the ring of joints through <link name='x") == many - 1);
     REQUIRE(out.records.size() == many - 1);

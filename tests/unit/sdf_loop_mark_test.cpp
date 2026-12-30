@@ -54,7 +54,7 @@ void check_dishonored(const std::string &text, const std::string &joint)
 
 std::string valued(const std::string &value, const std::string &type = "fixed")
 {
-    return in_model(link("a") + link("b") + on_one_line("ab", "a", "b", type, "\n<physics><simbody>\n<must_be_loop_joint>" + value + "</must_be_loop_joint></simbody></physics>") +
+    return in_model(link_text("a") + link_text("b") + on_one_line("ab", "a", "b", type, "\n<physics><simbody>\n<must_be_loop_joint>" + value + "</must_be_loop_joint></simbody></physics>") +
                     on_one_line("ab2", "a", "b"));
 }
 
@@ -102,7 +102,7 @@ TEST_CASE("a refused document has no word on a mark without effect", "[sdf][loop
     const sdf_reading parents = read_sdf(with_marks(joined("ab cb cd"), {"cd"}));
     CHECK((parents.records.size() == 1 && coded(parents, diagnostic_code::multiple_parents) == 1));
     const std::string far  = "<pose>1e308 0 0 0 0 0</pose>";
-    const sdf_reading away = read_sdf(with_marks(in_model(far + link("a") + link("b", far) + on_one_line("ab", "a", "b") + on_one_line("wa", "world", "b", "fixed", far)), {"ab"}));
+    const sdf_reading away = read_sdf(with_marks(in_model(far + link_text("a") + link_text("b", far) + on_one_line("ab", "a", "b") + on_one_line("wa", "world", "b", "fixed", far)), {"ab"}));
     CHECK(away.sink.calls.empty());
     CHECK(away.errors > 0);
     CHECK(coded(away, diagnostic_code::extension_ignored) == 0);
@@ -174,7 +174,7 @@ TEST_CASE("each of many marks that cannot be honored is refused at its line", "[
         const std::string held = "x" + std::to_string(at);
         joints += on_one_line("from_" + held, held, "z") + '\n' + on_one_line("to_" + held, "hub", held, "fixed", loop_mark);
     }
-    const sdf_reading out = read_sdf(in_model(link("hub") + link("z") + numbered("x", many) + joints));
+    const sdf_reading out = read_sdf(in_model(link_text("hub") + link_text("z") + numbered("x", many) + joints));
     CHECK(out.sink.calls.empty());
     CHECK(coded(out, diagnostic_code::link_on_cycle, "cannot be honored together") == many);
     std::vector<std::int32_t> expected(many);

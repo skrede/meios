@@ -21,7 +21,7 @@ using names = std::vector<std::string>;
 // So many links or joints that work which grows with their square does not end within the time limit of a test.
 constexpr std::size_t many = 100000;
 
-inline std::string link(const std::string &name, const std::string &body = {})
+inline std::string link_text(const std::string &name, const std::string &body = {})
 {
     return "<link name=\"" + name + "\">" + body + "</link>";
 }
@@ -35,7 +35,7 @@ inline std::string numbered(const std::string &letter, std::size_t count)
 {
     std::string out;
     for(std::size_t at = 0; at < count; ++at)
-        out += link(letter + std::to_string(at));
+        out += link_text(letter + std::to_string(at));
     return out;
 }
 
@@ -51,7 +51,7 @@ inline std::string joined(const std::string &words, const std::string &posed = {
     for(std::string word; in >> word;)
     {
         for(const char letter : {word[0], word[1]})
-            links += met.insert(letter).second ? link(named(letter)) : "";
+            links += met.insert(letter).second ? link_text(named(letter)) : "";
         joints += '\n' + on_one_line(word, named(word[0]), named(word[1]));
     }
     return in_model(posed + links + joints);

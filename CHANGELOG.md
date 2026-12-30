@@ -394,8 +394,9 @@ changes onwards to a stable `v1.0.0` release.
   `on_extension`, `on_floating_root` and `on_loop`, which a class deriving from it must implement, and `sink_adapter`
   takes a `log_sink` beside the sink, which receives the undelivered-data records. `erased_sink` also gains the pure
   virtual `accepts_loops`: a class that wraps another sink hands on its answer, and one that takes loops itself returns
-  `true`. The SDF reader, `replay_model` and `replay` ask it before their first call. A `sink_adapter` driven by hand that is given a loop its sink
-  cannot take reports it as an error before `finish`.
+  `true`. The SDF reader, `replay_model` and `replay` ask it before their first call. They also ask any other sink that has
+  a member `bool accepts_loops() const`; one that is not `const`, or returns something else, does not compile. A
+  `sink_adapter` driven by hand that is given a loop its sink cannot take reports it as an error before `finish`.
 - `load_urdf_into`, `flatten` and `bundle` replay the model through `replay_model`, so they share its order and report
   what a sink cannot take: `load_urdf_into` logs each `undelivered_data` record to the log you pass and appends it to
   `load_summary::diagnostics`, also when no log is passed; `flatten` and `bundle` log it to their log. The URDF writer

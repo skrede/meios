@@ -52,7 +52,7 @@ std::vector<std::int32_t> second_parents(const std::string &words)
 
 TEST_CASE("a link measured in the joint that holds it is a cycle, reported where its last member stands", "[sdf][joint_graph]")
 {
-    const std::string arm = link("arm", pose_in("elbow"));
+    const std::string arm = link_text("arm", pose_in("elbow"));
     check_refused(in_model(base + arm + joint("elbow", "base", "arm")), diagnostic_code::frame_cycle,
                   "<child> of <joint name='elbow'> is refused: 'elbow' is measured in itself, by way of 'arm'");
     const std::string turned = in_model(base + "<joint name=\"elbow\" type=\"fixed\"><parent>base</parent><child>arm</child></joint>\n" + arm);
@@ -62,7 +62,7 @@ TEST_CASE("a link measured in the joint that holds it is a cycle, reported where
 
 TEST_CASE("a frame that is measured in the joint it is the child of is a cycle", "[sdf][joint_graph]")
 {
-    const std::string both     = base + link("arm");
+    const std::string both     = base + link_text("arm");
     const std::string measured = tool("arm", pose_in("elbow"));
     check_refused(in_model(both + measured + joint("elbow", "base", "tool")), diagnostic_code::frame_cycle, "'elbow' is measured in itself, by way of 'tool'");
     check_refused(in_model(both + on_one_line("elbow", "base", "tool") + "\n" + measured), diagnostic_code::frame_cycle, "'tool' is measured in itself, by way of 'elbow'");
@@ -70,7 +70,7 @@ TEST_CASE("a frame that is measured in the joint it is the child of is a cycle",
 
 TEST_CASE("a frame that is attached to the joint it is the child of is a cycle", "[sdf][joint_graph]")
 {
-    const std::string both = base + link("arm");
+    const std::string both = base + link_text("arm");
     const std::string held = tool("elbow", pose_in("arm"));
     check_refused(in_model(both + held + joint("elbow", "base", "tool")), diagnostic_code::frame_cycle, "<child> of <joint name='elbow'> is refused: 'elbow' is attached to itself");
     check_refused(in_model(both + on_one_line("elbow", "base", "tool") + "\n" + held), diagnostic_code::frame_cycle, "'attached_to' on <frame name='tool'> is refused: 'tool'");
@@ -85,7 +85,7 @@ TEST_CASE("joints that are the children of each other, or of themselves, are one
 
 TEST_CASE("a joint measured elsewhere may hold the link that is measured in it", "[sdf][joint_graph]")
 {
-    const sdf_reading out = read_sdf(in_model(base + link("arm", pose_in("elbow")) + joint("elbow", "base", "arm", pose_in("base"))));
+    const sdf_reading out = read_sdf(in_model(base + link_text("arm", pose_in("elbow")) + joint("elbow", "base", "arm", pose_in("base"))));
     CHECK(out.records.empty());
     REQUIRE(out.sink.joints.size() == 1);
     CHECK(out.sink.joints.front().origin.translation.x == 1.0);
@@ -100,14 +100,14 @@ TEST_CASE("the last joint of a loop closes it", "[sdf][joint_graph]")
 
 TEST_CASE("a refused second parent withdraws the claim to a valid topology and no other", "[sdf][joint_graph]")
 {
-    const sdf_reading out = read_sdf(in_model(link("a") + link("b") + link("c") + on_one_line("ab", "a", "b") + on_one_line("cb", "c", "b")));
+    const sdf_reading out = read_sdf(in_model(link_text("a") + link_text("b") + link_text("c") + on_one_line("ab", "a", "b") + on_one_line("cb", "c", "b")));
     CHECK(coded(out, diagnostic_code::multiple_parents) == 1);
     CHECK(out.claims == (meios::all_claims & ~meios::completeness::topology_valid));
 }
 
 TEST_CASE("a second parent of a link is refused at the later joint", "[sdf][joint_graph]")
 {
-    const std::string links = link("a") + link("b") + link("c");
+    const std::string links = link_text("a") + link_text("b") + link_text("c");
     const std::string text  = in_model(links + on_one_line("ab", "a", "b") + "\n" + on_one_line("cb", "c", "b"));
     check_refused(text, diagnostic_code::multiple_parents, "<joint name='cb'> holds <link name='b'>, which <joint name='ab'> holds already, and closes no loop");
 }
@@ -121,7 +121,7 @@ TEST_CASE("a refused joint is no reason to refuse a later one", "[sdf][joint_gra
 
 TEST_CASE("a joint with both ends on one link is refused", "[sdf][joint_graph]")
 {
-    const std::string start = base + link("arm") + tool("arm") + "\n";
+    const std::string start = base + link_text("arm") + tool("arm") + "\n";
     for(const std::string parent : {"arm", "tool", "elbow"})
         for(const std::string child : {"arm", "tool"})
             check_refused(in_model(start + on_one_line("elbow", parent, child)), diagnostic_code::unsupported_construct, "<joint name='elbow'> has both ends on <link name='arm'>");
@@ -133,7 +133,7 @@ TEST_CASE("a chain of many joints is followed to its end, for each joint that ha
     std::string joints;
     for(std::size_t at = 0; at < many; ++at)
     {
-        links += link("n" + std::to_string(at));
+        links += link_text("n" + std::to_string(at));
         const std::size_t from = many / 2 - at - 1;
         joints += at < many / 2 ? holding(from, from) : holding(many / 2, at);
     }
@@ -151,7 +151,7 @@ TEST_CASE("the joint that closes a long loop is the only one that closes any", "
     std::string joints;
     for(std::size_t at = 0; at < many; ++at)
     {
-        links += link("n" + std::to_string(at));
+        links += link_text("n" + std::to_string(at));
         joints += holding(at, at);
     }
     const cut found = cut_of(read_sdf(in_model(links + joints + on_one_line("last", "n99999", "base"))));

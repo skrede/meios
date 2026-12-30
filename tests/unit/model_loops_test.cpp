@@ -63,7 +63,6 @@ void check_refused(const meios::model<double> &robot, const std::string &record)
 const notes tree_calls{"robot rig", "link a", "link b", "link c", "joint ab", "joint bc", "finish"};
 const notes closed_calls{"robot rig", "link a", "link b", "link c", "joint ab", "joint bc", "closing joint ac"};
 
-
 }
 
 TEMPLATE_TEST_CASE("a replay of a model with a loop refuses a sink without on_loop before its first call", "[model][loop]", plain_sink, misspelled_sink)
