@@ -1,0 +1,40 @@
+<sdf version="1.12">
+  <model name="floating_roots">
+    <pose>1 2 0.1 0 0 0</pose>
+    <link name="base">
+      <pose degrees="true">0 0 0.2 0 0 90</pose>
+    </link>
+    <link name="arm"/>
+    <link name="hand"/>
+    <link name="cart">
+      <pose>-4 0.5 0 0 0 0</pose>
+    </link>
+    <link name="pedestal"/>
+    <link name="lamp"/>
+    <joint name="shoulder" type="revolute">
+      <parent>base</parent>
+      <child>arm</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <limit>
+          <lower>-1.5</lower>
+          <upper>1.5</upper>
+          <effort>20</effort>
+          <velocity>2</velocity>
+        </limit>
+      </axis>
+    </joint>
+    <joint name="wrist" type="fixed">
+      <parent>arm</parent>
+      <child>hand</child>
+    </joint>
+    <joint name="anchor" type="fixed">
+      <parent>world</parent>
+      <child>pedestal</child>
+    </joint>
+    <joint name="neck" type="fixed">
+      <parent>pedestal</parent>
+      <child>lamp</child>
+    </joint>
+  </model>
+</sdf>

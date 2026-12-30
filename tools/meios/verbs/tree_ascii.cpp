@@ -9,6 +9,8 @@
 #include <cstddef>
 #include <sstream>
 #include <ostream>
+#include <string_view>
+#include <unordered_set>
 
 namespace meios::cli
 {
@@ -42,12 +44,14 @@ void render_edge(std::ostream &out, const model<double> &robot, const child_map 
 std::string render_ascii(const model<double> &robot, const child_map &children,
                          const std::vector<std::size_t> &roots)
 {
+    const std::unordered_set<std::string_view> floating = floating_links(robot);
     std::ostringstream out;
     if(roots.size() > 1)
         out << "# " << roots.size() << " roots\n";
     for(const std::size_t root : roots)
     {
-        out << escape_ascii(robot.links[root].name) << '\n';
+        const std::string &name = robot.links[root].name;
+        out << escape_ascii(name) << (floating.contains(name) ? floating_mark : "") << '\n';
         render_subtree(out, robot, children, root, "");
     }
     return out.str();

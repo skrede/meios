@@ -9,6 +9,7 @@
 #include <sstream>
 #include <ostream>
 #include <string_view>
+#include <unordered_set>
 
 namespace meios::cli
 {
@@ -19,6 +20,15 @@ namespace
 bool is_movable(joint_kind kind)
 {
     return motion_dimension(kind) > 0;
+}
+
+void write_node(std::ostream &out, const std::string &name, bool floating)
+{
+    const std::string shown = escape_dot(name);
+    out << "  \"" << shown << '"';
+    if(floating)
+        out << " [label=\"" << shown << floating_mark << "\"]";
+    out << ";\n";
 }
 
 void write_edge(std::ostream &out, const joint<double> &edge)
@@ -33,10 +43,11 @@ void write_edge(std::ostream &out, const joint<double> &edge)
 
 std::string render_dot(const model<double> &robot)
 {
+    const std::unordered_set<std::string_view> floating = floating_links(robot);
     std::ostringstream out;
     out << "digraph robot {\n";
     for(const link<double> &node : robot.links)
-        out << "  \"" << escape_dot(node.name) << "\";\n";
+        write_node(out, node.name, floating.contains(node.name));
     for(const joint<double> &edge : robot.joints)
         write_edge(out, edge);
     out << "}\n";

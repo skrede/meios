@@ -9,6 +9,7 @@
 #include <vector>
 #include <cstddef>
 #include <string_view>
+#include <unordered_set>
 
 namespace meios::cli
 {
@@ -27,6 +28,11 @@ std::string_view joint_kind_label(joint_kind kind);
 child_map build_children(const model<double> &robot, const std::vector<int> &parent_of);
 
 std::vector<std::size_t> roots_of(const std::vector<int> &parent_of);
+
+inline constexpr std::string_view floating_mark = " (floating)";
+
+// Views into the model. A root that floats is known by its record, never by the shape of the tree.
+std::unordered_set<std::string_view> floating_links(const model<double> &robot);
 
 std::string render_ascii(const model<double> &robot, const child_map &children,
                          const std::vector<std::size_t> &roots);

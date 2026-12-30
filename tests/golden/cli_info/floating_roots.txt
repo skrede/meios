@@ -1,0 +1,10 @@
+name: floating_roots
+links: 7
+joints: 4
+materials: 0
+total_dof: 1
+independent_dof: 1
+joint.fixed: 3
+joint.revolute: 1
+floating_root: base at 1.0 2.0 0.30000000000000004 rpy 0.0 -0.0 1.5707963267948966
+floating_root: cart at -3.0 2.5 0.1 rpy 0.0 -0.0 0.0

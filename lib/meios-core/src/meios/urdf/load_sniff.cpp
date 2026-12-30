@@ -1,5 +1,7 @@
 #include "load_sniff.h"
 
+#include "meios/load/root_element.h"
+
 #include "meios/detail/text_location.h"
 
 #include "meios/diagnostic/diagnostic_code.h"
@@ -17,14 +19,6 @@ namespace meios::detail
 
 namespace
 {
-
-pugi::xml_node first_element(const pugi::xml_node &document)
-{
-    for(pugi::xml_node child : document.children())
-        if(child.type() == pugi::node_element)
-            return child;
-    return {};
-}
 
 bool declares_xacro(pugi::xml_node root)
 {

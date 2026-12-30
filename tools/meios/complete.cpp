@@ -1,8 +1,11 @@
 #include "complete.h"
 #include "verbs/verbs.h"
 #include "verbs/label_escape.h"
+#include "verbs/document_format.h"
 
 #include "meios/completion/command_table.h"
+
+#include "meios/sdf/load.h"
 
 #include "meios/urdf/load.h"
 
@@ -74,15 +77,21 @@ int emit(const std::vector<std::string> &candidates, std::string_view directive)
     return 0;
 }
 
-model<double> quiet_load(const std::string &model_path)
+// Completion has no channel to report on, and under the library's refusing default an unresolved mesh would leave it
+// offering no link names at all.
+template<typename Options>
+Options quiet_options()
+{
+    Options opts;
+    opts.on_missing = missing_asset::warn;
+    return opts;
+}
+
+model<double> quiet_load(const std::filesystem::path &path)
 {
     log_sink quiet;
-    urdf_load_options opts;
-    // Completion has no channel to report on, and under the library's refusing default an unresolved mesh
-    // would leave it offering no link names at all.
-    opts.on_missing = missing_asset::warn;
-    const expected<load_result, load_error> loaded =
-        load_urdf(std::filesystem::path(model_path), opts, quiet);
+    const expected<load_result, load_error> loaded = format_of(path) == document_format::sdf ? load_sdf(path, quiet_options<sdf_load_options>(), quiet)
+                                                                                             : load_urdf(path, quiet_options<urdf_load_options>(), quiet);
     return loaded ? loaded->robot : model<double>{};
 }
 

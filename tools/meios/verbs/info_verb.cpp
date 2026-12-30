@@ -1,9 +1,10 @@
 #include "verbs.h"
 #include "joint_dof.h"
+#include "open_model.h"
 #include "json_escape.h"
-#include "deferred_error_sink.h"
-
-#include "meios/urdf/load.h"
+#include "label_escape.h"
+#include "info_floating.h"
+#include "document_format.h"
 
 #include "meios/model/model.h"
 #include "meios/records/link.h"
@@ -13,12 +14,14 @@
 
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
+#include "meios/diagnostic/topology_policy.h"
 
 #include <map>
 #include <string>
 #include <cstddef>
 #include <ostream>
 #include <variant>
+#include <optional>
 #include <string_view>
 
 namespace meios::cli
@@ -51,38 +54,46 @@ void print_joint_histogram(const model<double> &robot, std::ostream &out)
         out << "joint." << bin.first << ": " << bin.second << '\n';
 }
 
-void print_geometry_mesh(const geometry<double> &geom, std::ostream &out)
+// The output for URDF is fixed byte for byte, so only what an SDF document names is escaped.
+std::string shown(const std::string &text, document_format format)
+{
+    return format == document_format::sdf ? escape_ascii(text) : text;
+}
+
+void print_geometry_mesh(const geometry<double> &geom, document_format format, std::ostream &out)
 {
     const mesh<double> *shape = std::get_if<mesh<double>>(&geom.shape);
     if(shape == nullptr)
         return;
-    out << "mesh: " << shape->filename;
+    out << "mesh: " << shown(shape->filename, format);
     if(shape->resolved_path)
-        out << " -> " << *shape->resolved_path;
+        out << " -> " << shown(*shape->resolved_path, format);
     out << '\n';
 }
 
-void print_mesh_list(const model<double> &robot, std::ostream &out)
+void print_mesh_list(const model<double> &robot, document_format format, std::ostream &out)
 {
     for(const link<double> &node : robot.links)
     {
         for(const visual<double> &item : node.visuals)
-            print_geometry_mesh(item.geom, out);
+            print_geometry_mesh(item.geom, format, out);
         for(const collision<double> &item : node.collisions)
-            print_geometry_mesh(item.geom, out);
+            print_geometry_mesh(item.geom, format, out);
     }
 }
 
-void print_info(const model<double> &robot, std::ostream &out)
+void print_info(const model<double> &robot, document_format format, std::ostream &out)
 {
-    out << "name: " << robot.name << '\n';
+    out << "name: " << shown(robot.name, format) << '\n';
     out << "links: " << robot.links.size() << '\n';
     out << "joints: " << robot.joints.size() << '\n';
     out << "materials: " << robot.materials.size() << '\n';
     out << "total_dof: " << total_dof(robot) << '\n';
     out << "independent_dof: " << independent_dof(robot) << '\n';
     print_joint_histogram(robot, out);
-    print_mesh_list(robot, out);
+    print_mesh_list(robot, format, out);
+    if(format == document_format::sdf)
+        print_floating_roots(robot, out);
 }
 
 void write_histogram_json(const model<double> &robot, std::ostream &out)
@@ -129,7 +140,7 @@ void write_meshes_json(const model<double> &robot, std::ostream &out)
     out << ']';
 }
 
-void print_info_json(const model<double> &robot, std::ostream &out)
+void print_info_json(const model<double> &robot, document_format format, std::ostream &out)
 {
     out << "{\"name\":\"" << json_escape(robot.name) << '"'
         << ",\"links\":" << robot.links.size()
@@ -140,6 +151,11 @@ void print_info_json(const model<double> &robot, std::ostream &out)
     write_histogram_json(robot, out);
     out << ",\"meshes\":";
     write_meshes_json(robot, out);
+    if(format == document_format::sdf)
+    {
+        out << ",\"floating_roots\":";
+        write_floating_roots_json(robot, out);
+    }
     out << "}\n";
 }
 
@@ -147,32 +163,14 @@ void print_info_json(const model<double> &robot, std::ostream &out)
 
 int run_info(const verb_context &ctx, verb_io &io)
 {
-    deferred_error_sink sink(io.log);
-    counting_sink arriving(sink, io.errors);
-    capturing_log_sink capture(arriving);
-    urdf_load_options opts;
-    // Which meshes failed to resolve is part of this verb's report; refusing would withhold it.
-    opts.on_missing = missing_asset::warn;
-    opts.package_roots = to_paths(ctx.package_paths);
-    source_stack sources = build_sources(opts.package_roots, capture);
-    const expected<load_result, load_error> loaded =
-        load_urdf(positional(ctx, 0), opts, sources, capture);
-    if(!loaded)
-    {
-        io.log.log(level::error, loaded.error().code, loaded.error().loc, loaded.error().message);
+    const std::optional<opened_model> opened = open_model(ctx, topology_policy::fail, io);
+    if(!opened)
         return 1;
-    }
-    if(sink.errors() != 0)
-    {
-        sink.replay_first(io.log);
-        return 1;
-    }
-    const model<double> &robot = loaded->robot;
 
     const auto format = ctx.value_flags.find("--format");
     if(format == ctx.value_flags.end() || format->second.empty())
     {
-        print_info(robot, io.out);
+        print_info(opened->robot, opened->format, io.out);
         return 0;
     }
     if(format->second != "json")
@@ -180,7 +178,7 @@ int run_info(const verb_context &ctx, verb_io &io)
         io.log.log(level::error, "unknown --format value: " + format->second);
         return 2;
     }
-    print_info_json(robot, io.out);
+    print_info_json(opened->robot, opened->format, io.out);
     return 0;
 }
 

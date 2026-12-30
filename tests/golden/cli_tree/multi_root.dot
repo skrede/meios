@@ -1,0 +1,6 @@
+digraph robot {
+  "root_a";
+  "root_b";
+  "child";
+  "root_a" -> "child" [label="a_to_child: fixed", style=dashed];
+}

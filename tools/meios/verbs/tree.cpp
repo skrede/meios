@@ -1,22 +1,23 @@
-#include "verbs.h"
 #include "tree.h"
-#include "deferred_error_sink.h"
-
-#include "meios/urdf/load.h"
+#include "verbs.h"
+#include "open_model.h"
 
 #include "meios/model/topology.h"
 
-#include "meios/records/link.h"
+#include "meios/records/joint.h"
+#include "meios/records/floating_root.h"
 
 #include "meios/diagnostic/level.h"
 #include "meios/diagnostic/log_sink.h"
 
-#include <map>
 #include <string>
 #include <vector>
 #include <cstddef>
 #include <ostream>
+#include <optional>
 #include <string_view>
+#include <unordered_map>
+#include <unordered_set>
 
 namespace meios::cli
 {
@@ -43,6 +44,14 @@ std::vector<std::size_t> roots_of(const std::vector<int> &parent_of)
         if(parent_of[i] == -1)
             roots.push_back(i);
     return roots;
+}
+
+std::unordered_set<std::string_view> floating_links(const model<double> &robot)
+{
+    std::unordered_set<std::string_view> names;
+    for(const floating_root<double> &root : robot.floating_roots)
+        names.insert(root.link);
+    return names;
 }
 
 child_map build_children(const model<double> &robot, const std::vector<int> &parent_of)
@@ -83,29 +92,10 @@ int render_rooted(const model<double> &robot, const std::vector<int> &parent_of,
 
 int run_tree(const verb_context &ctx, verb_io &io)
 {
-    deferred_error_sink sink(io.log);
-    counting_sink arriving(sink, io.errors);
-    capturing_log_sink capture(arriving);
-    urdf_load_options opts;
-    opts.topology = topology_policy::warn;
-    // The tree draws kinematics, never an asset, so an unresolved mesh must not withhold it as the library
-    // default would.
-    opts.on_missing = missing_asset::warn;
-    opts.package_roots = to_paths(ctx.package_paths);
-    source_stack sources = build_sources(opts.package_roots, capture);
-    const expected<load_result, load_error> loaded =
-        load_urdf(positional(ctx, 0), opts, sources, capture);
-    if(!loaded)
-    {
-        io.log.log(level::error, loaded.error().code, loaded.error().loc, loaded.error().message);
+    const std::optional<opened_model> opened = open_model(ctx, topology_policy::warn, io);
+    if(!opened)
         return 1;
-    }
-    if(sink.errors() != 0)
-    {
-        sink.replay_first(io.log);
-        return 1;
-    }
-    const model<double> &robot = loaded->robot;
+    const model<double> &robot = opened->robot;
 
     log_sink quiet;
     const topology_result topo =

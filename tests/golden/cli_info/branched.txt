@@ -1,0 +1,12 @@
+name: branched_all_joints
+links: 7
+joints: 6
+materials: 0
+total_dof: 12
+independent_dof: 12
+joint.continuous: 1
+joint.fixed: 1
+joint.floating: 1
+joint.planar: 1
+joint.prismatic: 1
+joint.revolute: 1

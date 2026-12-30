@@ -1,0 +1,13 @@
+digraph robot {
+  "base" [label="base (floating)"];
+  "arm";
+  "hand";
+  "cart" [label="cart (floating)"];
+  "pedestal";
+  "lamp";
+  "world";
+  "base" -> "arm" [label="shoulder: revolute", style=solid];
+  "arm" -> "hand" [label="wrist: fixed", style=dashed];
+  "world" -> "pedestal" [label="anchor: fixed", style=dashed];
+  "pedestal" -> "lamp" [label="neck: fixed", style=dashed];
+}

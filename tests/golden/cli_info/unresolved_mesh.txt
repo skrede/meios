@@ -1,0 +1,7 @@
+name: package_mesh
+links: 1
+joints: 0
+materials: 0
+total_dof: 0
+independent_dof: 0
+mesh: package://somepkg/meshes/x.stl

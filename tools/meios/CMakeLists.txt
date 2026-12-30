@@ -17,7 +17,7 @@ target_include_directories(meios_cli PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 # a test stem does, instead of the vocabulary being published to external consumers.
 target_include_directories(meios_cli PRIVATE ${meios_SOURCE_DIR}/lib/meios-core/src)
 target_link_libraries(meios_cli
-    PUBLIC meios::urdf meios::bundle meios::completion
+    PUBLIC meios::urdf meios::sdf meios::bundle meios::completion
     PRIVATE CLI11::CLI11)
 
 # The CLI is the consumer that links each built scanner target and calls its
