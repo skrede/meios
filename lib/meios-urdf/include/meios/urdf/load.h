@@ -38,11 +38,11 @@ class source_stack;
 class evaluator_handle;
 class yaml_parser_handle;
 
-struct load_options
+struct urdf_load_options
 {
     // The body names the module's factory, so linking a caller pulls the archive member in without a static registrar.
     // The gate is a generated installed header: a target's compile definition never reaches an installed consumer.
-    load_options()
+    urdf_load_options()
         : on_missing(missing_asset::fail),
           topology(topology_policy::fail),
           materials(material_policy::warn),
@@ -76,23 +76,48 @@ struct load_options
     std::map<std::string, std::string> args;
 };
 
-expected<load_result, load_error> load(const std::filesystem::path &path,
-                                       const load_options &opts, log_sink &log);
+expected<load_result, load_error> load_urdf(const std::filesystem::path &path,
+                                            const urdf_load_options &opts, log_sink &log);
 
 // Build the caller's sources against this same capture: a source reports through the sink it was constructed with, so
 // otherwise the load can neither see nor refuse on its errors.
-expected<load_result, load_error> load(const std::filesystem::path &path,
-                                       const load_options &opts, source_stack &sources,
-                                       capturing_log_sink &log);
+expected<load_result, load_error> load_urdf(const std::filesystem::path &path,
+                                            const urdf_load_options &opts, source_stack &sources,
+                                            capturing_log_sink &log);
 
 // The layer that answers the document is the one its relative paths are asked of. A layer serving bytes owns the files
 // the model then names, so keep the stack as long as the model.
-expected<load_result, load_error> load(const served_reference &document,
-                                       const load_options &opts, source_stack &sources,
-                                       capturing_log_sink &log);
+expected<load_result, load_error> load_urdf(const served_reference &document,
+                                            const urdf_load_options &opts, source_stack &sources,
+                                            capturing_log_sink &log);
 
-expected<load_result, load_error> load(const std::filesystem::path &path,
-                                       const load_options &opts = {});
+expected<load_result, load_error> load_urdf(const std::filesystem::path &path,
+                                            const urdf_load_options &opts = {});
+
+// The names from before each format had its own functions. They keep existing callers compiling and go before a stable release.
+using load_options = urdf_load_options;
+
+inline expected<load_result, load_error> load(const std::filesystem::path &path, const load_options &opts, log_sink &log)
+{
+    return load_urdf(path, opts, log);
+}
+
+inline expected<load_result, load_error> load(const std::filesystem::path &path, const load_options &opts, source_stack &sources,
+                                              capturing_log_sink &log)
+{
+    return load_urdf(path, opts, sources, log);
+}
+
+inline expected<load_result, load_error> load(const served_reference &document, const load_options &opts, source_stack &sources,
+                                              capturing_log_sink &log)
+{
+    return load_urdf(document, opts, sources, log);
+}
+
+inline expected<load_result, load_error> load(const std::filesystem::path &path, const load_options &opts = {})
+{
+    return load_urdf(path, opts);
+}
 
 }
 

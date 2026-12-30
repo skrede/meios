@@ -125,10 +125,10 @@ TEST_CASE("a flattened document carries the authored URI for a mesh and a textur
     const sandbox tree;
 
     meios::log_sink discard;
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = { tree.root() };
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(tree.document(), opts, discard);
+        meios::load_urdf(tree.document(), opts, discard);
     REQUIRE(loaded.has_value());
 
     const meios::mesh<double> &shape = only_mesh(loaded->robot);

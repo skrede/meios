@@ -136,7 +136,7 @@ unexpected<load_error> refuse(const served_reference &document, const fault &why
 namespace meios
 {
 
-expected<load_result, load_error> load(const served_reference &document, const load_options &opts, source_stack &sources, capturing_log_sink &log)
+expected<load_result, load_error> load_urdf(const served_reference &document, const urdf_load_options &opts, source_stack &sources, capturing_log_sink &log)
 {
     capture_window window(log);
     detail::showing_log_sink showing(sources, window.log());

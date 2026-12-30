@@ -29,9 +29,9 @@ std::filesystem::path package_in(const include_tree::tree &held)
 load_outcome load_from(const include_tree::tree &held, const std::filesystem::path &document, const std::filesystem::path &root)
 {
     const include_tree::working_directory here(held.root());
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = {root};
-    return meios::load(document, opts);
+    return meios::load_urdf(document, opts);
 }
 
 std::string written_filename(const load_outcome &loaded)

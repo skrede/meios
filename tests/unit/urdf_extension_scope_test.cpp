@@ -70,7 +70,8 @@ TEST_CASE("an attribute that only starts like a declaration is an unknown one", 
 
 TEST_CASE("an illegal declaration on a URDF element is named once and hides the outer binding", "[urdf][extension]")
 {
-    const reading result = read_text(R"(<robot name="r" xmlns:p="urn:p"><link name="l" xmlns:p=""><visual p:a="1"><geometry><box size="1 1 1"/></geometry></visual><p:x/></link></robot>)");
+    const reading result =
+            read_text(R"(<robot name="r" xmlns:p="urn:p"><link name="l" xmlns:p=""><visual p:a="1"><geometry><box size="1 1 1"/></geometry></visual><p:x/></link></robot>)");
 
     CHECK(placed(result).empty());
     CHECK(coded(result, diagnostic_code::unbound_prefix, "ignoring declaration 'xmlns:p' on <link name='l'>") == 1);
@@ -81,7 +82,8 @@ TEST_CASE("an illegal declaration on a URDF element is named once and hides the 
 
 TEST_CASE("each reserved prefix or namespace misused on a URDF element is named", "[urdf][extension]")
 {
-    for(const char *declaration : {R"(xmlns:xml="urn:other")", R"(xmlns:xmlns="urn:x")", R"(xmlns:q="http://www.w3.org/2000/xmlns/")", R"(xmlns:q="http://www.w3.org/XML/1998/namespace")"})
+    for(const char *declaration :
+        {R"(xmlns:xml="urn:other")", R"(xmlns:xmlns="urn:x")", R"(xmlns:q="http://www.w3.org/2000/xmlns/")", R"(xmlns:q="http://www.w3.org/XML/1998/namespace")"})
     {
         const reading result = read_text("<robot name=\"r\"><link name=\"l\"/><link name=\"m\"/><joint name=\"j\" type=\"fixed\" " + std::string(declaration) +
                                          "><parent link=\"l\"/><child link=\"m\"/></joint></robot>");
@@ -174,12 +176,12 @@ TEST_CASE("a document with a repeated expanded name fails the load and hands a s
     for(const meios::strictness strict : every_setting)
     {
         meios::log_sink silent;
-        meios::load_options options;
+        meios::urdf_load_options options;
         options.strict = strict;
-        CHECK_FALSE(meios::load(document, options, silent).has_value());
+        CHECK_FALSE(meios::load_urdf(document, options, silent).has_value());
 
         counting_sink sink{0};
-        const meios::load_summary summary = meios::load_into(document, options, sink, silent);
+        const meios::load_summary summary = meios::load_urdf_into(document, options, sink, silent);
         CHECK(sink.calls == 0);
         CHECK_FALSE(meios::has(summary.claims, meios::completeness::parsed));
         REQUIRE(summary.diagnostics.size() == 1);

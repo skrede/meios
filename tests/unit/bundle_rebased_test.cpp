@@ -43,7 +43,7 @@ void bundles_to_the_same_files(const include_tree::tree &held, const attempt &ma
     meios::bundle_to_folder(made.loaded->robot, sources, registry, {bundle, "bun", meios::collision_options{false}, false}, out, silent);
     CHECK(out.status == meios::emit_status::ok);
 
-    meios::load_options bundled;
+    meios::urdf_load_options bundled;
     bundled.package_roots = {held.root() / "out"};
     const attempt again   = load_noted(bundle / "bun.urdf", bundled);
     CHECK(contents(again) == expected);
@@ -57,9 +57,9 @@ void bundles_to_the_same_files(const include_tree::tree &held, const attempt &ma
     bundles_to_the_same_files(held, made, sources, expected);
 }
 
-meios::load_options under_ws(const include_tree::tree &held)
+meios::urdf_load_options under_ws(const include_tree::tree &held)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = {held.root() / "ws"};
     return opts;
 }

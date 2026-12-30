@@ -120,7 +120,7 @@ TEST_CASE("a mesh served as bytes under a layer holding another file of its name
     CHECK_FALSE(names_a_temporary_directory(trip.text));
 
     // A root that admits the layer's scratch directory would let a reload read the copy, for as long as it exists.
-    meios::load_options admitting;
+    meios::urdf_load_options admitting;
     admitting.package_roots = {std::filesystem::temp_directory_path()};
     CHECK(texts(layers.load(held.root() / "T/top.xacro", admitting)) == std::vector<std::string>{"package://p/meshes/a.stl"});
 }

@@ -25,10 +25,10 @@ attempt flatten(const std::filesystem::path &path, meios::eval_policy policy, co
 {
     journal book;
     meios::log_sink_f sink{std::ref(book)};
-    meios::load_options opts                                      = python_options();
+    meios::urdf_load_options opts                                      = python_options();
     opts.eval                                                     = policy;
     opts.package_roots                                            = roots;
-    meios::expected<meios::load_result, meios::load_error> loaded = meios::load(path, opts, sink);
+    meios::expected<meios::load_result, meios::load_error> loaded = meios::load_urdf(path, opts, sink);
     if(!loaded)
         return {book.errors, book.report + loaded.error().message, std::nullopt};
     return {book.errors, std::move(book.report), std::move(loaded->robot)};

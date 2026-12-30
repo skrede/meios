@@ -26,7 +26,7 @@ std::string joint_of(const std::string &kind, const std::string &axis)
 
 meios::expected<meios::load_result, meios::load_error> load_profile(const std::string &name)
 {
-    return meios::load(fixture(name));
+    return meios::load_urdf(fixture(name));
 }
 
 template <typename Record>
@@ -39,7 +39,7 @@ std::size_t zero_axis_warnings(const std::vector<Record> &records)
 
 profile::outcome load_under(const std::string &name, meios::strictness strict)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.strict = strict;
     return profile::load_fixture(name, opts);
 }

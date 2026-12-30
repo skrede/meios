@@ -39,7 +39,7 @@ load_outcome load_in_layer(const std::filesystem::path &document, const std::fil
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     meios::source_stack sources{meios::directory_source{root, log}};
-    return meios::load(document, meios::load_options{}, sources, log);
+    return meios::load_urdf(document, meios::urdf_load_options{}, sources, log);
 }
 
 }
@@ -50,9 +50,9 @@ TEST_CASE("a mesh beside its document resolves, and an absolute mesh outside eve
     const std::filesystem::path beside  = held.write("doc/m.stl", solid);
     const std::filesystem::path outside = held.write("outside/m.stl", solid);
 
-    CHECK(resolves_to(meios::load(mesh_document(held, "m.stl"), rooted(held)), beside));
+    CHECK(resolves_to(meios::load_urdf(mesh_document(held, "m.stl"), rooted(held)), beside));
     const std::filesystem::path document = mesh_document(held, outside.generic_string());
-    CHECK(refused_uncontained(meios::load(document, rooted(held)), document));
+    CHECK(refused_uncontained(meios::load_urdf(document, rooted(held)), document));
 }
 
 TEST_CASE("a mesh linked beside its document into a configured root resolves to its target", "[urdf][load][mesh][containment][link]")
@@ -66,7 +66,7 @@ TEST_CASE("a mesh linked beside its document into a configured root resolves to 
         return;
     }
 
-    CHECK(resolves_to(meios::load(document, rooted(held)), target));
+    CHECK(resolves_to(meios::load_urdf(document, rooted(held)), target));
 }
 
 TEST_CASE("a mesh linked beside its document out of every root refuses as uncontained, and a configured root's copy of the same name is not read",
@@ -81,7 +81,7 @@ TEST_CASE("a mesh linked beside its document out of every root refuses as uncont
         return;
     }
 
-    const load_outcome refused = meios::load(document, rooted(held));
+    const load_outcome refused = meios::load_urdf(document, rooted(held));
     CHECK_FALSE(resolves_to(refused, copy));
     CHECK(refused_uncontained(refused, document));
 }
@@ -92,9 +92,9 @@ TEST_CASE("a mesh whose leading .. lands under a configured root resolves, and o
     const std::filesystem::path under = held.write("root/p/m.stl", solid);
     held.write("outside/m.stl", solid);
 
-    CHECK(resolves_to(meios::load(mesh_document(held, "../root/p/m.stl"), rooted(held)), under));
+    CHECK(resolves_to(meios::load_urdf(mesh_document(held, "../root/p/m.stl"), rooted(held)), under));
     const std::filesystem::path document = mesh_document(held, "../outside/m.stl");
-    CHECK(refused_uncontained(meios::load(document, rooted(held)), document));
+    CHECK(refused_uncontained(meios::load_urdf(document, rooted(held)), document));
 }
 
 TEST_CASE("a relative mesh landing under a directory layer's root resolves", "[urdf][load][mesh][containment][layer]")
@@ -116,9 +116,9 @@ TEST_CASE("an auxiliary document beside its document loads, and an absolute one 
     held.write("doc/cfg.yaml", "name: beside\n");
     const std::filesystem::path outside = held.write("outside/cfg.yaml", "name: outside\n");
 
-    CHECK(loads_link(meios::load(yaml_document(held, "doc/robot.xacro", "cfg.yaml"), rooted(held)), "beside"));
+    CHECK(loads_link(meios::load_urdf(yaml_document(held, "doc/robot.xacro", "cfg.yaml"), rooted(held)), "beside"));
     const std::filesystem::path document = yaml_document(held, "doc/absolute.xacro", outside.generic_string());
-    CHECK(refused_uncontained(meios::load(document, rooted(held)), document));
+    CHECK(refused_uncontained(meios::load_urdf(document, rooted(held)), document));
 }
 
 TEST_CASE("an auxiliary document linked beside its document into a configured root loads its target", "[urdf][load][yaml][containment][link]")
@@ -132,7 +132,7 @@ TEST_CASE("an auxiliary document linked beside its document into a configured ro
         return;
     }
 
-    CHECK(loads_link(meios::load(document, rooted(held)), "linked"));
+    CHECK(loads_link(meios::load_urdf(document, rooted(held)), "linked"));
 }
 
 TEST_CASE("an auxiliary document linked beside its document out of every root refuses as uncontained, and a configured root's copy of the same name is not read",
@@ -147,7 +147,7 @@ TEST_CASE("an auxiliary document linked beside its document out of every root re
         return;
     }
 
-    const load_outcome refused = meios::load(document, rooted(held));
+    const load_outcome refused = meios::load_urdf(document, rooted(held));
     CHECK_FALSE(loads_link(refused, "copy"));
     CHECK(refused_uncontained(refused, document));
 }
@@ -160,10 +160,10 @@ TEST_CASE("an auxiliary document whose leading .. lands under a configured root 
     held.write("ws/p/cfg.yaml", "name: layered\n");
     held.write("outside/cfg.yaml", "name: outside\n");
 
-    CHECK(loads_link(meios::load(yaml_document(held, "doc/rooted.xacro", "../root/p/cfg.yaml"), rooted(held)), "rooted"));
+    CHECK(loads_link(meios::load_urdf(yaml_document(held, "doc/rooted.xacro", "../root/p/cfg.yaml"), rooted(held)), "rooted"));
     CHECK(loads_link(load_in_layer(yaml_document(held, "doc/layered.xacro", "../ws/p/cfg.yaml"), held.root() / "ws"), "layered"));
     const std::filesystem::path outside = yaml_document(held, "doc/outside.xacro", "../outside/cfg.yaml");
-    CHECK(refused_uncontained(meios::load(outside, rooted(held)), outside));
+    CHECK(refused_uncontained(meios::load_urdf(outside, rooted(held)), outside));
 }
 
 TEST_CASE("an auxiliary document missing where its leading .. lands is a missing resource, under a configured root or outside every root", "[urdf][load][yaml][containment]")
@@ -174,7 +174,7 @@ TEST_CASE("an auxiliary document missing where its leading .. lands is a missing
 
     for(const std::filesystem::path &document : {rooted_miss, stray_miss})
     {
-        const load_outcome missed = meios::load(document, rooted(held));
+        const load_outcome missed = meios::load_urdf(document, rooted(held));
         REQUIRE_FALSE(missed.has_value());
         CHECK(missed.error().code == meios::diagnostic_code::unresolved_asset);
         CHECK(missed.error().loc.line == 1);

@@ -80,7 +80,7 @@ TEST_CASE("a bare load_yaml reads a document beside the description by key or by
     {
         INFO(expression);
         const include_tree::tree held;
-        CHECK(beside_root_fixture::loads_link(meios::load(reading_link(held, expression)), "l3"));
+        CHECK(beside_root_fixture::loads_link(meios::load_urdf(reading_link(held, expression)), "l3"));
     }
 }
 
@@ -90,7 +90,7 @@ TEST_CASE("a bare load_yaml of a document outside every admitted directory refus
     {
         INFO(expression);
         const include_tree::tree held;
-        const load_outcome loaded = meios::load(reading_link(held, expression));
+        const load_outcome loaded = meios::load_urdf(reading_link(held, expression));
         REQUIRE_FALSE(loaded.has_value());
         CHECK(loaded.error().code == meios::diagnostic_code::uncontained_asset);
     }
@@ -105,8 +105,8 @@ TEST_CASE("a property named load_yaml reads as the property while a call of the 
 
     const std::filesystem::path read = held.write("doc/read.xacro", include_tree::robot(shadow + "<link name=\"l${load_yaml + 1}\"/>"));
     const std::filesystem::path call = held.write("doc/call.xacro", include_tree::robot(shadow + "<link name=\"l${load_yaml('v.yaml').v}\"/>"));
-    CHECK(beside_root_fixture::loads_link(meios::load(read), "l6"));
-    CHECK(beside_root_fixture::loads_link(meios::load(call), "l3"));
+    CHECK(beside_root_fixture::loads_link(meios::load_urdf(read), "l6"));
+    CHECK(beside_root_fixture::loads_link(meios::load_urdf(call), "l3"));
 }
 
 #endif

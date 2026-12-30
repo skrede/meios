@@ -8,9 +8,9 @@ changes onwards to a stable `v1.0.0` release.
 
 ### Added
 
-- `load_into` takes a source stack the caller owns, by reference, with a `capturing_log_sink`, so layers such as a ROS
-  package source serve the whole load and their errors refuse it, leaving the sink untouched. A temporary stack does not
-  compile.
+- `load_urdf_into` takes a source stack the caller owns, by reference, with a `capturing_log_sink`, so layers such as a
+  ROS package source serve the whole load and their errors refuse it, leaving the sink untouched. A temporary stack does
+  not compile.
 - The Python evaluator installs, and an installed package finds it as the `eval-python` component. The package declares
   the interpreter it links, so a project requesting the component needs a CPython with its embeddable library, and one
   that does not request it never asks for Python. A project that exports a target linking `meios::eval-python` now
@@ -95,11 +95,11 @@ changes onwards to a stable `v1.0.0` release.
   `foreign_element_dropped`. One on or inside a repeated element the reader ignores, such as a second `<axis>`, or a
   shape it passes over is not delivered and warns with `ignored_extension_dropped`, where it warned with
   `unknown_attribute` before; both withdraw the `parsed` claim.
-- `meios::served_reference{package, relative}` in `meios/io/served_reference.h`, and overloads of `load` and `load_into`
-  taking one in place of a path, so a description held in memory or behind a source of your own loads without being
-  written to disk first. They take the `source_stack` your program owns, by reference, and a `capturing_log_sink`; there
-  is no form without a stack, and `load_into` with a temporary one does not compile. Keep the stack as long as the model:
-  a layer holding bytes owns the files the model names.
+- `meios::served_reference{package, relative}` in `meios/io/served_reference.h`, and overloads of `load_urdf` and
+  `load_urdf_into` taking one in place of a path, so a description held in memory or behind a source of your own loads
+  without being written to disk first. They take the `source_stack` your program owns, by reference, and a
+  `capturing_log_sink`; there is no form without a stack, and `load_urdf_into` with a temporary one does not compile.
+  Keep the stack as long as the model: a layer holding bytes owns the files the model names.
   - The document is looked up through the stack in layer order.
   - A relative mesh, texture or include in the document is asked of the layer that served it and of no other. A relative
     `xacro.load_yaml` in a document served as bytes is not covered, and `$(dirname)` and
@@ -197,12 +197,18 @@ changes onwards to a stable `v1.0.0` release.
     `meios::plugin_policy::drop`. That setting, the strictness, the sources and the log are members of the
     `meios::sdf_context` the reader is made with.
   - The names, places and defaults it judges by are a table generated from the published SDFormat 1.12 specification.
-  - `load`, `load_into`, `flatten`, `bundle` and the command line take no SDF.
+  - `load_urdf`, `load_urdf_into`, `flatten`, `bundle` and the command line take no SDF.
 - `meios::strictness` has a header of its own, `meios/diagnostic/strictness.h`. `meios/urdf/policy.h` includes it, so no
   code that uses it changes.
 
 ### Changed
 
+- **Breaking.** The functions that load a URDF description carry the format in their name, and so do their options:
+  `meios::load` is now `meios::load_urdf`, `meios::load_into` is `meios::load_urdf_into`, and `meios::load_options` is
+  `meios::urdf_load_options`, which `meios::urdf_reader::options` names too. Nothing else about them changes. The old
+  names still compile, `load` and `load_into` as forwards in every form and `load_options` as an alias, and will be
+  removed before a stable release. One use of them does not compile: a forward declaration `struct load_options;`, since
+  the name is an alias now. Write `struct urdf_load_options;`, or include `meios/urdf/load.h`.
 - **Breaking.** A document in which one element carries two attributes with one namespace and local name under different
   prefixes is refused with a located `duplicate_expanded_attribute` error at every document-validity setting. A default
   namespace on a URDF element is still ignored, and is now disclosed with `extension_ignored`, which clears no claim. An
@@ -212,9 +218,9 @@ changes onwards to a stable `v1.0.0` release.
   elements in a foreign namespace, through `on_extension` instead of dropping them with a warning. Each is a located
   tree anchored to the robot, material, link, joint, visual, collision or inertial that holds it, pushed in document
   order after the joints. A block has an empty `ns` and its element name as `local`; a foreign element is keyed by its
-  namespace URI, whatever its prefix. `load` keeps them in `model<>::extensions`, so `flatten` and `bundle` write them. A
-  sink without `on_extension` gets one `undelivered_data` info record with the count, and `extension_ignored` is no
-  longer logged for the four blocks. Unexpanded xacro left in the document is still dropped with `unknown_element`,
+  namespace URI, whatever its prefix. `load_urdf` keeps them in `model<>::extensions`, so `flatten` and `bundle` write
+  them. A sink without `on_extension` gets one `undelivered_data` info record with the count, and `extension_ignored` is
+  no longer logged for the four blocks. Unexpanded xacro left in the document is still dropped with `unknown_element`,
   whether by the `xacro:` prefix or by a prefix bound to a xacro namespace, and an element whose prefix is unbound or
   whose name is malformed is dropped with `unbound_prefix`, which was `unknown_element` before. A block or a foreign
   element inside a repeated element the reader ignores, such as a second `<axis>`, or inside a shape it passes over is
@@ -301,8 +307,8 @@ changes onwards to a stable `v1.0.0` release.
   `meios/sink/erased_sink.h`, which `urdf_reader.h` still includes. `erased_sink` gains the pure virtuals `on_frame`,
   `on_extension`, `on_floating_root` and `on_loop`, which a class deriving from it must implement, and `sink_adapter`
   takes a `log_sink` beside the sink, which receives the undelivered-data records.
-- `load_into`, `flatten` and `bundle` replay the model through `replay_model`, so they share its order and report what
-  a sink cannot take: `load_into` logs each `undelivered_data` record to the log you pass and appends it to
+- `load_urdf_into`, `flatten` and `bundle` replay the model through `replay_model`, so they share its order and report
+  what a sink cannot take: `load_urdf_into` logs each `undelivered_data` record to the log you pass and appends it to
   `load_summary::diagnostics`, also when no log is passed; `flatten` and `bundle` log it to their log. The URDF writer
   takes none of the optional streams, so a model holding a frame flattens to the same bytes as without it, and the log
   says so. A URDF load marks no joint as closing a loop, so its joints are replayed in document order, as before.
@@ -360,7 +366,7 @@ changes onwards to a stable `v1.0.0` release.
     of its name say, a located `ambiguous_asset_base` warning names the text the model carries.
 
   A program that parses the text of `meios::expand` itself still gets the top-level document's directory alone.
-- **Breaking.** `meios::parse_context` gains a last member, `origins`, which `load` fills in, so a brace initializer
+- **Breaking.** `meios::parse_context` gains a last member, `origins`, which `load_urdf` fills in, so a brace initializer
   listing every earlier member warns under `-Wextra` (`-Wmissing-field-initializers`). Leave it empty.
 - `meios::archive-zip` needs miniz 3.1.2 or later, where it took any. meios fetches its own where the one it finds is
   older, and an installed meios that holds the module refuses an older one.
@@ -370,7 +376,7 @@ changes onwards to a stable `v1.0.0` release.
 
 ### Fixed
 
-- On Windows, a mesh or a texture in a directory whose name the active code page cannot spell no longer ends `load`
+- On Windows, a mesh or a texture in a directory whose name the active code page cannot spell no longer ends `load_urdf`
   with a `std::system_error` where the reference is a relative path, an absolute path or a URI. It is reported under
   `unresolved_asset`, as the missing-asset policy grades it, with a message that names the path. `$(find)`, `$(dirname)`
   and `abs_filename` still throw where they would write the path of such a directory. `to_string` of a `source_location`
@@ -400,9 +406,10 @@ changes onwards to a stable `v1.0.0` release.
   left to `meios::eval-python`, and a use Python refuses, such as `len` or arithmetic with a number, refuses as an
   error under every policy. A date or a time that does not exist, `2020-02-30`, refuses the load instead of reading as
   text, and a `!!str`-tagged scalar reads as text instead of refusing as an unsupported tag.
-- `load_into` now hands a sink the version the `<robot>` element declares, and `flatten` and `bundle` of a loaded model
-  write it back on the `<robot>` element. The staged model used to drop it, so a sink driven through `load_into`
-  received a `robot_info` with no version whatever the document declared, and a flattened copy lost the attribute.
+- `load_urdf_into` now hands a sink the version the `<robot>` element declares, and `flatten` and `bundle` of a loaded
+  model write it back on the `<robot>` element. The staged model used to drop it, so a sink driven through
+  `load_urdf_into` received a `robot_info` with no version whatever the document declared, and a flattened copy lost the
+  attribute.
 - `meios::reconstruct_topology` no longer takes a joint that closes a loop as its child link's parent joint: it sets
   neither `parent_of` nor `joint_of` for it, and grades no `multiple_parents` or cycle from it. Both of that joint's
   links must still be in the model; otherwise it refuses with `invalid_topology` under every policy. A

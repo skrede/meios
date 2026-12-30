@@ -82,7 +82,7 @@ TEST_CASE("a load naming another case refuses as unresolved", "[io][zip]")
             const include_tree::tree held;
             layered stack;
             stack.source(opened(held, {{"arm/top.urdf", served_document_fixture::writing(uri)}, {"arm/meshes/link.stl", "solid"}}, stack.log()));
-            meios::load_options opts;
+            meios::urdf_load_options opts;
             opts.on_missing                          = meios::missing_asset::fail;
             const asset_places_fixture::attempt made = stack.load(meios::served_reference{"arm", "top.urdf"}, opts);
             REQUIRE_FALSE(made.loaded.has_value());
@@ -177,7 +177,7 @@ TEST_CASE("another case is missing on every road a document reads a file by", "[
         bodies.push_back(asset_origin_fixture::link_of("a", asset_origin_fixture::mesh(at + "meshes/Link.stl")));
         bodies.push_back("<link name=\"${xacro.load_yaml('" + at + "Name.yaml')['name']}\"/>");
     }
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing = meios::missing_asset::fail;
     for(const std::string &body : bodies)
     {

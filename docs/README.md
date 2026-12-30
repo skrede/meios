@@ -7,7 +7,7 @@ you consume the library, then follow the one guide that matches.
 
 meios has two tiers. You are on exactly one of them; read only its guide.
 
-**Use the consumer tier if you want the resolved robot and nothing else.** You call `load()`, get an
+**Use the consumer tier if you want the resolved robot and nothing else.** You call `load_urdf()`, get an
 `expected<load_result, load_error>` back, and read the flattened links, joints, materials, and
 topology out of the result's `robot`. This is the tier for a tool that inspects a description, a converter, or
 any consumer that is happy to hold the model in meios's own `model` type. Read the
@@ -44,7 +44,7 @@ were trying to do.
 
 - [Getting started](getting-started.md) — from an empty directory to a program that loads a
   description and prints what is in it, assuming no prior knowledge of the library.
-- [Consumer guide](consumer-guide.md) — `load()` a description and read the resolved `model`.
+- [Consumer guide](consumer-guide.md) — `load_urdf()` a description and read the resolved `model`.
 - [Engine guide](engine-guide.md) — receive the resolved robot into your own types via `model_sink`.
 - [Loading from a zip archive](zip-source.md) — put a `.zip` in the source stack: which folders are
   packages, how long the paths live, what is refused, the ceilings, damaged files, and how to write such a

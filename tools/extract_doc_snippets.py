@@ -12,7 +12,7 @@ blocks are meant to compile against the real headers:
 
     <!-- meios:snippet name=load-model -->
     ```cpp
-    const auto robot = meios::load("robot.urdf");
+    const auto robot = meios::load_urdf("robot.urdf");
     std::cout << robot->links.size() << " links\n";
     ```
 

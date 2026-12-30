@@ -42,9 +42,9 @@ std::filesystem::path top_over_two_sides(const include_tree::tree &held)
     return held.write("top.xacro", include_tree::robot(include_tree::include("left/part.xacro") + include_tree::include("right/part.xacro") + joined_to("l", "r")));
 }
 
-meios::load_options under_ws(const include_tree::tree &held)
+meios::urdf_load_options under_ws(const include_tree::tree &held)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = {held.root() / "ws"};
     return opts;
 }

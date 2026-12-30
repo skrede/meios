@@ -19,9 +19,9 @@ namespace
 
 constexpr meios::strictness permissive[] = { meios::strictness::warn, meios::strictness::skip };
 
-meios::load_options at(meios::strictness strict)
+meios::urdf_load_options at(meios::strictness strict)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.strict = strict;
     return opts;
 }

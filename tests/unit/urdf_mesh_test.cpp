@@ -51,8 +51,8 @@ TEST_CASE("a byte-backed mesh names a file that outlives the returned and moved 
 
     std::optional<meios::load_result> moved;
     {
-        const meios::load_options opts;
-        meios::expected<meios::load_result, meios::load_error> loaded = meios::load(mesh_fixture(), opts, sources, log);
+        const meios::urdf_load_options opts;
+        meios::expected<meios::load_result, meios::load_error> loaded = meios::load_urdf(mesh_fixture(), opts, sources, log);
         REQUIRE(loaded.has_value());
         moved = std::move(*loaded);
     }
@@ -73,8 +73,8 @@ TEST_CASE("the resolved path is gone once the stack that owned it is destroyed",
         memory.add("somepkg", "meshes/x.stl", "solid\n");
         meios::source_stack sources{std::move(memory)};
 
-        const meios::load_options opts;
-        meios::expected<meios::load_result, meios::load_error> loaded = meios::load(mesh_fixture(), opts, sources, log);
+        const meios::urdf_load_options opts;
+        meios::expected<meios::load_result, meios::load_error> loaded = meios::load_urdf(mesh_fixture(), opts, sources, log);
         REQUIRE(loaded.has_value());
         recorded = *first_mesh(loaded->robot).resolved_path;
         REQUIRE(std::filesystem::exists(recorded));

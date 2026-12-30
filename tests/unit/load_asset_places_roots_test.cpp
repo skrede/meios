@@ -40,7 +40,7 @@ const std::string found_mesh = "$(find p)/meshes/a.stl";
 attempt load_under(const std::filesystem::path &working, const std::filesystem::path &document, std::vector<std::filesystem::path> roots)
 {
     const include_tree::working_directory here(working);
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = std::move(roots);
     return load_noted(document, opts);
 }
@@ -53,7 +53,7 @@ attempt load_through(const std::filesystem::path &working, const std::filesystem
     meios::log_sink_f inner{asset_places_fixture::recorder{records}};
     meios::capturing_log_sink log{inner};
     meios::source_stack sources{layer_logging_to(log)};
-    asset_origin_fixture::load_outcome loaded = meios::load(document, meios::load_options{}, sources, log);
+    asset_origin_fixture::load_outcome loaded = meios::load_urdf(document, meios::urdf_load_options{}, sources, log);
     return {std::move(loaded), std::move(records)};
 }
 

@@ -45,20 +45,61 @@ namespace meios
 
 template <typename Sink>
     requires model_sink<Sink>
-load_summary load_into(const std::filesystem::path &path, const load_options &opts, Sink &sink,
-                       log_sink &log)
+load_summary load_urdf_into(const std::filesystem::path &path, const urdf_load_options &opts, Sink &sink,
+                            log_sink &log)
 {
-    return detail::emit_on_success(load(path, opts, log), sink, log);
+    return detail::emit_on_success(load_urdf(path, opts, log), sink, log);
 }
 
-// The stack is the caller's, built against this same capture and kept past the call, as load() takes it; the deleted
+// The stack is the caller's, built against this same capture and kept past the call, as load_urdf() takes it; the deleted
 // twin names that intent and keeps refusing a temporary should the parameter ever be relaxed to const.
+template <typename Sink>
+    requires model_sink<Sink>
+load_summary load_urdf_into(const std::filesystem::path &path, const urdf_load_options &opts, source_stack &sources, Sink &sink,
+                            capturing_log_sink &log)
+{
+    return detail::emit_on_success(load_urdf(path, opts, sources, log), sink, log);
+}
+
+template <typename Sink>
+    requires model_sink<Sink>
+load_summary load_urdf_into(const std::filesystem::path &path, const urdf_load_options &opts, source_stack &&sources, Sink &sink,
+                            capturing_log_sink &log) = delete;
+
+template <typename Sink>
+    requires model_sink<Sink>
+load_summary load_urdf_into(const served_reference &document, const urdf_load_options &opts, source_stack &sources, Sink &sink,
+                            capturing_log_sink &log)
+{
+    return detail::emit_on_success(load_urdf(document, opts, sources, log), sink, log);
+}
+
+template <typename Sink>
+    requires model_sink<Sink>
+load_summary load_urdf_into(const served_reference &document, const urdf_load_options &opts, source_stack &&sources, Sink &sink,
+                            capturing_log_sink &log) = delete;
+
+template <typename Sink>
+    requires model_sink<Sink>
+load_summary load_urdf_into(const std::filesystem::path &path, const urdf_load_options &opts, Sink &sink)
+{
+    log_sink silent;
+    return detail::emit_on_success(load_urdf(path, opts), sink, silent);
+}
+
+template <typename Sink>
+    requires model_sink<Sink>
+load_summary load_into(const std::filesystem::path &path, const load_options &opts, Sink &sink, log_sink &log)
+{
+    return load_urdf_into(path, opts, sink, log);
+}
+
 template <typename Sink>
     requires model_sink<Sink>
 load_summary load_into(const std::filesystem::path &path, const load_options &opts, source_stack &sources, Sink &sink,
                        capturing_log_sink &log)
 {
-    return detail::emit_on_success(load(path, opts, sources, log), sink, log);
+    return load_urdf_into(path, opts, sources, sink, log);
 }
 
 template <typename Sink>
@@ -71,7 +112,7 @@ template <typename Sink>
 load_summary load_into(const served_reference &document, const load_options &opts, source_stack &sources, Sink &sink,
                        capturing_log_sink &log)
 {
-    return detail::emit_on_success(load(document, opts, sources, log), sink, log);
+    return load_urdf_into(document, opts, sources, sink, log);
 }
 
 template <typename Sink>
@@ -83,8 +124,7 @@ template <typename Sink>
     requires model_sink<Sink>
 load_summary load_into(const std::filesystem::path &path, const load_options &opts, Sink &sink)
 {
-    log_sink silent;
-    return detail::emit_on_success(load(path, opts), sink, silent);
+    return load_urdf_into(path, opts, sink);
 }
 
 }

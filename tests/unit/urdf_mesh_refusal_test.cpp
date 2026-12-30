@@ -52,9 +52,9 @@ TEST_CASE("a failed scratch write refuses the load at every missing_asset settin
     for(meios::missing_asset policy : {meios::missing_asset::skip, meios::missing_asset::warn, meios::missing_asset::fail})
     {
         INFO("missing_asset " << static_cast<int>(policy));
-        meios::load_options opts;
+        meios::urdf_load_options opts;
         opts.on_missing                                                     = policy;
-        const meios::expected<meios::load_result, meios::load_error> result = meios::load(mesh_fixture(), opts, sources, log);
+        const meios::expected<meios::load_result, meios::load_error> result = meios::load_urdf(mesh_fixture(), opts, sources, log);
 
         REQUIRE_FALSE(result.has_value());
         REQUIRE(result.error().code == meios::diagnostic_code::asset_write_failed);

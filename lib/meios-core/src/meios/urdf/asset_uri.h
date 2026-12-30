@@ -59,7 +59,7 @@ resolved_reference resolve_relative(const std::string &uri, const writing_file &
 // No form a description can author leaves without a path or a diagnostic.
 resolved_reference resolve_reference(const std::string &uri, const writing_file &writer, parse_context &ctx, const source_location &loc);
 
-// The file `load` was asked for, with the layer that served it where one did.
+// The file `load_urdf` was asked for, with the layer that served it where one did.
 writing_file top_level_file(const parse_context &ctx);
 
 // For a reference no element carries, which counts as written in the top-level document.

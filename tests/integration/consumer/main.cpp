@@ -50,14 +50,14 @@ int run_vendored_load()
     std::vector<consumer::diagnostic_record> diagnostics;
     meios::log_sink_f diagnostic_sink{ consumer::diagnostic_lift{ diagnostics } };
 
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.materials = meios::material_policy::warn;
 
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(consumer::vendored_robot, opts, diagnostic_sink);
+        meios::load_urdf(consumer::vendored_robot, opts, diagnostic_sink);
     if(!loaded)
     {
-        std::cerr << "load() of the vendored xacro failed: ("
+        std::cerr << "load_urdf() of the vendored xacro failed: ("
                   << meios::to_string(loaded.error().code) << ") "
                   << loaded.error().message << '\n';
         return 1;
@@ -108,7 +108,7 @@ int run_vendored_load()
         return 1;
     }
 
-    std::cout << "loaded the vendored xacro through the installed load() surface"
+    std::cout << "loaded the vendored xacro through the installed load_urdf() surface"
               << " (links=" << model.links.size()
               << ", substituted origin z=0.25, diagnostics=" << diagnostics.size() << ")\n";
     return 0;

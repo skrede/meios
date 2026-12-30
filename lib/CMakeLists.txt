@@ -149,7 +149,7 @@ if(MEIOS_EVAL_PYTHON_SUPPORT)
     endif()
 endif()
 
-# Every consumer that can construct load_options already links meios::urdf, because the header
+# Every consumer that can construct urdf_load_options already links meios::urdf, because the header
 # declaring it and the module supplying it are the same one; carrying the edge here is what puts
 # the auxiliary-format archive on that consumer's link line and its include root on the path,
 # with no CMake change of the consumer's own. Unconditional linking would fail to generate when

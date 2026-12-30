@@ -93,11 +93,11 @@ constexpr bool eval_python_linked = true;
 constexpr bool eval_python_linked = false;
 #endif
 
-meios::load_options options_for(const corpus::document &doc)
+meios::urdf_load_options options_for(const corpus::document &doc)
 {
     if(doc.backend == corpus::evaluator::unknown)
         FAIL("unrecognized evaluator '" << doc.spelling << "' for " << doc.path.string());
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing = meios::missing_asset::warn;
     opts.materials = meios::material_policy::warn;
     opts.args = corpus::load_arguments(doc);
@@ -118,7 +118,7 @@ TEST_CASE("the pinned corpus parses the known-good/known-faulty pair with typed 
     const std::filesystem::path good{ MEIOS_CORPUS_KNOWN_GOOD };
     INFO("known-good: " << good.string());
     REQUIRE(std::filesystem::exists(good));
-    REQUIRE(meios::load(good, options_for(corpus::document{ good, {}, {},
+    REQUIRE(meios::load_urdf(good, options_for(corpus::document{ good, {}, {},
                                                            corpus::evaluator::core, "core" }))
                 .has_value());
 
@@ -156,7 +156,7 @@ TEST_CASE("every named top-level corpus document loads with no error-level diagn
             continue;
         }
         const meios::expected<meios::load_result, meios::load_error> result =
-            meios::load(doc.path, options_for(doc));
+            meios::load_urdf(doc.path, options_for(doc));
         if(!result.has_value())
             FAIL("refused " << doc.path.string() << ": " << result.error().message);
         if(doc.backend == corpus::evaluator::native)

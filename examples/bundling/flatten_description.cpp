@@ -34,7 +34,7 @@ bool produced_a_urdf(const meios::emit_result &result, const std::string &docume
 int main()
 {
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(examples::robot_description);
+        meios::load_urdf(examples::robot_description);
     if(!loaded)
     {
         std::cout << "load failed: " << loaded.error().message << '\n';

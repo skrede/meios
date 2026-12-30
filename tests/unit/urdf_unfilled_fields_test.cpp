@@ -106,8 +106,8 @@ TEST_CASE("a URDF load records no frame, floating root, loop constraint or exten
     std::ostringstream out;
     meios::log_sink_s log{ out };
     meios::world_recorder recorder(log, meios::topology_policy::fail);
-    meios::load_into(std::filesystem::path{ MEIOS_URDF_FIXTURE_DIR } / "branched_all_joints.urdf",
-                     meios::load_options{}, recorder);
+    meios::load_urdf_into(std::filesystem::path{ MEIOS_URDF_FIXTURE_DIR } / "branched_all_joints.urdf",
+                     meios::urdf_load_options{}, recorder);
 
     REQUIRE(recorder.ok());
     const meios::model<double> &robot = recorder.result();

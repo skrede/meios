@@ -41,9 +41,9 @@ inline std::string joined_to(std::string_view parent, std::string_view child)
 
 inline load_outcome load_top(const include_tree::tree &held, std::string_view body)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing = meios::missing_asset::fail;
-    return meios::load(held.write("top.xacro", include_tree::robot(body)), opts);
+    return meios::load_urdf(held.write("top.xacro", include_tree::robot(body)), opts);
 }
 
 inline std::string under_root(const include_tree::tree &held, const std::optional<std::string> &resolved)

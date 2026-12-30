@@ -64,11 +64,11 @@ TEST_CASE("uri file authority", "[urdf][uri]")
                                                                R"(<robot name="drive"><link name="base_link"><visual><geometry>)"
                                                                R"(<mesh filename="file://c:/arm/meshes/base.stl"/>)"
                                                                R"(</geometry></visual></link></robot>)");
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots.push_back(tree.root());
     std::vector<uri::captured> raised;
     meios::log_sink_f capture{uri::recorder{raised}};
-    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load(document, opts, capture);
+    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load_urdf(document, opts, capture);
     const bool drive_absolute                                           = std::filesystem::path("c:/arm/meshes/base.stl").is_absolute();
     CHECK_FALSE(uri::located(raised, meios::level::error, "unsupported_uri_authority"));
     CHECK(uri::located(raised, meios::level::error, "malformed_asset_uri") == !drive_absolute);
@@ -83,7 +83,7 @@ TEST_CASE("uri relative base survives a document named relatively", "[urdf][uri]
     const std::filesystem::path document = tree.write_document(uri::fixture_text("relative_resolves.urdf"));
     const std::filesystem::path previous = std::filesystem::current_path();
     std::filesystem::current_path(document.parent_path());
-    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load(document.filename(), meios::load_options{});
+    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load_urdf(document.filename(), meios::urdf_load_options{});
     std::filesystem::current_path(previous);
     REQUIRE(static_cast<bool>(loaded));
     CHECK(uri::resolved_mesh_path(loaded->robot).has_value());

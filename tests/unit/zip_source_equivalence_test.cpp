@@ -48,7 +48,7 @@ struct side
 
 attempt loaded(layered &stack)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing = meios::missing_asset::warn;
     attempt made    = stack.load(meios::served_reference{"arm", "urdf/arm.xacro"}, opts);
     if(!made.loaded)

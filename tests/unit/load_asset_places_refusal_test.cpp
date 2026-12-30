@@ -53,7 +53,7 @@ attempt load_packaged(const include_tree::tree &packages, std::string_view filen
 {
     const include_tree::tree held;
     packages.write("pkgs/p/urdf/part.xacro", part_writing(filename));
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = {packages.root() / "pkgs"};
     return load_noted(held.write("top.xacro", include_tree::robot(include_tree::include("package://p/urdf/part.xacro"))), opts);
 }

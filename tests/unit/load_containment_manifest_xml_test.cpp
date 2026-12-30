@@ -73,8 +73,8 @@ TEST_CASE("a directory layer and a configured package root holding a link to a p
     meios::source_stack sources{meios::directory_source{held.root() / "root", log}};
     const std::filesystem::path document = mesh_document(held, "package://rb/meshes/m.stl");
 
-    CHECK(resolves_to(meios::load(document, meios::load_options{}, sources, log), real));
-    CHECK(resolves_to(meios::load(document, beside_root_fixture::rooted(held)), real));
+    CHECK(resolves_to(meios::load_urdf(document, meios::urdf_load_options{}, sources, log), real));
+    CHECK(resolves_to(meios::load_urdf(document, beside_root_fixture::rooted(held)), real));
 }
 
 TEST_CASE("a package manifest that is a link to a directory admits nothing, so a directory layer's package mesh linked out of every root refuses as uncontained at its line",
@@ -94,7 +94,7 @@ TEST_CASE("a package manifest that is a link to a directory admits nothing, so a
         meios::capturing_log_sink log{silent};
         meios::source_stack sources{meios::directory_source{held.root() / "root", log}};
         const std::filesystem::path document = mesh_document(held, "package://rb/meshes/m.stl");
-        CHECK(refused_at(meios::load(document, meios::load_options{}, sources, log), document));
+        CHECK(refused_at(meios::load_urdf(document, meios::urdf_load_options{}, sources, log), document));
     }
 }
 
@@ -115,11 +115,11 @@ TEST_CASE("a package linked out of every root that holds a package.xml and a man
     meios::source_stack sources{meios::directory_source{held.root() / "root", log}};
     const std::filesystem::path document = mesh_document(held, "package://rb/meshes/m.stl");
 
-    CHECK(resolves_to(meios::load(document, meios::load_options{}, sources, log), own));
-    CHECK(resolves_to(meios::load(document, beside_root_fixture::rooted(held)), own));
+    CHECK(resolves_to(meios::load_urdf(document, meios::urdf_load_options{}, sources, log), own));
+    CHECK(resolves_to(meios::load_urdf(document, beside_root_fixture::rooted(held)), own));
     const std::filesystem::path escaping = mesh_document(held, "package://rb/meshes/out.stl");
-    CHECK(refused_at(meios::load(escaping, meios::load_options{}, sources, log), escaping));
-    CHECK(refused_at(meios::load(escaping, beside_root_fixture::rooted(held)), escaping));
+    CHECK(refused_at(meios::load_urdf(escaping, meios::urdf_load_options{}, sources, log), escaping));
+    CHECK(refused_at(meios::load_urdf(escaping, beside_root_fixture::rooted(held)), escaping));
 }
 
 TEST_CASE("a package.xml that dangles, loops or links to a directory leaves a regular manifest.xml beside it to admit the package's real directory, through a directory layer "
@@ -139,7 +139,7 @@ TEST_CASE("a package.xml that dangles, loops or links to a directory leaves a re
         meios::capturing_log_sink log{silent};
         meios::source_stack sources{meios::directory_source{held.root() / "root", log}};
         const std::filesystem::path document = mesh_document(held, "package://rb/meshes/m.stl");
-        CHECK(resolves_to(meios::load(document, meios::load_options{}, sources, log), own));
-        CHECK(resolves_to(meios::load(document, beside_root_fixture::rooted(held)), own));
+        CHECK(resolves_to(meios::load_urdf(document, meios::urdf_load_options{}, sources, log), own));
+        CHECK(resolves_to(meios::load_urdf(document, beside_root_fixture::rooted(held)), own));
     }
 }

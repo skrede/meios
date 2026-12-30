@@ -30,27 +30,27 @@ source_stack build_sources(const std::vector<std::filesystem::path> &roots, log_
 
 }
 
-expected<load_result, load_error> load(const std::filesystem::path &path,
-                                       const load_options &opts, log_sink &log)
+expected<load_result, load_error> load_urdf(const std::filesystem::path &path,
+                                            const urdf_load_options &opts, log_sink &log)
 {
     capturing_log_sink capture(log);
     source_stack sources = build_sources(opts.package_roots, capture);
-    return load(path, opts, sources, capture);
+    return load_urdf(path, opts, sources, capture);
 }
 
-expected<load_result, load_error> load(const std::filesystem::path &path,
-                                       const load_options &opts, source_stack &sources,
-                                       capturing_log_sink &log)
+expected<load_result, load_error> load_urdf(const std::filesystem::path &path,
+                                            const urdf_load_options &opts, source_stack &sources,
+                                            capturing_log_sink &log)
 {
     capture_window window(log);
     detail::showing_log_sink showing(sources, window.log());
     return detail::shown_outcome(detail::drive_load(path, opts, sources, window, showing), sources);
 }
 
-expected<load_result, load_error> load(const std::filesystem::path &path, const load_options &opts)
+expected<load_result, load_error> load_urdf(const std::filesystem::path &path, const urdf_load_options &opts)
 {
     log_sink silent;
-    return load(path, opts, silent);
+    return load_urdf(path, opts, silent);
 }
 
 }

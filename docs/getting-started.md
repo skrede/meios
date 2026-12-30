@@ -94,7 +94,7 @@ together. Save it as `arm.urdf`:
 
 ### The program
 
-`meios::load` takes a path and hands back an `expected<load_result, load_error>` — a value holding
+`meios::load_urdf` takes a path and hands back an `expected<load_result, load_error>` — a value holding
 either the result or the error, never both and never neither. Test it before you reach through it;
 that is the whole error-handling protocol. Save this as `main.cpp`:
 
@@ -109,7 +109,7 @@ that is the whole error-handling protocol. Save this as `main.cpp`:
 int main()
 {
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load("arm.urdf");
+        meios::load_urdf("arm.urdf");
     if(!loaded)
     {
         const meios::load_error &failure = loaded.error();
@@ -153,7 +153,7 @@ instead.
 
 ### What each step produced
 
-**`load` returned a `load_result`.** Its `robot` is the resolved model — the thing you came for.
+**`load_urdf` returned a `load_result`.** Its `robot` is the resolved model — the thing you came for.
 Alongside it the result carries `diagnostics`, the ordered list of everything the load had to say,
 and `claims`, what the load is willing to assert it established: that the document parsed, that the
 topology holds, that every referenced asset was found. This program reads only `robot`; the consumer
@@ -196,6 +196,6 @@ You have a resolved model. Pick the page that owns what you want to do with it:
   `package://` is resolved, and what happens when the file is not there.
 
 If your description is xacro rather than plain URDF, the call above is unchanged — expansion happens
-inside `load`, through the built-in evaluator, with nothing to install for it. The grammar it
+inside `load_urdf`, through the built-in evaluator, with nothing to install for it. The grammar it
 evaluates, the rules that refuse the rest, and the ceilings that bound one load are
 [evaluation](evaluation.md).

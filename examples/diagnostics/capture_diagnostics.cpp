@@ -36,8 +36,8 @@ std::filesystem::path write_flawed_description()
 // load went on to succeed.
 void load_through(const meios::capture_window &window, const std::filesystem::path &path)
 {
-    const meios::load_options options;
-    meios::load(path, options, window.log());
+    const meios::urdf_load_options options;
+    meios::load_urdf(path, options, window.log());
 }
 
 void load_flawed(const meios::capture_window &window)

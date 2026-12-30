@@ -80,7 +80,7 @@ A relative asset path, a mesh's or a texture's, is looked for in up to three pla
 holds a regular file answers:
 
 1. the directory of the file the path is written in;
-2. the directory of the top-level document, the path you handed `load()`;
+2. the directory of the top-level document, the path you handed `load_urdf()`;
 3. a relative root your program configured, where that root leads the path, as stated below.
 
 A document's directory is the one it was named in, made absolute before anything is joined onto it, so a
@@ -163,12 +163,12 @@ document that reads it and nowhere else.
 
 ### Documents a source layer serves
 
-`load` and `load_into` also take a document by its package and its path in it, through a `source_stack`
+`load_urdf` and `load_urdf_into` also take a document by its package and its path in it, through a `source_stack`
 your program owns:
 
 ```cpp
 const meios::served_reference document{"arm_description", "urdf/arm.urdf.xacro"};
-const auto loaded = meios::load(document, meios::load_options{}, sources, capture);
+const auto loaded = meios::load_urdf(document, meios::urdf_load_options{}, sources, capture);
 ```
 
 The stack is asked in layer order, as for `package://arm_description/urdf/arm.urdf.xacro`. Name the type,
@@ -295,8 +295,8 @@ macOS included, where the operating system's canonical form of such a path is th
 **The admitted roots are the documents' directories, the package roots and the layers' roots.** They
 are the directory of the document that reads the path, as it was named and as it really lives, which
 for a relative mesh or texture is the file the path is written in, for the lookup beside that file
-alone, and the top-level document's; each configured package root, `load_options::package_roots` under
-`meios::load` and the trailing `package_roots` of `meios::expand`; and each directory a source layer
+alone, and the top-level document's; each configured package root, `urdf_load_options::package_roots` under
+`meios::load_urdf` and the trailing `package_roots` of `meios::expand`; and each directory a source layer
 was configured with: a directory or bundle layer's root, each `ROS_PACKAGE_PATH` entry and each ament
 prefix's `share`. A [zip source](zip-source.md) admits the directory it unpacks its packages into, as a
 directory layer admits its root. A layer that lists its directories is judged by them alone; a source your program
@@ -530,7 +530,7 @@ a narrow string, and none spells that file. The message names the path in UTF-8 
 code page cannot spell it. Under `warn` and `skip` the reference still carries the text
 [Serialization](#serialization) gives it, so a flattened document may load where the path can be spelled.
 This holds for a relative path, an absolute path and a URI. `$(find)`, `$(dirname)` and `abs_filename`
-write the directory into the text before any asset is looked up, and `load` ends with a `std::system_error`
+write the directory into the text before any asset is looked up, and `load_urdf` ends with a `std::system_error`
 there, as [known limitations](known-limitations.md#sources-and-resolution) says.
 
 **Absent is not the same as meios failing.** When a byte-backed source cannot create its scratch

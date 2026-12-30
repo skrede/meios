@@ -150,13 +150,13 @@ int run_info(const verb_context &ctx, verb_io &io)
     deferred_error_sink sink(io.log);
     counting_sink arriving(sink, io.errors);
     capturing_log_sink capture(arriving);
-    load_options opts;
+    urdf_load_options opts;
     // Which meshes failed to resolve is part of this verb's report; refusing would withhold it.
     opts.on_missing = missing_asset::warn;
     opts.package_roots = to_paths(ctx.package_paths);
     source_stack sources = build_sources(opts.package_roots, capture);
     const expected<load_result, load_error> loaded =
-        load(positional(ctx, 0), opts, sources, capture);
+        load_urdf(positional(ctx, 0), opts, sources, capture);
     if(!loaded)
     {
         io.log.log(level::error, loaded.error().code, loaded.error().loc, loaded.error().message);

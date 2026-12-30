@@ -10,14 +10,14 @@
 
 int main()
 {
-    meios::load_options options;
+    meios::urdf_load_options options;
     options.args["link_gap"] = "0.42";
     options.eval = meios::eval_policy::fail;
 
     meios::log_sink_s log(std::cerr);
 
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(examples::parametric_description, options, log);
+        meios::load_urdf(examples::parametric_description, options, log);
     if(!loaded)
     {
         std::cout << "load failed: " << loaded.error().message << '\n';

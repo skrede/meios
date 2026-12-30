@@ -39,7 +39,7 @@ load_outcome load_through(const include_tree::tree &held, const std::filesystem:
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     meios::source_stack sources{Layer{root, log}};
-    return meios::load(held.write("doc/robot.xacro", include_tree::robot(mesh_link(filename))), meios::load_options{}, sources, log);
+    return meios::load_urdf(held.write("doc/robot.xacro", include_tree::robot(mesh_link(filename))), meios::urdf_load_options{}, sources, log);
 }
 
 std::optional<std::filesystem::path> resolved_mesh(const load_outcome &loaded)

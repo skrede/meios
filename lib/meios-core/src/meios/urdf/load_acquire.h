@@ -49,11 +49,11 @@ expected<std::string, load_error> acquire_load_text(const std::filesystem::path 
 
 expected<std::string, load_error> acquire_load_text(const std::filesystem::path &path, capture_window &window, const text_reader_operations &operations);
 
-expected<load_result, load_error> drive_load(const std::filesystem::path &path, const load_options &opts, source_stack &sources, capture_window &window, log_sink &log,
+expected<load_result, load_error> drive_load(const std::filesystem::path &path, const urdf_load_options &opts, source_stack &sources, capture_window &window, log_sink &log,
                                              const text_reader_operations &operations, load_stage_probe &probe);
 
 // Writes straight to the window's own sink.
-expected<load_result, load_error> drive_load(const std::filesystem::path &path, const load_options &opts, source_stack &sources, capture_window &window,
+expected<load_result, load_error> drive_load(const std::filesystem::path &path, const urdf_load_options &opts, source_stack &sources, capture_window &window,
                                              const text_reader_operations &operations, load_stage_probe &probe);
 
 }

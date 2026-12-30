@@ -64,7 +64,7 @@ load_outcome loaded(const include_tree::tree &held, bool lower, const std::files
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     meios::source_stack sources = stack_of(held, lower, log);
-    return meios::load(document, meios::load_options{}, sources, log);
+    return meios::load_urdf(document, meios::urdf_load_options{}, sources, log);
 }
 
 template<typename Outcome>

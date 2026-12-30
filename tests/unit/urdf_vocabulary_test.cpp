@@ -66,9 +66,9 @@ meios::expected<meios::load_result, meios::load_error> load_fixture(const std::s
                                                                     meios::log_sink &log,
                                                                     meios::strictness strict)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.strict = strict;
-    return meios::load(std::filesystem::path{ MEIOS_URDF_FIXTURE_DIR } / "profile" / name, opts,
+    return meios::load_urdf(std::filesystem::path{ MEIOS_URDF_FIXTURE_DIR } / "profile" / name, opts,
                        log);
 }
 

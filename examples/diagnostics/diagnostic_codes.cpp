@@ -38,8 +38,8 @@ std::vector<meios::captured_diagnostic> capture_records()
     meios::capturing_log_sink capture(stream);
     const meios::capture_window window(capture);
 
-    const meios::load_options options;
-    meios::load(path, options, window.log());
+    const meios::urdf_load_options options;
+    meios::load_urdf(path, options, window.log());
 
     std::error_code ec;
     std::filesystem::remove(path, ec);

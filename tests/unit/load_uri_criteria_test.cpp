@@ -156,7 +156,7 @@ TEST_CASE("an assembled description bundles to a folder that loads alone with th
     meios::bundle_to_folder(made.loaded->robot, layers.sources(), registry, {bundle, "bun", meios::collision_options{false}, false}, out, silent);
     CHECK(out.status == meios::emit_status::ok);
 
-    meios::load_options alone;
+    meios::urdf_load_options alone;
     alone.package_roots = {held.root() / "out"};
     const attempt again = load_noted(bundle / "bun.urdf", alone);
     CHECK(contents(again) == every_mesh);

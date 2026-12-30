@@ -18,9 +18,9 @@ std::filesystem::path fixture(const std::string &name)
 
 TEST_CASE("a cannot-open path is reported through load_error carrying the path", "[urdf][load_error]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     const meios::expected<meios::load_result, meios::load_error> result =
-        meios::load(fixture("does_not_exist.urdf"), opts);
+        meios::load_urdf(fixture("does_not_exist.urdf"), opts);
 
     REQUIRE_FALSE(result.has_value());
     REQUIRE(result.error().loc.file == fixture("does_not_exist.urdf"));
@@ -28,9 +28,9 @@ TEST_CASE("a cannot-open path is reported through load_error carrying the path",
 
 TEST_CASE("a malformed-XML document yields a load_error with a converted line", "[urdf][load_error]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     const meios::expected<meios::load_result, meios::load_error> result =
-        meios::load(fixture("malformed_xml.urdf"), opts);
+        meios::load_urdf(fixture("malformed_xml.urdf"), opts);
 
     REQUIRE_FALSE(result.has_value());
     REQUIRE(result.error().loc.line > 0);
@@ -38,9 +38,9 @@ TEST_CASE("a malformed-XML document yields a load_error with a converted line", 
 
 TEST_CASE("a non-<robot> root yields a load_error with a real location", "[urdf][load_error]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     const meios::expected<meios::load_result, meios::load_error> result =
-        meios::load(fixture("not_a_robot.xml"), opts);
+        meios::load_urdf(fixture("not_a_robot.xml"), opts);
 
     REQUIRE_FALSE(result.has_value());
     REQUIRE(result.error().loc.line > 0);
@@ -49,9 +49,9 @@ TEST_CASE("a non-<robot> root yields a load_error with a real location", "[urdf]
 
 TEST_CASE("a valid description yields a populated model", "[urdf][load_error]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     const meios::expected<meios::load_result, meios::load_error> result =
-        meios::load(fixture("test-desc.urdf"), opts);
+        meios::load_urdf(fixture("test-desc.urdf"), opts);
 
     REQUIRE(result.has_value());
     REQUIRE(result->robot.name == "test");

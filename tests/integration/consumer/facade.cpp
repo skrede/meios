@@ -44,7 +44,7 @@ int check_untouched_on_failure()
 
     record_counter sink;
     const meios::load_summary summary =
-        meios::load_into("no_such_description.urdf", meios::load_options{}, sink, diagnostic_sink);
+        meios::load_urdf_into("no_such_description.urdf", meios::urdf_load_options{}, sink, diagnostic_sink);
 
     if(sink.robots != 0 || sink.materials != 0 || sink.links != 0 || sink.joints != 0
        || sink.finished)
@@ -70,12 +70,12 @@ int run_facade()
     std::vector<diagnostic_record> diagnostics;
     meios::log_sink_f diagnostic_sink{ diagnostic_lift{ diagnostics } };
 
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.materials = meios::material_policy::warn;
 
     record_counter sink;
     const meios::load_summary summary =
-        meios::load_into(vendored_robot, opts, sink, diagnostic_sink);
+        meios::load_urdf_into(vendored_robot, opts, sink, diagnostic_sink);
 
     if(const int rc = check_success(sink, summary))
         return rc;

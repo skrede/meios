@@ -34,7 +34,7 @@ inline void relay_failure(const load_error &error, log_sink &out)
 }
 
 // Withholds error-level records, so a verb relaying a load's typed error prints it once; warn and info records
-// forward live. replay_first re-emits the first withheld error for a source-bound rejection load() never relays.
+// forward live. replay_first re-emits the first withheld error for a source-bound rejection load_urdf() never relays.
 class deferred_error_sink final : public log_sink
 {
 public:

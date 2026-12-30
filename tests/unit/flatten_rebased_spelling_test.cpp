@@ -52,13 +52,13 @@ void put(const std::filesystem::path &file, std::string_view text)
 }
 
 // A package root whose name no code page can spell, holding a package whose part.xacro names the mesh beside it.
-meios::load_options over_unspelled_root(const include_tree::tree &held, meios::missing_asset on_missing)
+meios::urdf_load_options over_unspelled_root(const include_tree::tree &held, meios::missing_asset on_missing)
 {
     const std::filesystem::path root = held.root() / unspelled;
     put(root / "q/part.xacro", writing("a.stl"));
     put(root / "q/a.stl", "mesh");
     std::filesystem::create_directories(root / "q/sub");
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = {root};
     opts.on_missing    = on_missing;
     return opts;
@@ -88,7 +88,7 @@ std::vector<std::filesystem::path> documents_naming_the_mesh(const include_tree:
 TEST_CASE("a mesh under a directory no code page can spell is flattened to its package reference", "[urdf][flatten][mesh][encoding]")
 {
     const include_tree::tree held;
-    const meios::load_options opts = over_unspelled_root(held, meios::missing_asset::warn);
+    const meios::urdf_load_options opts = over_unspelled_root(held, meios::missing_asset::warn);
     const round_trip trip          = flatten_and_load(top_including(held, "package://q/part.xacro"), opts);
 
     CHECK(texts(trip.first) == std::vector<std::string>{"package://q/a.stl"});
@@ -106,7 +106,7 @@ TEST_CASE("a mesh under a directory no code page can spell is flattened to its p
 TEST_CASE("a mesh only a directory no code page can spell leads to is flattened to a text that reaches it, or with a warning", "[urdf][flatten][mesh][encoding]")
 {
     const include_tree::tree held;
-    const meios::load_options opts = over_unspelled_root(held, meios::missing_asset::warn);
+    const meios::urdf_load_options opts = over_unspelled_root(held, meios::missing_asset::warn);
     const round_trip trip          = flatten_and_load(top_including(held, "package://q/sub/../part.xacro"), opts);
 
     if(code_page_spells(unspelled))
@@ -124,7 +124,7 @@ TEST_CASE("a mesh only a directory no code page can spell leads to is flattened 
 TEST_CASE("a mesh whose path no code page can spell refuses the load instead of throwing", "[urdf][load][mesh][encoding]")
 {
     const include_tree::tree held;
-    const meios::load_options opts = over_unspelled_root(held, meios::missing_asset::fail);
+    const meios::urdf_load_options opts = over_unspelled_root(held, meios::missing_asset::fail);
     for(const std::filesystem::path &document : documents_naming_the_mesh(held))
     {
         const attempt made = load_noted(document, opts);
@@ -137,13 +137,13 @@ TEST_CASE("a mesh whose path no code page can spell refuses the load instead of 
 TEST_CASE("a text sink prints a record located in a directory no code page can spell", "[urdf][load][mesh][encoding]")
 {
     const include_tree::tree held;
-    const meios::load_options opts = over_unspelled_root(held, meios::missing_asset::warn);
+    const meios::urdf_load_options opts = over_unspelled_root(held, meios::missing_asset::warn);
     const std::filesystem::path there = held.root() / unspelled / "q/lost.urdf";
     put(there, writing("lost.stl"));
 
     std::ostringstream printed;
     meios::log_sink_s log(printed);
-    CHECK(meios::load(there, opts, log).has_value());
+    CHECK(meios::load_urdf(there, opts, log).has_value());
     CHECK(printed.str().find("lost.urdf:") != std::string::npos);
     CHECK(printed.str().find("could not resolve asset 'lost.stl'") != std::string::npos);
 }

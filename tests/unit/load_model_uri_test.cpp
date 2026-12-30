@@ -48,9 +48,9 @@ attempt load_layered(const include_tree::tree &held, const std::string &uri, mei
     meios::log_sink_s inner{written};
     meios::capturing_log_sink log{inner};
     meios::source_stack sources{meios::directory_source{held.root() / "high", log}, meios::directory_source{held.root() / "low", log}};
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing     = on_missing;
-    load_outcome loaded = meios::load(spelled_document(held, uri), opts, sources, log);
+    load_outcome loaded = meios::load_urdf(spelled_document(held, uri), opts, sources, log);
     return {std::move(loaded), written.str()};
 }
 
@@ -157,8 +157,8 @@ TEST_CASE("a ROS layer answers a model reference by the name its manifest declar
     meios::capturing_log_sink log{silent};
     meios::source_stack sources{meios::ros_package_source{{held.root() / "ws"}, {}, log}};
 
-    CHECK(resolves_to(meios::load(spelled_document(held, "model://declared/a.stl"), {}, sources, log), mesh));
-    CHECK_FALSE(meios::load(spelled_document(held, "model://folder/a.stl"), {}, sources, log).has_value());
+    CHECK(resolves_to(meios::load_urdf(spelled_document(held, "model://declared/a.stl"), {}, sources, log), mesh));
+    CHECK_FALSE(meios::load_urdf(spelled_document(held, "model://folder/a.stl"), {}, sources, log).has_value());
 }
 
 #endif
@@ -168,8 +168,8 @@ TEST_CASE("an include refuses a model filename whose package spelling reads the 
     const include_tree::tree held;
     held.write("root/p/urdf/x.xacro", include_tree::binds("included"));
 
-    CHECK(loads_link(meios::load(held.write("doc/package.xacro", include_tree::reads_leaf("package://p/urdf/x.xacro")), rooted(held)), "included"));
-    const load_outcome refused = meios::load(held.write("doc/model.xacro", include_tree::reads_leaf("model://p/urdf/x.xacro")), rooted(held));
+    CHECK(loads_link(meios::load_urdf(held.write("doc/package.xacro", include_tree::reads_leaf("package://p/urdf/x.xacro")), rooted(held)), "included"));
+    const load_outcome refused = meios::load_urdf(held.write("doc/model.xacro", include_tree::reads_leaf("model://p/urdf/x.xacro")), rooted(held));
     REQUIRE_FALSE(refused.has_value());
     CHECK(refused.error().code == meios::diagnostic_code::unresolved_include);
 }
@@ -181,8 +181,8 @@ TEST_CASE("an auxiliary document refuses a model spec whose package spelling rea
     const include_tree::tree held;
     held.write("root/p/v.yaml", "name: read\n");
 
-    CHECK(loads_link(meios::load(beside_root_fixture::yaml_document(held, "doc/package.xacro", "package://p/v.yaml"), rooted(held)), "read"));
-    const load_outcome refused = meios::load(beside_root_fixture::yaml_document(held, "doc/model.xacro", "model://p/v.yaml"), rooted(held));
+    CHECK(loads_link(meios::load_urdf(beside_root_fixture::yaml_document(held, "doc/package.xacro", "package://p/v.yaml"), rooted(held)), "read"));
+    const load_outcome refused = meios::load_urdf(beside_root_fixture::yaml_document(held, "doc/model.xacro", "model://p/v.yaml"), rooted(held));
     REQUIRE_FALSE(refused.has_value());
     CHECK(refused.error().code == meios::diagnostic_code::unresolved_asset);
 }

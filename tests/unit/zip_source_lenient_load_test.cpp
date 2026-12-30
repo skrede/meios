@@ -84,9 +84,9 @@ void over_a_whole_copy(layered &stack, const include_tree::tree &held, const roa
     stack.source(opened_at(held.write("robot.zip", flipped(archived(holding(each.body)), each.damaged)), stack.log(), accepting_damage())).directory(held.root() / "low");
 }
 
-meios::load_options tolerant()
+meios::urdf_load_options tolerant()
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.strict     = meios::strictness::warn;
     opts.on_missing = meios::missing_asset::warn;
     return opts;
@@ -116,7 +116,7 @@ void warned_once(const std::vector<meios::captured_diagnostic> &records, const s
 TEST_CASE("a load that uses an accepted damaged entry refuses on every road, above a whole copy", "[io][zip][xacro]")
 {
     for(const road &each : roads())
-        for(const meios::load_options &opts : {meios::load_options{}, tolerant()})
+        for(const meios::urdf_load_options &opts : {meios::urdf_load_options{}, tolerant()})
         {
             CAPTURE(each.body, each.damaged);
             const include_tree::tree held;
@@ -147,7 +147,7 @@ TEST_CASE("a load that does not use the damaged entry succeeds and is told of it
     layered handing;
     handing.source(opened_at(held.root() / "robot.zip", handing.log(), accepting_damage()));
     record_locations::gathering_sink sink;
-    const meios::load_summary summary = meios::load_into(document, {}, handing.sources(), sink, handing.log());
+    const meios::load_summary summary = meios::load_urdf_into(document, {}, handing.sources(), sink, handing.log());
     CHECK(sink.kept.links.size() == 1);
     CHECK_FALSE(has(summary.claims, meios::completeness::parsed));
     warned_once(summary.diagnostics, shown);
@@ -163,7 +163,7 @@ TEST_CASE("no file under a relative package root stands in for a damaged one bes
     const include_tree::working_directory here(held.root() / "here");
     layered stack;
     stack.source(opened_at("robot.zip", stack.log(), accepting_damage()));
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = {"../ws"};
     refuses_naming(stack.load(document, opts), "robot.zip!/arm/ws/link.stl", held.root() / "ws");
 }

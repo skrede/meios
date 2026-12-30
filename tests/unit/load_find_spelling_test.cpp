@@ -21,9 +21,9 @@ using load_outcome = meios::expected<meios::load_result, meios::load_error>;
 load_outcome load_from(const std::filesystem::path &working, const std::filesystem::path &document, const std::filesystem::path &root)
 {
     const include_tree::working_directory here(working);
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = {root};
-    return meios::load(document, opts);
+    return meios::load_urdf(document, opts);
 }
 
 std::string only_link(const load_outcome &loaded)

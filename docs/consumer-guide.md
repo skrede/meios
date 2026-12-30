@@ -1,9 +1,9 @@
-# Consumer guide: `load()` → `model`
+# Consumer guide: `load_urdf()` → `model`
 
-The consumer tier is a single call. Hand `load()` a path to a URDF or xacro description; it reads the
+The consumer tier is a single call. Hand `load_urdf()` a path to a URDF or xacro description; it reads the
 file, expands xacro through the native evaluator compiled into the library, resolves `package://` and
 `$(find)` references, builds a global material table, and reconstructs the kinematic topology. The
-call needs no interpreter and no capability you have to switch on — a default `load_options` already
+call needs no interpreter and no capability you have to switch on — a default `urdf_load_options` already
 carries the reader that answers an expression asking for an auxiliary configuration document. What
 you get back is an
 `expected<load_result, load_error>`: on success a `load_result` carrying the fully resolved `robot`,
@@ -32,7 +32,7 @@ success.
 
 int main()
 {
-    const auto loaded = meios::load("two_link.urdf");
+    const auto loaded = meios::load_urdf("two_link.urdf");
     if (!loaded)
     {
         const meios::load_error &err = loaded.error();
@@ -77,7 +77,7 @@ not compare it with the text of the source files. The rule is in
 
 ## The failure channel is not optional
 
-`load()` returns `expected`, not a `load_result`, precisely so that a broken description cannot
+`load_urdf()` returns `expected`, not a `load_result`, precisely so that a broken description cannot
 masquerade as an empty-but-valid robot. Check the result before dereferencing it. On failure the
 `load_error` carries a `loc` (the `file:line:column` where resolution gave up), a human-readable
 `message`, a typed `code` you can switch on instead of matching message text, and the same
@@ -86,7 +86,7 @@ list says everything else the document raised on the way there.
 
 ## A caveat consumers must know
 
-`load(path).has_value() == true` does **not** mean the description resolved without complaint. The
+`load_urdf(path).has_value() == true` does **not** mean the description resolved without complaint. The
 convenience overload is silent by default: it surfaces the first fatal error through the `load_error`
 channel and drops every `level::warn` diagnostic — an unresolved `package://` reference, a
 `<visual>` naming a material nothing defines under a `warn` material policy, a topology issue under a

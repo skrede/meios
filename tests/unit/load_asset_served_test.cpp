@@ -113,7 +113,7 @@ TEST_CASE("a mesh neither place holds is one refusal naming the package and the 
     CHECK(says(made, "'urdf' of the package 'p'"));
     CHECK(names(made.records.front(), "'" + (held.root() / "T").string() + "'"));
 
-    meios::load_options lenient;
+    meios::urdf_load_options lenient;
     lenient.on_missing = meios::missing_asset::warn;
     CHECK(only(layers.load(top_on_disk(held), lenient), meios::level::warn, meios::diagnostic_code::unresolved_asset));
 }

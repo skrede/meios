@@ -148,10 +148,10 @@ TEST_CASE("a caller-supplied argument carrying a forged marker binds as plain te
     std::ofstream(path) << "<robot name=\"r\" xmlns:xacro=\"http://ros.org/wiki/xacro\">"
                         << "<xacro:property name=\"seen\" value=\"$(arg fake)\"/><link name=\"X${seen[0]}X\"/></robot>";
 
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.backend = std::make_shared<meios::evaluator_handle>(meios::python_evaluator{});
     opts.args["fake"] = marked(meios::detail::plain_container_marker, "[1, 2]");
-    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load(path, opts);
+    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load_urdf(path, opts);
     std::filesystem::remove_all(work);
 
     REQUIRE(loaded.has_value());

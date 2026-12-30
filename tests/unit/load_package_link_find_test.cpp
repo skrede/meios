@@ -113,7 +113,7 @@ logged_load load_through(const include_tree::tree &held, const std::filesystem::
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     meios::source_stack sources{Layer{share, log}};
-    load_outcome outcome = meios::load(held.write("doc/robot.xacro", include_tree::robot(body)), meios::load_options{}, sources, log);
+    load_outcome outcome = meios::load_urdf(held.write("doc/robot.xacro", include_tree::robot(body)), meios::urdf_load_options{}, sources, log);
     return {std::move(outcome), std::ranges::count(log.records(), meios::diagnostic_code::uncontained_asset, &meios::captured_diagnostic::code) > 0};
 }
 

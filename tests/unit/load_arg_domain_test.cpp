@@ -16,16 +16,16 @@ using load_outcome = meios::expected<meios::load_result, meios::load_error>;
 // Driven through the consumer's entry point with a caller argument, since the caller seed is reachable no other way.
 load_outcome loaded(const std::map<std::string, std::string> &args)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.args = args;
-    return meios::load(std::filesystem::path{ MEIOS_URDF_FIXTURE_DIR } / "arg_domain.xacro", opts);
+    return meios::load_urdf(std::filesystem::path{ MEIOS_URDF_FIXTURE_DIR } / "arg_domain.xacro", opts);
 }
 
 load_outcome loaded_probe(std::string_view fixture, const std::map<std::string, std::string> &args)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.args = args;
-    return meios::load(std::filesystem::path{MEIOS_XACRO_PROBE_DIR} / fixture, opts);
+    return meios::load_urdf(std::filesystem::path{MEIOS_XACRO_PROBE_DIR} / fixture, opts);
 }
 
 std::string single_link(const load_outcome &out)

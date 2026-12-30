@@ -16,9 +16,12 @@
 namespace meios
 {
 
+struct urdf_load_options;
+
 struct urdf_reader
 {
-    using model = tree<double, rpy<double>>;
+    using model   = tree<double, rpy<double>>;
+    using options = urdf_load_options;
 };
 
 template <>

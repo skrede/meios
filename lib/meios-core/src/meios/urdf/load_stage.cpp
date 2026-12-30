@@ -54,7 +54,7 @@ void seed_caller_args(eval_scope &scope, const std::map<std::string, std::string
         scope.arguments().set(arg.first, value{strip_authored_markers(arg.second)});
 }
 
-std::optional<expansion_error> drive(std::string_view text, const writing_file &document, bool expandable, const load_options &opts, parse_context &ctx, world_recorder &recorder)
+std::optional<expansion_error> drive(std::string_view text, const writing_file &document, bool expandable, const urdf_load_options &opts, parse_context &ctx, world_recorder &recorder)
 {
     basic_parser<urdf_reader> parser(ctx);
     if(!expandable)
@@ -114,8 +114,8 @@ std::vector<captured_diagnostic> anchored(std::vector<captured_diagnostic> recor
     return records;
 }
 
-expected<load_result, load_error> drive_text(std::string_view text, const writing_file &document, const load_options &opts, source_stack &sources, capture_window &window, log_sink &log,
-                                             load_stage_probe &probe)
+expected<load_result, load_error> drive_text(std::string_view text, const writing_file &document, const urdf_load_options &opts, source_stack &sources, capture_window &window,
+                                             log_sink &log, load_stage_probe &probe)
 {
     const std::filesystem::path &path = document.named;
     probe.entered(load_stage_point::sniff);
@@ -135,13 +135,14 @@ expected<load_result, load_error> drive_text(std::string_view text, const writin
     return assemble(recorder, window, path, ctx.withheld);
 }
 
-expected<load_result, load_error> drive_text(std::string_view text, const writing_file &document, const load_options &opts, source_stack &sources, capture_window &window, log_sink &log)
+expected<load_result, load_error> drive_text(std::string_view text, const writing_file &document, const urdf_load_options &opts, source_stack &sources, capture_window &window,
+                                             log_sink &log)
 {
     null_stage_probe probe;
     return drive_text(text, document, opts, sources, window, log, probe);
 }
 
-expected<load_result, load_error> drive_load(const std::filesystem::path &path, const load_options &opts, source_stack &sources, capture_window &window, log_sink &log,
+expected<load_result, load_error> drive_load(const std::filesystem::path &path, const urdf_load_options &opts, source_stack &sources, capture_window &window, log_sink &log,
                                              const text_reader_operations &operations, load_stage_probe &probe)
 {
     expected<std::string, load_error> text = acquire_load_text(path, window, operations);
@@ -150,7 +151,7 @@ expected<load_result, load_error> drive_load(const std::filesystem::path &path, 
     return drive_text(*text, writing_file{path, std::nullopt}, opts, sources, window, log, probe);
 }
 
-expected<load_result, load_error> drive_load(const std::filesystem::path &path, const load_options &opts, source_stack &sources, capture_window &window, log_sink &log)
+expected<load_result, load_error> drive_load(const std::filesystem::path &path, const urdf_load_options &opts, source_stack &sources, capture_window &window, log_sink &log)
 {
     null_stage_probe probe;
     return drive_load(path, opts, sources, window, log, default_text_reader_operations(), probe);

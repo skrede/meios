@@ -46,7 +46,7 @@ bool bind_override(const std::string &token, std::map<std::string, std::string> 
 
 }
 
-// Stripping belongs to reading a command line, so a program's load_options::args binds the text
+// Stripping belongs to reading a command line, so a program's urdf_load_options::args binds the text
 // it was handed as written.
 bool collect_arg_overrides(const std::vector<std::string> &tokens, std::map<std::string, std::string> &args, log_sink &log)
 {

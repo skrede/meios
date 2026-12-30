@@ -70,10 +70,10 @@ TEST_CASE("package_roots resolve a real package:// mesh end-to-end", "[urdf][loa
     std::vector<std::string> msgs;
     meios::log_sink_f log{ captured{ msgs } };
 
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = { root };
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(fixture("package_mesh.urdf"), opts, log);
+        meios::load_urdf(fixture("package_mesh.urdf"), opts, log);
     REQUIRE(loaded.has_value());
     const meios::model<double> &robot = loaded->robot;
 
@@ -89,10 +89,10 @@ TEST_CASE("a package miss is reported, not silently dropped", "[urdf][load][sour
     std::vector<std::string> msgs;
     meios::log_sink_f log{ captured{ msgs } };
 
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing = meios::missing_asset::warn;
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(fixture("package_mesh.urdf"), opts, log);
+        meios::load_urdf(fixture("package_mesh.urdf"), opts, log);
     REQUIRE(loaded.has_value());
     const meios::model<double> &robot = loaded->robot;
 
@@ -106,9 +106,9 @@ TEST_CASE("the two-arg load stays silent while refusing an unresolved package",
     std::ostringstream redirect;
     std::streambuf *previous = std::cerr.rdbuf(redirect.rdbuf());
 
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(fixture("package_mesh.urdf"), opts);
+        meios::load_urdf(fixture("package_mesh.urdf"), opts);
 
     std::cerr.rdbuf(previous);
     REQUIRE_FALSE(loaded.has_value());
@@ -126,9 +126,9 @@ TEST_CASE("the source_stack overload threads a caller stack into resolution", "[
     meios::source_stack sources;
     sources.push_back(meios::source_handle(meios::directory_source(root, capture)));
 
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(fixture("package_mesh.urdf"), opts, sources, capture);
+        meios::load_urdf(fixture("package_mesh.urdf"), opts, sources, capture);
     REQUIRE(loaded.has_value());
     const meios::model<double> &robot = loaded->robot;
 

@@ -27,7 +27,7 @@ TEST_CASE("a mesh linked beside its description into a configured root resolves"
         return;
     }
 
-    REQUIRE(resolves_to(meios::load(document, rooted(held)), target));
+    REQUIRE(resolves_to(meios::load_urdf(document, rooted(held)), target));
 }
 
 #ifdef MEIOS_HAS_YAML
@@ -45,7 +45,7 @@ TEST_CASE("an auxiliary document linked beside its description into a configured
         return;
     }
 
-    const load_outcome loaded = meios::load(document, rooted(held));
+    const load_outcome loaded = meios::load_urdf(document, rooted(held));
     if(!loaded)
         UNSCOPED_INFO(static_cast<int>(loaded.error().code) << ": " << loaded.error().message);
     REQUIRE(loads_link(loaded, "from_root_link"));
@@ -57,8 +57,8 @@ TEST_CASE("an auxiliary document's leading .. landing under a configured root lo
     held.write("root/p/config/c.yaml", "name: from_cfg\n");
     const std::filesystem::path document = yaml_document(held, "root/p/urdf/robot.xacro", "../config/c.yaml");
 
-    REQUIRE(loads_link(meios::load(document, rooted(held)), "from_cfg"));
-    const load_outcome refused = meios::load(document, meios::load_options{});
+    REQUIRE(loads_link(meios::load_urdf(document, rooted(held)), "from_cfg"));
+    const load_outcome refused = meios::load_urdf(document, meios::urdf_load_options{});
     REQUIRE_FALSE(refused.has_value());
     REQUIRE(refused.error().code == meios::diagnostic_code::uncontained_asset);
 }
@@ -73,7 +73,7 @@ TEST_CASE("a document named by a relative path with a directory resolves its sib
     const std::filesystem::path saved = std::filesystem::current_path();
 
     std::filesystem::current_path(held.root());
-    const load_outcome loaded = meios::load("sub/document.urdf");
+    const load_outcome loaded = meios::load_urdf("sub/document.urdf");
     std::filesystem::current_path(saved);
 
     INFO((loaded ? std::string("loaded") : loaded.error().message));

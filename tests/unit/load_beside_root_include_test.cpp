@@ -84,7 +84,7 @@ TEST_CASE("an include linked beside its description into a configured root loads
         return;
     }
 
-    const load_outcome loaded = meios::load(held.root() / "doc" / "top.xacro", rooted(held));
+    const load_outcome loaded = meios::load_urdf(held.root() / "doc" / "top.xacro", rooted(held));
     if(!loaded)
         UNSCOPED_INFO(static_cast<int>(loaded.error().code) << ": " << loaded.error().message);
     REQUIRE(loads_link(loaded, "from_root_link"));
@@ -96,7 +96,7 @@ TEST_CASE("an include's leading .. landing under a configured root reads", "[urd
     held.write("root/p/config/x.xacro", include_tree::binds("inc_cfg"));
     const std::filesystem::path document = held.write("root/p/urdf/robot.xacro", include_tree::reads_leaf("../config/x.xacro"));
 
-    REQUIRE(loads_link(meios::load(document, rooted(held)), "inc_cfg"));
+    REQUIRE(loads_link(meios::load_urdf(document, rooted(held)), "inc_cfg"));
 }
 
 TEST_CASE("a miss through a link that stays inside the document's directory refuses as a miss beside the document", "[urdf][load][include][link]")
@@ -110,7 +110,7 @@ TEST_CASE("a miss through a link that stays inside the document's directory refu
         return;
     }
 
-    REQUIRE(refuses(meios::load(top, rooted(held)), meios::diagnostic_code::unresolved_include,
+    REQUIRE(refuses(meios::load_urdf(top, rooted(held)), meios::diagnostic_code::unresolved_include,
                     "\"sub/leaf.xacro\": looked for it beside the document that writes it"));
 }
 
@@ -127,7 +127,7 @@ TEST_CASE("an auxiliary document's miss through a link that stays inside the doc
         return;
     }
 
-    const load_outcome refused = meios::load(document, rooted(held));
+    const load_outcome refused = meios::load_urdf(document, rooted(held));
     REQUIRE_FALSE(refused.has_value());
     REQUIRE(refused.error().code == meios::diagnostic_code::unresolved_asset);
 }

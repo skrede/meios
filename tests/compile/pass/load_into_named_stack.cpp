@@ -34,6 +34,6 @@ int main()
 #ifdef MEIOS_TEST_HAS_ROS_PACKAGE
     sources.push_back(meios::source_handle(meios::ros_package_source({}, {}, log)));
 #endif
-    const meios::load_summary summary = meios::load_into(path, meios::load_options{}, sources, sink, log);
+    const meios::load_summary summary = meios::load_urdf_into(path, meios::urdf_load_options{}, sources, sink, log);
     return summary.diagnostics.empty() ? 0 : 1;
 }

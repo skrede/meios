@@ -28,11 +28,11 @@ int main(int, char **argv)
 
     std::cout << "package root: " << package_root.string() << '\n';
 
-    meios::load_options options;
+    meios::urdf_load_options options;
     options.package_roots.push_back(package_root);
 
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(description, options);
+        meios::load_urdf(description, options);
     if(!loaded)
     {
         std::cout << "load failed: " << loaded.error().message << '\n';

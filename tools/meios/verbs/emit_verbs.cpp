@@ -70,13 +70,13 @@ int run_flatten(const verb_context &ctx, verb_io &io)
     deferred_error_sink sink(io.log);
     counting_sink arriving(sink, io.errors);
     capturing_log_sink capture(arriving);
-    load_options opts;
+    urdf_load_options opts;
     opts.package_roots = to_paths(ctx.package_paths);
     opts.eval          = eval_policy_of(ctx);
     if(!collect_arg_overrides(ctx.arg_overrides, opts.args, io.log) || !select_backend(ctx, opts, io.log))
         return 1;
     source_stack sources                           = build_sources(opts.package_roots, capture);
-    const expected<load_result, load_error> loaded = load(positional(ctx, 0), opts, sources, capture);
+    const expected<load_result, load_error> loaded = load_urdf(positional(ctx, 0), opts, sources, capture);
     if(reported(loaded, sink, io.log))
         return 1;
     const emit_result result = flatten(loaded->robot, io.out, io.log);
@@ -94,10 +94,10 @@ int run_bundle(const verb_context &ctx, verb_io &io)
         io.log.log(level::error, "bundle requires --name");
         return 1;
     }
-    load_options opts;
+    urdf_load_options opts;
     opts.package_roots                             = to_paths(ctx.package_paths);
     source_stack sources                           = build_sources(opts.package_roots, capture);
-    const expected<load_result, load_error> loaded = load(positional(ctx, 0), opts, sources, capture);
+    const expected<load_result, load_error> loaded = load_urdf(positional(ctx, 0), opts, sources, capture);
     if(reported(loaded, sink, io.log))
         return 1;
     emit_result out{};
@@ -111,13 +111,13 @@ int run_deps(const verb_context &ctx, verb_io &io)
     deferred_error_sink sink(io.log);
     counting_sink arriving(sink, io.errors);
     capturing_log_sink capture(arriving);
-    load_options opts;
+    urdf_load_options opts;
     opts.package_roots = to_paths(ctx.package_paths);
     opts.eval          = eval_policy_of(ctx);
     if(!collect_arg_overrides(ctx.arg_overrides, opts.args, io.log) || !select_backend(ctx, opts, io.log))
         return 1;
     source_stack sources                           = build_sources(opts.package_roots, capture);
-    const expected<load_result, load_error> loaded = load(positional(ctx, 0), opts, sources, capture);
+    const expected<load_result, load_error> loaded = load_urdf(positional(ctx, 0), opts, sources, capture);
     if(reported(loaded, sink, io.log))
         return 1;
     emit_result out{};

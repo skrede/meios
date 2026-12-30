@@ -56,8 +56,8 @@ attempt flatten_over(const std::filesystem::path &path, meios::source_stack &sou
     journal book;
     meios::log_sink_f sink{std::ref(book)};
     meios::capturing_log_sink capture{sink};
-    const meios::load_options opts                                = python_options();
-    meios::expected<meios::load_result, meios::load_error> loaded = meios::load(path, opts, sources, capture);
+    const meios::urdf_load_options opts                                = python_options();
+    meios::expected<meios::load_result, meios::load_error> loaded = meios::load_urdf(path, opts, sources, capture);
     if(!loaded)
         return {book.errors, book.report + loaded.error().message, std::nullopt};
     return {book.errors, std::move(book.report), std::move(loaded->robot)};
@@ -100,9 +100,9 @@ TEST_CASE("a yaml-driven arm flattens end-to-end through the python backend", "[
     int errors = 0;
     meios::log_sink_f sink{tally{errors}};
 
-    const meios::load_options opts = python_options();
+    const meios::urdf_load_options opts = python_options();
 
-    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load(fixture("yaml_arm/arm.urdf.xacro"), opts, sink);
+    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load_urdf(fixture("yaml_arm/arm.urdf.xacro"), opts, sink);
 
     REQUIRE(loaded.has_value());
     const meios::model<double> &robot = loaded->robot;

@@ -41,7 +41,7 @@ load_outcome load_layered(const include_tree::tree &held, const std::filesystem:
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     meios::source_stack sources{meios::directory_source{held.root() / "r1", log}, meios::directory_source{held.root() / "r2", log}};
-    return meios::load(document, meios::load_options{}, sources, log);
+    return meios::load_urdf(document, meios::urdf_load_options{}, sources, log);
 }
 
 bool refused_at(const load_outcome &loaded, const std::filesystem::path &document)

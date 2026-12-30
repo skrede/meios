@@ -26,9 +26,9 @@ namespace
 
 using load_outcome = meios::expected<meios::load_result, meios::load_error>;
 
-meios::load_options rooted_at(const std::filesystem::path &root)
+meios::urdf_load_options rooted_at(const std::filesystem::path &root)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = {root};
     return opts;
 }
@@ -55,7 +55,7 @@ TEST_CASE("a package mesh of a merged symlink install resolves into its package'
         return;
     }
 
-    const load_outcome loaded = meios::load(beside_root_fixture::mesh_document(held, "package://a/meshes/a.stl"), rooted_at(share));
+    const load_outcome loaded = meios::load_urdf(beside_root_fixture::mesh_document(held, "package://a/meshes/a.stl"), rooted_at(share));
     REQUIRE(beside_root_fixture::resolves_to(loaded, colcon_install::sources(held, "a") / "meshes/a.stl"));
 }
 
@@ -71,7 +71,7 @@ TEST_CASE("an absolute mesh of a merged symlink install under a configured packa
     meios::capturing_log_sink log{silent};
     meios::source_stack sources;
     const std::filesystem::path document = beside_root_fixture::mesh_document(held, (share / "a/meshes/a.stl").generic_string());
-    const load_outcome loaded            = meios::load(document, rooted_at(share), sources, log);
+    const load_outcome loaded            = meios::load_urdf(document, rooted_at(share), sources, log);
     INFO((loaded ? std::string{} : loaded.error().message));
     REQUIRE(beside_root_fixture::resolves_to(loaded, colcon_install::sources(held, "a") / "meshes/a.stl"));
 }
@@ -86,7 +86,7 @@ TEST_CASE("a package mesh the build generated and the install links to refuses a
         return;
     }
 
-    const load_outcome refused = meios::load(beside_root_fixture::mesh_document(held, "package://a/meshes/gen.stl"), rooted_at(share));
+    const load_outcome refused = meios::load_urdf(beside_root_fixture::mesh_document(held, "package://a/meshes/gen.stl"), rooted_at(share));
     REQUIRE_FALSE(refused.has_value());
     REQUIRE(refused.error().code == meios::diagnostic_code::uncontained_asset);
 }
@@ -109,7 +109,7 @@ TEST_CASE("a bundle destination escaping the output directory refuses as unconta
 TEST_CASE("a package mesh under a package root that does not exist is a missing asset, never an uncontained one", "[urdf][load][mesh]")
 {
     const include_tree::tree held;
-    const load_outcome missing = meios::load(beside_root_fixture::mesh_document(held, "package://a/meshes/a.stl"), rooted_at(held.root() / "absent"));
+    const load_outcome missing = meios::load_urdf(beside_root_fixture::mesh_document(held, "package://a/meshes/a.stl"), rooted_at(held.root() / "absent"));
     REQUIRE_FALSE(missing.has_value());
     REQUIRE(missing.error().code == meios::diagnostic_code::unresolved_asset);
     CHECK(std::ranges::none_of(missing.error().diagnostics, uncontained));

@@ -66,9 +66,9 @@ std::vector<entry> archive_of(const row &each)
     return {{"arm/urdf/arm.xacro", each.document}, {"arm/meshes/link.stl", "solid"}};
 }
 
-meios::load_options lenient()
+meios::urdf_load_options lenient()
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing = meios::missing_asset::warn;
     opts.topology   = meios::topology_policy::warn;
     return opts;
@@ -127,7 +127,7 @@ template<typename Document>
 void loads_into(served &from, const Document &document, const row &each)
 {
     record_locations::gathering_sink sink;
-    const meios::load_summary summary = meios::load_into(document, lenient(), from.stack.sources(), sink, from.stack.log());
+    const meios::load_summary summary = meios::load_urdf_into(document, lenient(), from.stack.sources(), sink, from.stack.log());
     REQUIRE(has(summary.claims, meios::completeness::parsed));
     reported(summary.diagnostics, each, from.shown);
     zip_source_sweep::clean("handed over", sink.kept);

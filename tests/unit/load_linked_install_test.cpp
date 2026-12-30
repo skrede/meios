@@ -40,7 +40,7 @@ TEST_CASE("a relative include loads beside a document opened through per-file in
         return;
     }
 
-    REQUIRE(loads_link(meios::load(document), "arm"));
+    REQUIRE(loads_link(meios::load_urdf(document), "arm"));
 }
 
 TEST_CASE("a relative include loads beside a document opened through a linked install directory", "[urdf][load][include][link]")
@@ -53,7 +53,7 @@ TEST_CASE("a relative include loads beside a document opened through a linked in
         return;
     }
 
-    REQUIRE(loads_link(meios::load(document), "arm"));
+    REQUIRE(loads_link(meios::load_urdf(document), "arm"));
 }
 
 TEST_CASE("an install link leading into neither directory of its document refuses an include", "[urdf][load][include][link]")
@@ -67,7 +67,7 @@ TEST_CASE("an install link leading into neither directory of its document refuse
         return;
     }
 
-    const load_outcome refused = meios::load(document);
+    const load_outcome refused = meios::load_urdf(document);
     REQUIRE_FALSE(refused.has_value());
     REQUIRE(refused.error().code == meios::diagnostic_code::uncontained_asset);
 }
@@ -99,7 +99,7 @@ TEST_CASE("a relative auxiliary document loads beside a document opened through 
         return;
     }
 
-    REQUIRE(loads_link(meios::load(document), "from_yaml"));
+    REQUIRE(loads_link(meios::load_urdf(document), "from_yaml"));
 }
 
 TEST_CASE("a relative auxiliary document loads beside a document opened through per-file install links", "[urdf][load][yaml][link]")
@@ -112,7 +112,7 @@ TEST_CASE("a relative auxiliary document loads beside a document opened through 
         return;
     }
 
-    REQUIRE(loads_link(meios::load(document), "from_yaml"));
+    REQUIRE(loads_link(meios::load_urdf(document), "from_yaml"));
 }
 
 TEST_CASE("an auxiliary document linked into neither directory of its document refuses", "[urdf][load][yaml][link]")
@@ -128,7 +128,7 @@ TEST_CASE("an auxiliary document linked into neither directory of its document r
 
     std::vector<xacro_probe::captured> records;
     meios::log_sink_f log{xacro_probe::recorder{records}};
-    const load_outcome refused = meios::load(document, meios::load_options{}, log);
+    const load_outcome refused = meios::load_urdf(document, meios::urdf_load_options{}, log);
     REQUIRE_FALSE(refused.has_value());
     // The fetcher's record and the evaluator's located one.
     REQUIRE(xacro_probe::coded(records, meios::diagnostic_code::uncontained_asset) == 2);

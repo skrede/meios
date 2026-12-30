@@ -64,7 +64,7 @@ void require_failure(acquisition_test::reader_script script, meios::operation_ki
     meios::capturing_log_sink capture{silent};
     meios::capture_window window{capture};
     meios::source_stack sources;
-    meios::load_options options;
+    meios::urdf_load_options options;
     stage_trace trace;
     const auto result = meios::detail::drive_load("unreadable.urdf", options, sources, window, operations, trace);
 
@@ -112,7 +112,7 @@ TEST_CASE("a readable description enters sniff drive and assemble in order", "[u
     meios::capturing_log_sink capture{silent};
     meios::capture_window window{capture};
     meios::source_stack sources;
-    meios::load_options options;
+    meios::urdf_load_options options;
     stage_trace trace;
     const auto result = meios::detail::drive_load(fixture("test-desc.urdf"), options, sources, window, meios::detail::default_text_reader_operations(), trace);
 
@@ -127,7 +127,7 @@ TEST_CASE("an asset acquisition cause survives downstream assembly", "[urdf][loa
     meios::capturing_log_sink capture{silent};
     meios::capture_window window{capture};
     meios::source_stack sources{failing_source{}};
-    meios::load_options options;
+    meios::urdf_load_options options;
     stage_trace trace;
     const auto result = meios::detail::drive_load(fixture("package_mesh.urdf"), options, sources, window, meios::detail::default_text_reader_operations(), trace);
 

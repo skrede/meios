@@ -61,7 +61,7 @@ std::vector<std::string> every_road()
 }
 
 // The lower layer holds the package complete, so a lookup that goes on finds every file.
-attempt load_over_copy(const include_tree::tree &held, meios::operation_kind operation, bool holds, const std::string &body, const meios::load_options &opts = {})
+attempt load_over_copy(const include_tree::tree &held, meios::operation_kind operation, bool holds, const std::string &body, const meios::urdf_load_options &opts = {})
 {
     held.write("low/pkg/meshes/a.stl", "solid a\nendsolid a\n");
     held.write("low/pkg/x.xacro", include_tree::binds("lower"));
@@ -135,7 +135,7 @@ TEST_CASE("an include of a package its layer could not unpack is recorded at its
 TEST_CASE("no missing-asset policy lets a mesh of a package its layer could not unpack through", "[urdf][load][mesh][source]")
 {
     const include_tree::tree held;
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     for(const meios::missing_asset policy : {meios::missing_asset::skip, meios::missing_asset::warn})
         for(const std::string &body : {references[0], references[1]})
         {

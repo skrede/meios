@@ -9,7 +9,7 @@ description that needs more than the grammar carries.
 
 The evaluator that runs is compiled into the library. It needs no interpreter, no Python installation
 and no Python packages; nothing about it is opt-in. `meios::yaml`, which is what lets an expression
-read an auxiliary document, is built by default too, so the plain `load()` call in
+read an auxiliary document, is built by default too, so the plain `load_urdf()` call in
 [getting started](getting-started.md) resolves a description whose macros read a joint-limits file
 with nothing installed beyond a compiler and CMake. The two libraries it needs, pugixml and yaml-cpp,
 are each found on the system or fetched at configure time.
@@ -252,7 +252,7 @@ hold the rule against a fresh xacro render, beside the `xacro_condition`, `nativ
 `xacro_padded_span` cases.
 
 **An argument binds the text, and the site that reads it is where that reading happens.** An argument —
-a declared default, or an override a program hands `load()` through `load_options::args` — binds the
+a declared default, or an override a program hands `load_urdf()` through `urdf_load_options::args` — binds the
 characters that were written; the conversion above is not applied to it. An override the `meios`
 command line reads as `name:=value` first has the white space `str.strip()` removes taken off its
 name and its value, so `a:= x ` binds `x`, while a program's override binds as written, which the
@@ -622,7 +622,7 @@ measured to give out rather than chosen. All three report under the same
 expansion-depth limit is one of these three rather than one of the eleven. These three do not take
 the zero rule the eleven do: a zero there is a ceiling already crossed, not an absent one.
 
-None of the fourteen can be set through `load()`, which always runs them at their defaults.
+None of the fourteen can be set through `load_urdf()`, which always runs them at their defaults.
 `meios::expand()` takes the three expansion limits and no others, so an expansion runs the evaluator's
 eleven at their defaults too. Only a caller that hands a document to a `yaml_parser_handle` itself passes
 an `evaluator_limits` of its own, and it bounds that one read.
@@ -1749,7 +1749,7 @@ the top-level document, the configured package roots with each found package's `
 `manifest.xml` directory, and the directories the source layers were configured with. A spec naming a
 file that lands outside every root refuses under `uncontained_asset` at its `file:line`, and no
 configured root's same-named copy is read in its place. A spec that names nothing is a missing resource
-wherever it would land, refused under `unresolved_asset`. Under `meios::load` a refusal under
+wherever it would land, refused under `unresolved_asset`. Under `meios::load_urdf` a refusal under
 `uncontained_asset` leaves two such records: the resolver's own, which names no line, and the located
 one the load ends on. A leading `..` is judged where it lands, so it loads under a configured root or
 a layer's root holding the file and refuses where it names a file outside every root, as the

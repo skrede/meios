@@ -41,7 +41,7 @@ struct parse_context
     // An asset path may also reach the directories of the input, of the file it is written in and of the source layers.
     std::vector<std::filesystem::path> package_roots;
     include_options includes;
-    // Filled in by `load`. Without it every relative asset path counts as written in `document`.
+    // Filled in by `load_urdf`. Without it every relative asset path counts as written in `document`.
     std::optional<std::reference_wrapper<detail::asset_origins>> origins;
 };
 

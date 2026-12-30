@@ -97,9 +97,9 @@ void same_model(const attempt &zipped, const attempt &plain)
         same_joint(zipped.loaded->robot.joints[at], plain.loaded->robot.joints[at]);
 }
 
-meios::load_options strict()
+meios::urdf_load_options strict()
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing = meios::missing_asset::fail;
     return opts;
 }

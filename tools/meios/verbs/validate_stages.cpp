@@ -63,9 +63,9 @@ bool declares_xacro(std::string_view bytes)
     return bytes.find("xmlns:xacro") != std::string_view::npos;
 }
 
-load_options probe_options(const std::vector<std::filesystem::path> &roots)
+urdf_load_options probe_options(const std::vector<std::filesystem::path> &roots)
 {
-    load_options opts;
+    urdf_load_options opts;
     opts.topology = topology_policy::skip;
     opts.materials = material_policy::skip;
     opts.on_missing = missing_asset::warn;
@@ -100,7 +100,7 @@ model<double> probe_load(const std::filesystem::path &path,
     capturing_log_sink capture(well_formed);
     source_stack sources = build_sources(roots, capture);
     const expected<load_result, load_error> loaded =
-        load(path, probe_options(roots), sources, capture);
+        load_urdf(path, probe_options(roots), sources, capture);
     if(loaded)
         return loaded->robot;
     if(!well_formed.had_error())

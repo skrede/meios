@@ -36,11 +36,11 @@ std::string slurp(const std::filesystem::path &path)
 std::string flatten_known_good()
 {
     meios::log_sink discard;
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing = meios::missing_asset::warn;
     const std::filesystem::path source{ MEIOS_CORPUS_KNOWN_GOOD };
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(source, opts, discard);
+        meios::load_urdf(source, opts, discard);
     REQUIRE(loaded.has_value());
     std::ostringstream out;
     const meios::emit_result result = meios::flatten(loaded->robot, out, discard);

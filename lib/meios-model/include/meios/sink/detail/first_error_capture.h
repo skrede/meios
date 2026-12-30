@@ -13,7 +13,7 @@
 namespace meios::detail
 {
 
-// Keeps the location of the first located error, so load() can report where a topology failure originated.
+// Keeps the location of the first located error, so a load can report where a topology failure originated.
 class first_error_capture final : public log_sink
 {
 public:

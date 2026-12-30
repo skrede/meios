@@ -22,10 +22,10 @@ int main(int, char **argv)
 {
     const std::filesystem::path package_root = runtime_dir(argv[0]) / "urdf";
 
-    meios::load_options options;
+    meios::urdf_load_options options;
     options.package_roots.push_back(package_root);
 
-    const auto loaded = meios::load(package_root / "example_arm" / "urdf" / "arm.urdf", options);
+    const auto loaded = meios::load_urdf(package_root / "example_arm" / "urdf" / "arm.urdf", options);
     if (!loaded)
     {
         std::cout << "load failed at " << meios::to_string(loaded.error().loc) << ": "

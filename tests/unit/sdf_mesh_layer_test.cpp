@@ -71,7 +71,7 @@ TEST_CASE("the file is the one a URDF load finds below the same package root", "
 {
     const include_tree::tree held;
     const std::filesystem::path file = held.write("root/" + rest, solid);
-    CHECK(beside_root_fixture::resolves_to(meios::load(beside_root_fixture::mesh_document(held, "model://" + rest), beside_root_fixture::rooted(held)), file));
+    CHECK(beside_root_fixture::resolves_to(meios::load_urdf(beside_root_fixture::mesh_document(held, "model://" + rest), beside_root_fixture::rooted(held)), file));
     meios::log_sink silent;
     meios::source_stack sources{meios::directory_source{held.root() / "root", silent}};
     CHECK(resolves_to(read_sdf(by_uri("model://" + rest), reading_from(held, sources)), file));

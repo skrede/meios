@@ -38,15 +38,15 @@ struct recorder
 
 }
 
-TEST_CASE("meios::load parses the real single-link description", "[urdf][realfixture]")
+TEST_CASE("meios::load_urdf parses the real single-link description", "[urdf][realfixture]")
 {
     std::vector<meios::level> levels;
     std::vector<std::string> msgs;
     meios::log_sink_f capture{ recorder{ levels, msgs } };
-    meios::load_options opts;
+    meios::urdf_load_options opts;
 
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(fixture_path("test-desc.urdf"), opts, capture);
+        meios::load_urdf(fixture_path("test-desc.urdf"), opts, capture);
 
     REQUIRE(loaded.has_value());
     const meios::model<double> &robot = loaded->robot;
@@ -60,10 +60,10 @@ TEST_CASE("the name-only 'blue' material warns and never resolves to a color", "
     std::vector<meios::level> levels;
     std::vector<std::string> msgs;
     meios::log_sink_f capture{ recorder{ levels, msgs } };
-    meios::load_options opts;
+    meios::urdf_load_options opts;
 
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(fixture_path("test-desc.urdf"), opts, capture);
+        meios::load_urdf(fixture_path("test-desc.urdf"), opts, capture);
 
     REQUIRE(loaded.has_value());
     const meios::model<double> &robot = loaded->robot;
@@ -83,10 +83,10 @@ TEST_CASE("a non-<robot> root is a loud diagnostic, never a silent misparse", "[
     std::vector<meios::level> levels;
     std::vector<std::string> msgs;
     meios::log_sink_f capture{ recorder{ levels, msgs } };
-    meios::load_options opts;
+    meios::urdf_load_options opts;
 
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(fixture_path("not_a_robot.xml"), opts, capture);
+        meios::load_urdf(fixture_path("not_a_robot.xml"), opts, capture);
 
     REQUIRE_FALSE(loaded.has_value());
     REQUIRE(loaded.error().loc.line > 0);

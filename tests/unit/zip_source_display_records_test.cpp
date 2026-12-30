@@ -46,9 +46,9 @@ const std::string described = "<robot name=\"r\" xmlns:sim=\"urn:sim\" sim:kind=
 
 const std::vector<entry> archive{{"arm/urdf/arm.urdf", described}, {"arm/meshes/part.obj", "mtllib part.mtl\n"}, {"arm/materials/wood.png", "wood"}, {"torn/part.mtl", "part"}};
 
-meios::load_options lenient()
+meios::urdf_load_options lenient()
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.strict = meios::strictness::warn;
     return opts;
 }

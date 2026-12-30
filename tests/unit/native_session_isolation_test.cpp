@@ -35,9 +35,9 @@ std::filesystem::path write_document(std::string_view name, std::string_view lin
     return path;
 }
 
-outcome load_one(const std::filesystem::path &path, const meios::load_options &shared)
+outcome load_one(const std::filesystem::path &path, const meios::urdf_load_options &shared)
 {
-    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load(path, shared);
+    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load_urdf(path, shared);
     if(!loaded)
         return outcome{std::nullopt, loaded.error()};
     if(loaded->robot.links.size() != 1)
@@ -67,7 +67,7 @@ TEST_CASE("a failing load and a succeeding load over one configuration each repo
 {
     const std::filesystem::path bad  = write_document("bad.xacro", "link${missing}");
     const std::filesystem::path good = write_document("good.xacro", "link${present}");
-    const meios::load_options shared;
+    const meios::urdf_load_options shared;
 
     SECTION("one after the other, the failure first")
     {

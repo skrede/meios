@@ -186,7 +186,7 @@ TEST_CASE("a layer's refusal reaches a refusing load's diagnostics once when a l
     std::vector<request> asked;
     meios::source_stack sources{ refusing_layer{ capture, asked }, sibling_pair(capture, "sibling") };
 
-    const meios::expected<meios::load_result, meios::load_error> result = meios::load(top, meios::load_options{}, sources, capture);
+    const meios::expected<meios::load_result, meios::load_error> result = meios::load_urdf(top, meios::urdf_load_options{}, sources, capture);
     const std::vector<meios::captured_diagnostic> records = capture.records();
 
     REQUIRE_FALSE(result.has_value());

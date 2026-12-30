@@ -24,9 +24,9 @@ constexpr std::string_view separator_cause = "this name holds a path separator";
 load_outcome load_in(const include_tree::tree &held, std::string_view body)
 {
     const std::filesystem::path document = held.write("doc/robot.xacro", include_tree::robot(body));
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = {held.root() / "R"};
-    return meios::load(document, opts);
+    return meios::load_urdf(document, opts);
 }
 
 void hold_packages(const include_tree::tree &held)

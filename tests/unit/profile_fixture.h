@@ -55,14 +55,14 @@ struct outcome
     meios::model<double>  robot;
 };
 
-inline outcome load_fixture(const std::string &fixture, const meios::load_options &opts = {})
+inline outcome load_fixture(const std::string &fixture, const meios::urdf_load_options &opts = {})
 {
     std::vector<captured> out;
     meios::log_sink_f capture{ recorder{ out } };
     const std::filesystem::path path =
         std::filesystem::path{ MEIOS_URDF_FIXTURE_DIR } / "profile" / fixture;
     meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(path, opts, capture);
+        meios::load_urdf(path, opts, capture);
     if(!loaded)
         return { std::move(out), false, meios::completeness::none, {} };
     return { std::move(out), true, loaded->claims, std::move(loaded->robot) };

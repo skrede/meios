@@ -48,7 +48,7 @@ eval_policy eval_policy_of(const verb_context &ctx)
 }
 
 // A --eval python request with the backend unlinked fails loudly rather than downgrading to the core evaluator.
-bool select_backend(const verb_context &ctx, load_options &opts, log_sink &log)
+bool select_backend(const verb_context &ctx, urdf_load_options &opts, log_sink &log)
 {
     const auto eval = ctx.value_flags.find("--eval");
     if(eval == ctx.value_flags.end() || eval->second != "python")

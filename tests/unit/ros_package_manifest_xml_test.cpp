@@ -49,7 +49,7 @@ std::filesystem::path rosbuild_package(const include_tree::tree &held)
 
 beside_root_fixture::load_outcome loaded(const std::filesystem::path &document, meios::source_stack &sources, meios::capturing_log_sink &log)
 {
-    return meios::load(document, meios::load_options{}, sources, log);
+    return meios::load_urdf(document, meios::urdf_load_options{}, sources, log);
 }
 
 // Filenames are compared, since a temporary directory may be reached through a link.

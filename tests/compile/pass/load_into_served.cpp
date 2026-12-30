@@ -26,6 +26,6 @@ int main()
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     meios::source_stack sources;
-    const meios::load_summary summary = meios::load_into(document, meios::load_options{}, sources, sink, log);
+    const meios::load_summary summary = meios::load_urdf_into(document, meios::urdf_load_options{}, sources, sink, log);
     return summary.diagnostics.empty() ? 0 : 1;
 }

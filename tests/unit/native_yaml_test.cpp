@@ -21,7 +21,7 @@ using namespace native_yaml_test;
 
 TEST_CASE("default load options carry a parser exactly when the module is built", "[native][yaml]")
 {
-    const meios::load_options opts;
+    const meios::urdf_load_options opts;
 
 #ifdef MEIOS_HAS_YAML
     REQUIRE(opts.yaml);
@@ -33,7 +33,7 @@ TEST_CASE("default load options carry a parser exactly when the module is built"
 
 TEST_CASE("an explicitly chosen parser survives construction", "[native][yaml]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     const std::shared_ptr<const meios::yaml_parser_handle> empty = std::make_shared<const meios::yaml_parser_handle>();
     opts.yaml                                                    = empty;
 
@@ -44,7 +44,7 @@ TEST_CASE("an explicitly chosen parser survives construction", "[native][yaml]")
 // what is missing rather than failing to link or inventing a value.
 TEST_CASE("a description reading an auxiliary document resolves or names what is missing", "[native][yaml]")
 {
-    const meios::load_options opts;
+    const meios::urdf_load_options opts;
     const meios::evaluator_limits ceilings;
     const run out = substitute("a: 1\n", opts.yaml, ceilings, meios::eval_policy::fail);
 

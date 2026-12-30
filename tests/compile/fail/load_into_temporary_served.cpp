@@ -23,6 +23,6 @@ int main()
     scene_builder sink;
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
-    const meios::load_summary summary = meios::load_into(document, meios::load_options{}, meios::source_stack{}, sink, log);
+    const meios::load_summary summary = meios::load_urdf_into(document, meios::urdf_load_options{}, meios::source_stack{}, sink, log);
     return summary.diagnostics.empty() ? 0 : 1;
 }

@@ -51,7 +51,7 @@ attempt load_part(const include_tree::tree &held, const std::string &filename, c
 {
     layered stack;
     stack.source(layer(held, holding(include_tree::include(filename) + "<link name=\"own\"/>"), torn));
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.topology = meios::topology_policy::warn;
     return stack.load(meios::served_reference{"p", "urdf/robot.xacro"}, opts);
 }

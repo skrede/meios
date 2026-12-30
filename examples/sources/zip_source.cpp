@@ -52,7 +52,7 @@ int main(int argc, char **argv)
     meios::source_stack sources{meios::zip_source{meios::zip_input::file(argv[1]), meios::zip_layout::by_folder(), log}};
 
     // The log has already said what is wrong with an archive or a description that does not load.
-    const auto loaded = meios::load(meios::served_reference{"example_arm", "urdf/arm.urdf"}, meios::load_options{}, sources, log);
+    const auto loaded = meios::load_urdf(meios::served_reference{"example_arm", "urdf/arm.urdf"}, meios::urdf_load_options{}, sources, log);
     if(!loaded)
         return 1;
     return loaded->robot.links.size() == 2 && show(loaded->robot) == 1 ? 0 : 1;

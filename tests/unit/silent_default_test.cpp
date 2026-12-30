@@ -28,7 +28,7 @@ silent_load load_quietly(const std::string &name)
 {
     cerr_capture err;
     cout_capture out;
-    meios::expected<meios::load_result, meios::load_error> result = meios::load(fixture(name), meios::load_options{});
+    meios::expected<meios::load_result, meios::load_error> result = meios::load_urdf(fixture(name), meios::urdf_load_options{});
     return silent_load{std::move(result), err.str(), out.str()};
 }
 
@@ -56,8 +56,8 @@ TEST_CASE("options nobody configured refuse a document naming an unresolvable as
 {
     // No policy is assigned on purpose: setting one would test the enumerator rather than the default, and the case
     // would keep passing if the default went back to warning.
-    meios::load_options opts;
-    const meios::expected<meios::load_result, meios::load_error> result = meios::load(fixture("profile/unresolved_asset.urdf"), opts);
+    meios::urdf_load_options opts;
+    const meios::expected<meios::load_result, meios::load_error> result = meios::load_urdf(fixture("profile/unresolved_asset.urdf"), opts);
 
     REQUIRE_FALSE(result.has_value());
     REQUIRE(result.error().code == meios::diagnostic_code::unresolved_asset);
@@ -67,9 +67,9 @@ TEST_CASE("a document whose assets all resolve keeps the deployment claim", "[ur
 {
     const std::filesystem::path root = make_pkg_root();
 
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots                                                  = {root};
-    const meios::expected<meios::load_result, meios::load_error> result = meios::load(fixture("package_mesh.urdf"), opts);
+    const meios::expected<meios::load_result, meios::load_error> result = meios::load_urdf(fixture("package_mesh.urdf"), opts);
 
     std::filesystem::remove_all(root);
 
@@ -81,9 +81,9 @@ TEST_CASE("a deliberately permissive asset policy yields a value that withholds 
           "deployment claim",
           "[urdf][silent][asset]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing                                                     = meios::missing_asset::warn;
-    const meios::expected<meios::load_result, meios::load_error> result = meios::load(fixture("profile/unresolved_asset.urdf"), opts);
+    const meios::expected<meios::load_result, meios::load_error> result = meios::load_urdf(fixture("profile/unresolved_asset.urdf"), opts);
 
     REQUIRE(result.has_value());
     REQUIRE_FALSE(meios::has(result->claims, meios::completeness::deployment_complete));
@@ -93,9 +93,9 @@ TEST_CASE("a deliberately permissive asset policy yields a value that withholds 
 
 TEST_CASE("the permissive path names every asset that did not resolve, one diagnostic each", "[urdf][silent][asset]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing                                                     = meios::missing_asset::warn;
-    const meios::expected<meios::load_result, meios::load_error> result = meios::load(fixture("profile/unresolved_asset.urdf"), opts);
+    const meios::expected<meios::load_result, meios::load_error> result = meios::load_urdf(fixture("profile/unresolved_asset.urdf"), opts);
 
     REQUIRE(result.has_value());
     REQUIRE(count_code(result->diagnostics, meios::diagnostic_code::unresolved_asset) == 2);
@@ -105,8 +105,8 @@ TEST_CASE("the permissive path names every asset that did not resolve, one diagn
 
 TEST_CASE("options nobody configured refuse a document whose texture does not resolve", "[urdf][silent][asset]")
 {
-    meios::load_options opts;
-    const meios::expected<meios::load_result, meios::load_error> result = meios::load(fixture("profile/unresolved_texture.urdf"), opts);
+    meios::urdf_load_options opts;
+    const meios::expected<meios::load_result, meios::load_error> result = meios::load_urdf(fixture("profile/unresolved_texture.urdf"), opts);
 
     REQUIRE_FALSE(result.has_value());
     REQUIRE(result.error().code == meios::diagnostic_code::unresolved_asset);

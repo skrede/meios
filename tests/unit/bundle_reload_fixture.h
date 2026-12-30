@@ -45,7 +45,7 @@ inline std::string meshes(const std::vector<std::string> &references)
 inline round_trip bundle_and_load(const include_tree::tree &held, const std::string &document)
 {
     const std::filesystem::path top = held.write("root/urdf/top.urdf", document);
-    beside_root_fixture::load_outcome loaded = meios::load(top, beside_root_fixture::rooted(held));
+    beside_root_fixture::load_outcome loaded = meios::load_urdf(top, beside_root_fixture::rooted(held));
     REQUIRE(loaded.has_value());
 
     meios::log_sink silent;
@@ -55,9 +55,9 @@ inline round_trip bundle_and_load(const include_tree::tree &held, const std::str
     const std::filesystem::path bundle = held.root() / "out" / "bun";
     meios::asset_manifest manifest     = meios::bundle_to_folder(loaded->robot, sources, registry, {bundle, "bun", meios::collision_options{false}, false}, out, silent);
 
-    meios::load_options bundled;
+    meios::urdf_load_options bundled;
     bundled.package_roots = {held.root() / "out"};
-    return round_trip{out, std::move(manifest), std::move(loaded), meios::load(bundle / "bun.urdf", bundled)};
+    return round_trip{out, std::move(manifest), std::move(loaded), meios::load_urdf(bundle / "bun.urdf", bundled)};
 }
 
 inline std::vector<std::string> mesh_references(const beside_root_fixture::load_outcome &loaded)

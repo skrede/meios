@@ -28,7 +28,7 @@ namespace
 
 attempt load_neither(const include_tree::tree &held, meios::missing_asset policy)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing = policy;
     return load_noted(top_over_part(held, "meshes/a.stl"), opts);
 }
@@ -134,7 +134,7 @@ TEST_CASE("an included mesh found nowhere is graded by the missing-asset policy"
 TEST_CASE("an included mesh the caller's relative root leads to nothing refuses naming that place too", "[urdf][load][mesh]")
 {
     const include_tree::tree held;
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = {"no_such_root"};
     const attempt made = load_noted(top_over_part(held, "no_such_root/p/a.stl"), opts);
 

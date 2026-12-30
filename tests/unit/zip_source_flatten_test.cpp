@@ -98,7 +98,7 @@ TEST_CASE("a description inside a zip naming its files by package is flattened w
 TEST_CASE("a mesh a zip does not hold by the steps written is carried by its package and is missing again on reload", "[io][zip][flatten]")
 {
     zipped zip;
-    meios::load_options tolerant;
+    meios::urdf_load_options tolerant;
     tolerant.on_missing = meios::missing_asset::warn;
     for(const std::string rest : {"arm/meshes/none.stl", "arm/none/../meshes/base.stl", "hand/."})
     {

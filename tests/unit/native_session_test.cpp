@@ -163,7 +163,7 @@ TEST_CASE("two loads over one shared configuration stay independent", "[native][
     const std::filesystem::path first  = write_document(dir, "alpha.xacro", 3);
     const std::filesystem::path second = write_document(dir, "beta.xacro", 8);
 
-    meios::load_options shared;
+    meios::urdf_load_options shared;
     shared.backend = std::make_shared<meios::evaluator_handle>(stateless_backend{});
 
     std::optional<std::string> alpha_link;
@@ -171,14 +171,14 @@ TEST_CASE("two loads over one shared configuration stay independent", "[native][
     std::thread one(
             [&]
             {
-                const auto loaded = meios::load(first, shared);
+                const auto loaded = meios::load_urdf(first, shared);
                 if(loaded && loaded->robot.links.size() == 1)
                     alpha_link = loaded->robot.links.front().name;
             });
     std::thread two(
             [&]
             {
-                const auto loaded = meios::load(second, shared);
+                const auto loaded = meios::load_urdf(second, shared);
                 if(loaded && loaded->robot.links.size() == 1)
                     beta_link = loaded->robot.links.front().name;
             });

@@ -116,7 +116,7 @@ TEST_CASE("a relative reference of a document in a zip is bundled, and one left 
     }
 
     packages gap({{"arm/urdf/arm.xacro", missing}}, true);
-    meios::load_options tolerant;
+    meios::urdf_load_options tolerant;
     tolerant.on_missing        = meios::missing_asset::warn;
     const meios::model<> robot = gap.load(tolerant).robot;
     for(const written &out : {zip_flatten_fixture::flattened_alone(robot), zip_flatten_fixture::flattened(robot, gap.stack.sources())})

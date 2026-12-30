@@ -85,7 +85,7 @@ of them, an `undelivered_data` record at `level::info`, without a line, says how
 
 **`package_roots` alone does not find a `model://` or `package://` mesh.** It only says which directories a
 resolved path may lie in. What finds the file is a source in `sources`, such as the `directory_source`
-above, as it is for the URDF parser. `meios::load` adds a source for each root itself; this parser does not.
+above, as it is for the URDF parser. `meios::load_urdf` adds a source for each root itself; this parser does not.
 
 ### A refused document delivers nothing
 

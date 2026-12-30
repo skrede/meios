@@ -55,7 +55,7 @@ load_outcome load_through(const std::filesystem::path &here, const std::filesyst
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     meios::source_stack sources{meios::ros_package_source(std::move(entries), std::move(prefixes), log)};
-    return meios::load(document, meios::load_options{}, sources, log);
+    return meios::load_urdf(document, meios::urdf_load_options{}, sources, log);
 }
 
 std::filesystem::path include_document(const include_tree::tree &held)

@@ -15,7 +15,7 @@ namespace
 
 meios::expected<meios::load_result, meios::load_error> load_profile(const std::string &name)
 {
-    return meios::load(fixture(name));
+    return meios::load_urdf(fixture(name));
 }
 
 std::string joint_with(const std::string &kind, const std::string &limit)

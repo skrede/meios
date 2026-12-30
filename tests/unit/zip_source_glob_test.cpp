@@ -90,9 +90,9 @@ std::vector<std::string> links(const attempt &made)
     return names;
 }
 
-meios::load_options several_roots()
+meios::urdf_load_options several_roots()
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.topology = meios::topology_policy::warn;
     return opts;
 }

@@ -58,9 +58,10 @@ meios::source_stack ros_over_lower(const include_tree::tree &held, meios::log_si
     return meios::source_stack{meios::ros_package_source({}, {held.root() / "prefix"}, log), meios::directory_source{held.root() / "r2", log}};
 }
 
-beside_root_fixture::load_outcome loaded(const std::filesystem::path &document, meios::source_stack &sources, meios::capturing_log_sink &log, const meios::load_options &options = {})
+beside_root_fixture::load_outcome loaded(const std::filesystem::path &document, meios::source_stack &sources, meios::capturing_log_sink &log,
+                                         const meios::urdf_load_options &options = {})
 {
-    return meios::load(document, options, sources, log);
+    return meios::load_urdf(document, options, sources, log);
 }
 
 // Filenames are compared, since a temporary directory may be reached through a link.
@@ -106,7 +107,7 @@ TEST_CASE("a ROS layer whose ament share directory for a package links out of ev
     const std::filesystem::path mesh = mesh_document(held, "package://p/meshes/m.stl");
     for(const meios::missing_asset on : {meios::missing_asset::fail, meios::missing_asset::warn, meios::missing_asset::skip})
     {
-        meios::load_options options;
+        meios::urdf_load_options options;
         options.on_missing = on;
         CHECK(refused_at(loaded(mesh, sources, log, options), mesh));
     }

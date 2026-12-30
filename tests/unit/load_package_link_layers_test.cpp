@@ -69,7 +69,7 @@ load_outcome load_from_bundle(const include_tree::tree &held, const std::filesys
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     meios::source_stack sources{meios::bundle_source{bundle, log}};
-    return meios::load(held.write("doc/robot.xacro", include_tree::robot(mesh_link(filename))), meios::load_options{}, sources, log);
+    return meios::load_urdf(held.write("doc/robot.xacro", include_tree::robot(mesh_link(filename))), meios::urdf_load_options{}, sources, log);
 }
 
 std::optional<std::filesystem::path> resolved_mesh(const load_outcome &loaded)

@@ -74,7 +74,7 @@ TEST_CASE("an extension reaches a sink after the joints and before finish", "[ur
     const std::filesystem::path document = std::filesystem::path{MEIOS_URDF_FIXTURE_DIR} / "profile" / "extension_block.urdf";
     meios::log_sink silent;
     event_sink sink;
-    const meios::load_summary summary = meios::load_into(document, meios::load_options{}, sink, silent);
+    const meios::load_summary summary = meios::load_urdf_into(document, meios::urdf_load_options{}, sink, silent);
 
     CHECK(sink.events == std::vector<std::string>{"robot extension_block", "link base_link", "link arm_link", "joint shoulder", "extension gazebo", "finish"});
     CHECK(summary.diagnostics.empty());

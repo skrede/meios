@@ -67,12 +67,12 @@ driven_load drive_empty_segment(std::string_view reference, meios::missing_asset
                                                                R"(<robot name="empty_segment"><link name="base_link"><visual><geometry>)"
                                                                R"(<mesh filename=")" +
                                                                std::string(reference) + R"("/></geometry></visual></link></robot>)");
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing = setting;
     opts.package_roots.push_back(tree.root());
     std::vector<uri::captured> raised;
     meios::log_sink_f capture{uri::recorder{raised}};
-    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load(document, opts, capture);
+    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load_urdf(document, opts, capture);
     return {static_cast<bool>(loaded), std::move(raised)};
 }
 

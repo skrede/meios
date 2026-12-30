@@ -69,7 +69,7 @@ std::filesystem::path fixture(const std::string &name)
 
 }
 
-TEST_CASE("a staged frame a five-member sink cannot take reaches the caller's log and the summary", "[urdf][load_into]")
+TEST_CASE("a staged frame a five-member sink cannot take reaches the caller's log and the summary", "[urdf][load_urdf_into]")
 {
     journal recorded;
     meios::log_sink_f log{ std::ref(recorded) };
@@ -85,7 +85,7 @@ TEST_CASE("a staged frame a five-member sink cannot take reaches the caller's lo
     CHECK(summary.claims == arm_with_tool().claims);
 }
 
-TEST_CASE("a log that keeps nothing still leaves the undelivered record in the summary", "[urdf][load_into]")
+TEST_CASE("a log that keeps nothing still leaves the undelivered record in the summary", "[urdf][load_urdf_into]")
 {
     meios::log_sink silent;
     five_member_sink sink;
@@ -96,7 +96,7 @@ TEST_CASE("a log that keeps nothing still leaves the undelivered record in the s
     CHECK(summary.claims == arm_with_tool().claims);
 }
 
-TEST_CASE("a world_recorder keeps the staged frame and nothing is reported undelivered", "[urdf][load_into]")
+TEST_CASE("a world_recorder keeps the staged frame and nothing is reported undelivered", "[urdf][load_urdf_into]")
 {
     journal recorded;
     meios::log_sink_f log{ std::ref(recorded) };
@@ -109,12 +109,12 @@ TEST_CASE("a world_recorder keeps the staged frame and nothing is reported undel
     CHECK_FALSE(reports_undelivered(summary.diagnostics));
 }
 
-TEST_CASE("a URDF loaded through either logging overload reports nothing undelivered", "[urdf][load_into]")
+TEST_CASE("a URDF loaded through either logging overload reports nothing undelivered", "[urdf][load_urdf_into]")
 {
     const std::filesystem::path document = fixture("branched_all_joints.urdf");
     meios::log_sink silent;
     five_member_sink plain;
-    const meios::load_summary direct = meios::load_into(document, meios::load_options{}, plain, silent);
+    const meios::load_summary direct = meios::load_urdf_into(document, meios::urdf_load_options{}, plain, silent);
     CHECK(plain.events.back() == "finish");
     CHECK_FALSE(reports_undelivered(direct.diagnostics));
 
@@ -122,18 +122,18 @@ TEST_CASE("a URDF loaded through either logging overload reports nothing undeliv
     meios::source_stack sources;
     sources.push_back(meios::source_handle(meios::directory_source(std::filesystem::path{ MEIOS_URDF_FIXTURE_DIR }, capture)));
     five_member_sink stacked;
-    const meios::load_summary layered = meios::load_into(document, meios::load_options{}, sources, stacked, capture);
+    const meios::load_summary layered = meios::load_urdf_into(document, meios::urdf_load_options{}, sources, stacked, capture);
     CHECK(stacked.events == plain.events);
     CHECK_FALSE(reports_undelivered(layered.diagnostics));
     CHECK_FALSE(reports_undelivered(capture.records()));
 }
 
-TEST_CASE("a URDF whose blocks the sink cannot take delivers its links and reports the blocks once", "[urdf][load_into]")
+TEST_CASE("a URDF whose blocks the sink cannot take delivers its links and reports the blocks once", "[urdf][load_urdf_into]")
 {
     journal recorded;
     meios::log_sink_f log{ std::ref(recorded) };
     five_member_sink sink;
-    const meios::load_summary summary = meios::load_into(fixture("robot_control_child.urdf"), meios::load_options{}, sink, log);
+    const meios::load_summary summary = meios::load_urdf_into(fixture("robot_control_child.urdf"), meios::urdf_load_options{}, sink, log);
 
     CHECK(sink.events == std::vector<std::string>{ "robot", "link base_link", "finish" });
     CHECK(recorded.records == std::vector<std::string>{ "info undelivered_data: 3 extensions not delivered: the sink has no on_extension" });
@@ -141,12 +141,12 @@ TEST_CASE("a URDF whose blocks the sink cannot take delivers its links and repor
     CHECK(meios::has(summary.claims, meios::completeness::parsed));
 }
 
-TEST_CASE("a failed load touches no sink and reports nothing undelivered", "[urdf][load_into]")
+TEST_CASE("a failed load touches no sink and reports nothing undelivered", "[urdf][load_urdf_into]")
 {
     journal recorded;
     meios::log_sink_f log{ std::ref(recorded) };
     five_member_sink sink;
-    const meios::load_summary summary = meios::load_into(fixture("cycle.urdf"), meios::load_options{}, sink, log);
+    const meios::load_summary summary = meios::load_urdf_into(fixture("cycle.urdf"), meios::urdf_load_options{}, sink, log);
 
     CHECK(sink.events.empty());
     CHECK(summary.claims == meios::completeness::none);

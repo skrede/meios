@@ -29,7 +29,7 @@ struct robot_capture
 
 meios::model<double> loaded_model(const std::string &name)
 {
-    meios::expected<meios::load_result, meios::load_error> loaded = meios::load(fixture(name));
+    meios::expected<meios::load_result, meios::load_error> loaded = meios::load_urdf(fixture(name));
     REQUIRE(loaded);
     return loaded->robot;
 }
@@ -57,15 +57,15 @@ TEST_CASE("a loaded model keeps the version its document declares, and none wher
     CHECK_FALSE(loaded_model("profile/origin_xyz_ok.urdf").version.has_value());
 }
 
-TEST_CASE("a sink driven through load_into receives the version the document declares", "[urdf][walk]")
+TEST_CASE("a sink driven through load_urdf_into receives the version the document declares", "[urdf][walk]")
 {
     robot_capture silent;
     robot_capture logged;
     robot_capture undeclared;
     meios::log_sink log;
-    meios::load_into(fixture("profile/version_supported.urdf"), meios::load_options{}, silent);
-    meios::load_into(fixture("profile/version_supported.urdf"), meios::load_options{}, logged, log);
-    meios::load_into(fixture("profile/origin_xyz_ok.urdf"), meios::load_options{}, undeclared);
+    meios::load_urdf_into(fixture("profile/version_supported.urdf"), meios::urdf_load_options{}, silent);
+    meios::load_urdf_into(fixture("profile/version_supported.urdf"), meios::urdf_load_options{}, logged, log);
+    meios::load_urdf_into(fixture("profile/origin_xyz_ok.urdf"), meios::urdf_load_options{}, undeclared);
     CHECK(silent.info.name == "version_supported");
     CHECK(silent.info.version.value_or("") == "1.0");
     CHECK(logged.info.name == "version_supported");

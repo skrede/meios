@@ -28,9 +28,9 @@ colcon_install::packages pp_and_qq_meshes()
 
 load_outcome load_in(const include_tree::tree &held, const std::filesystem::path &share, const std::string &body, meios::log_sink &log)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = {share};
-    return meios::load(held.write("doc/robot.xacro", include_tree::robot(body)), opts, log);
+    return meios::load_urdf(held.write("doc/robot.xacro", include_tree::robot(body)), opts, log);
 }
 
 load_outcome load_in(const include_tree::tree &held, const std::filesystem::path &share, const std::string &body)

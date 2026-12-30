@@ -48,12 +48,12 @@ struct outcome
     bool              loaded;
 };
 
-outcome load_with(const std::string &name, const meios::load_options &opts)
+outcome load_with(const std::string &name, const meios::urdf_load_options &opts)
 {
     std::vector<note> notes;
     meios::log_sink_f capture{ recorder{ notes } };
     const bool loaded =
-        meios::load(std::filesystem::path{ MEIOS_URDF_FIXTURE_DIR } / "profile" / name, opts,
+        meios::load_urdf(std::filesystem::path{ MEIOS_URDF_FIXTURE_DIR } / "profile" / name, opts,
                     capture)
             .has_value();
     return { std::move(notes), loaded };
@@ -61,7 +61,7 @@ outcome load_with(const std::string &name, const meios::load_options &opts)
 
 outcome load_fixture(const std::string &name, meios::strictness strict)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.strict = strict;
     return load_with(name, opts);
 }
@@ -189,7 +189,7 @@ TEST_CASE("a permissive graph policy no longer reopens a dangling link reference
                                                 meios::topology_policy::warn,
                                                 meios::topology_policy::skip })
     {
-        meios::load_options opts;
+        meios::urdf_load_options opts;
         opts.topology = policy;
         const outcome result = load_with("undeclared_parent_link.urdf", opts);
         REQUIRE_FALSE(result.loaded);

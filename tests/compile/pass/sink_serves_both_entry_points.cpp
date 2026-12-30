@@ -24,9 +24,9 @@ struct sink_missing_finish
 
 template <typename Sink>
 concept facade_accepts = requires(const std::filesystem::path &path,
-                                  const meios::load_options &opts, Sink &sink, meios::log_sink &log)
+                                  const meios::urdf_load_options &opts, Sink &sink, meios::log_sink &log)
 {
-    meios::load_into(path, opts, sink, log);
+    meios::load_urdf_into(path, opts, sink, log);
 };
 
 static_assert(meios::model_sink<scene_builder>);
@@ -44,6 +44,6 @@ void serves_both(meios::basic_parser<meios::urdf_reader> &parser,
 {
     scene_builder sink;
     parser.parse("<robot name=\"probe\"/>", sink);
-    const meios::load_summary summary = meios::load_into(path, meios::load_options{}, sink, log);
+    const meios::load_summary summary = meios::load_urdf_into(path, meios::urdf_load_options{}, sink, log);
     static_cast<void>(summary.claims);
 }

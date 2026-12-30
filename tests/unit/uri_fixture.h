@@ -70,13 +70,13 @@ inline outcome load_fixture(const std::string &fixture,
 {
     const sandbox tree;
     const std::filesystem::path document = tree.write_document(fixture_text(fixture));
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing = on_missing;
     opts.package_roots.push_back(tree.root());
     std::vector<captured> out;
     meios::log_sink_f capture{ recorder{ out } };
     meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(document, opts, capture);
+        meios::load_urdf(document, opts, capture);
     if(!loaded)
         return { std::move(out), false, meios::completeness::none, {} };
     return { std::move(out), true, loaded->claims, std::move(loaded->robot) };

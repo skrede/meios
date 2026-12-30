@@ -97,21 +97,21 @@ std::string mesh_robot(std::string_view filename)
 
 }
 
-TEST_CASE("a named stack loads into a sink and agrees with the stack-taking load", "[urdf][load_into][stack]")
+TEST_CASE("a named stack loads into a sink and agrees with the stack-taking load", "[urdf][load_urdf_into][stack]")
 {
     const std::filesystem::path root{MEIOS_URDF_FIXTURE_DIR};
     layered<meios::directory_source> given{root};
     tally_sink sink{};
-    const meios::load_summary summary = meios::load_into(root / "test-desc.urdf", meios::load_options{}, given.sources, sink, given.log);
+    const meios::load_summary summary = meios::load_urdf_into(root / "test-desc.urdf", meios::urdf_load_options{}, given.sources, sink, given.log);
 
     layered<meios::directory_source> direct{root};
-    CHECK(agrees(summary, meios::load(root / "test-desc.urdf", meios::load_options{}, direct.sources, direct.log)));
+    CHECK(agrees(summary, meios::load_urdf(root / "test-desc.urdf", meios::urdf_load_options{}, direct.sources, direct.log)));
     CHECK(sink.robots == 1);
     CHECK(sink.finished);
 }
 
 #ifdef MEIOS_TEST_HAS_ROS_PACKAGE
-TEST_CASE("a named stack holding a ROS package source resolves a package mesh for the sink", "[urdf][load_into][stack][ros]")
+TEST_CASE("a named stack holding a ROS package source resolves a package mesh for the sink", "[urdf][load_urdf_into][stack][ros]")
 {
     const include_tree::tree held;
     held.write("ws/p/package.xml", "<package><name>p</name></package>");
@@ -120,29 +120,29 @@ TEST_CASE("a named stack holding a ROS package source resolves a package mesh fo
     const std::vector<std::filesystem::path> roots{held.root() / "ws"}, prefixes;
     layered<meios::ros_package_source> given{roots, prefixes};
     tally_sink sink{};
-    const meios::load_summary summary = meios::load_into(document, meios::load_options{}, given.sources, sink, given.log);
+    const meios::load_summary summary = meios::load_urdf_into(document, meios::urdf_load_options{}, given.sources, sink, given.log);
 
     layered<meios::ros_package_source> direct{roots, prefixes};
-    CHECK(agrees(summary, meios::load(document, meios::load_options{}, direct.sources, direct.log)));
+    CHECK(agrees(summary, meios::load_urdf(document, meios::urdf_load_options{}, direct.sources, direct.log)));
     CHECK(has(summary.claims, meios::completeness::deployment_complete));
     CHECK(sink.links == 1);
     CHECK(sink.finished);
 }
 #endif
 
-TEST_CASE("an error a stack's layer logs refuses the load and leaves the sink untouched", "[urdf][load_into][stack]")
+TEST_CASE("an error a stack's layer logs refuses the load and leaves the sink untouched", "[urdf][load_urdf_into][stack]")
 {
     const include_tree::tree held;
     const std::filesystem::path document = held.write("doc/robot.urdf", mesh_robot("package://p/meshes/a.stl"));
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing = meios::missing_asset::warn;
     layered<reporting_layer> quiet{false};
-    REQUIRE(meios::load(document, opts, quiet.sources, quiet.log).has_value());
+    REQUIRE(meios::load_urdf(document, opts, quiet.sources, quiet.log).has_value());
     layered<reporting_layer> direct{true};
-    REQUIRE_FALSE(meios::load(document, opts, direct.sources, direct.log).has_value());
+    REQUIRE_FALSE(meios::load_urdf(document, opts, direct.sources, direct.log).has_value());
     layered<reporting_layer> given{true};
     tally_sink sink{};
-    const meios::load_summary summary = meios::load_into(document, opts, given.sources, sink, given.log);
+    const meios::load_summary summary = meios::load_urdf_into(document, opts, given.sources, sink, given.log);
     CHECK(sink.untouched());
     CHECK(summary.claims == meios::completeness::none);
     CHECK_FALSE(summary.diagnostics.empty());

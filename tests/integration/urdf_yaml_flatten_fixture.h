@@ -39,11 +39,11 @@ inline const meios::joint<double> *find_joint(const meios::model<double> &robot,
     return nullptr;
 }
 
-// The backend is owned by the options, so they can be built in a frame that has returned before load() runs.
+// The backend is owned by the options, so they can be built in a frame that has returned before load_urdf() runs.
 // Nothing is seeded: a description names its own auxiliary resources.
-inline meios::load_options python_options()
+inline meios::urdf_load_options python_options()
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.backend = std::make_shared<meios::evaluator_handle>(meios::python_evaluator{});
     return opts;
 }

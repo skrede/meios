@@ -28,12 +28,13 @@ class load_stage_probe;
 
 // The window is measured from the sink the caller's sources were built against, so a source's own failure can refuse. A
 // driver reads the records there and writes to the log alone, which leads into that sink.
-expected<load_result, load_error> drive_load(const std::filesystem::path &path, const load_options &opts, source_stack &sources, capture_window &window, log_sink &log);
+expected<load_result, load_error> drive_load(const std::filesystem::path &path, const urdf_load_options &opts, source_stack &sources, capture_window &window, log_sink &log);
 
-expected<load_result, load_error> drive_text(std::string_view text, const writing_file &document, const load_options &opts, source_stack &sources, capture_window &window, log_sink &log,
-                                             load_stage_probe &probe);
+expected<load_result, load_error> drive_text(std::string_view text, const writing_file &document, const urdf_load_options &opts, source_stack &sources, capture_window &window,
+                                             log_sink &log, load_stage_probe &probe);
 
-expected<load_result, load_error> drive_text(std::string_view text, const writing_file &document, const load_options &opts, source_stack &sources, capture_window &window, log_sink &log);
+expected<load_result, load_error> drive_text(std::string_view text, const writing_file &document, const urdf_load_options &opts, source_stack &sources, capture_window &window,
+                                             log_sink &log);
 
 // A record logged through an overload that carries no location names no document, which
 // leaves a consumer nothing to resolve; the loaded file is the only file it can be from.

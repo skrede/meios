@@ -77,10 +77,10 @@ public:
     }
 
     template<typename Document>
-    asset_places_fixture::attempt load(const Document &document, const meios::load_options &opts = {})
+    asset_places_fixture::attempt load(const Document &document, const meios::urdf_load_options &opts = {})
     {
         m_records.clear();
-        asset_origin_fixture::load_outcome loaded = meios::load(document, opts, m_sources, m_log);
+        asset_origin_fixture::load_outcome loaded = meios::load_urdf(document, opts, m_sources, m_log);
         return {std::move(loaded), m_records};
     }
 

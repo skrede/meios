@@ -19,9 +19,9 @@ namespace
 
 using load_outcome = meios::expected<meios::load_result, meios::load_error>;
 
-meios::load_options rooted_at(std::vector<std::filesystem::path> roots)
+meios::urdf_load_options rooted_at(std::vector<std::filesystem::path> roots)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = std::move(roots);
     return opts;
 }
@@ -49,7 +49,7 @@ colcon_install::packages pp_and_qq()
 
 load_outcome load_outside(const include_tree::tree &held, std::string_view body, std::vector<std::filesystem::path> roots)
 {
-    return meios::load(held.write("doc/robot.xacro", include_tree::robot(body)), rooted_at(std::move(roots)));
+    return meios::load_urdf(held.write("doc/robot.xacro", include_tree::robot(body)), rooted_at(std::move(roots)));
 }
 
 std::string reading(std::string_view filename)
@@ -69,7 +69,7 @@ TEST_CASE("a find include into another package of a merged symlink install loads
         return;
     }
 
-    REQUIRE(only_link(meios::load(share / "pp/urdf/top.xacro", rooted_at({share}))) == "q_a");
+    REQUIRE(only_link(meios::load_urdf(share / "pp/urdf/top.xacro", rooted_at({share}))) == "q_a");
 }
 
 TEST_CASE("a held find names an included file of a merged symlink install that loads", "[urdf][load][include][link]")

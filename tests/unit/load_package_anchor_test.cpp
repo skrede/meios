@@ -19,9 +19,9 @@ namespace
 
 using load_outcome = meios::expected<meios::load_result, meios::load_error>;
 
-meios::load_options rooted_at(const std::filesystem::path &root)
+meios::urdf_load_options rooted_at(const std::filesystem::path &root)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = {root};
     return opts;
 }
@@ -58,7 +58,7 @@ void reads_named(const include_tree::tree &held, std::string (*top)(std::string_
         const std::filesystem::path document = held.write("doc/robot.xacro", top(spelling));
         std::vector<xacro_probe::captured> records;
         meios::log_sink_f log{xacro_probe::recorder{records}};
-        CHECK(only_link(meios::load(document, rooted_at(held.root() / "R"), log)) == expected);
+        CHECK(only_link(meios::load_urdf(document, rooted_at(held.root() / "R"), log)) == expected);
         CHECK(xacro_probe::errors(records) == 0);
     }
 }
@@ -107,7 +107,7 @@ TEST_CASE("a package-served document reached through an in-root link is keyed by
     }
     const std::filesystem::path document = held.write("doc/robot.xacro", includes_only("$(find p)/urdf/a.xacro"));
 
-    const load_outcome refused = meios::load(document, rooted_at(held.root() / "R"));
+    const load_outcome refused = meios::load_urdf(document, rooted_at(held.root() / "R"));
     REQUIRE_FALSE(refused.has_value());
     INFO(refused.error().message);
     REQUIRE(refused.error().code == meios::diagnostic_code::xacro_structural_error);
@@ -127,7 +127,7 @@ TEST_CASE("the find command through a linked root renders the root as it was con
     }
     const std::filesystem::path document = held.write("doc/robot.xacro", include_tree::robot("<link name=\"$(find p)\"/>"));
 
-    CHECK(only_link(meios::load(document, rooted_at(held.root() / "Rl"))) == (held.root() / "Rl" / "p").generic_string());
+    CHECK(only_link(meios::load_urdf(document, rooted_at(held.root() / "Rl"))) == (held.root() / "Rl" / "p").generic_string());
 }
 
 TEST_CASE("a configured root's current-directory elements reach the find command's text", "[urdf][load][find]")
@@ -136,5 +136,5 @@ TEST_CASE("a configured root's current-directory elements reach the find command
     held.write("R/p/urdf/a.xacro", include_tree::robot(""));
     const std::filesystem::path document = held.write("doc/robot.xacro", include_tree::robot("<link name=\"$(find p)\"/>"));
 
-    CHECK(only_link(meios::load(document, rooted_at(held.root() / "." / "R"))) == (held.root() / "." / "R" / "p").generic_string());
+    CHECK(only_link(meios::load_urdf(document, rooted_at(held.root() / "." / "R"))) == (held.root() / "." / "R" / "p").generic_string());
 }

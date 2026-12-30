@@ -35,9 +35,9 @@ std::filesystem::path linked_root(const include_tree::tree &held)
     return ec ? std::filesystem::path{} : held.root() / "rootlink";
 }
 
-meios::load_options rooted_at(const std::filesystem::path &root)
+meios::urdf_load_options rooted_at(const std::filesystem::path &root)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = {root};
     return opts;
 }
@@ -121,7 +121,7 @@ TEST_CASE("a package root given as a link serves its package includes", "[urdf][
         return;
     }
 
-    REQUIRE(link_names(meios::load(document, rooted_at(root))) == std::set<std::string>{"pkg_inc", "find_inc"});
+    REQUIRE(link_names(meios::load_urdf(document, rooted_at(root))) == std::set<std::string>{"pkg_inc", "find_inc"});
 }
 
 TEST_CASE("a package root given as a link resolves a package mesh", "[urdf][load][mesh][link]")
@@ -136,7 +136,7 @@ TEST_CASE("a package root given as a link resolves a package mesh", "[urdf][load
         return;
     }
 
-    const load_outcome loaded = meios::load(document, rooted_at(root));
+    const load_outcome loaded = meios::load_urdf(document, rooted_at(root));
     if(!loaded)
         UNSCOPED_INFO(static_cast<int>(loaded.error().code) << ": " << loaded.error().message);
     REQUIRE(resolves_to(loaded, mesh));
@@ -167,8 +167,8 @@ TEST_CASE("a package root given as a link serves its package-form auxiliary docu
         return;
     }
 
-    CHECK(link_names(meios::load(by_package, rooted_at(root))) == std::set<std::string>{"pkg_yaml"});
-    CHECK(link_names(meios::load(by_find, rooted_at(root))) == std::set<std::string>{"find_yaml"});
+    CHECK(link_names(meios::load_urdf(by_package, rooted_at(root))) == std::set<std::string>{"pkg_yaml"});
+    CHECK(link_names(meios::load_urdf(by_find, rooted_at(root))) == std::set<std::string>{"find_yaml"});
 }
 
 #endif
@@ -186,15 +186,15 @@ TEST_CASE("a package reference through a root whose files link out of it refuses
         return;
     }
 
-    const load_outcome refused = meios::load(document, rooted_at(share));
+    const load_outcome refused = meios::load_urdf(document, rooted_at(share));
     REQUIRE((!refused.has_value() && refused.error().code == meios::diagnostic_code::uncontained_asset));
-    REQUIRE(resolves_to(meios::load(document, rooted_at(held.root() / "src")), mesh));
+    REQUIRE(resolves_to(meios::load_urdf(document, rooted_at(held.root() / "src")), mesh));
 #ifdef MEIOS_HAS_YAML
     const std::filesystem::path by_package = held.write("doc/package.xacro", yaml_robot("package://p/cfg.yaml", "pkg"));
     std::vector<xacro_probe::captured> records;
     meios::log_sink_f log{xacro_probe::recorder{records}};
-    REQUIRE_FALSE(meios::load(by_package, rooted_at(share), log).has_value());
+    REQUIRE_FALSE(meios::load_urdf(by_package, rooted_at(share), log).has_value());
     REQUIRE(xacro_probe::coded(records, meios::diagnostic_code::uncontained_asset) == 2);
-    REQUIRE(link_names(meios::load(by_package, rooted_at(held.root() / "src"))) == std::set<std::string>{"pkg_yaml"});
+    REQUIRE(link_names(meios::load_urdf(by_package, rooted_at(held.root() / "src"))) == std::set<std::string>{"pkg_yaml"});
 #endif
 }

@@ -73,7 +73,7 @@ TEST_CASE("a load that goes on past two damaged entries of one package names eac
             asset_origin_fixture::joined_to("a", "b") + asset_origin_fixture::joined_to("a", "c");
     layered stack;
     stack.source(opened_at(held.write("robot.zip", archive_of(body, {"arm/meshes/one.stl", "arm/meshes/two.stl", "arm/meshes/three.stl"})), stack.log(), accepting_damage()));
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.strict     = meios::strictness::warn;
     opts.on_missing = meios::missing_asset::warn;
     for(std::int32_t round = 0; round < 2; ++round)

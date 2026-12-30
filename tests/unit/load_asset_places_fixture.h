@@ -65,11 +65,11 @@ struct attempt
     std::vector<noted> records;
 };
 
-inline attempt load_noted(const std::filesystem::path &document, const meios::load_options &opts = {})
+inline attempt load_noted(const std::filesystem::path &document, const meios::urdf_load_options &opts = {})
 {
     std::vector<noted> records;
     meios::log_sink_f log{recorder{records}};
-    asset_origin_fixture::load_outcome loaded = meios::load(document, opts, log);
+    asset_origin_fixture::load_outcome loaded = meios::load_urdf(document, opts, log);
     return {std::move(loaded), std::move(records)};
 }
 

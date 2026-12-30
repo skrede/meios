@@ -15,9 +15,9 @@ namespace beside_root_fixture
 
 using load_outcome = meios::expected<meios::load_result, meios::load_error>;
 
-inline meios::load_options rooted(const include_tree::tree &held)
+inline meios::urdf_load_options rooted(const include_tree::tree &held)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = {held.root() / "root"};
     return opts;
 }

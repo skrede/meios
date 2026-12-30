@@ -93,7 +93,7 @@ load_outcome loaded(const include_tree::tree &held, const std::filesystem::path 
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     meios::source_stack sources{Layer{held.root() / "r1", log}, Layer{held.root() / "r2", log}};
-    return meios::load(document, meios::load_options{}, sources, log);
+    return meios::load_urdf(document, meios::urdf_load_options{}, sources, log);
 }
 
 // Filenames are compared, since a temporary directory may be reached through a link.
@@ -137,12 +137,12 @@ TEST_CASE("a bundle layer that finds its package directory linked out of the bun
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     meios::source_stack sources{meios::bundle_source{held.root() / "bm", log}};
-    meios::load_options warn;
+    meios::urdf_load_options warn;
     warn.on_missing = meios::missing_asset::warn;
 
-    CHECK(refused_at(meios::load(required, meios::load_options{}, sources, log), required));
+    CHECK(refused_at(meios::load_urdf(required, meios::urdf_load_options{}, sources, log), required));
     const std::size_t mark    = log.size();
-    const load_outcome missed = meios::load(mesh_document(held, "package://p/meshes/m.stl"), warn, sources, log);
+    const load_outcome missed = meios::load_urdf(mesh_document(held, "package://p/meshes/m.stl"), warn, sources, log);
     CHECK((missed && count_code(missed->diagnostics, meios::diagnostic_code::unresolved_asset) == 1));
     CHECK(count_code(log.records(mark), meios::diagnostic_code::uncontained_asset) == 0);
 }

@@ -100,7 +100,7 @@ inline void require_same_refusal(const agreement_probe &one, const std::string &
 // the load never writes. Returns whether the load got far enough for its expansion to be compared too.
 inline bool require_same_load(const agreement_probe &one, const std::string &upstream_text)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.args     = staged_args(one);
     opts.includes = one.includes;
     if(!one.root.empty())
@@ -108,7 +108,7 @@ inline bool require_same_load(const agreement_probe &one, const std::string &ups
     for(const std::string_view further : one.further_roots)
         opts.package_roots.push_back(std::filesystem::path{MEIOS_XACRO_PROBE_DIR} / further);
     const meios::expected<meios::load_result, meios::load_error> loaded =
-            one.ros_package_path.empty() ? meios::load(agreement_fixture(one), opts) : load_through_ros_layer(agreement_fixture(one), opts, one);
+            one.ros_package_path.empty() ? meios::load_urdf(agreement_fixture(one), opts) : load_through_ros_layer(agreement_fixture(one), opts, one);
     REQUIRE(loaded.has_value() == !refused(upstream_text));
     if(!loaded)
     {

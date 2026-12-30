@@ -30,9 +30,9 @@ std::filesystem::path seed_relative_tree()
     return document;
 }
 
-meios::diagnostic_code refusal_code(const std::string &name, const meios::load_options &opts)
+meios::diagnostic_code refusal_code(const std::string &name, const meios::urdf_load_options &opts)
 {
-    const meios::expected<meios::load_result, meios::load_error> result = meios::load(fixture(name), opts);
+    const meios::expected<meios::load_result, meios::load_error> result = meios::load_urdf(fixture(name), opts);
     REQUIRE_FALSE(result.has_value());
     return result.error().code;
 }
@@ -43,8 +43,8 @@ TEST_CASE("options nobody configured refuse a document whose relative meshes do 
 {
     // No policy is assigned on purpose: setting one would test the enumerator rather than the default, and the case
     // would keep passing if the default went back to warning.
-    meios::load_options opts;
-    const meios::expected<meios::load_result, meios::load_error> result = meios::load(fixture("profile/relative_asset_absent.urdf"), opts);
+    meios::urdf_load_options opts;
+    const meios::expected<meios::load_result, meios::load_error> result = meios::load_urdf(fixture("profile/relative_asset_absent.urdf"), opts);
 
     REQUIRE_FALSE(result.has_value());
     REQUIRE(result.error().code == meios::diagnostic_code::unresolved_asset);
@@ -54,9 +54,9 @@ TEST_CASE("a deliberately permissive asset policy withholds the deployment claim
           "meshes that do not resolve",
           "[urdf][silent][asset]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing                                                     = meios::missing_asset::warn;
-    const meios::expected<meios::load_result, meios::load_error> result = meios::load(fixture("profile/relative_asset_absent.urdf"), opts);
+    const meios::expected<meios::load_result, meios::load_error> result = meios::load_urdf(fixture("profile/relative_asset_absent.urdf"), opts);
 
     REQUIRE(result.has_value());
     REQUIRE_FALSE(meios::has(result->claims, meios::completeness::deployment_complete));
@@ -68,8 +68,8 @@ TEST_CASE("a document whose relative meshes all resolve keeps the deployment cla
 {
     const std::filesystem::path document = seed_relative_tree();
 
-    meios::load_options opts;
-    const meios::expected<meios::load_result, meios::load_error> result = meios::load(document, opts);
+    meios::urdf_load_options opts;
+    const meios::expected<meios::load_result, meios::load_error> result = meios::load_urdf(document, opts);
 
     std::filesystem::remove_all(document.parent_path());
 
@@ -81,9 +81,9 @@ TEST_CASE("the deliberately permissive path names every relative mesh that did n
           "one diagnostic each",
           "[urdf][silent][asset]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing                                                     = meios::missing_asset::warn;
-    const meios::expected<meios::load_result, meios::load_error> result = meios::load(fixture("profile/relative_asset_absent.urdf"), opts);
+    const meios::expected<meios::load_result, meios::load_error> result = meios::load_urdf(fixture("profile/relative_asset_absent.urdf"), opts);
 
     REQUIRE(result.has_value());
     REQUIRE(count_code(result->diagnostics, meios::diagnostic_code::unresolved_asset) == 2);
@@ -95,18 +95,18 @@ TEST_CASE("a mesh climbing out of every root to nothing is a missing asset, refu
           "and withdrawn under a lowered policy",
           "[urdf][silent][asset]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     REQUIRE(refusal_code("profile/relative_asset_climb_out.urdf", opts) == meios::diagnostic_code::unresolved_asset);
 
     opts.on_missing = meios::missing_asset::skip;
-    REQUIRE(meios::load(fixture("profile/relative_asset_climb_out.urdf"), opts).has_value());
+    REQUIRE(meios::load_urdf(fixture("profile/relative_asset_climb_out.urdf"), opts).has_value());
 }
 
 TEST_CASE("a mesh naming an unsupported scheme is refused at the default, and a deliberately "
           "lowered asset policy does not soften it",
           "[urdf][silent][asset]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     REQUIRE(refusal_code("profile/unsupported_scheme_asset.urdf", opts) == meios::diagnostic_code::unsupported_uri_scheme);
 
     opts.on_missing = meios::missing_asset::skip;

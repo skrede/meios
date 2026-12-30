@@ -31,9 +31,9 @@ namespace
 
 const std::vector<entry> meshes{{"p/meshes/link.stl", "listed", shelf::listed}, {"p/meshes/hidden.stl", "hidden", shelf::hidden}, {"p/meshes/torn.stl", "torn", shelf::listed}};
 
-meios::load_options strict()
+meios::urdf_load_options strict()
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing = meios::missing_asset::fail;
     return opts;
 }
@@ -59,7 +59,7 @@ attempt load_beside(const include_tree::tree &held, const std::string &uri, cons
 }
 
 // The top-level document's directory holds a file of the same name.
-attempt load_included(const include_tree::tree &held, const std::string &uri, const std::vector<std::string> &torn = {}, const meios::load_options &opts = strict())
+attempt load_included(const include_tree::tree &held, const std::string &uri, const std::vector<std::string> &torn = {}, const meios::urdf_load_options &opts = strict())
 {
     held.write("doc/" + uri, "beside the top");
     layered stack;
@@ -131,7 +131,7 @@ TEST_CASE("no copy beside the top-level document stands in for a mesh its layer 
     for(const meios::missing_asset policy : {meios::missing_asset::fail, meios::missing_asset::warn, meios::missing_asset::skip})
     {
         const include_tree::tree held;
-        meios::load_options opts;
+        meios::urdf_load_options opts;
         opts.on_missing    = policy;
         const attempt made = load_included(held, "meshes/torn.stl", {"p/meshes/torn.stl"}, opts);
         CHECK_FALSE(made.loaded.has_value());
@@ -167,7 +167,7 @@ TEST_CASE("a file only the disk holds beside its document does not keep a relati
     const include_tree::working_directory here(held.root() / "here");
     layered stack;
     stack.source(layer(held, with(meshes, "p/urdf/robot.xacro", writing("../meshes/hidden.stl"))));
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = {"../meshes"};
     CHECK(mesh_bytes(stack.load(meios::served_reference{"p", "urdf/robot.xacro"}, opts), "a") == "elsewhere");
 }

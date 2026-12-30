@@ -7,15 +7,15 @@ and a final `finish()`. The resolved description lands in your own representatio
 solver's body list, a renderer's node table — with no `model` left over for you to free.
 
 There are two entry points and the same sink serves both. `basic_parser<urdf_reader>::parse` drives a sink
-straight from a buffer you already hold. `load_into` takes a path and runs the whole pipeline behind it —
+straight from a buffer you already hold. `load_urdf_into` takes a path and runs the whole pipeline behind it —
 file, xacro expansion, `package://` and `$(find)` resolution, diagnostics — then hands your sink the
-result. `load_into` is the one you want, also for a document that is not on disk, which it [takes through
+result. `load_urdf_into` is the one you want, also for a document that is not on disk, which it [takes through
 a source layer](#loading-a-document-that-is-not-on-disk). `parse` reads a buffer as plain URDF, with no
 expansion.
 
 An SDF document has one entry point, `basic_parser<sdf_reader>::parse` in `meios/sdf.h`, with the target
 `meios::sdf`. It takes the text and drives the same sink. The [SDF profile](sdf-profile.md#calling-the-reader)
-has a whole program and says what is read. `load_into` takes no SDF.
+has a whole program and says what is read. `load_urdf_into` takes no SDF.
 
 ## Satisfying the concept
 
@@ -92,8 +92,8 @@ int main()
     std::vector<diagnostic_record> journal;
     meios::log_sink_f capture{diagnostic_collector{journal}};
 
-    meios::load_options opts;
-    const meios::load_summary summary = meios::load_into("robot.urdf", opts, scene, capture);
+    meios::urdf_load_options opts;
+    const meios::load_summary summary = meios::load_urdf_into("robot.urdf", opts, scene, capture);
 
     if (!scene.built)
     {
@@ -111,12 +111,12 @@ int main()
 }
 ```
 
-The `log_sink` argument is optional: `load_into(path, opts, scene)` runs the same pipeline and only
+The `log_sink` argument is optional: `load_urdf_into(path, opts, scene)` runs the same pipeline and only
 withholds the live diagnostic stream, because the summary carries every diagnostic anyway.
 
 Assets served by layers you build yourself, such as a directory of your own or a ROS package source,
-reach `load_into` through a `source_stack` you hold and pass by reference, together with a
-`capturing_log_sink`. Build every layer on that same capture, as with `load()`: a layer reports
+reach `load_urdf_into` through a `source_stack` you hold and pass by reference, together with a
+`capturing_log_sink`. Build every layer on that same capture, as with `load_urdf()`: a layer reports
 through the sink it was constructed with, so its error refuses the load only when it lands there,
 and a refused load leaves your sink untouched. The stack stays yours after the call; a temporary
 `source_stack` is refused at compile time.
@@ -157,14 +157,14 @@ int main()
 
     body_list scene;
     const meios::load_summary summary =
-        meios::load_into("robot.urdf.xacro", meios::load_options{}, sources, scene, capture);
+        meios::load_urdf_into("robot.urdf.xacro", meios::urdf_load_options{}, sources, scene, capture);
     std::cout << scene.bodies.size() << " bodies, " << summary.diagnostics.size() << " diagnostics\n";
 }
 ```
 
 ### Loading a document that is not on disk
 
-`load` and `load_into` also take a `meios::served_reference`, a document named by its package and its path
+`load_urdf` and `load_urdf_into` also take a `meios::served_reference`, a document named by its package and its path
 in that package, in place of a path. The stack finds it, so a description your program generates or
 receives loads from a `memory_source` without being written out first:
 
@@ -198,7 +198,7 @@ int main()
     meios::source_stack sources{std::move(held)};
 
     const meios::served_reference document{"arm_description", "urdf/arm.urdf"};
-    const auto loaded = meios::load(document, meios::load_options{}, sources, capture);
+    const auto loaded = meios::load_urdf(document, meios::urdf_load_options{}, sources, capture);
     if (!loaded)
     {
         std::cerr << meios::to_string(loaded.error().loc) << ": " << loaded.error().message << '\n';
@@ -211,7 +211,7 @@ int main()
 The relative path `../meshes/base.stl` is asked of the layer that served the document, and of no other
 layer. **Keep the stack for as long as you use the model.** A layer holding bytes writes each file it
 serves to a temporary directory, which the model's resolved paths name and which goes away with the
-layer. `load_into` takes the same reference and stack, followed by your sink. The rules, and one exception
+layer. `load_urdf_into` takes the same reference and stack, followed by your sink. The rules, and one exception
 for a relative `xacro.load_yaml`, are in
 [asset resolution](asset-resolution.md#documents-a-source-layer-serves).
 
@@ -241,7 +241,7 @@ with `static_assert(meios::takes_frames<my_sink>)`, which turns that mistake int
 Nothing a sink cannot take is dropped unnoticed. Before the sink's `finish`, meios logs one info
 record with the code `undelivered_data` for each stream the sink has no callback for, giving the
 count and the missing callback, for example "1 frame not delivered: the sink has no on_frame". The
-record clears no claim. `load_into` sends it to the log you pass and appends it to the summary's
+record clears no claim. `load_urdf_into` sends it to the log you pass and appends it to the summary's
 `diagnostics`, also when you pass no log. The SDF reader uses the code for one thing more: a warning, with
 its line, for each [link that no joint holds](sdf-profile.md#links-that-nothing-holds).
 
@@ -250,7 +250,7 @@ than looping over its records yourself. It calls `on_robot`, then each material,
 then the frames, extensions, floating roots and loop constraints for a sink that takes them, then
 the undelivered report, then `finish`. Joints keep their stored order, except that every joint
 closing a loop comes after all tree joints, so a sink building a tree has placed both links a
-closing joint joins. `load_into`, `flatten` and the bundle writers replay through the same order.
+closing joint joins. `load_urdf_into`, `flatten` and the bundle writers replay through the same order.
 The two-argument `meios::replay(robot, sink)` from `meios/bundle/replay.h` uses that order too, but
 reports what the sink cannot take nowhere; pass a log as the third argument to be told.
 
@@ -283,7 +283,7 @@ static_assert(!meios::takes_loops<frame_aware_scene>);
 int main()
 {
     meios::log_sink_s log{std::cerr};
-    const auto loaded = meios::load("robot.urdf", meios::load_options{}, log);
+    const auto loaded = meios::load_urdf("robot.urdf", meios::urdf_load_options{}, log);
     if (!loaded)
         return 1;
 
@@ -298,7 +298,7 @@ int main()
 A URDF often holds content that is not URDF: a `<gazebo>` block, a vendor's own element, a provenance
 attribute such as `bb8:source` on `<mass>`. meios gives such content no meaning, but it does not drop
 it either. Each piece reaches `on_extension` as one `meios::extension`, after the joints and before
-`finish`, in document order. `load` keeps the same records, in the same order, in the model's
+`finish`, in document order. `load_urdf` keeps the same records, in the same order, in the model's
 `extensions` list. A sink without `on_extension` is told how many it missed by one `undelivered_data`
 info record, as the section above describes.
 
@@ -559,14 +559,14 @@ there.
 
 ## Your sink is untouched unless the load succeeded
 
-`load_into` builds the model internally first and drives your sink only once that has succeeded. A
+`load_urdf_into` builds the model internally first and drives your sink only once that has succeeded. A
 failed load therefore leaves your types exactly as they were — not partially filled, not filled and
 then rolled back — so there is no rollback for you to implement and no half-built state to detect.
 The `built` flag above is a sufficient test: if it is false, nothing else on the sink moved either.
 
 The cost of that guarantee, and it is a real one: your types are populated from a staged model rather
 than streamed as the document is read, so peak memory holds the staged model and your own copy at
-once. The staged model is built for the plain `load()` path regardless, so the increment over that
+once. The staged model is built for the plain `load_urdf()` path regardless, so the increment over that
 path is your own representation. If you cannot afford it, drive `parse` from a buffer instead — it
 streams, and it is the same sink either way.
 
@@ -576,7 +576,7 @@ There is no `on_diagnostic` hook on `model_sink`, and there will not be one. The
 what a sink receives of the *model*; diagnostics reach you two other ways, and adding a third would
 only duplicate them. Take the returned `load_summary` for the accumulated list after the fact, or
 pass a `log_sink` for the same records as they are produced. `load_summary` spells its two members
-exactly as `load_result` does, so moving between `load()` and `load_into` teaches you nothing new.
+exactly as `load_result` does, so moving between `load_urdf()` and `load_urdf_into` teaches you nothing new.
 
 `summary.claims` answers what the load established rather than what it logged: whether the document
 parsed, whether the topology holds, whether every referenced asset resolved. Branch on it with
@@ -591,7 +591,7 @@ in a later place.
 
 ## A sink written against `parse` needs no edit
 
-The concept is the whole contract, and `load_into` is constrained on that same concept, unchanged.
+The concept is the whole contract, and `load_urdf_into` is constrained on that same concept, unchanged.
 A sink you already drive from a buffer works against a path with no edit — the compile-time proof
 lives in `tests/compile/pass/sink_serves_both_entry_points.cpp`, which puts one sink type through
 both entry points and fails to build if either drifts.
@@ -612,4 +612,4 @@ consumer tier makes you allocate the `model` first and walk it second; the engin
 unresolved mesh, an LFS-pointer mesh, an invalid topology — without matching against message strings
 that are free to change.
 
-For the plain `load()` → `model` path, see the [consumer guide](consumer-guide.md).
+For the plain `load_urdf()` → `model` path, see the [consumer guide](consumer-guide.md).

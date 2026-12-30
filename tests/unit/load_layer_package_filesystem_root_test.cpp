@@ -72,7 +72,7 @@ load_outcome load_under_root(const include_tree::tree &held, const std::filesyst
     meios::capturing_log_sink log{silent};
     meios::source_stack sources{root_layer{held.root().root_path()}};
     const std::string body = "<link name=\"base\"><visual><geometry><mesh filename=\"" + mesh.generic_string() + "\"/></geometry></visual></link>";
-    return meios::load(held.write("doc/robot.xacro", include_tree::robot(body)), meios::load_options{}, sources, log);
+    return meios::load_urdf(held.write("doc/robot.xacro", include_tree::robot(body)), meios::urdf_load_options{}, sources, log);
 }
 
 bool resolves_to(const load_outcome &loaded, const std::filesystem::path &expected)

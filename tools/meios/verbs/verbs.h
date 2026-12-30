@@ -22,7 +22,7 @@
 
 namespace meios
 {
-struct load_options;
+struct urdf_load_options;
 }
 
 namespace meios::cli
@@ -73,7 +73,7 @@ inline const std::string &positional(const verb_context &ctx, std::size_t index)
 
 eval_policy eval_policy_of(const verb_context &ctx);
 
-bool select_backend(const verb_context &ctx, load_options &opts, log_sink &log);
+bool select_backend(const verb_context &ctx, urdf_load_options &opts, log_sink &log);
 
 int run_flatten(const verb_context &ctx, verb_io &io);
 

@@ -33,7 +33,7 @@ int main()
                                                   capture}};
 
     const meios::served_reference document{"arm_description", "urdf/arm.urdf.xacro"};
-    const auto loaded = meios::load(document, meios::load_options{}, sources, capture);
+    const auto loaded = meios::load_urdf(document, meios::urdf_load_options{}, sources, capture);
     if (!loaded)
         return 1;
     std::cout << loaded->robot.links.size() << " links\n";

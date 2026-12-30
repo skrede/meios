@@ -79,7 +79,7 @@ TEST_CASE("a plain description and an expanded one without an asset reference lo
     const include_tree::tree held;
     held.write("meshes/t.stl", "top");
 
-    CHECK(mesh_of(held, meios::load(held.write("plain.urdf", "<robot name=\"r\">" + link_of("t", mesh("meshes/t.stl")) + "</robot>")), "t") == "meshes/t.stl");
+    CHECK(mesh_of(held, meios::load_urdf(held.write("plain.urdf", "<robot name=\"r\">" + link_of("t", mesh("meshes/t.stl")) + "</robot>")), "t") == "meshes/t.stl");
     CHECK(load_top(held, "<link name=\"${'b'}\"/>").has_value());
 }
 
@@ -98,10 +98,10 @@ TEST_CASE("a mesh in a file a package source answered resolves beside that file"
     const include_tree::tree held;
     held.write("pkgs/p/urdf/meshes/a.stl", "package");
     held.write("pkgs/p/urdf/part.xacro", robot(link_of("a", mesh("meshes/a.stl"))));
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = {held.root() / "pkgs"};
 
-    CHECK(mesh_of(held, meios::load(held.write("top.xacro", robot(include("package://p/urdf/part.xacro"))), opts), "a") == "pkgs/p/urdf/meshes/a.stl");
+    CHECK(mesh_of(held, meios::load_urdf(held.write("top.xacro", robot(include("package://p/urdf/part.xacro"))), opts), "a") == "pkgs/p/urdf/meshes/a.stl");
 }
 
 TEST_CASE("an included file reaches no mesh outside the directories that admit it", "[urdf][load][mesh][containment]")
@@ -109,8 +109,8 @@ TEST_CASE("an included file reaches no mesh outside the directories that admit i
     const include_tree::tree held;
     held.write("secret.stl", "outside");
     held.write("doc/parts/part.xacro", robot(link_of("a", mesh("../../secret.stl"))));
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing = meios::missing_asset::fail;
 
-    CHECK_FALSE(meios::load(held.write("doc/top.xacro", robot(include("parts/part.xacro"))), opts).has_value());
+    CHECK_FALSE(meios::load_urdf(held.write("doc/top.xacro", robot(include("parts/part.xacro"))), opts).has_value());
 }

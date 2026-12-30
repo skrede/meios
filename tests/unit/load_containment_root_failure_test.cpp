@@ -34,17 +34,17 @@ bool unresolvable(const include_tree::tree &held, const std::string &loop, const
     return static_cast<bool>(error);
 }
 
-meios::load_options looped(const include_tree::tree &held, meios::missing_asset on = meios::missing_asset::fail)
+meios::urdf_load_options looped(const include_tree::tree &held, meios::missing_asset on = meios::missing_asset::fail)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = {held.root() / "good", held.root() / "c" / "loop" / "pkgs"};
     opts.on_missing    = on;
     return opts;
 }
 
-meios::load_options rooted_at(const std::filesystem::path &root)
+meios::urdf_load_options rooted_at(const std::filesystem::path &root)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = {root};
     return opts;
 }
@@ -78,7 +78,7 @@ TEST_CASE("a mesh naming a file outside every root refuses as uncontained at its
     std::filesystem::create_directories(held.root() / "good");
     const std::filesystem::path document = mesh_document(held, held.write("outside/m.stl", solid).generic_string());
 
-    CHECK(refused_uncaused(meios::load(document, looped(held)), document));
+    CHECK(refused_uncaused(meios::load_urdf(document, looped(held)), document));
 }
 
 TEST_CASE("a mesh naming nothing outside every root is a missing asset under warn beside a package root that cannot be resolved", "[urdf][load][mesh][containment][root_failure]")
@@ -87,7 +87,7 @@ TEST_CASE("a mesh naming nothing outside every root is a missing asset under war
     if(!unresolvable(held, "c/loop", held.root() / "c" / "loop" / "pkgs"))
         SKIP("this host cannot create a looping link, or resolves one");
     std::filesystem::create_directories(held.root() / "good");
-    const load_outcome loaded = meios::load(mesh_document(held, (held.root() / "outside" / "gone.stl").generic_string()), looped(held, meios::missing_asset::warn));
+    const load_outcome loaded = meios::load_urdf(mesh_document(held, (held.root() / "outside" / "gone.stl").generic_string()), looped(held, meios::missing_asset::warn));
 
     REQUIRE(loaded.has_value());
     CHECK(count_code(loaded->diagnostics, meios::diagnostic_code::unresolved_asset) == 1);
@@ -102,7 +102,7 @@ TEST_CASE("a package mesh under a good root resolves beside a package root that 
     held.write("good/p/package.xml", "<package format=\"3\"><name>p</name></package>");
     const std::filesystem::path mesh = held.write("good/p/meshes/m.stl", solid);
 
-    CHECK(resolves_to(meios::load(mesh_document(held, "package://p/meshes/m.stl"), looped(held)), mesh));
+    CHECK(resolves_to(meios::load_urdf(mesh_document(held, "package://p/meshes/m.stl"), looped(held)), mesh));
 }
 
 TEST_CASE("a package root that cannot be resolved is reported only for a mesh its spelling would hold", "[urdf][load][mesh][containment][link][root_failure]")
@@ -112,17 +112,17 @@ TEST_CASE("a package root that cannot be resolved is reported only for a mesh it
     if(!unresolvable(held, "d/loop", root))
         SKIP("this host cannot create a looping link, or resolves one");
     const std::filesystem::path under = mesh_document(held, held.write("d/m.stl", solid).generic_string());
-    CHECK(reported_root(meios::load(under, rooted_at(root)), under));
+    CHECK(reported_root(meios::load_urdf(under, rooted_at(root)), under));
 
     const std::filesystem::path outside = mesh_document(held, held.write("outside/m.stl", solid).generic_string());
-    CHECK(refused_uncaused(meios::load(outside, rooted_at(root)), outside));
+    CHECK(refused_uncaused(meios::load_urdf(outside, rooted_at(root)), outside));
 
     std::error_code error;
     std::filesystem::create_directory_symlink(held.root(), held.root() / "alias", error);
     if(error)
         SKIP("this host cannot create a symlink");
     const std::filesystem::path aliased = mesh_document(held, (held.root() / "alias" / "d" / "m.stl").generic_string());
-    CHECK(reported_root(meios::load(aliased, rooted_at(held.root() / "alias" / "d" / "loop" / "..")), aliased));
+    CHECK(reported_root(meios::load_urdf(aliased, rooted_at(held.root() / "alias" / "d" / "loop" / "..")), aliased));
 }
 
 #ifdef MEIOS_HAS_YAML
@@ -137,7 +137,7 @@ TEST_CASE("an auxiliary document climbing to a file outside every root refuses a
     held.write("outside/cfg.yaml", "name: outside\n");
     const std::filesystem::path document = beside_root_fixture::yaml_document(held, "doc/climb.xacro", "../outside/cfg.yaml");
 
-    CHECK(failed_at(meios::load(document, looped(held)), meios::diagnostic_code::uncontained_asset, document));
+    CHECK(failed_at(meios::load_urdf(document, looped(held)), meios::diagnostic_code::uncontained_asset, document));
 }
 
 #endif

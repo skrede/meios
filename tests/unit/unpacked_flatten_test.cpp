@@ -39,19 +39,19 @@ const std::vector<entry> packages{{"a/meshes/x.stl", "a mesh", shelf::listed},
                                   {"a/parts/part.xacro", writing("../meshes/x.stl"), shelf::listed},
                                   {"b/meshes/x.stl", "b mesh", shelf::listed}};
 
-meios::load_options tolerant()
+meios::urdf_load_options tolerant()
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing = meios::missing_asset::warn;
     return opts;
 }
 
-round_trip flatten_and_load(layered &layers, const std::filesystem::path &top, const meios::load_options &opts = {})
+round_trip flatten_and_load(layered &layers, const std::filesystem::path &top, const meios::urdf_load_options &opts = {})
 {
     return flatten_rebased_fixture::flatten_and_load_with(top, [&](const std::filesystem::path &document) { return layers.load(document, opts); });
 }
 
-round_trip over_packages(const include_tree::tree &held, const std::string &document, const meios::load_options &opts = {})
+round_trip over_packages(const include_tree::tree &held, const std::string &document, const meios::urdf_load_options &opts = {})
 {
     layered layers;
     layers.source(layer(held, packages));

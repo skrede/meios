@@ -40,14 +40,14 @@ observation observe(const corpus::document &doc)
     const std::optional<meios::expansion> out = corpus::expanded(doc);
     REQUIRE(out.has_value());
 
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing    = meios::missing_asset::warn;
     opts.materials     = meios::material_policy::warn;
     opts.args          = corpus::load_arguments(doc);
     if(!doc.package_root.empty())
         opts.package_roots.push_back(doc.package_root);
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(doc.path, opts);
+        meios::load_urdf(doc.path, opts);
     REQUIRE(loaded.has_value());
     return { out->exercised, shape_text(loaded->robot.links.size(), loaded->robot.joints.size()) };
 }

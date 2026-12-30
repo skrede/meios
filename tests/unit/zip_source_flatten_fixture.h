@@ -54,7 +54,7 @@ struct packages
             stack.directory(held.root() / "ws");
     }
 
-    meios::load_result load(const meios::load_options &opts = {})
+    meios::load_result load(const meios::urdf_load_options &opts = {})
     {
         asset_places_fixture::attempt made = stack.load(meios::served_reference{"arm", "urdf/arm.xacro"}, opts);
         if(!made.loaded)

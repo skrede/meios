@@ -110,7 +110,7 @@ round_trip flatten_and_load_with(const std::filesystem::path &top, Load load)
     return {std::move(first), text, load(flat)};
 }
 
-inline round_trip flatten_and_load(const std::filesystem::path &top, const meios::load_options &opts = {})
+inline round_trip flatten_and_load(const std::filesystem::path &top, const meios::urdf_load_options &opts = {})
 {
     return flatten_and_load_with(top, [&](const std::filesystem::path &document) { return asset_places_fixture::load_noted(document, opts); });
 }

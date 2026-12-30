@@ -13,12 +13,12 @@ the fix.
 
 Start here. These three cover the two ways to take delivery of a resolved robot.
 
-- **`load_robot`** — `load()` the vendored xacro description, then print the link count, the
+- **`load_robot`** — `load_urdf()` the vendored xacro description, then print the link count, the
   root-first order meios reconstructed while reading, and one joint origin that arrived as a number
   rather than as `${…}` text.
-- **`load_into_sink`** — declare a type satisfying the `model_sink` concept and let `load_into` drive
+- **`load_into_sink`** — declare a type satisfying the `model_sink` concept and let `load_urdf_into` drive
   the description straight into it, with no `model` in between to copy out of.
-- **`xacro_overrides`** — pass a xacro argument in through `load_options::args`, refuse anything the
+- **`xacro_overrides`** — pass a xacro argument in through `urdf_load_options::args`, refuse anything the
   evaluator will not run, and read back the joint origin the argument moved.
 
 ## What a load has to say — `diagnostics/`

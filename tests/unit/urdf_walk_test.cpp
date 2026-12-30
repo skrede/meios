@@ -157,7 +157,7 @@ TEST_CASE("a document declaring the supported version records it", "[urdf][walk]
 TEST_CASE("a document declaring any other version is refused at a real location", "[urdf][walk]")
 {
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(fixture("profile/version_unsupported.urdf"));
+        meios::load_urdf(fixture("profile/version_unsupported.urdf"));
 
     REQUIRE_FALSE(loaded);
     REQUIRE(loaded.error().code == meios::diagnostic_code::unsupported_version);
@@ -168,7 +168,7 @@ TEST_CASE("a document declaring any other version is refused at a real location"
 TEST_CASE("the version attribute is recognized rather than reported as unknown", "[urdf][walk]")
 {
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(fixture("profile/version_supported.urdf"));
+        meios::load_urdf(fixture("profile/version_supported.urdf"));
 
     REQUIRE(loaded);
     REQUIRE(meios::has(loaded->claims, meios::completeness::parsed));

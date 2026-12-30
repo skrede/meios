@@ -40,9 +40,9 @@ load_outcome load_with(const std::filesystem::path &document, const std::filesys
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     meios::source_stack sources{meios::directory_source{layer, log}};
-    meios::load_options options;
+    meios::urdf_load_options options;
     options.includes = includes;
-    return meios::load(document, options, sources, log);
+    return meios::load_urdf(document, options, sources, log);
 }
 
 const load_outcome &shown(const load_outcome &loaded)

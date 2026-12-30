@@ -35,9 +35,9 @@ load_scratch(const meios::capture_window &window)
 {
     const std::filesystem::path path = write_description();
 
-    const meios::load_options options;
+    const meios::urdf_load_options options;
     meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(path, options, window.log());
+        meios::load_urdf(path, options, window.log());
 
     std::error_code ec;
     std::filesystem::remove(path, ec);

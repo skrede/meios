@@ -5,10 +5,10 @@
 
 TEST_CASE("an undefined property under eval_policy::fail returns a located error", "[urdf][load_failure]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.eval = meios::eval_policy::fail;
     const meios::expected<meios::load_result, meios::load_error> result =
-        meios::load(fixture("undefined_property.xacro"), opts);
+        meios::load_urdf(fixture("undefined_property.xacro"), opts);
 
     REQUIRE_FALSE(result.has_value());
     REQUIRE(result.error().code == meios::diagnostic_code::undefined_property);
@@ -19,10 +19,10 @@ TEST_CASE("an undefined property under eval_policy::fail returns a located error
 TEST_CASE("an unresolvable $(find) in an attribute returns a located unresolved_find error",
           "[urdf][load_failure]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.eval = meios::eval_policy::fail;
     const meios::expected<meios::load_result, meios::load_error> result =
-        meios::load(fixture("unresolvable_find_attr.xacro"), opts);
+        meios::load_urdf(fixture("unresolvable_find_attr.xacro"), opts);
 
     REQUIRE_FALSE(result.has_value());
     REQUIRE(result.error().code == meios::diagnostic_code::unresolved_find);
@@ -33,10 +33,10 @@ TEST_CASE("an unresolvable $(find) in an attribute returns a located unresolved_
 TEST_CASE("an unresolvable $(find) include under eval_policy::fail returns a located error",
           "[urdf][load_failure]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.eval = meios::eval_policy::fail;
     const meios::expected<meios::load_result, meios::load_error> result =
-        meios::load(fixture("unresolvable_find_include.xacro"), opts);
+        meios::load_urdf(fixture("unresolvable_find_include.xacro"), opts);
 
     // The package is resolved before the rest of the filename, so an unknown package refuses
     // before the path after it is read.
@@ -49,10 +49,10 @@ TEST_CASE("an unresolvable $(find) include under eval_policy::fail returns a loc
 TEST_CASE("the undefined-property error reports the failing token column, not the node anchor",
           "[urdf][load_failure]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.eval = meios::eval_policy::fail;
     const meios::expected<meios::load_result, meios::load_error> result =
-        meios::load(fixture("undefined_property.xacro"), opts);
+        meios::load_urdf(fixture("undefined_property.xacro"), opts);
 
     // On line 3 `  <link name="${undeclared_link_name}"/>` the failing `${` starts at
     // 1-based column 15; the coarse node anchor would be column 4 (the element name).
@@ -64,10 +64,10 @@ TEST_CASE("the undefined-property error reports the failing token column, not th
 TEST_CASE("an entity-before-token value degrades to a safe column, never a wrong offset",
           "[urdf][load_failure]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.eval = meios::eval_policy::fail;
     const meios::expected<meios::load_result, meios::load_error> result =
-        meios::load(fixture("entity_before_token.xacro"), opts);
+        meios::load_urdf(fixture("entity_before_token.xacro"), opts);
 
     REQUIRE_FALSE(result.has_value());
     REQUIRE(result.error().code == meios::diagnostic_code::undefined_property);
@@ -84,10 +84,10 @@ TEST_CASE("an entity-before-token value degrades to a safe column, never a wrong
 TEST_CASE("eval_policy::warn keeps the specific evaluator code on a genuine error",
           "[urdf][load_failure]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.eval = meios::eval_policy::warn;
     const meios::expected<meios::load_result, meios::load_error> result =
-        meios::load(fixture("undefined_property.xacro"), opts);
+        meios::load_urdf(fixture("undefined_property.xacro"), opts);
 
     // An undefined name is an evaluator error, not an unsupported construct, so leniency still fails the load and its
     // code survives the boundary replay.
@@ -99,10 +99,10 @@ TEST_CASE("a terminally failing expansion refuses the load with the code expansi
           "[urdf][load_failure]")
 {
     const std::filesystem::path document = fixture("undefined_property.xacro");
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.eval = meios::eval_policy::fail;
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(document, opts);
+        meios::load_urdf(document, opts);
 
     meios::log_sink silent;
     const meios::expected<meios::expansion, meios::expansion_error> expanded =
@@ -123,10 +123,10 @@ TEST_CASE("a load and a direct expansion expose the same terminal cause for an u
         << R"(<robot name="r" xmlns:xacro="http://www.ros.org/wiki/xacro">)"
         << R"(<xacro:include filename="inc.xacro"/></robot>)";
 
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = { root };
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(root / "robot.xacro", opts);
+        meios::load_urdf(root / "robot.xacro", opts);
 
     meios::log_sink silent;
     const meios::expected<meios::expansion, meios::expansion_error> expanded =
@@ -149,10 +149,10 @@ TEST_CASE("one terminal expansion failure reaches the sink exactly once through 
     meios::capturing_log_sink capture(silent);
     meios::source_stack sources;
 
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.eval = meios::eval_policy::fail;
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(fixture("undefined_property.xacro"), opts, sources, capture);
+        meios::load_urdf(fixture("undefined_property.xacro"), opts, sources, capture);
 
     REQUIRE_FALSE(loaded.has_value());
     REQUIRE(capture.errors() == 1);
@@ -164,10 +164,10 @@ TEST_CASE("a failed xacro load records no xml_parse_error cascade after the prim
     std::vector<meios::captured_diagnostic> records;
     meios::log_sink_f sink{ diagnostic_recorder{ records } };
 
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.eval = meios::eval_policy::fail;
     const meios::expected<meios::load_result, meios::load_error> result =
-        meios::load(fixture("undefined_property.xacro"), opts, sink);
+        meios::load_urdf(fixture("undefined_property.xacro"), opts, sink);
 
     REQUIRE_FALSE(result.has_value());
 

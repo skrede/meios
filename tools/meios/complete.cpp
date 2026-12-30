@@ -77,12 +77,12 @@ int emit(const std::vector<std::string> &candidates, std::string_view directive)
 model<double> quiet_load(const std::string &model_path)
 {
     log_sink quiet;
-    load_options opts;
+    urdf_load_options opts;
     // Completion has no channel to report on, and under the library's refusing default an unresolved mesh
     // would leave it offering no link names at all.
     opts.on_missing = missing_asset::warn;
     const expected<load_result, load_error> loaded =
-        load(std::filesystem::path(model_path), opts, quiet);
+        load_urdf(std::filesystem::path(model_path), opts, quiet);
     return loaded ? loaded->robot : model<double>{};
 }
 

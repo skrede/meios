@@ -43,7 +43,7 @@ load_outcome load_through_file(const include_tree::tree &held, const std::string
 {
     held.write("doc/f.txt", "plain");
     held.write("doc/m.stl", stl());
-    return meios::load(held.write("doc/robot.urdf", mesh_robot(spelling)));
+    return meios::load_urdf(held.write("doc/robot.urdf", mesh_robot(spelling)));
 }
 
 void refuses_through_file(const include_tree::tree &held, const load_outcome &refused)
@@ -65,7 +65,7 @@ TEST_CASE("a relative mesh resolves beside a document opened through per-file in
         return;
     }
 
-    const load_outcome loaded = meios::load(document);
+    const load_outcome loaded = meios::load_urdf(document);
     if(!loaded)
         UNSCOPED_INFO(static_cast<int>(loaded.error().code) << ": " << loaded.error().message);
     REQUIRE(resolves_to(loaded, held.root() / "src" / "urdf" / "base.stl"));
@@ -81,7 +81,7 @@ TEST_CASE("a relative mesh resolves beside a document opened through a linked in
         return;
     }
 
-    REQUIRE(resolves_to(meios::load(document), held.root() / "src" / "urdf" / "base.stl"));
+    REQUIRE(resolves_to(meios::load_urdf(document), held.root() / "src" / "urdf" / "base.stl"));
 }
 
 TEST_CASE("a mesh linked into neither directory of its document refuses with the default options", "[urdf][load][mesh][link]")
@@ -95,7 +95,7 @@ TEST_CASE("a mesh linked into neither directory of its document refuses with the
         return;
     }
 
-    const load_outcome refused = meios::load(document);
+    const load_outcome refused = meios::load_urdf(document);
     REQUIRE_FALSE(refused.has_value());
     REQUIRE(refused.error().code == meios::diagnostic_code::uncontained_asset);
 }
@@ -110,9 +110,9 @@ TEST_CASE("a dangling mesh link beside its document is a missing asset, never a 
         SUCCEED("this host cannot create a symlink");
         return;
     }
-    meios::load_options options;
+    meios::urdf_load_options options;
     options.package_roots      = {held.root() / "root"};
-    const load_outcome refused = meios::load(document, options);
+    const load_outcome refused = meios::load_urdf(document, options);
     REQUIRE_FALSE(resolves_to(refused, held.root() / "root" / "m.stl"));
     REQUIRE_FALSE(refused.has_value());
     REQUIRE(refused.error().code == meios::diagnostic_code::unresolved_asset);

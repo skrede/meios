@@ -81,7 +81,7 @@ void blames(const attempt &made, const std::string &shown)
 // Of the two entries, each record names the one of the mesh it is about, whether heard or returned.
 void names_apart(layered &stack, const std::string &hand, const std::string &foot)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.strict        = meios::strictness::warn;
     opts.on_missing    = meios::missing_asset::warn;
     const attempt made = stack.load(meios::served_reference{"arm", "urdf/arm.xacro"}, opts);

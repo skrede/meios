@@ -59,7 +59,7 @@ TEST_CASE("an include and a mesh through a junction beside their document out of
     REQUIRE_FALSE(include_tree::renders_link(out, "secret"));
     refuses(out, records, meios::diagnostic_code::uncontained_asset);
     const std::filesystem::path document = beside_root_fixture::mesh_document(held, "out/m.stl");
-    CHECK(refused_uncontained(meios::load(document, beside_root_fixture::rooted(held)), document));
+    CHECK(refused_uncontained(meios::load_urdf(document, beside_root_fixture::rooted(held)), document));
 }
 
 #endif

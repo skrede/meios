@@ -15,7 +15,7 @@ package sources, and every refusal comes back as a typed `file:line` diagnostic.
 evaluation is native — the evaluator is compiled into the library — so a description resolves inside
 your own process with nothing installed beside your compiler and CMake.
 
-There are two ways to take delivery. Call `load()` and read the flattened links, joints, materials,
+There are two ways to take delivery. Call `load_urdf()` and read the flattened links, joints, materials,
 and topology out of meios's own `model`. Or declare a type satisfying the `model_sink` concept and
 meios drives the description straight into your scene graph, your solver's bodies, or your renderer's
 nodes — one call per robot, material, link, and joint, with no intermediate to copy out of. That
@@ -31,8 +31,8 @@ the work that would close it.
 
 ## Features
 
-- **Two consumption tiers:** `load()` returns an `expected<load_result, load_error>` carrying the
-  resolved `model`; `load_into()` pushes the same description into a type of your own that satisfies
+- **Two consumption tiers:** `load_urdf()` returns an `expected<load_result, load_error>` carrying the
+  resolved `model`; `load_urdf_into()` pushes the same description into a type of your own that satisfies
   `model_sink`. Both link one target and both hand back the same diagnostics.
 - **xacro expanded in process:** properties, arguments, macros, includes, and `xacro:if`/`xacro:unless`
   are resolved by a built-in evaluator that starts no interpreter. Its grammar is range-checked
@@ -84,8 +84,8 @@ which you link by itself to read SDF.
 
 | Target | Carries | Built |
 |--------|---------|-------|
-| `meios::urdf` | **The public API** — `load`, `load_into`, the URDF reader, the strictness policies | always |
-| `meios::sdf` | The SDF reader for versions 1.8 to 1.12: one model with its links, joints and frames, its poses resolved to origins as URDF has them. It [refuses](docs/sdf-profile.md) loops, joints with two axes, `<include>` and worlds, among others, and `load` takes no SDF | always |
+| `meios::urdf` | **The public API** — `load_urdf`, `load_urdf_into`, the URDF reader, the strictness policies | always |
+| `meios::sdf` | The SDF reader for versions 1.8 to 1.12: one model with its links, joints and frames, its poses resolved to origins as URDF has them. It [refuses](docs/sdf-profile.md) loops, joints with two axes, `<include>` and worlds, among others, and `load_urdf` takes no SDF | always |
 | `meios::core` | The compiled nucleus and the single private pugixml edge. It carries **no reader**: linking it reaching for the API is the wrong target | always |
 | `meios::model` | The records — links, joints, materials, topology — plus diagnostic codes, source locations, and completeness claims | always |
 | `meios::io` | Package sources, the ordered source stack, resolved assets | always |
@@ -208,7 +208,7 @@ diagnostic code, and the full diagnostic list — not a message on `stderr`.
 int main()
 {
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load("examples/robot.urdf.xacro");
+        meios::load_urdf("examples/robot.urdf.xacro");
     if(!loaded)
     {
         const meios::load_error &failure = loaded.error();
@@ -303,12 +303,12 @@ a required gate would be a visible decision rather than a silent one:
 
 ## Documentation
 
-Start at the [documentation hub](docs/README.md), which routes you to a tier — `load()` a description
+Start at the [documentation hub](docs/README.md), which routes you to a tier — `load_urdf()` a description
 and read the resolved model, or receive the robot into your own types via a `model_sink` — before you
 read either guide. Every C++ example in the guides is compiled by CI, so a renamed symbol breaks the
 build instead of rotting on the page.
 
-- [Consumer guide](docs/consumer-guide.md) — `load()` a description and read the resolved `model`.
+- [Consumer guide](docs/consumer-guide.md) — `load_urdf()` a description and read the resolved `model`.
 - [Engine guide](docs/engine-guide.md) — receive the robot into your own types via `model_sink`.
 - [Resource guide](docs/resources-guide.md) — acquire a description package in CMake, deploy it where
   your program looks for it, and flatten one description to a plain URDF.

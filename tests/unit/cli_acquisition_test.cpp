@@ -147,8 +147,8 @@ TEST_CASE("a warning preceding an acquisition failure survives it exactly once",
     capture.log(meios::level::warn, meios::diagnostic_code::unresolved_asset, {}, "a source declined an asset");
 
     meios::source_stack sources;
-    const meios::load_options opts;
-    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load(tree.path() / "absent.urdf", opts, sources, capture);
+    const meios::urdf_load_options opts;
+    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load_urdf(tree.path() / "absent.urdf", opts, sources, capture);
     REQUIRE_FALSE(loaded.has_value());
     REQUIRE(loaded.error().diagnostics.size() == 1);
     REQUIRE(sink.errors() == 0);

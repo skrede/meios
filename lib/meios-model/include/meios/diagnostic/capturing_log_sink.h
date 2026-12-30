@@ -18,8 +18,8 @@ namespace meios
 {
 
 // A query answers only for records after its mark, so one sink can serve several loads, in sequence: appends are
-// unsynchronized. Sources a caller builds must report through the same sink handed to load(), the only channel by which
-// a source's failure refuses the load.
+// unsynchronized. Sources a caller builds must report through the same sink handed to the load, the only channel by which a
+// source's failure refuses the load.
 class capturing_log_sink final : public log_sink
 {
 public:

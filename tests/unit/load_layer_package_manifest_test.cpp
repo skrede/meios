@@ -28,15 +28,15 @@ load_outcome load_under(const include_tree::tree &held, const std::filesystem::p
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     meios::source_stack sources{meios::directory_source{root, log}};
-    return meios::load(document, meios::load_options{}, sources, log);
+    return meios::load_urdf(document, meios::urdf_load_options{}, sources, log);
 }
 
 load_outcome load_rooted(const include_tree::tree &held, const std::filesystem::path &document, const std::filesystem::path &root)
 {
     const include_tree::working_directory here(held.root());
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.package_roots = {root};
-    return meios::load(document, opts);
+    return meios::load_urdf(document, opts);
 }
 
 bool refused_with(const load_outcome &loaded, meios::diagnostic_code code)

@@ -21,7 +21,7 @@ TEST_CASE("an extension of a xacro document is located in the expanded text of t
                                                  "<robot name=\"r\" xmlns:sim=\"urn:sim\" xmlns:xacro=\"http://www.ros.org/wiki/xacro\">\n\n\n" + include_tree::include("inc.xacro") +
                                                          "\n<link name=\"base_link\">\n<sim:plugin/>\n<mystery/>\n</link>\n</robot>");
     meios::log_sink silent;
-    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load(top, meios::load_options{}, silent);
+    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load_urdf(top, meios::urdf_load_options{}, silent);
 
     REQUIRE(loaded.has_value());
     const reading result{loaded->robot, loaded->diagnostics};
@@ -45,7 +45,7 @@ TEST_CASE("a foreign element of an included file keeps the namespace that file b
     const std::string opens         = R"(<robot name="r" xmlns:a="urn:1" xmlns:xacro="http://www.ros.org/wiki/xacro">)";
     const std::filesystem::path top = held.write("top.xacro", opens + include_tree::include("inc.xacro") + R"(<a:y/><link name="base_link"/></robot>)");
     meios::log_sink silent;
-    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load(top, meios::load_options{}, silent);
+    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load_urdf(top, meios::urdf_load_options{}, silent);
 
     REQUIRE(loaded.has_value());
     REQUIRE(loaded->robot.extensions.size() == 2);
@@ -64,7 +64,7 @@ TEST_CASE("an included macro's foreign element keeps its file's namespace when a
     const std::filesystem::path top = held.write("top.xacro", R"(<robot name="r" xmlns:a="urn:1" xmlns:q="urn:q1")" + xacro + include_tree::include("x.xacro") +
                                                                       include_tree::include("y.xacro") + R"(<link name="base_link"/></robot>)");
     meios::log_sink silent;
-    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load(top, meios::load_options{}, silent);
+    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load_urdf(top, meios::urdf_load_options{}, silent);
 
     REQUIRE(loaded.has_value());
     REQUIRE(loaded->robot.extensions.size() == 1);
@@ -81,7 +81,7 @@ TEST_CASE("a prefixed attribute set by xacro:attribute takes the binding of the 
     const std::string calls         = R"(<link name="base_link" xmlns:a="urn:3"><xacro:m/></link></robot>)";
     const std::filesystem::path top = held.write("top.xacro", R"(<robot name="r" xmlns:a="urn:1")" + xacro + include_tree::include("inc.xacro") + macro + calls);
     meios::log_sink silent;
-    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load(top, meios::load_options{}, silent);
+    const meios::expected<meios::load_result, meios::load_error> loaded = meios::load_urdf(top, meios::urdf_load_options{}, silent);
 
     REQUIRE(loaded.has_value());
     CHECK(placed({loaded->robot, loaded->diagnostics}) == std::vector<std::string>{"k @ robot::0:", "k @ link:base_link:0:"});

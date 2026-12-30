@@ -50,7 +50,7 @@ load_outcome loaded(const include_tree::tree &held, const std::filesystem::path 
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     meios::source_stack sources{meios::directory_source{held.root() / "r1", log}, meios::directory_source{held.root() / "r2", log}};
-    return meios::load(document, meios::load_options{}, sources, log);
+    return meios::load_urdf(document, meios::urdf_load_options{}, sources, log);
 }
 
 include_tree::expansion_result expanded(const include_tree::tree &held, const std::filesystem::path &document)
@@ -86,7 +86,7 @@ TEST_CASE("a find-led include whose only layer finds its package directory linke
     for(const std::filesystem::path &document : {held.write("doc/required.xacro", required_text), held.write("doc/optional.xacro", optional_text)})
     {
         CHECK(refused_at(include_tree::expand_file(document, sources, log), document));
-        CHECK(refused_at(meios::load(document, meios::load_options{}, sources, log), document));
+        CHECK(refused_at(meios::load_urdf(document, meios::urdf_load_options{}, sources, log), document));
     }
 }
 

@@ -227,7 +227,7 @@ meios_target_deploy_resources(<target>
 
 `SUBDIR` is relative to the target's runtime directory. Several resources may share one `SUBDIR`,
 which is how sibling description packages end up under a single directory you can hand to
-`load_options::package_roots`:
+`urdf_load_options::package_roots`:
 
 ```cmake
 meios_target_deploy_resources(app RESOURCES kuka universal_robots SUBDIR urdf)
@@ -271,7 +271,7 @@ meios_target_deploy_resources(app
 ```
 
 That deploys `models/ur_description/{urdf,config,meshes/ur5e}`, leaving the package root at
-`models`, which is the directory `load_options::package_roots` is handed. The rule is the same one
+`models`, which is the directory `urdf_load_options::package_roots` is handed. The rule is the same one
 as above — an entry keeps its own name — read at a depth greater than one. Pair it with
 `SPARSE_PATHS` on the declaration to avoid downloading the variants you then drop.
 
@@ -321,7 +321,7 @@ and `$(find …)` references resolved, one file with nothing left to look up.
 It is a **deployment convenience**, and it is worth being explicit about what it is not. It exists
 for something downstream that insists on a plain file — a viewer that reads URDF and nothing else, a
 tool that cannot run an expander, a runtime that must not. It is not how this library is meant to be
-consumed: `load()` resolves a description into your own types with no intermediate file and no
+consumed: `load_urdf()` resolves a description into your own types with no intermediate file and no
 expansion step in anybody's build, and that is the path to reach for. Flatten because something
 outside your program needs the file, never to spare your own program the work.
 
@@ -447,7 +447,7 @@ white space from both sides of the split. An override whose name or value is the
 name has a single leading underscore (`_p:=1`; `_` and `__p` still bind), binds nothing and writes a
 warning saying so. The argument keeps the binding it already has, an earlier override's or the
 document's default, and one declared without a default stays required: its first use refuses under
-`unresolved_arg`. A program's `load_options::args` binds each entry as written.
+`unresolved_arg`. A program's `urdf_load_options::args` binds each entry as written.
 
 Two spellings are refused rather than passed along. An entry beginning with `-` reaches the binary
 as an option instead of an override. And a `;` inside a value does not survive the list: CMake
@@ -506,10 +506,10 @@ int main(int, char **argv)
 {
     const std::filesystem::path runtime = std::filesystem::path(argv[0]).parent_path();
 
-    meios::load_options options;
+    meios::urdf_load_options options;
     options.package_roots.push_back(runtime / "urdf");
 
-    const auto loaded = meios::load(runtime / "urdf/kuka_lbr_iiwa_support/urdf/arm.urdf", options);
+    const auto loaded = meios::load_urdf(runtime / "urdf/kuka_lbr_iiwa_support/urdf/arm.urdf", options);
     if (!loaded)
     {
         std::cout << "load failed: " << loaded.error().message << '\n';
@@ -524,7 +524,7 @@ A `package://<name>/<path>` reference resolves to `<package root>/<name>/<path>`
 directory must contain the package directory — deploy the tree that *holds* the packages, not one
 package's own root.
 
-If a reference does not resolve, the load fails: `load_options::on_missing` defaults to
+If a reference does not resolve, the load fails: `urdf_load_options::on_missing` defaults to
 `missing_asset::fail`, so a description naming a mesh that is not there never reaches you looking
 complete. Lower it to `missing_asset::warn` when you genuinely want the model without the assets —
 an inspection pass, a kinematics-only consumer. You still get an honest value: the result's
@@ -558,7 +558,7 @@ int main()
                                 meios::directory_source{"/opt/gazebo/models", capture}};
 
     // warehouse.urdf names its shelf model://shelf/meshes/shelf.dae
-    const auto loaded = meios::load("warehouse.urdf", meios::load_options{}, sources, capture);
+    const auto loaded = meios::load_urdf("warehouse.urdf", meios::urdf_load_options{}, sources, capture);
     if (!loaded)
     {
         std::cout << "load failed: " << loaded.error().message << '\n';

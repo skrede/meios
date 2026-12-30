@@ -48,12 +48,13 @@ inline meios::source_stack ros_layer_alone(const agreement_probe &one, meios::lo
     return sources;
 }
 
-inline meios::expected<meios::load_result, meios::load_error> load_through_ros_layer(const std::filesystem::path &document, const meios::load_options &opts, const agreement_probe &one)
+inline meios::expected<meios::load_result, meios::load_error> load_through_ros_layer(const std::filesystem::path &document, const meios::urdf_load_options &opts,
+                                                                                     const agreement_probe &one)
 {
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     meios::source_stack sources = ros_layer_alone(one, log);
-    return meios::load(document, opts, sources, log);
+    return meios::load_urdf(document, opts, sources, log);
 }
 
 inline meios::expected<meios::expansion, meios::expansion_error> expansion_through_ros_layer(const corpus::document &doc, const agreement_probe &one)

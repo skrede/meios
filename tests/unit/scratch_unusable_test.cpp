@@ -141,10 +141,10 @@ TEST_CASE("a load through a source that owns no scratch is refused at every asse
                                         meios::missing_asset::fail })
     {
         INFO("missing_asset " << static_cast<int>(policy));
-        meios::load_options opts;
+        meios::urdf_load_options opts;
         opts.on_missing = policy;
         const meios::expected<meios::load_result, meios::load_error> result =
-            meios::load(mesh_fixture(), opts, sources, log);
+            meios::load_urdf(mesh_fixture(), opts, sources, log);
 
         REQUIRE_FALSE(result.has_value());
         REQUIRE(result.error().code == meios::diagnostic_code::asset_write_failed);

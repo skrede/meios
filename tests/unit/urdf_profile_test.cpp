@@ -93,7 +93,7 @@ TEST_CASE("the document that once loaded clean is refused and names what it reac
     REQUIRE(profile::located(plain.diagnostics, meios::level::warn, "unknown_attribute"));
     REQUIRE(profile::located(plain.diagnostics, meios::level::warn, "unknown_element"));
 
-    meios::load_options permissive;
+    meios::urdf_load_options permissive;
     permissive.strict = meios::strictness::warn;
     permissive.topology = meios::topology_policy::warn;
     const profile::outcome softened = profile::load_fixture("coercion_probe.urdf", permissive);

@@ -36,7 +36,7 @@ colcon_install::packages pp_and_qq()
 load_outcome load_through_index(const include_tree::tree &held, const std::filesystem::path &install, std::string_view body, meios::capturing_log_sink &log)
 {
     meios::source_stack sources{meios::ros_package_source({}, {install / "pp", install / "qq"}, log)};
-    return meios::load(held.write("doc/robot.xacro", include_tree::robot(body)), meios::load_options{}, sources, log);
+    return meios::load_urdf(held.write("doc/robot.xacro", include_tree::robot(body)), meios::urdf_load_options{}, sources, log);
 }
 
 load_outcome load_through_prefix(const include_tree::tree &held, const std::filesystem::path &prefix, std::string_view body)
@@ -47,7 +47,7 @@ load_outcome load_through_prefix(const include_tree::tree &held, const std::file
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     meios::source_stack sources{meios::ros_package_source({}, {prefix}, log)};
-    return meios::load(held.write("doc/robot.xacro", include_tree::robot(body)), meios::load_options{}, sources, log);
+    return meios::load_urdf(held.write("doc/robot.xacro", include_tree::robot(body)), meios::urdf_load_options{}, sources, log);
 }
 
 std::string mesh_link(std::string_view filename)
@@ -123,7 +123,7 @@ TEST_CASE("a package mesh of an isolated symlink install resolves through the am
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     meios::source_stack sources{meios::ros_package_source({}, {install / "pp"}, log)};
-    const load_outcome loaded = meios::load(held.write("doc/robot.xacro", include_tree::robot(mesh_link("package://pp/meshes/a.stl"))), meios::load_options{}, sources, log);
+    const load_outcome loaded = meios::load_urdf(held.write("doc/robot.xacro", include_tree::robot(mesh_link("package://pp/meshes/a.stl"))), meios::urdf_load_options{}, sources, log);
     const std::optional<std::filesystem::path> mesh = resolved_mesh(loaded);
     REQUIRE(mesh.has_value());
     CHECK(std::filesystem::equivalent(*mesh, colcon_install::sources(held, "pp") / "meshes/a.stl"));

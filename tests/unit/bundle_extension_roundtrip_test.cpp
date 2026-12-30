@@ -92,7 +92,7 @@ struct packages
 
     meios::model<double> load(const std::filesystem::path &path)
     {
-        const meios::expected<meios::load_result, meios::load_error> loaded = meios::load(path, meios::load_options{}, sources, log);
+        const meios::expected<meios::load_result, meios::load_error> loaded = meios::load_urdf(path, meios::urdf_load_options{}, sources, log);
         REQUIRE(loaded.has_value());
         CHECK(loaded->diagnostics.empty());
         return loaded->robot;

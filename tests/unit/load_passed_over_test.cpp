@@ -47,7 +47,7 @@ attempt load_layered(const include_tree::tree &held, const std::filesystem::path
     meios::log_sink_s inner{written};
     meios::capturing_log_sink log{inner};
     meios::source_stack sources{meios::directory_source{held.root() / "high", log}, meios::directory_source{held.root() / "low", log}};
-    load_outcome loaded = meios::load(document, meios::load_options{}, sources, log);
+    load_outcome loaded = meios::load_urdf(document, meios::urdf_load_options{}, sources, log);
     return {std::move(loaded), written.str()};
 }
 

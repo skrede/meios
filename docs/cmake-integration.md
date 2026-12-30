@@ -29,7 +29,7 @@ reader.
 int main()
 {
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load("robot.urdf");
+        meios::load_urdf("robot.urdf");
     if(!loaded)
     {
         std::cout << to_string(loaded.error().loc) << ": " << loaded.error().message << '\n';

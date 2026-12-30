@@ -117,7 +117,7 @@ void judge_opened(meios::zip_source zip, const meios::zip_options &options, meio
     if(described)
     {
         meios::capturing_log_sink kept(log);
-        (void)meios::load(document, {}, sources, kept);
+        (void)meios::load_urdf(document, {}, sources, kept);
     }
     judge_surroundings(tree);
 }

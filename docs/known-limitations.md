@@ -10,7 +10,7 @@ here on purpose.
 **No runtime remote fetch.** meios cannot pull a description over the network at run time. A source
 whose location is only known once the program is running — supplied by a host configuration engine,
 say — is not fetchable through the library; you must have the description on local disk (or fetched
-during your build) before you call `load()`. Descriptions are hand-vendored today, with the licensing
+during your build) before you call `load_urdf()`. Descriptions are hand-vendored today, with the licensing
 exposure and unresolvable references that implies. Fetching HTTPS with a single self-contained
 dependency across macOS, Linux, and Windows is not currently achievable under the library's
 one-extra-dependency rule, and the rule is not bent to force it.
@@ -420,7 +420,7 @@ not compare equal. Such a reference in a document out of a zip does the same. On
 through a source stack of its own meets this, not the command line.
 
 **On Windows, `$(find)`, `$(dirname)` and `abs_filename` throw where the active code page cannot spell the
-directory they write.** `load` then ends with a `std::system_error` instead of a diagnostic, whether the text
+directory they write.** `load_urdf` then ends with a `std::system_error` instead of a diagnostic, whether the text
 names a mesh or an include. Write the reference as `package://` or as a relative path: an include is then read,
 and a mesh is [reported as absent](asset-resolution.md#missing-resource-policy). Measured on Linux with a
 standard library changed to throw as the Windows one does, not on Windows.
@@ -486,7 +486,7 @@ open the archive by folder.
 
 ## Diagnostics
 
-**A successful `load()` does not mean a clean load.** A value on the success arm tells you meios
+**A successful `load_urdf()` does not mean a clean load.** A value on the success arm tells you meios
 produced a model, not that the document was clean. A `<visual>` naming a material nothing defines
 under a `warn` material policy, a topology issue under a `warn` topology policy, and an unresolved
 `package://` reference under a lowered `on_missing` all pass without failing the load. A material
@@ -582,8 +582,8 @@ is written. Only a continuous joint may lack its position limits, or all four li
 infinite limit for each one its author left out, so a model you fill from SDF can hold such a joint. The codes
 and what to do are in [troubleshooting](troubleshooting.md).
 
-**An SDF document is read only from text you hold.** `load` refuses an `<sdf>` root with
-`non_robot_root`, and `load_into`, `flatten`, `bundle` and the command line take no SDF either. Read the
+**An SDF document is read only from text you hold.** `load_urdf` refuses an `<sdf>` root with
+`non_robot_root`, and `load_urdf_into`, `flatten`, `bundle` and the command line take no SDF either. Read the
 file yourself and give its text to the reader, as the [example](sdf-profile.md#calling-the-reader) does. You
 get what your sink keeps: no `model` is built, xacro in the text is not expanded, and nothing writes SDF.
 
@@ -637,7 +637,7 @@ the link. That is the accepted cost of never completing a value nobody wrote —
 inertial is a fact you can see and act on, while a link carrying a zero mass nobody authored is
 indistinguishable from a real one.
 
-**`load_into` stages the model before it pushes.** The facade that drives your own `model_sink` from
+**`load_urdf_into` stages the model before it pushes.** The facade that drives your own `model_sink` from
 a path loads into meios's `model` first and walks that into your sink only once the load has
 succeeded. That is what makes the atomicity guarantee free — a failed load never touches your sink —
 but it means peak memory holds both representations at once, and a description large enough for that
@@ -1756,7 +1756,7 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 
 | Claim | Carried by |
 |---|---|
-| A successful `load()` does not mean a clean load | `load_report.a successful load returns every diagnostic the document raised, not the first`, `model_diag.a document that said nothing wrong claims everything`, and the duplicate-material exception by `urdf_profile`'s `duplicate_material_name` row. |
+| A successful `load_urdf()` does not mean a clean load | `load_report.a successful load returns every diagnostic the document raised, not the first`, `model_diag.a document that said nothing wrong claims everything`, and the duplicate-material exception by `urdf_profile`'s `duplicate_material_name` row. |
 | Two of the five policies leave their claim standing under `skip` | Half carried: `load_report.a document the reader could not read whole still reports a valid topology` pins the topology half. The evaluation half — `parsed` surviving a span left verbatim — is asserted by no case; `eval_policy.a leading python-only span is left verbatim under skip and warn` drives the span but not the claim. |
 | Nothing is printed unless you ask | `silent_default.a default load writes nothing to cerr or cout`, and `model_diag.default log_sink is a silent no-op on both overloads`. |
 
@@ -1772,7 +1772,7 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 | Joints that follow each other in a ring arrive as written | For SDF `sdf_mimic.joints that follow each other arrive as written`, and for the joint that follows itself `sdf_mimic_fault.a joint that follows itself is refused at the attribute` and `urdf_identity.a mimic naming an undeclared joint or its own joint is refused`. **Nothing** for a ring in URDF, which was measured on one document of two joints. |
 | The pose of an SDF sensor arrives as text, and is not moved with the rest of its link | `sdf_pose.the pose of a sensor or of an unmodeled element is delivered and not judged`, and `sdf_re_express.a pose that arrives as text is placed through the frame record of the link`, which composes the two and compares with a visual written at the same place. |
 | `flatten` and `bundle` refuse a joint that URDF cannot hold, though a sink receives it | The refusals: `bundle_writer_joint.a ball joint keeps the code and the words of its refusal`, `bundle_writer_joint.a spring is refused, by its stiffness or its reference alone`, `bundle_writer_joint.a sprung joint is not bundled, and no folder is made`, `bundle_writer_joint.a bound that is not finite is refused by its name` and `bundle_writer_joint.a continuous joint is refused where only some of its bounds are missing`. What a sink receives: `sdf_joint_content.a ball joint arrives whole, and the sensor in it beside it`, `sdf_dynamics.each term of the dynamics arrives alone, and the others are zero` and `sdf_limit.a bound that is not written is infinite and says so`. **Nothing** takes an SDF document through a sink to the writer. |
-| An SDF document is read only from text you hold | `load_error.a non-<robot> root yields a load_error with a real location` for the refusal by `load`, whose fixture has an `<sdf>` root; it does not pin the code. **Nothing** for the other entry points, or for the absence of a writer and of an expansion of the text, but `sdf_vocabulary.content xacro should have expanded is unknown` holds that xacro left in it is dropped with a warning. |
+| An SDF document is read only from text you hold | `load_error.a non-<robot> root yields a load_error with a real location` for the refusal by `load_urdf`, whose fixture has an `<sdf>` root; it does not pin the code. **Nothing** for the other entry points, or for the absence of a writer and of an expansion of the text, but `sdf_vocabulary.content xacro should have expanded is unknown` holds that xacro left in it is dropped with a warning. |
 | The names of SDF visuals and collisions are checked and then lost | The check: `sdf_name.an absent, an empty and a blank name refuse at the element`, `sdf_name.a name used twice among siblings of one kind refuses at the second one` and `sdf_name.a name the format reserves refuses at the element`. **Nothing** for the loss, which is the absence of a member. |
 | An SDF extension of `<sdf>` cannot be told from one of its `<model>` | `sdf_anchor.content of the document and of the model belongs to the robot`, which pins one anchor for three pieces of each. |
 | An unreadable `<axis>` on a `fixed` or `floating` joint leaves a zero vector | `urdf_axis.a zero axis on a fixed joint loads clean through the whole entry point`, against `urdf_axis.a zero axis on a turning joint loads with one warning at a real location` and `urdf_axis.every joint kind that uses its axis loads a zero one with one warning`. |
@@ -1780,7 +1780,7 @@ reading can be repeated rather than redone from scratch by whoever next doubts a
 | A repeated element is silently ignored | **Nothing** for the silence: the published rule table carries no row for it, because a row states a diagnostic and this raises none, and no case asserts the silent acceptance either. The warning for what it holds, and that none of it is delivered: a foreign element and a block in a second `<axis>` and a foreign element in a passed-over shape by `urdf_extension.foreign content of a repeated element the reader ignores is named with its line and not delivered`, a foreign attribute by `urdf_extension.a foreign attribute on or inside a repeated element is named at its value and not delivered`, a second `<origin>`, `<material>`, `<color>` and `<mass>` and a passed-over `<mesh>` by `urdf_extension.foreign content of any repeated element or passed-over shape is named once and not delivered`, and the usual warnings by `urdf_extension.xacro, unknown and unbound content of an ignored element keeps its own warning`. |
 | An empty fixed-length numeric attribute is silently accepted | **Nothing**, for the same reason. The wrong-*count* half is carried by `urdf_fields.a non-finite value is refused under a code rather than under none` and the profile table's own rows; the empty case is not. |
 | Under a permissive setting a partially-valid element is lost whole | `profile_permissive.a visual whose origin the reader refuses is dropped whole` and `urdf_fields.a required part that is missing drops its containing element at every setting`. |
-| `load_into` stages the model before it pushes | `load_into.a failed load leaves every counter on the sink at zero`, `load_into.an unopenable path leaves the sink untouched too`, `load_into.the success summary agrees with the entry point it delegates to`. |
+| `load_urdf_into` stages the model before it pushes | `load_into.a failed load leaves every counter on the sink at zero`, `load_into.an unopenable path leaves the sink untouched too`, `load_into.the success summary agrees with the entry point it delegates to`. |
 | The Python evaluator runs a restricted subset with false refusals | `eval_python_refusal.a scope-bound name spelled format is refused all the same`, `eval_python_refusal.an expression reaching past arithmetic refuses under a named rule`, the `eval_python_abuse.*` stem, `eval_python_refusal.map is bound bare and a map object fails only where Python fails it`, `eval_python_refusal.vars is bound nowhere and bare type stays withheld`, `eval_python_refusal.python.type answers the type of one argument and refuses any other arity`, `eval_python_refusal.python.type refuses the type of a class, which is the metaclass`, `eval_python_refusal.a property walking a generator's frame to the evaluator's own globals refuses with its line`, `eval_python_refusal.an attribute reaching a frame, code object, traceback, generator or coroutine refuses by its name`, `eval_python_refusal.a name or a mapping key spelled with a frame attribute's prefix still reads` and `eval_python_refusal.the unrestricted class still reads a generator's frame`. |
 | The Python evaluator renders `sum` | `eval_python_scope.a name read inside a generator expression reads the property`, which pins `l9` for the generator sum, and `eval_python_refusal.the allowlisted names a description actually uses still evaluate`, which pins `sum(range(4))` and `abs(-3.5)`. xacro's refusal is the `upstream` column of the `sum_not_a_reference_global` row of the divergence manifest, driven as a whole document through both implementations, whose other column is the built-in evaluator's refusal. |
 | The Python backend has no bound on resource exhaustion | **Nothing** for what an expression spends — there is no bound to drive. The depth of an auxiliary document is carried: the three `eval_python_yaml` cases the depth bound's own row names. The contrast is carried: `native_ceilings.*` and `native_limits.*` drive the built-in evaluator's eleven, and `xacro_depth.*` and `xacro_budget.*` the expansion three. |

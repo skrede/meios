@@ -80,7 +80,7 @@ int main()
     }
 
     const meios::expected<meios::load_result, meios::load_error> loaded =
-        meios::load(description->path(), {}, sources, log);
+        meios::load_urdf(description->path(), {}, sources, log);
     if(!loaded)
     {
         std::cout << "load failed: " << loaded.error().message << '\n';

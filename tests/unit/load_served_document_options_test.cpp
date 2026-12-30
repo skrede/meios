@@ -62,7 +62,7 @@ const meios::served_reference top{"p", "urdf/top.urdf"};
 
 }
 
-TEST_CASE("load_into hands a sink the calls a path gives for the same document", "[urdf][load][load_into][source][served]")
+TEST_CASE("load_urdf_into hands a sink the calls a path gives for the same document", "[urdf][load][load_urdf_into][source][served]")
 {
     const include_tree::tree held;
     const std::vector<entry> pair{{"p", "urdf/top.urdf", include_tree::robot(link_of("a", mesh("a.stl")) + joined_to("a", "b") + "<link name=\"b\"/>")}, {"p", "urdf/a.stl", "mesh"}};
@@ -70,8 +70,8 @@ TEST_CASE("load_into hands a sink the calls a path gives for the same document",
     layers.memory(pair);
     call_sink served;
     call_sink named;
-    const meios::load_summary ours   = meios::load_into(top, meios::load_options{}, layers.sources(), served, layers.log());
-    const meios::load_summary theirs = meios::load_into(written(held, "R", pair) / "p/urdf/top.urdf", meios::load_options{}, layers.sources(), named, layers.log());
+    const meios::load_summary ours   = meios::load_urdf_into(top, meios::urdf_load_options{}, layers.sources(), served, layers.log());
+    const meios::load_summary theirs = meios::load_urdf_into(written(held, "R", pair) / "p/urdf/top.urdf", meios::urdf_load_options{}, layers.sources(), named, layers.log());
 
     CHECK(served.calls.size() == 5);
     CHECK(served.calls == named.calls);
@@ -79,7 +79,7 @@ TEST_CASE("load_into hands a sink the calls a path gives for the same document",
     CHECK(theirs.claims == meios::all_claims);
 
     call_sink untouched;
-    CHECK(meios::load_into(meios::served_reference{"p", "absent"}, meios::load_options{}, layers.sources(), untouched, layers.log()).claims == meios::completeness::none);
+    CHECK(meios::load_urdf_into(meios::served_reference{"p", "absent"}, meios::urdf_load_options{}, layers.sources(), untouched, layers.log()).claims == meios::completeness::none);
     CHECK(untouched.calls.empty());
 }
 
@@ -90,7 +90,7 @@ TEST_CASE("the caller's arguments and package roots act on a served document", "
     layered layers;
     layers.memory({{"p", "urdf/top.xacro", include_tree::robot("<xacro:arg name=\"n\" default=\"unset\"/>" + link_of("$(arg n)", mesh(absolute)))}});
     const meios::served_reference expanded{"p", "urdf/top.xacro"};
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.args = {{"n", "given"}};
     CHECK(only(layers.load(expanded, opts), meios::level::error, meios::diagnostic_code::uncontained_asset));
 
@@ -102,7 +102,7 @@ TEST_CASE("the missing-asset policy grades what the serving layer lacks and the 
 {
     layered layers;
     layers.memory({{"p", "urdf/top.urdf", writing("a.stl")}});
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     const attempt failed = layers.load(top, opts);
     CHECK_FALSE(failed.loaded.has_value());
     REQUIRE(only(failed, meios::level::error, meios::diagnostic_code::unresolved_asset));
@@ -132,7 +132,7 @@ TEST_CASE("an included mesh missing in its layer is graded as missing although i
 {
     layered layers;
     layers.memory({{"p", "top.xacro", include_tree::robot(include_tree::include("parts/part.xacro"))}, {"p", "parts/part.xacro", writing("../meshes/a.stl")}});
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing = meios::missing_asset::warn;
     CHECK(only(layers.load(meios::served_reference{"p", "top.xacro"}, opts), meios::level::warn, meios::diagnostic_code::unresolved_asset));
 }

@@ -84,10 +84,10 @@ int main()
 {
     scene_builder scene{};
     meios::log_sink_s log(std::cerr);
-    const meios::load_options options;
+    const meios::urdf_load_options options;
 
     const meios::load_summary summary =
-        meios::load_into(examples::robot_description, options, scene, log);
+        meios::load_urdf_into(examples::robot_description, options, scene, log);
 
     if(!arrived(scene))
         return 1;

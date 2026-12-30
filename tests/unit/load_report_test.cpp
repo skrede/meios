@@ -7,11 +7,11 @@ TEST_CASE("a successful load returns every diagnostic the document raised, not t
 {
     // Two of the policies raising the fixture's three diagnostics refuse by default, so both are relaxed to reach the
     // success arm.
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.topology = meios::topology_policy::warn;
     opts.on_missing = meios::missing_asset::warn;
     const meios::expected<meios::load_result, meios::load_error> result =
-        meios::load(fixture("profile/three_diagnostics_ok.urdf"), opts);
+        meios::load_urdf(fixture("profile/three_diagnostics_ok.urdf"), opts);
 
     REQUIRE(result.has_value());
     REQUIRE(result->diagnostics.size() >= 3);
@@ -20,9 +20,9 @@ TEST_CASE("a successful load returns every diagnostic the document raised, not t
 TEST_CASE("a failing load returns every diagnostic beside the error that names the failure",
           "[urdf][load_failure]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     const meios::expected<meios::load_result, meios::load_error> result =
-        meios::load(fixture("profile/three_diagnostics_fail.urdf"), opts);
+        meios::load_urdf(fixture("profile/three_diagnostics_fail.urdf"), opts);
 
     REQUIRE_FALSE(result.has_value());
     REQUIRE(result.error().diagnostics.size() >= 3);
@@ -34,9 +34,9 @@ TEST_CASE("a failing load returns every diagnostic beside the error that names t
 TEST_CASE("the returned diagnostic list keeps the order the document raised them",
           "[urdf][load_failure]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     const meios::expected<meios::load_result, meios::load_error> result =
-        meios::load(fixture("profile/three_diagnostics_fail.urdf"), opts);
+        meios::load_urdf(fixture("profile/three_diagnostics_fail.urdf"), opts);
 
     REQUIRE_FALSE(result.has_value());
     const std::vector<meios::captured_diagnostic> &records = result.error().diagnostics;
@@ -48,11 +48,11 @@ TEST_CASE("the returned diagnostic list keeps the order the document raised them
 TEST_CASE("an unresolved asset and a broken topology clear their own claims and no other",
           "[urdf][load_failure]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.topology = meios::topology_policy::warn;
     opts.on_missing = meios::missing_asset::warn;
     const meios::expected<meios::load_result, meios::load_error> result =
-        meios::load(fixture("profile/three_diagnostics_ok.urdf"), opts);
+        meios::load_urdf(fixture("profile/three_diagnostics_ok.urdf"), opts);
 
     REQUIRE(result.has_value());
     REQUIRE(meios::has(result->claims, meios::completeness::parsed));
@@ -63,10 +63,10 @@ TEST_CASE("an unresolved asset and a broken topology clear their own claims and 
 TEST_CASE("a document the reader could not read whole still reports a valid topology",
           "[urdf][load_failure]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.strict = meios::strictness::warn;
     const meios::expected<meios::load_result, meios::load_error> result =
-        meios::load(fixture("profile/three_diagnostics_fail.urdf"), opts);
+        meios::load_urdf(fixture("profile/three_diagnostics_fail.urdf"), opts);
 
     REQUIRE(result.has_value());
     REQUIRE_FALSE(meios::has(result->claims, meios::completeness::parsed));
@@ -77,9 +77,9 @@ TEST_CASE("a document the reader could not read whole still reports a valid topo
 TEST_CASE("a load keeps every claim beside the warning for an attribute a xacro element does not read",
           "[urdf][xacro][load_failure]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     const meios::expected<meios::load_result, meios::load_error> result =
-        meios::load(fixture("attribute_not_read.xacro"), opts);
+        meios::load_urdf(fixture("attribute_not_read.xacro"), opts);
 
     REQUIRE(result.has_value());
     REQUIRE(result->diagnostics.size() == 1);
@@ -94,9 +94,9 @@ TEST_CASE("a load keeps every claim beside the warning for an attribute a xacro 
 
 TEST_CASE("a clean description returns all three completeness claims", "[urdf][load_failure]")
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     const meios::expected<meios::load_result, meios::load_error> result =
-        meios::load(fixture("profile/origin_xyz_ok.urdf"), opts);
+        meios::load_urdf(fixture("profile/origin_xyz_ok.urdf"), opts);
 
     REQUIRE(result.has_value());
     REQUIRE(result->diagnostics.empty());

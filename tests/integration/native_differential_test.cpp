@@ -42,9 +42,9 @@ void skip_without_renders()
     WARN("MEIOS_DIFFERENTIAL_RENDERS_DIR is empty; skipping the live differential");
 }
 
-meios::load_options native_options(const corpus::document &doc)
+meios::urdf_load_options native_options(const corpus::document &doc)
 {
-    meios::load_options opts;
+    meios::urdf_load_options opts;
     opts.on_missing = meios::missing_asset::warn;
     opts.materials  = meios::material_policy::warn;
     opts.args       = corpus::load_arguments(doc);
@@ -55,9 +55,9 @@ meios::load_options native_options(const corpus::document &doc)
 
 // A fresh upstream render has no xacro: tags left, so it loads with the argument set already
 // applied to it rather than supplied again.
-meios::load_options rendered_options(const corpus::document &doc)
+meios::urdf_load_options rendered_options(const corpus::document &doc)
 {
-    meios::load_options opts = native_options(doc);
+    meios::urdf_load_options opts = native_options(doc);
     opts.args.clear();
     return opts;
 }
@@ -66,7 +66,7 @@ void check_fresh_render(const corpus::document &doc, const std::filesystem::path
                         const std::vector<oracle::row> &facts_record)
 {
     const meios::expected<meios::load_result, meios::load_error> fresh =
-        meios::load(scratch, rendered_options(doc));
+        meios::load_urdf(scratch, rendered_options(doc));
     REQUIRE(fresh.has_value());
     facts::check_model(facts_record, fresh->robot, doc.package_root);
 }
@@ -129,7 +129,7 @@ void compare_corpus_document(const corpus::document &doc, std::vector<std::strin
     const std::string upstream_text = differential::slurp(scratch);
     const bool upstream_refused = differential::refused(upstream_text);
     const meios::expected<meios::load_result, meios::load_error> own =
-        meios::load(doc.path, native_options(doc));
+        meios::load_urdf(doc.path, native_options(doc));
     CHECK(own.has_value() == !upstream_refused);
     if(!own.has_value() && upstream_refused)
         return require_same_cause(upstream_text, own.error());

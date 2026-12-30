@@ -56,7 +56,7 @@ load_outcome load_through_index(const include_tree::tree &held, const std::files
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     meios::source_stack sources{meios::ros_package_source({}, {prefix}, log)};
-    return meios::load(held.write("doc/robot.xacro", include_tree::robot(body)), meios::load_options{}, sources, log);
+    return meios::load_urdf(held.write("doc/robot.xacro", include_tree::robot(body)), meios::urdf_load_options{}, sources, log);
 }
 
 std::filesystem::path linked_package_root(const include_tree::tree &held)
@@ -77,7 +77,7 @@ logged_load load_through_root(const include_tree::tree &held, const std::filesys
     meios::log_sink silent;
     meios::capturing_log_sink log{silent};
     meios::source_stack sources{meios::ros_package_source({root}, {}, log)};
-    load_outcome outcome = meios::load(held.write("doc/robot.xacro", include_tree::robot(body)), meios::load_options{}, sources, log);
+    load_outcome outcome = meios::load_urdf(held.write("doc/robot.xacro", include_tree::robot(body)), meios::urdf_load_options{}, sources, log);
     return {std::move(outcome), std::ranges::count(log.records(), meios::diagnostic_code::uncontained_asset, &meios::captured_diagnostic::code) > 0};
 }
 
