@@ -218,7 +218,8 @@ changes onwards to a stable `v1.0.0` release.
 - `meios::common_load_options` in `meios/load/common_load_options.h`, with `on_missing`, `strict` and `package_roots`, the
   base of `urdf_load_options` and `sdf_load_options`. A function of yours that sets only these can take a reference to it
   and serve both formats. The two derived types do not convert to each other.
-- The command line takes SDF, which it tells by the root element, without a flag. This changes nothing in what it prints for URDF.
+- The command line takes SDF, which it tells by the root element, without a flag. What it prints for URDF changes only
+  for the control characters and the very deep trees named below.
   - `meios tree` marks a floating root, as `base (floating)`, in `--dot` in the label of the node.
   - A control character beyond ASCII (U+0080 to U+009F, U+2028, U+2029) in a name no longer reaches the terminal from `tree`
     and completion, in URDF either: it is `?`, and left out in `--dot`, as the ones of ASCII are.
