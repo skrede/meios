@@ -214,10 +214,10 @@ jobs:
             -DMEIOS_CMAKE_FETCH_DEPS=ON
 
       - name: Build
-        run: cmake --build build
+        run: cmake --build build --parallel 4
 
       - name: Test
-        run: cd build && ctest --output-on-failure --no-tests=error
+        run: cd build && ctest --output-on-failure --no-tests=error -j4
 
   examples:
     runs-on: macos-15
