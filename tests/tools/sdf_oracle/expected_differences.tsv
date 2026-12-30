@@ -3,13 +3,14 @@
 # neither settles does not belong here, and neither does a fault of libsdformat: both stay warnings. The file is relative to
 # the repository, or to the directory that public_models.py fetches into. Where meios refuses it, the quantity names the code.
 PX4/PX4-gazebo-models/models/gimbal/model/model.sdf	verdict unsupported_construct	The <image> of a camera holds two <format>, and an element written twice where one is allowed is refused, in a sensor too.	docs/sdf-profile.md, Decisions of this profile
+tests/fixtures/sdf/profile/free_link_too_far.sdf	verdict malformed_pose	The link and the model each stand at a place a number holds, but the place of the link in the world is beyond every number.	docs/sdf-profile.md, Links that nothing holds
 tests/fixtures/sdf/profile/joint_axis_missing.sdf	verdict missing_axis	No axis is guessed for a joint that moves.	docs/sdf-profile.md, The axis
 tests/fixtures/sdf/profile/joint_axis_without_xyz.sdf	verdict missing_axis	An axis without its <xyz> is not taken for the default 0 0 1, which its author did not choose.	docs/sdf-profile.md, The axis
 tests/fixtures/sdf/profile/joint_fixed_axis.sdf	joint shoulder unused axis	An axis is for revolute and prismatic joints, so that of a fixed joint is delivered as an extension.	SDF 1.12, joint.sdf, <axis>: "the axis of rotation for revolute joints, the axis of translation for prismatic joints"
 tests/fixtures/sdf/profile/joint_gearbox.sdf	verdict unsupported_construct	No record holds this type of joint, and none is passed on as a similar one.	docs/sdf-profile.md, Joints
 tests/fixtures/sdf/profile/joint_limit_not_a_number.sdf	verdict invalid_number	A bound that is not a number bounds nothing.	docs/sdf-profile.md, Limits
-tests/fixtures/sdf/profile/joint_loop.sdf	verdict unsupported_construct	The joints of a model have to form trees: the document is refused until a record holds a loop.	docs/sdf-profile.md, Joints
-tests/fixtures/sdf/profile/joint_parent_world_twice.sdf	verdict unsupported_construct	The world counts as a link, so two joints from it into one tree close a loop.	docs/sdf-profile.md, A robot joined to the world
+tests/fixtures/sdf/profile/joint_loop.sdf	verdict link_on_cycle	The joints of a model have to form trees: the document is refused until a record holds a loop.	docs/sdf-profile.md, Joints
+tests/fixtures/sdf/profile/joint_parent_world_twice.sdf	verdict link_on_cycle	The world counts as a link, so two joints from it into one tree close a loop.	docs/sdf-profile.md, A robot joined to the world
 tests/fixtures/sdf/profile/joint_revolute2.sdf	verdict unsupported_construct	No record holds this type of joint, and none is passed on as a similar one.	docs/sdf-profile.md, Joints
 tests/fixtures/sdf/profile/joint_screw.sdf	verdict unsupported_construct	No record holds this type of joint, and none is passed on as a similar one.	docs/sdf-profile.md, Joints
 tests/fixtures/sdf/profile/joint_second_axis.sdf	joint shoulder second axis	A second axis is for joints with two, so that of a revolute joint is delivered as an extension.	SDF 1.12, joint.sdf, <axis2>: "for revolute2 joints and universal joints"

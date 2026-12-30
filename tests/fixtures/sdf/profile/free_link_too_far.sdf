@@ -1,0 +1,8 @@
+<sdf version="1.12">
+  <model name="free_link_too_far">
+    <pose>1.5e308 0 0 0 0 0</pose>
+    <link name="base">
+      <pose>1.5e308 0 0 0 0 0</pose>
+    </link>
+  </model>
+</sdf>

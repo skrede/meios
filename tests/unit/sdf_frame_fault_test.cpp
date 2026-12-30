@@ -48,7 +48,7 @@ std::vector<std::int32_t> lines_of(const std::string &text, diagnostic_code code
     CAPTURE(text);
     const sdf_reading out = read_sdf(text);
     CHECK(out.sink.calls.empty());
-    CHECK(out.free_roots.empty());
+    CHECK(out.sink.floating_roots.empty());
     CHECK(out.errors == out.records.size());
     CHECK(coded(out, code) == out.records.size());
     std::vector<std::int32_t> lines;

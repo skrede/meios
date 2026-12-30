@@ -6,6 +6,7 @@
 #include "meios/records/link.h"
 #include "meios/records/frame.h"
 #include "meios/records/joint.h"
+#include "meios/records/floating_root.h"
 
 #include "meios/math/vector3.h"
 
@@ -94,6 +95,23 @@ std::optional<std::vector<frame<double>>> sdf_frame_records(const sdf_frame_grap
         if(!sdf_finite(offset))
             refuse_sdf_far_pose(writer_of(graph, at, tree.frame_of(body)), in, ok);
         out.push_back({std::string(node.name), node.kind, std::string(graph.nodes()[body].name), offset, node.authored, in.at(node.element)});
+    }
+    return ok ? std::optional(std::move(out)) : std::nullopt;
+}
+
+std::optional<std::vector<floating_root<double>>> sdf_floating_roots(const sdf_frame_graph &graph, const sdf_joint_graph &tree, const sdf_input &in)
+{
+    bool ok = true;
+    std::vector<floating_root<double>> out;
+    for(std::size_t at = 0; at < graph.nodes().size(); ++at)
+    {
+        const sdf_frame_node &node = graph.nodes()[at];
+        if(node.kind != frame_kind::link || tree.parent_joint(at))
+            continue;
+        const transform<double> initial = sdf_expressed(graph, sdf_base(graph, node.authored, sdf_model_node), node.authored, graph.world());
+        if(!sdf_finite(initial))
+            refuse_sdf_far_pose(node.element, in, ok);
+        out.push_back({std::string(node.name), initial, node.authored, in.at(node.element)});
     }
     return ok ? std::optional(std::move(out)) : std::nullopt;
 }

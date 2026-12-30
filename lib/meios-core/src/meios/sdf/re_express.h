@@ -9,6 +9,7 @@
 #include "meios/records/frame.h"
 #include "meios/records/joint.h"
 #include "meios/records/authored_pose.h"
+#include "meios/records/floating_root.h"
 
 #include "meios/math/transform.h"
 
@@ -24,6 +25,9 @@ transform<double> sdf_expressed(const sdf_frame_graph &graph, std::size_t base, 
 
 // One for each frame of a resolved graph, in its order. Empty after a refusal.
 std::optional<std::vector<frame<double>>> sdf_frame_records(const sdf_frame_graph &graph, const sdf_joint_graph &tree, const sdf_input &in);
+
+// One for each link that no joint holds, in document order, at its place in the world. Empty after a refusal.
+std::optional<std::vector<floating_root<double>>> sdf_floating_roots(const sdf_frame_graph &graph, const sdf_joint_graph &tree, const sdf_input &in);
 
 // Places the joints in the frames of the links they hang on, turns their axes into their own frames, and names both
 // links. False after a refusal.

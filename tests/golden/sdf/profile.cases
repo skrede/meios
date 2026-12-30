@@ -1,10 +1,9 @@
 # fixture <TAB> verdict <TAB> code <TAB> rule <TAB> note. The fixture lies in the profile subdirectory
 # of the SDF fixture directory. The verdict is one of refuse, drop, accept. A refused document gives
 # errors of this code only, and the sink no call. A drop gives one warning of this code and the rest of
-# the model, and an accepted document no record; its code column is a bare -. The warnings that a link
-# is free, one for each written link no joint holds, come on top of a drop and of an accepted document, and
-# the rows do not state them. The code column has the to_string spelling of the diagnostic_code, the rule
-# column the name the published profile page gives the rule. The note is free text the loader discards.
+# the model, and an accepted document no record; its code column is a bare -. The code column has the
+# to_string spelling of the diagnostic_code, the rule column the name the published profile page gives the
+# rule. The note is free text the loader discards.
 xml_unclosed.sdf	refuse	xml_parse_error	xml-well-formed	The link is never closed.
 xml_forbidden_character.sdf	refuse	xml_parse_error	xml-well-formed	A character reference names a character XML 1.0 forbids.
 root_robot.sdf	refuse	unexpected_root	root-element	A URDF document.
@@ -111,8 +110,8 @@ joint_parent_world_model_pose.sdf	accept	-	joint-parent-world	The origin of the 
 joint_parent_world_two_trees.sdf	accept	-	world-link	Two trees share the one link that is added for the world.
 joint_child_itself.sdf	refuse	frame_cycle	frame-cycle	The joint would hold itself.
 joint_child_measured_in_it.sdf	refuse	frame_cycle	frame-cycle	The link is measured in the joint, and the joint in the link.
-joint_loop.sdf	refuse	unsupported_construct	joint-loop	The third joint closes a loop of three links.
-joint_parent_world_twice.sdf	refuse	unsupported_construct	joint-loop	The world would hold one tree at two links.
+joint_loop.sdf	refuse	link_on_cycle	joint-loop	The third joint closes a loop of three links.
+joint_parent_world_twice.sdf	refuse	link_on_cycle	joint-loop	The world would hold one tree at two links.
 joint_second_parent.sdf	refuse	multiple_parents	joint-second-parent	Two joints hold one link.
 frame.sdf	accept	-	frame-delivered	A named frame at the origin of the model.
 frame_attached.sdf	accept	-	frame-delivered	A frame attached to one link and measured in another.
@@ -140,6 +139,8 @@ model_pose_relative_to.sdf	refuse	unknown_frame	frame-known	Nothing beside the m
 canonical_link.sdf	accept	-	canonical-link	The model names its canonical link.
 canonical_link_unknown.sdf	refuse	unknown_frame	canonical-link	The model has no link of this name.
 two_free_links.sdf	accept	-	free-root	Nothing holds the two links together.
+free_link_in_placed_model.sdf	accept	-	free-root	The place of the link in the world holds the pose of the model.
+free_link_too_far.sdf	refuse	malformed_pose	pose-readable	Only the pose of the model takes the link too far away for a number.
 pose_three_numbers.sdf	refuse	malformed_pose	pose-readable	A position without a rotation.
 pose_unknown_format.sdf	refuse	malformed_pose	pose-readable	The specification has no such rotation format.
 pose_unknown_degrees.sdf	refuse	malformed_pose	pose-readable	Neither true nor false, and refused even where every number is zero.

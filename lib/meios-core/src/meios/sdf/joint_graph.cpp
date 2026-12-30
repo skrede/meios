@@ -73,7 +73,7 @@ bool sdf_joint_graph::join(std::size_t joint, const sdf_input &in)
     if(parent == child)
         return refuse(diagnostic_code::unsupported_construct, "has both ends on " + named(child) + ", and joins nothing");
     if(set_of(parent) == set_of(child))
-        return refuse(diagnostic_code::unsupported_construct, "closes a loop at " + named(child) + ", and only joints that form no loop are read");
+        return refuse(diagnostic_code::link_on_cycle, "closes a loop at " + named(child) + ", and only joints that form no loop are read");
     if(m_parent[child])
         return refuse(diagnostic_code::multiple_parents, "holds " + named(child) + ", which " + named(*m_parent[child]) + " holds already");
     m_joined[set_of(child)] = set_of(parent);

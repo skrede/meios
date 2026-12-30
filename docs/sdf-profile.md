@@ -13,7 +13,8 @@ frames as they are written. A pose may be measured in
 [joined to the world](#a-robot-joined-to-the-world). As in URDF, what a link holds is
 [expressed in the frame of the joint that holds it](#the-frame-a-record-is-expressed-in). **A document is refused if a joint of
 it has two axes, or is a screw or a gearbox.** So is one that includes another model or describes a world.
-Links that no joint holds arrive as separate trees, with a [warning for each](#links-that-nothing-holds).
+Links that no joint holds arrive as separate trees, each with a [floating root](#links-that-nothing-holds) that says where it
+stands in the world.
 
 How a mesh reference is resolved belongs to [asset resolution](asset-resolution.md), and what an extension
 holds to the [engine guide](engine-guide.md#extensions). Neither is repeated here.
@@ -47,6 +48,11 @@ struct link_printer
     void on_joint(const meios::joint<double> &edge) { std::cout << "  " << edge.child << " on " << edge.parent << '\n'; }
     void on_frame(const meios::frame<double> &item) { std::cout << "  frame " << item.name << " in " << item.body << '\n'; }
     void on_extension(const meios::extension &item) { std::cout << "  not read: " << item.local << '\n'; }
+    void on_floating_root(const meios::floating_root<double> &item)
+    {
+        const meios::vector3<double> &at = item.initial.translation;
+        std::cout << "  " << item.link << " floats, and starts at " << at.x << ' ' << at.y << ' ' << at.z << '\n';
+    }
     void finish() { complete = true; }
 
     bool complete = false;
@@ -78,10 +84,12 @@ int main()
 ```
 
 Link `meios::sdf`. The sink gets `on_robot`, then an `on_link` per link, then an `on_joint` per joint, then an `on_frame`
-for the model and one per link, joint and named frame, then an `on_extension` per extension, each in document order, then
+for the model and one per link, joint and named frame, then an `on_extension` per extension, then an `on_floating_root` per
+[link that nothing holds](#links-that-nothing-holds), each in document order, then
 `finish`. A joint may stand before its links in the document, but always arrives after them. The reader does not call
-`on_material`. `on_frame` and `on_extension` are optional: for a sink without one
-of them, an `undelivered_data` record at `level::info`, without a line, says how many did not arrive.
+`on_material`. `on_frame`, `on_extension` and `on_floating_root` are optional: for a sink without one
+of them, an `undelivered_data` record at `level::info`, without a line, says how many did not arrive. For floating roots it is
+[a warning if a place is lost](#links-that-nothing-holds).
 
 **`package_roots` alone does not find a `model://` or `package://` mesh.** It only says which directories a
 resolved path may lie in. What finds the file is a source in `sources`, such as the `directory_source`
@@ -111,7 +119,7 @@ ends the read:
 7. What each joint and named frame is attached to.
 8. The place of each link, joint and named frame in the model.
 9. Joints with both ends on one link, loops, and second parents.
-10. The place of each joint, inertial, visual and collision, and the `offset` of each frame.
+10. The place of each joint, free link, inertial, visual and collision, and the `offset` of each frame.
 
 Stages 4 to 10 go on after a fault and report every one they find. An unknown name ends the read at stage 6, so a cycle,
 which stage 7 or 8 finds, is not reported beside it. A cycle of attachments ends it at stage 7, and is not reported again
@@ -170,7 +178,7 @@ which one it follows.
 | `<pose>` of an inertial, visual or collision | position and rotation, in either format and either unit | `origin` of the record, in the [frame of the link's records](#the-frame-a-record-is-expressed-in); the pose as written is in `authored`, with its line |
 | `<pose>` of a joint | the same | `joint::origin`, in the frame of the parent link's records; as written in `joint::authored`, and in `frame::authored` of the joint's [frame](#frames) |
 | `relative_to` of a `<pose>`, on a link, joint, named frame, visual or collision | the name of a link, joint or named frame, or `__model__` | `authored.relative_to`, without the white space around it; `origin` and `offset` are computed through it |
-| `<pose>` of a link | the same | as written in `link::authored`, and in `frame::authored` of the link's [frame](#frames) |
+| `<pose>` of a link | the same | as written in `link::authored`, and in `frame::authored` of the link's [frame](#frames); of a link that no joint holds, also in the [floating root](#links-that-nothing-holds), whose `initial` is computed |
 | `<pose>` of a named frame | the same | `frame::offset`, computed; as written in `frame::authored` |
 | `<pose>` of a model | the same | as written in `frame::authored` of the [frame `__model__`](#frames) |
 
@@ -180,7 +188,7 @@ with an exponent or a leading `+` if you like. A unit after it is not accepted. 
 
 **Numbers arrive as written, with three exceptions, all in a joint**: its [axis](#the-axis) arrives as a unit vector in the frame
 of the joint, a negative effort or velocity limit as [infinity](#limits), and the offset of a [mimic](#mimic) with a
-`<reference>` as the one that needs no reference. An `origin` and the `offset` of a frame are
+`<reference>` as the one that needs no reference. An `origin`, the `offset` of a frame and the `initial` of a floating root are
 computed, from the poses, and [`authored`](#decisions-of-this-profile) beside them holds the numbers of the document.
 
 **A default is never filled in.** Where the document leaves out a value it may leave out, the member of the
@@ -215,9 +223,9 @@ which is the identity unless a pose stands between them.
 itself is no link, and neither is a joint or a named frame, so `__model__` and the name of a `<joint>` or a `<frame>` are
 refused as well. White space around the name does not count.
 
-**The pose of the model arrives as written** in `authored` of `__model__`, and no `offset` holds it. Beyond that it moves one
-thing: the `origin` of a joint whose parent is [the world](#a-robot-joined-to-the-world). So a sink that ignores frames gets a
-robot that is joined to the world where the document puts it, and a free one in its own coordinates.
+**The pose of the model arrives as written** in `authored` of `__model__`, and no `offset` holds it. Beyond that it moves two
+things: the `origin` of a joint whose parent is [the world](#a-robot-joined-to-the-world), and the `initial` of a
+[floating root](#links-that-nothing-holds). So a sink that ignores frames still gets every tree where the document puts it.
 
 If the `offset` of a frame is too large for a number, because a link stands too far away, the document is refused with
 `malformed_pose` at the pose.
@@ -275,7 +283,7 @@ warning tells you that its author may have meant another type.
 | its offset is too large for a number once the reference is folded into it | `invalid_number` | the `<mimic>` |
 | the child is the joint itself, or is attached to or measured in it | `frame_cycle` | [the last member](#the-frame-a-pose-is-measured-in) of the cycle |
 | both ends lead to one link | `unsupported_construct` | the joint |
-| the joint closes a loop | `unsupported_construct` | the joint |
+| the joint closes a loop | `link_on_cycle` | the joint |
 | the child link has a parent joint already | `multiple_parents` | the joint |
 
 **The links and joints of a model have to form trees.** The joints are taken in document order, and the first one whose two
@@ -309,7 +317,8 @@ writes it for the joint and measures the link in that. Where the model has no po
 model.
 
 **For a consumer: a robot whose root is `world` is held there**, and by a fixed first joint it is fixed in place. Take that root for
-the origin of your scene. A robot with any other root is [free](#links-that-nothing-holds).
+the origin of your scene. Any other root is free, and arrives as a [floating root](#links-that-nothing-holds) with its place in
+the world.
 
 A model may be **more than one tree**. The world may hold several of them, each by one joint, and all of these joints share the one
 link `world`. Two joints from the world into one tree close a loop, and the second one is refused. A tree that the world does not
@@ -496,15 +505,30 @@ A place that is too far away for a number is refused with `malformed_pose`, at t
 
 ### Links that nothing holds
 
-A link that no joint holds moves freely in its model. The model is delivered whole, and **each free link gives one
-`undelivered_data` warning at the line of the link**, in document order. That is every link of the document that is
-no joint's child, so every model has one at least, unless [the world holds](#a-robot-joined-to-the-world) all of its trees.
-The warning says what you do not get yet: no record marks the link as free, and its place in the model is not computed but
-arrives only as written, in `authored`. If you put several free links into one scene, place each by that pose, and by those
-of the frames it is measured in.
+A link that no joint holds moves freely, and so does the tree that hangs on it. **Each such link gives one `floating_root` record
+through `on_floating_root`**, in document order, after the extensions and before `finish`. That is every link of the document that
+is no joint's child, so every model has one at least, unless [the world holds](#a-robot-joined-to-the-world) all of its trees. A
+link that a joint holds gives none, to the world or to another link, and neither does the link `world` that meios adds. The link
+itself still arrives through `on_link`, like any other.
 
-The warning withdraws no claim, no setting silences it, and a refused document does not give it. The record at
-`level::info` for a sink [without `on_frame`](#calling-the-reader) has the same code but no line.
+| Member | What it holds |
+|---|---|
+| `link` | the name of the link |
+| `initial` | the place of the link in the world: the pose of the model, in it the frame the pose is measured in, and in it the pose of the link |
+| `authored` | the pose of the link as written, with its line, or nothing if none is written |
+| `origin_loc` | the line of the `<link>` |
+
+`initial` is where the body starts, and the pose of the model is in it, as it is in the `origin` of a joint on the world. Where
+neither the model nor a frame in between has a pose, the angles of the document pass on unchanged, in radians. **A
+sink that starts from the world and from each `initial`, and composes the origins along the joints, has the whole scene.** Several
+free links in one model stand beside each other as the document has them.
+
+A place that is too far away for a number is refused with `malformed_pose`, at the pose of the link, or at the link if it has
+none. That holds also where only the pose of the model takes it that far.
+
+**A sink without `on_floating_root` is told so**, by one `undelivered_data` record without a line. It is a warning if a place is
+lost: if a floating root stands anywhere but at the origin of the world without a turn, or if there are several. It is at
+`level::info` for a single one that stands there, where such a sink puts it anyway. Neither withdraws a claim.
 
 ## What becomes of the rest
 
@@ -745,7 +769,7 @@ difference it finds is judged by the specification, and meios is not changed mer
 | What a child link holds | measured in the link | expressed in the frame of the joint that holds it, as in URDF |
 | Named frames | read and checked; a pose is resolved when you ask for it | the same, and resolved in `body` and `offset` |
 | `relative_to` | read, and resolved when you ask for it | resolved in `origin` and `offset` |
-| The pose of a model or a link | read, and composed with others when you ask for it | arrives as written in its frame record |
+| The pose of a model or a link | read, and composed with others when you ask for it | arrives as written in its frame record, and composed in a floating root or a joint on the world |
 | A `canonical_link` that names something else than a link | read, if it is a frame of the model | refused |
 | The pose of an inertial, visual or collision | read | the same, and resolved in `origin` |
 | A quaternion that is not of unit length | used as written, which can misplace what is resolved through it | normalized for `origin` |
@@ -775,8 +799,8 @@ difference it finds is judged by the specification, and meios is not changed mer
 
 *Refuse* means an error at a line of the document and no call to the sink. *Drop* means one warning at a line and
 the rest of the model; most of what is dropped from the records is delivered as an extension, as
-[above](#what-becomes-of-the-rest). *Accept* means no diagnostic but the warning for a
-[free link](#links-that-nothing-holds), which can also stand beside a drop.
+[above](#what-becomes-of-the-rest). *Accept* means no diagnostic. The records that say what
+[a sink has no callback for](#calling-the-reader) depend on the sink and not on the document, and are not counted here.
 
 | Element | Construct | Verdict | Diagnostic code | Rule id |
 |---|---|---|---|---|
@@ -828,7 +852,7 @@ the rest of the model; most of what is dropped from the records is delivered as 
 | `<child>` | `world` | refuse | `unsupported_construct` | `rule:joint-child-world` |
 | `<parent>` | `world` | accept, with the pose of the model in the origin of the joint | — | `rule:joint-parent-world` |
 | `<model>` | one joint or more whose parent is `world` | accept, and add one empty link `world` after the others | — | `rule:world-link` |
-| `<joint>` | it closes a loop, two joints from the world into one tree included | refuse | `unsupported_construct` | `rule:joint-loop` |
+| `<joint>` | it closes a loop, two joints from the world into one tree included | refuse | `link_on_cycle` | `rule:joint-loop` |
 | `<joint>` | an earlier joint holds its child link | refuse | `multiple_parents` | `rule:joint-second-parent` |
 | `<model>` | `<frame>`, attached to a link, to a joint, to another frame or to the model | accept, as a frame record | — | `rule:frame-delivered` |
 | `<inertial>` | an `auto` that is not false, a blank one included | refuse | `unsupported_construct` | `rule:auto-inertia-refused` |
@@ -836,8 +860,8 @@ the rest of the model; most of what is dropped from the records is delivered as 
 | `<pose>`, `<frame>`, `<joint>` | a `relative_to`, an `attached_to`, an `expressed_in`, a `<parent>` or a `<child>` that names no link, no joint, no frame and not `__model__`, or a `relative_to` that names anything on the pose of a model | refuse | `unknown_frame` | `rule:frame-known` |
 | `<pose>`, `<frame>`, `<joint>` | a link, a joint or a frame measured in itself, or a joint or a frame attached to itself, directly or by way of others | refuse | `frame_cycle` | `rule:frame-cycle` |
 | `<model>` | a `canonical_link` | accept, or refuse if it names no link of the model | `unknown_frame` | `rule:canonical-link` |
-| `<link>` | no joint holds it | deliver, with a warning | `undelivered_data` | `rule:free-root` |
-| `<pose>` | a wrong count of numbers, a number that cannot be read, a quaternion of zeros or one in degrees, an unknown `rotation_format` or `degrees` | refuse | `malformed_pose` | `rule:pose-readable` |
+| `<link>` | no joint holds it | accept, as a floating root at its place in the world | — | `rule:free-root` |
+| `<pose>` | a wrong count of numbers, a number that cannot be read, a quaternion of zeros or one in degrees, an unknown `rotation_format` or `degrees`, or a place too far away for a number | refuse | `malformed_pose` | `rule:pose-readable` |
 | any but foreign content | `<plugin>` | refuse, or drop with `plugin_dropped` | `plugin_refused` | `rule:plugin-refused` |
 | `<link>` | no `<inertial>` | accept, and leave `body` empty | — | `rule:inertial-optional` |
 | `<inertial>` | a missing or blank `<mass>`, `<inertia>` or component | refuse | `missing_required_field` | `rule:inertial-whole` |
@@ -877,5 +901,5 @@ are the same as for URDF, and [asset resolution](asset-resolution.md#rules) has 
 
 The claims you compute with `claims_from` are about a document that was delivered. For a refused one, go by the
 error. Most refusals withdraw `parsed`, but a split `<uri>` carries an asset code and withdraws
-`deployment_complete` instead, `multiple_parents` withdraws `topology_valid`, and `zero_axis`, a warning in URDF,
+`deployment_complete` instead, `multiple_parents` and `link_on_cycle` withdraw `topology_valid`, and `zero_axis`, a warning in URDF,
 withdraws nothing.

@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <cmath>
 #include <string>
 #include <vector>
 #include <numbers>
@@ -144,7 +145,7 @@ TEST_CASE("frames arrive after the links and before the extensions", "[sdf][fram
     CHECK(sink.calls == std::vector<std::string>{"robot arm", "link zeta", "link alpha", "frame __model__", "frame zeta", "frame alpha", "extension tag", "finish"});
 }
 
-TEST_CASE("the pose of the model is kept in its frame and moves nothing", "[sdf][frame]")
+TEST_CASE("the pose of the model is kept in its frame and moves the floating roots alone", "[sdf][frame]")
 {
     const std::string links = "<link name=\"base\"><pose>1 0 0 0 0 0.5</pose>" + whole_inertial + "</link><link name=\"arm\"/>";
     const sdf_reading plain = read_frames(in_model(links));
@@ -153,6 +154,10 @@ TEST_CASE("the pose of the model is kept in its frame and moves nothing", "[sdf]
     CHECK(posed.sink.frames[0].authored->translation.z == 5.0);
     CHECK(std::get<meios::rpy<double>>(posed.sink.frames[0].authored->rotation).yaw == 0.25);
     CHECK(posed.sink.frames[0].authored->loc.line == 2);
+    REQUIRE(posed.sink.floating_roots.size() == 2);
+    check_at(posed.sink.floating_roots[0].initial, {std::cos(0.25), std::sin(0.25), 5.0}, about_z(0.75));
+    check_at(posed.sink.floating_roots[1].initial, {0.0, 0.0, 5.0}, about_z(0.25));
+    posed.sink.floating_roots = plain.sink.floating_roots;
     posed.sink.frames[0].authored.reset();
     CHECK(rendered(posed) == rendered(plain));
 }

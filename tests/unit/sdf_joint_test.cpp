@@ -71,12 +71,13 @@ TEST_CASE("an end may be a frame, another joint or the model, and arrives as the
     CHECK(out.sink.joints.back().child == "hand");
 }
 
-TEST_CASE("only a link that is no child of a joint is warned about", "[sdf][joint]")
+TEST_CASE("only a link that is no child of a joint is a floating root", "[sdf][joint]")
 {
     const sdf_reading out = read_sdf(in_model(links + "<link name=\"free\"/>" + joint(ends)));
-    REQUIRE(out.free_roots.size() == 2);
-    CHECK(out.free_roots.front().message.find("'base'") != std::string::npos);
-    CHECK(out.free_roots.back().message.find("'free'") != std::string::npos);
+    CHECK(out.records.empty());
+    REQUIRE(out.sink.floating_roots.size() == 2);
+    CHECK(out.sink.floating_roots.front().link == "base");
+    CHECK(out.sink.floating_roots.back().link == "free");
 }
 
 TEST_CASE("a joint is no canonical link", "[sdf][joint]")

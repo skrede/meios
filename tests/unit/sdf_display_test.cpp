@@ -33,7 +33,7 @@ TEST_CASE("a refusal in an unpacked document names the entry", "[sdf][unpacked]"
     }
 }
 
-TEST_CASE("the frames of an unpacked document and their poses are located in the entry", "[sdf][unpacked]")
+TEST_CASE("the frames and floating roots of an unpacked document and their poses are located in the entry", "[sdf][unpacked]")
 {
     const sdf_reading out = read_unpacked(in_model("<pose>0 0 1 0 0 0</pose><link name=\"base\"><pose>1 0 0 0 0 0</pose></link>"));
     CHECK(out.records.empty());
@@ -43,8 +43,9 @@ TEST_CASE("the frames of an unpacked document and their poses are located in the
         CHECK(one.origin_loc.value().file.generic_string() == "crate!/arm/arm.sdf");
         CHECK(one.authored.value().loc.file.generic_string() == "crate!/arm/arm.sdf");
     }
-    REQUIRE(out.free_roots.size() == 1);
-    CHECK(out.free_roots.front().loc.file.generic_string() == "crate!/arm/arm.sdf");
+    REQUIRE(out.sink.floating_roots.size() == 1);
+    CHECK(out.sink.floating_roots.front().origin_loc.value().file.generic_string() == "crate!/arm/arm.sdf");
+    CHECK(out.sink.floating_roots.front().authored.value().loc.file.generic_string() == "crate!/arm/arm.sdf");
 }
 
 TEST_CASE("a link of an unpacked document is located in the entry", "[sdf][unpacked]")

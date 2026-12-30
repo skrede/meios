@@ -27,8 +27,6 @@ struct sdf_reading
     std::size_t errors;
     meios::completeness claims;
     std::vector<meios::captured_diagnostic> records;
-    // The warnings for links that nothing holds, which are not in records: nearly every document of these tests has one.
-    std::vector<meios::captured_diagnostic> free_roots;
 };
 
 struct sdf_setup
@@ -81,12 +79,8 @@ public:
         const std::size_t mark = m_log.size();
         sdf_recorder sink;
         parse(text, sink);
-        std::vector<meios::captured_diagnostic> records = m_log.records(mark);
-        const auto free =
-                std::ranges::stable_partition(records, [](const meios::captured_diagnostic &one) { return one.code != meios::diagnostic_code::undelivered_data || one.loc.line == 0; });
-        const std::vector<meios::captured_diagnostic> free_roots(free.begin(), free.end());
-        records.erase(free.begin(), free.end());
-        return {sink, m_log.errors(mark), meios::claims_from(records) & ~m_context.withheld, records, free_roots};
+        const std::vector<meios::captured_diagnostic> records = m_log.records(mark);
+        return {sink, m_log.errors(mark), meios::claims_from(records) & ~m_context.withheld, records};
     }
 
     template<typename Sink>

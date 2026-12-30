@@ -110,10 +110,17 @@ TEST_CASE("the last joint of a loop is refused", "[sdf][joint_graph]")
 {
     const std::string links = link("a") + link("b") + link("c");
     const std::string pair  = on_one_line("ab", "a", "b") + on_one_line("bc", "b", "c");
-    check_refused(in_model(links + pair + "\n" + on_one_line("ca", "c", "a")), diagnostic_code::unsupported_construct, "<joint name='ca'> closes a loop");
-    check_refused(in_model(links + pair + "\n" + on_one_line("ac", "a", "c")), diagnostic_code::unsupported_construct, "<joint name='ac'> closes a loop");
-    check_refused(in_model(links + on_one_line("ab", "a", "b") + "\n" + on_one_line("again", "a", "b")), diagnostic_code::unsupported_construct, "<joint name='again'> closes a loop");
-    check_refused(in_model(links + on_one_line("ab", "a", "b") + "\n" + on_one_line("ba", "b", "a")), diagnostic_code::unsupported_construct, "<joint name='ba'> closes a loop");
+    check_refused(in_model(links + pair + "\n" + on_one_line("ca", "c", "a")), diagnostic_code::link_on_cycle, "<joint name='ca'> closes a loop");
+    check_refused(in_model(links + pair + "\n" + on_one_line("ac", "a", "c")), diagnostic_code::link_on_cycle, "<joint name='ac'> closes a loop");
+    check_refused(in_model(links + on_one_line("ab", "a", "b") + "\n" + on_one_line("again", "a", "b")), diagnostic_code::link_on_cycle, "<joint name='again'> closes a loop");
+    check_refused(in_model(links + on_one_line("ab", "a", "b") + "\n" + on_one_line("ba", "b", "a")), diagnostic_code::link_on_cycle, "<joint name='ba'> closes a loop");
+}
+
+TEST_CASE("a refused loop withdraws the claim to a valid topology and no other", "[sdf][joint_graph]")
+{
+    const sdf_reading out = read_sdf(in_model(link("a") + link("b") + on_one_line("ab", "a", "b") + on_one_line("ba", "b", "a")));
+    CHECK(coded(out, diagnostic_code::link_on_cycle) == 1);
+    CHECK(out.claims == (meios::all_claims & ~meios::completeness::topology_valid));
 }
 
 TEST_CASE("a second parent of a link is refused at the later joint", "[sdf][joint_graph]")
@@ -151,7 +158,7 @@ TEST_CASE("a chain of many joints is followed to its end, for each joint that ha
     }
     const sdf_reading out = read_sdf(in_model(links + joints));
     CHECK(out.records.empty());
-    CHECK(out.free_roots.size() == 1);
+    CHECK(out.sink.floating_roots.size() == 1);
     REQUIRE(out.sink.joints.size() == many);
     CHECK(out.sink.joints.front().parent == "n49998");
     CHECK(out.sink.joints.back().parent == "n49999");
@@ -169,5 +176,5 @@ TEST_CASE("the joint that closes a long loop is refused alone", "[sdf][joint_gra
     const sdf_reading out = read_sdf(in_model(links + joints + on_one_line("last", "n99999", "base")));
     CHECK(out.sink.calls.empty());
     CHECK(out.records.size() == 1);
-    CHECK(coded(out, diagnostic_code::unsupported_construct, "<joint name='last'> closes a loop") == 1);
+    CHECK(coded(out, diagnostic_code::link_on_cycle, "<joint name='last'> closes a loop") == 1);
 }

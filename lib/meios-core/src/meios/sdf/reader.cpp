@@ -78,6 +78,8 @@ void deliver(const detail::sdf_records &read, erased_sink &sink)
         sink.on_frame(item);
     for(const extension &item : read.extensions)
         sink.on_extension(item);
+    for(const floating_root<double> &item : read.floating_roots)
+        sink.on_floating_root(item);
     sink.finish();
 }
 

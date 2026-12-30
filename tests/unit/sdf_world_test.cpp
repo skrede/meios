@@ -54,7 +54,7 @@ TEST_CASE("a robot joined to the world hangs on an added link, by a joint that h
 {
     const sdf_reading out = read_whole(pose("1 2 0 0 0 0") + link("base", pose("0 0 1 0 0 0")) + joint("anchor", " world\n", "base"));
     CHECK(out.sink.calls == std::vector<std::string>{"robot arm", "link base", "link world", "joint anchor", "finish"});
-    CHECK(out.free_roots.empty());
+    CHECK(out.sink.floating_roots.empty());
     CHECK(out.claims == meios::all_claims);
     CHECK(out.sink.joints.at(0).parent == "world");
     CHECK(out.sink.joints.at(0).child == "base");
@@ -127,10 +127,10 @@ TEST_CASE("the world holds each tree by one joint", "[sdf][world]")
     const std::string first = links + joint("anchor", "world", "a");
     const sdf_reading out   = read_whole(first + joint("elbow", "a", "b") + joint("stand", "world", "c"));
     CHECK(std::ranges::count(out.sink.links, "world", &meios::link<double>::name) == 1);
-    CHECK(out.free_roots.empty());
-    check_refused(in_model(first + "\n" + joint("again", "world", "a")), diagnostic_code::unsupported_construct, "<joint name='again'> closes a loop at <link name='a'>");
-    check_refused(in_model(first + joint("elbow", "a", "b") + "\n" + joint("brace", "world", "b")), diagnostic_code::unsupported_construct, "<joint name='brace'> closes a loop");
-    check_refused(in_model(first + joint("stand", "world", "b") + "\n" + joint("elbow", "a", "b")), diagnostic_code::unsupported_construct, "<joint name='elbow'> closes a loop");
+    CHECK(out.sink.floating_roots.empty());
+    check_refused(in_model(first + "\n" + joint("again", "world", "a")), diagnostic_code::link_on_cycle, "<joint name='again'> closes a loop at <link name='a'>");
+    check_refused(in_model(first + joint("elbow", "a", "b") + "\n" + joint("brace", "world", "b")), diagnostic_code::link_on_cycle, "<joint name='brace'> closes a loop");
+    check_refused(in_model(first + joint("stand", "world", "b") + "\n" + joint("elbow", "a", "b")), diagnostic_code::link_on_cycle, "<joint name='elbow'> closes a loop");
     check_refused(in_model(first + "\n" + joint("elbow", "b", "a")), diagnostic_code::multiple_parents, "<joint name='elbow'> holds <link name='a'>");
 }
 
@@ -143,11 +143,11 @@ TEST_CASE("the world stays no frame where a joint holds the model to it", "[sdf]
         check_refused(in_model(text), diagnostic_code::unknown_frame, "'world' is no frame of a model");
 }
 
-TEST_CASE("a model too far from the world for a number is refused at the joint", "[sdf][world]")
+TEST_CASE("a model too far from the world for a number is refused at the joint, or at the link that floats", "[sdf][world]")
 {
     const std::string far = "<pose>1.5e308 0 0 0 0 0</pose>";
     check_refused(in_model(far + link("base", far) + "\n" + joint("anchor", "world", "base")), diagnostic_code::malformed_pose, "<joint name='anchor'>");
-    CHECK(read_sdf(in_model(far + link("base", far))).errors == 0);
+    check_refused(in_model(far + "\n" + link("base", far)), diagnostic_code::malformed_pose, "<link name='base'>");
 }
 
 TEST_CASE("a model that no joint holds to the world gets no link for it", "[sdf][world]")

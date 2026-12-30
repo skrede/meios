@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 #include <cstddef>
+#include <cstdint>
 #include <algorithm>
 
 namespace
@@ -47,14 +48,12 @@ sdf_reading read_model(const model_truth &truth)
     return out;
 }
 
-// Goes from the roots down, as a consumer does. Only the place of a free root comes from elsewhere: the records leave it to
-// the pose as written.
+// Goes from the roots down, as a consumer does, and takes every place from the records.
 link_places composed_links(const sdf_recorder &sink, const model_truth &truth)
 {
     link_places out{{"world", still}};
-    for(const link_truth &one : truth.links)
-        if(std::ranges::count(sink.joints, truth.frames[one.at].name, &meios::joint<double>::child) == 0)
-            out.emplace(truth.frames[one.at].name, truth.in_world(truth.frames[one.at].place));
+    for(const meios::floating_root<double> &one : sink.floating_roots)
+        out.emplace(one.link, placed_by(one.initial));
     for(std::size_t round = 0; round < sink.joints.size(); ++round)
         for(const meios::joint<double> &one : sink.joints)
             if(const auto parent = out.find(one.parent); parent != out.end())
@@ -109,6 +108,35 @@ void check_frames(const sdf_reading &out, const model_truth &truth)
     }
 }
 
+// The text has each link on a line of its own.
+void check_floating_roots(const sdf_reading &out, const model_truth &truth)
+{
+    link_places unheld;
+    for(const link_truth &one : truth.links)
+        if(std::ranges::count(out.sink.joints, truth.frames[one.at].name, &meios::joint<double>::child) == 0)
+            unheld.emplace(truth.frames[one.at].name, truth.in_world(truth.frames[one.at].place));
+    RC_ASSERT(out.sink.floating_roots.size() == unheld.size());
+    std::int32_t above = 0;
+    for(const meios::floating_root<double> &one : out.sink.floating_roots)
+    {
+        const std::int32_t line = one.origin_loc.value().line;
+        RC_ASSERT(line > above);
+        above = line;
+        RC_ASSERT(unheld.contains(one.link));
+        check_place(placed_by(one.initial), unheld.at(one.link));
+    }
+}
+
+}
+
+TEST_CASE("each link that no joint holds is a floating root, at its place in the world", "[sdf][property]")
+{
+    REQUIRE(rc::check("in document order, and no other link is",
+                      []
+                      {
+                          const model_truth truth = drawn_model();
+                          check_floating_roots(read_model(truth), truth);
+                      }));
 }
 
 TEST_CASE("the origins composed along the joints lead to where the document has each part", "[sdf][property]")

@@ -18,6 +18,7 @@ struct sdf_recorder
     std::vector<meios::frame<double>> frames;
     std::vector<meios::robot_info> robots;
     std::vector<meios::extension> extensions;
+    std::vector<meios::floating_root<double>> floating_roots;
 
     void on_robot(const meios::robot_info &robot)
     {
@@ -42,7 +43,7 @@ struct sdf_recorder
         joints.push_back(edge);
     }
 
-    // Is not noted as a call: each link has a frame, and every list of calls would name it twice.
+    // Is not noted as a call, nor is a floating root: each link has a frame, and every list of calls would name it twice.
     void on_frame(const meios::frame<double> &item)
     {
         frames.push_back(item);
@@ -52,6 +53,11 @@ struct sdf_recorder
     {
         calls.push_back("extension " + item.local);
         extensions.push_back(item);
+    }
+
+    void on_floating_root(const meios::floating_root<double> &item)
+    {
+        floating_roots.push_back(item);
     }
 
     void finish()

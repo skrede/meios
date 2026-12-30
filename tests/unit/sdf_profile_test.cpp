@@ -72,10 +72,6 @@ row_reading read_row(const profile::row &rule, sdf_setup setup = {})
     sdf_reading out = read_sdf(std::string(std::istreambuf_iterator<char>(in), {}), setup);
     for(const meios::captured_diagnostic &one : out.records)
         UNSCOPED_INFO(one.loc.line << ": " << meios::to_string(one.code) << ": " << one.message);
-    const auto free = std::ranges::stable_partition(log.records, [](const graded &one) { return one.code != diagnostic_code::undelivered_data || one.line == 0; });
-    CHECK(free.size() == out.free_roots.size());
-    CHECK(std::ranges::all_of(free, [](const graded &one) { return one.grade == level::warn; }));
-    log.records.erase(free.begin(), free.end());
     CHECK(out.records.size() == log.records.size());
     return {std::move(out), std::move(log.records)};
 }
@@ -102,12 +98,12 @@ meios::completeness claims_after(std::string_view code)
     return meios::completeness::none;
 }
 
-// A link that no joint has as its child is free, and is warned about, except the one that stands for the world.
+// A link that no joint has as its child is a floating root, except the one that stands for the world.
 bool delivered(const row_reading &read)
 {
     const sdf_recorder &sink = read.out.sink;
     const auto links         = std::ranges::count_if(sink.links, [](const meios::link<double> &one) { return one.name != "world"; });
-    return read.out.errors == 0 && std::ranges::count(sink.calls, "finish") == 1 && read.out.free_roots.size() == static_cast<std::size_t>(links) - sink.joints.size();
+    return read.out.errors == 0 && std::ranges::count(sink.calls, "finish") == 1 && sink.floating_roots.size() == static_cast<std::size_t>(links) - sink.joints.size();
 }
 
 }
@@ -132,7 +128,7 @@ TEST_CASE("a refusing row gives an error with its code at a line, and the sink n
         const row_reading read = read_row_at(rule, strictness::fail);
         CHECK(only(read, level::error, rule.code));
         CHECK(read.out.sink.calls.empty());
-        CHECK(read.out.free_roots.empty());
+        CHECK(read.out.sink.floating_roots.empty());
     }
 }
 
@@ -168,7 +164,7 @@ TEST_CASE("a dropping row gives one warning with its code, and the model, at eve
         }
 }
 
-TEST_CASE("an accepting row gives the model with every claim, and no word but on its free links", "[sdf][profile]")
+TEST_CASE("an accepting row gives the model with every claim, and no word", "[sdf][profile]")
 {
     for(const profile::row &rule : rows_of("accept"))
     {
