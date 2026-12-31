@@ -174,7 +174,7 @@ int run_info(const verb_context &ctx, verb_io &io)
         return 1;
 
     const auto format = ctx.value_flags.find("--format");
-    if(format == ctx.value_flags.end() || format->second.empty())
+    if(format == ctx.value_flags.end() || format->second.empty() || format->second == "text")
     {
         print_info(opened->robot, opened->format, io.out);
         return 0;

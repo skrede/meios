@@ -473,8 +473,12 @@ changes onwards to a stable `v1.0.0` release.
 - The lines and columns told of a URDF, xacro or SDF document in UTF-16, UTF-32 or declared Latin-1 are those of its text,
   where they were counted in the bytes of the file and named a wrong place. This holds for diagnostics, for the location of an
   extension, and for an included file. A column counts the bytes of the text in UTF-8. A byte-order mark no longer moves the
-  columns of the first line by three. An unpaired surrogate in UTF-16 is read as U+FFFD, where it was dropped.
-- A zip archive given in place of a document is refused with a message that says it is one.
+  columns of the first line by three. An unpaired surrogate, or a UTF-32 unit that is no character, is read
+  as U+FFFD.
+- `meios validate` tells an expansion error of a xacro document in UTF-16 or UTF-32 as class 4, as it does in UTF-8, and no
+  longer as class 1.
+- `meios info` takes `--format text`, which is its default.
+- A zip archive given in place of a document or of an included file is refused with a message that says it is one.
 - `meios validate` refuses a `--format` it does not know, with exit code 64, where it printed the text report. The values are
   `text` and `json`.
 - `meios` warns of a `--package-path` that is a file, a zip archive for example, where it ignored it.

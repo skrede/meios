@@ -1,3 +1,4 @@
+#include "wide_text.h"
 #include "cli_output_fixture.h"
 
 #include "verbs/json_escape.h"
@@ -89,7 +90,22 @@ TEST_CASE("cli_output: validate refuses a format it does not know")
     CHECK(refused.out.empty());
     CHECK(refused.err.find("unknown --format value: yaml") != std::string::npos);
     for(const std::string format : {"", "text", "json"})
+    {
         CHECK(ran_validate(sound, format).code == 0);
+        CHECK(ran_info(sound, format).code == 0);
+    }
+}
+
+TEST_CASE("cli_output: validate gives a xacro document its class in every encoding")
+{
+    const std::u32string text = U"<robot name=\"r\" xmlns:xacro=\"http://www.ros.org/wiki/xacro\">\n<link name=\"${absent}\"/></robot>";
+    const scratch_file narrow("meios_cli_output_narrow.xacro", std::string(text.begin(), text.end()));
+    CHECK(ran_validate(narrow.path(), "").code == 4);
+    for(const wide_text::encoding &as : {wide_text::utf16le, wide_text::utf32be})
+    {
+        const scratch_file wide("meios_cli_output_wide.xacro", wide_text::encoded(text, as));
+        CHECK(ran_validate(wide.path(), "").code == 4);
+    }
 }
 
 TEST_CASE("cli_output: a zip archive is told as one, as a document and as a package path")

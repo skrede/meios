@@ -10,7 +10,7 @@ namespace meios::detail
 
 inline constexpr std::string_view utf8_mark = "\xEF\xBB\xBF";
 
-// The text of a document in UTF-16, UTF-32 or Latin-1 as pugixml reads it, in UTF-8. pugixml counts the offsets of its nodes in
+// The UTF-8 text of a document that pugixml takes for UTF-16, UTF-32 or Latin-1, with U+FFFD for an ill-formed unit. pugixml counts the offsets of its nodes in
 // such a text and not in the bytes of the file. It begins with a byte-order mark, so that nothing goes by the encoding that the
 // document still declares. Nothing for a document that is in UTF-8 already.
 std::optional<std::string> converted_document(std::string_view bytes);

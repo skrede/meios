@@ -5,12 +5,14 @@
 #include <meios/sdf.h>
 #include <meios/urdf.h>
 #include <meios/xacro.h>
+#include <meios/sink/world_recorder.h>
 #include <meios/diagnostic/capturing_log_sink.h>
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
 #include <vector>
+#include <algorithm>
 #include <functional>
 #include <filesystem>
 #include <string_view>
@@ -83,14 +85,41 @@ lines loaded_sdf(const std::filesystem::path &path)
     return loaded(path, [](const auto &at, auto &sources, auto &log) { return meios::load_sdf(at, meios::sdf_load_options{}, sources, log); });
 }
 
-bool tells(const lines &all, std::string_view part)
+std::string expanded(const std::string &text)
 {
-    for(const std::string &one : all)
-        if(one.find(part) != std::string::npos)
-            return true;
-    return false;
+    meios::log_sink silent;
+    meios::source_stack sources;
+    const auto result = include_tree::expand_text(text, "r.xacro", sources, silent);
+    REQUIRE_FALSE(result.has_value());
+    return meios::to_string(result.error().loc) + ' ' + result.error().message;
 }
 
+lines scanned(const std::string &text)
+{
+    meios::log_sink silent;
+    meios::capturing_log_sink log(silent);
+    meios::scan_args(std::string_view(text), log);
+    return told(log);
+}
+
+lines parsed(const std::string &text)
+{
+    meios::log_sink silent;
+    meios::capturing_log_sink log(silent);
+    meios::source_stack sources;
+    meios::core_evaluator eval;
+    meios::parse_context context{sources, eval, log, meios::missing_asset::warn, meios::topology_policy::fail, meios::material_policy::warn, meios::strictness::fail, "r.urdf", {}, {}, {}, {}};
+    meios::world_recorder recorder(log, meios::topology_policy::fail);
+    meios::basic_parser<meios::urdf_reader>(context).parse(text, recorder);
+    return told(log);
+}
+
+bool tells(const lines &all, std::string_view part)
+{
+    return std::ranges::any_of(all, [part](const std::string &one) { return one.find(part) != std::string::npos; });
+}
+
+const std::u32string declared = U"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>";
 const std::u32string urdf = U"<robot name=\"r\">\n" + comment + U"<link name=\"a\"/>\n  <bogus/>\n</robot>\n";
 const std::u32string sdf  = U"<sdf version=\"1.12\">\n" + comment + U"<model name=\"m\" xmlns:e=\"urn:e\">\n<link name=\"a\">\n   <e:note/></link>\n<joint name=\"j\" type=\"hinge\"/>\n</model>\n</sdf>\n";
 
@@ -103,8 +132,7 @@ TEST_CASE("a load says the same of a URDF document in every encoding", "[load][e
     REQUIRE(tells(expected, "r.urdf:5:4 "));
     for(const encoder &encoded : encoders())
         CHECK(loaded_urdf(held.write("r.urdf", encoded(urdf))) == expected);
-    const std::u32string declared = U"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>" + urdf;
-    CHECK(tells(loaded_urdf(held.write("r.urdf", latin1(declared))), "r.urdf:5:4 "));
+    CHECK(tells(loaded_urdf(held.write("r.urdf", latin1(declared + urdf))), "r.urdf:5:4 "));
     CHECK(loaded_urdf(held.write("r.urdf", "\xEF\xBB\xBF" + utf8(urdf))) == expected);
 }
 
@@ -118,6 +146,7 @@ TEST_CASE("a load says the same of an SDF document in every encoding", "[load][e
         REQUIRE(tells(expected, text == sdf ? "m.sdf:7:2 " : "m.sdf:6:5 note"));
         for(const encoder &encoded : encoders())
             CHECK(loaded_sdf(held.write("m.sdf", encoded(text))) == expected);
+        CHECK(loaded_sdf(held.write("m.sdf", latin1(declared + text))) == expected);
     }
 }
 
@@ -135,6 +164,29 @@ TEST_CASE("an expansion says the same of a document and its include in every enc
         held.write("part.xacro", encoded(part));
         CHECK(loaded_urdf(held.write("r.xacro", encoded(main))) == expected);
     }
+    held.write("part.xacro", latin1(declared + part));
+    CHECK(loaded_urdf(held.write("r.xacro", latin1(declared + main))) == expected);
+}
+
+TEST_CASE("a text that is expanded, scanned or parsed without a load is located in every encoding", "[load][encoding]")
+{
+    for(const encoder &encoded : encoders())
+    {
+        CHECK(expanded(encoded(U"<robot name=\"r\">\n" + comment + U"<link name=\"${absent}\"/>\n</robot>\n")).starts_with("r.xacro:4:"));
+        CHECK(tells(scanned(encoded(comment + U"<robot></bogus>")), ":3:"));
+        CHECK(tells(parsed(encoded(urdf)), "r.urdf:5:4 "));
+    }
+}
+
+TEST_CASE("a byte-order mark takes no column of the first line", "[load][encoding]")
+{
+    const include_tree::tree held;
+    const std::u32string line = U"<robot name=\"r\"><link name=\"a\"/><bogus/></robot>";
+    const lines expected      = loaded_urdf(held.write("r.urdf", utf8(line)));
+    REQUIRE(tells(expected, "r.urdf:1:34 "));
+    CHECK(loaded_urdf(held.write("r.urdf", "\xEF\xBB\xBF" + utf8(line))) == expected);
+    for(const encoder &encoded : encoders())
+        CHECK(loaded_urdf(held.write("r.urdf", encoded(line))) == expected);
 }
 
 TEST_CASE("a zip archive in place of a document is named as one", "[load][encoding]")
@@ -143,4 +195,6 @@ TEST_CASE("a zip archive in place of a document is named as one", "[load][encodi
     const std::string archive = "PK\3\4 and more\n";
     CHECK(tells(loaded_urdf(held.write("r.urdf", archive)), "the document is a zip archive"));
     CHECK(tells(loaded_sdf(held.write("m.sdf", archive)), "the document is a zip archive"));
+    CHECK(tells(loaded_urdf(held.write("r.xacro", include_tree::robot(include_tree::include("r.urdf")))), "the document is a zip archive"));
+    CHECK(expanded(archive).find("the document is a zip archive") != std::string::npos);
 }

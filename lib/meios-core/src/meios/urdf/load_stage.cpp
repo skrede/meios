@@ -89,7 +89,7 @@ public:
 expected<load_result, load_error> drive_text(std::string_view text, const writing_file &document, const urdf_load_options &opts, source_stack &sources, capture_window &window,
                                              log_sink &log, load_stage_probe &probe)
 {
-    const std::filesystem::path &path = document.named;
+    const std::filesystem::path &path          = document.named;
     const std::optional<std::string> converted = converted_document(text);
     if(converted)
         text = *converted;

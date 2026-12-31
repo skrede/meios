@@ -8,8 +8,8 @@ It is a target of its own, `meios::source-zip`, off by default. `MEIOS_SOURCE_ZI
 its one dependency beyond the core is miniz. [CMake integration](cmake-integration.md) has the option,
 the installed component and what an install needs.
 
-The archive is for programs that use the library. The `meios` command line opens none: given one in place of a
-document it says so and fails, and for a `--package-path` that is a file it warns. Unpack the archive for it.
+The archive is for programs that use the library. The `meios` command line opens none: a command that
+reads the document fails on one and says why, and for a `--package-path` that is a file it warns. Unpack the archive for it.
 
 ## Opening one
 

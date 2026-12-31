@@ -10,6 +10,8 @@
 
 #include "meios/bundle/asset_bytes.h"
 
+#include "meios/detail/document_text.h"
+
 #include "meios/xacro/budget.h"
 #include "meios/xacro/eval_scope.h"
 #include "meios/xacro/structural.h"
@@ -28,6 +30,7 @@
 #include <string>
 #include <vector>
 #include <utility>
+#include <optional>
 #include <algorithm>
 #include <string_view>
 
@@ -157,7 +160,8 @@ validation_report classify(const std::filesystem::path &path,
     recording_sink expansion;
     recording_sink topology;
     const model<double> robot = probe_load(path, roots, well_formed);
-    const bool xacro = declares_xacro(*bytes);
+    const std::optional<std::string> converted = detail::converted_document(*bytes);
+    const bool xacro = declares_xacro(converted ? *converted : *bytes);
     const bool expand_ok = xacro ? xacro_expands(*bytes, path, roots, expansion) : true;
     capturing_log_sink capture(topology);
     const topology_result topo =

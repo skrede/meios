@@ -89,7 +89,7 @@ bool splice(expand_ctx &ctx, pugi::xml_node in, located_include &found, const st
     if(!parsed)
         return fail(ctx, offset_location(parked, parsed.offset, key),
                     diagnostic_code::xacro_parse_error,
-                    std::string("xacro:include parse error: ") + parsed.description());
+                    "xacro:include parse error: " + parse_failure(parked, parsed.description()));
     return references_allowed(ctx, parked, key, "xacro:include parse error: ") && descend(ctx, doc, parked, key, found, out);
 }
 

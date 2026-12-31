@@ -80,7 +80,7 @@ unexpected<expansion_error> refuse_parse(detail::expand_ctx &ctx, std::string_vi
                                          const pugi::xml_parse_result &parsed)
 {
     const source_location at = detail::offset_location(source, parsed.offset, document);
-    const std::string message = std::string("xacro parse error: ") + parsed.description();
+    const std::string message = "xacro parse error: " + detail::parse_failure(source, parsed.description());
     detail::record_terminal(ctx, at, diagnostic_code::xacro_parse_error, message);
     ctx.log.log(level::error, diagnostic_code::xacro_parse_error, at, message);
     return refuse(ctx, document);

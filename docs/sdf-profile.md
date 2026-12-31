@@ -932,7 +932,7 @@ The other verbs:
 | Verb | With an SDF file |
 |---|---|
 | `validate` | reports by class, and answers with the lowest class it found: 0 for a sound model, 1 (malformed) for any error but these, 2 (connectivity) for a joint that gives a link a second parent and closes no loop. Loops and several roots are no fault, and a mesh that is not found is none either. A `--format` other than `text` or `json` is refused with 64. |
-| `deps` | lists the mesh files of the visuals and collisions, and what these files need in turn as far as this build of `meios` has a scanner for them. It fails if one is not found. With a scanner, a file that a mesh names by a relative path, such as the `.mtl` of an OBJ, is found only if the mesh itself is referenced as `model://` or `package://`: a mesh written as `meshes/a.obj` fails here even with `a.mtl` beside it. |
+| `deps` | lists the mesh files of the visuals and collisions, and what these files need in turn as far as this build of `meios` has a scanner for them. It fails if one is not found. With a scanner, a file that a mesh names by a relative path, such as the `.mtl` of an OBJ, is found for certain only if the mesh itself is referenced as `model://` or `package://`: a mesh written as `meshes/a.obj` usually fails here even with `a.mtl` beside it ([when it does not](known-limitations.md)). |
 | `resolve` | resolves a reference as if the SDF file had written it. |
 | `args` | prints nothing, since SDF declares no arguments. |
 | `flatten`, `bundle` | refuse the file with `unsupported_construct`, and write nothing. Both write URDF, and meios does not write an SDF model as URDF. |
