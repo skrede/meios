@@ -74,13 +74,13 @@ std::unordered_set<std::string_view> floating_links(const model<double> &robot)
     return names;
 }
 
-child_map build_children(const model<double> &robot, const std::vector<int> &parent_of)
+child_map build_children(const model<double> &robot, const std::vector<int> &joint_of)
 {
     child_map children(robot.links.size());
     for(std::size_t j = 0; j < robot.joints.size(); ++j)
     {
         const std::optional<joint_ends> ends = ends_of(robot, robot.joints[j]);
-        if(ends && !robot.joints[j].closes_loop && parent_of[ends->child] == static_cast<int>(ends->parent))
+        if(ends && joint_of[ends->child] == static_cast<int>(j))
             children[ends->parent].push_back({ends->child, j});
     }
     return children;
@@ -96,16 +96,16 @@ child_map build_closing(const model<double> &robot)
     return closing;
 }
 
-int draw(const model<double> &robot, const std::vector<int> &parent_of, const std::vector<std::size_t> &roots, verb_io &io)
+int draw(const model<double> &robot, const std::vector<int> &joint_of, const std::vector<std::size_t> &roots, verb_io &io)
 {
-    const child_map children = build_children(robot, parent_of);
+    const child_map children = build_children(robot, joint_of);
     if(!is_drawable(robot, children, roots, io.log))
         return 1;
     io.out << render_ascii(robot, children, roots);
     return 0;
 }
 
-int render_rooted(const model<double> &robot, const std::vector<int> &parent_of,
+int render_rooted(const model<double> &robot, const std::vector<int> &joint_of,
                   const std::string &root_name, bool dot, verb_io &io)
 {
     if(dot)
@@ -119,7 +119,7 @@ int render_rooted(const model<double> &robot, const std::vector<int> &parent_of,
         io.log.log(level::error, "unknown link: " + root_name);
         return 1;
     }
-    return draw(robot, parent_of, { static_cast<std::size_t>(entry->second) }, io);
+    return draw(robot, joint_of, { static_cast<std::size_t>(entry->second) }, io);
 }
 
 int run_tree(const verb_context &ctx, verb_io &io)
@@ -136,10 +136,10 @@ int run_tree(const verb_context &ctx, verb_io &io)
     const bool dot = ctx.bool_flags.count("--dot") != 0 && ctx.bool_flags.at("--dot");
     const auto root = ctx.value_flags.find("--root");
     if(root != ctx.value_flags.end() && !root->second.empty())
-        return render_rooted(robot, topo.topo.parent_of, root->second, dot, io);
+        return render_rooted(robot, topo.topo.joint_of, root->second, dot, io);
 
     if(!dot)
-        return draw(robot, topo.topo.parent_of, roots_of(topo.topo.parent_of), io);
+        return draw(robot, topo.topo.joint_of, roots_of(topo.topo.parent_of), io);
     io.out << render_dot(robot);
     return 0;
 }

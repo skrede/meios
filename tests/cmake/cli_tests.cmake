@@ -3,7 +3,7 @@
 # configure green even once these sources land.
 if(TARGET meios_cli)
     foreach(stem IN ITEMS cli_verbs cli_arguments cli_info cli_package_path cli_validate cli_tree cli_complete cli_table_drift
-            cli_eval_backend cli_exit_rule cli_golden cli_sdf cmake_eval_vocabulary)
+            cli_eval_backend cli_exit_rule cli_golden cli_sdf cli_output_text cmake_eval_vocabulary)
         set(cli_test_src ${CMAKE_CURRENT_SOURCE_DIR}/unit/${stem}_test.cpp)
         if(EXISTS ${cli_test_src})
             add_executable(${stem}_test ${cli_test_src})

@@ -1,9 +1,13 @@
 #include "verb_frontend.h"
 
 #include "meios/diagnostic/level.h"
+#include "meios/diagnostic/log_sink.h"
 
 #include <string>
+#include <vector>
 #include <iostream>
+#include <filesystem>
+#include <system_error>
 
 namespace meios::cli
 {
@@ -36,6 +40,23 @@ int verb_frontend::finish(int code)
     return code;
 }
 
+namespace
+{
+
+// A source finds nothing below a file and says so of no reference, so a zip archive named here would be passed over in silence.
+void warn_of_files(const std::vector<std::string> &package_paths, log_sink &log)
+{
+    for(const std::string &path : package_paths)
+    {
+        std::error_code fault;
+        const std::filesystem::file_status found = std::filesystem::status(path, fault);
+        if(std::filesystem::exists(found) && !std::filesystem::is_directory(found))
+            log.log(level::warn, "--package-path '" + path + "' is not a directory, so no package is found in it; the command line opens no zip archive");
+    }
+}
+
+}
+
 int dispatch(const verb_context &ctx, verb_io &io)
 {
     if(ctx.id == "flatten")    return run_flatten(ctx, io);
@@ -55,6 +76,7 @@ int run_verb(const verb_context &ctx)
 {
     log_sink_s console(std::cerr);
     verb_frontend front(console, std::cout);
+    warn_of_files(ctx.package_paths, front.io().log);
     return front.finish(dispatch(ctx, front.io()));
 }
 

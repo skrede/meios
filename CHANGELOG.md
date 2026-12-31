@@ -475,6 +475,13 @@ changes onwards to a stable `v1.0.0` release.
   extension, and for an included file. A column counts the bytes of the text in UTF-8. A byte-order mark no longer moves the
   columns of the first line by three. An unpaired surrogate in UTF-16 is read as U+FFFD, where it was dropped.
 - A zip archive given in place of a document is refused with a message that says it is one.
+- `meios validate` refuses a `--format` it does not know, with exit code 64, where it printed the text report. The values are
+  `text` and `json`.
+- `meios` warns of a `--package-path` that is a file, a zip archive for example, where it ignored it.
+- `--format json` escapes DEL, U+0080 to U+009F, U+2028 and U+2029, and writes a byte that is not UTF-8 as U+FFFD, where the
+  output was no valid JSON.
+- `meios tree` draws a link that several joints lead to once, below the first of them. Two joints between the same links drew
+  everything below them twice, so a chain of such pairs doubled the output at each link.
 - On Windows, a mesh or a texture in a directory whose name the active code page cannot spell no longer ends `load_urdf`
   with a `std::system_error` where the reference is a relative path, an absolute path or a URI. It is reported under
   `unresolved_asset`, as the missing-asset policy grades it, with a message that names the path. `$(find)`, `$(dirname)`

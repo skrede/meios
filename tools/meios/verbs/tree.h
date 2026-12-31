@@ -26,8 +26,8 @@ using child_map = std::vector<std::vector<tree_edge>>;
 
 std::string_view joint_kind_label(joint_kind kind);
 
-// Loop-closure joints are not tree edges.
-child_map build_children(const model<double> &robot, const std::vector<int> &parent_of);
+// Each link stands below the one joint that holds it. A joint that closes a loop and a second parent joint are no edges.
+child_map build_children(const model<double> &robot, const std::vector<int> &joint_of);
 
 // The joints that close loops, by parent link. The drawing never goes down through one: round a ring it would not end.
 child_map build_closing(const model<double> &robot);
