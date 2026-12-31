@@ -90,17 +90,12 @@ private:
 
 }
 
-std::vector<bool> sdf_joints_on_rings(std::size_t count, const std::vector<sdf_joint_ends> &joints)
+std::vector<std::size_t> sdf_rings(std::size_t count, const std::vector<sdf_joint_ends> &joints)
 {
     std::vector<std::vector<std::size_t>> children(count);
     for(const auto &[joint, parent, child] : joints)
         children[parent].push_back(child);
-    const std::vector<std::size_t> groups = component_search(std::move(children)).groups();
-
-    std::vector<bool> out(count, false);
-    for(const auto &[joint, parent, child] : joints)
-        out[joint] = parent != child && groups[parent] == groups[child];
-    return out;
+    return component_search(std::move(children)).groups();
 }
 
 }

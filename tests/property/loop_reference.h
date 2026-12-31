@@ -80,7 +80,24 @@ inline bool honors(const mechanism &robot, const joint_set &holding)
     return std::ranges::all_of(robot.joints, [&](const joint &one) { return one.marked || joined(robot, unmarked, one); });
 }
 
-inline std::vector<joint_set> valid_cuts(const mechanism &robot)
+// Without marks, a joint that is the first to lead to its link holds it, unless the joints before it had joined its two links.
+inline bool keeps_order(const mechanism &robot, const joint_set &holding)
+{
+    joint_set before(holding.size(), false);
+    std::vector<bool> met(robot.links + 1, false);
+    for(std::size_t at = 0; at < holding.size(); ++at)
+    {
+        const joint &one = robot.joints[at];
+        if(!met[one.child] && holding[at] == joined(robot, before, one))
+            return false;
+        met[one.child] = true;
+        before[at]     = holding[at];
+    }
+    return true;
+}
+
+// The marks are not looked at.
+inline std::vector<joint_set> all_cuts(const mechanism &robot)
 {
     std::vector<joint_set> out;
     const std::size_t count = robot.joints.size();
@@ -89,20 +106,10 @@ inline std::vector<joint_set> valid_cuts(const mechanism &robot)
         joint_set holding(count);
         for(std::size_t at = 0; at < count; ++at)
             holding[at] = ((set >> at) & 1U) != 0;
-        if(forms_trees(robot, holding) && spans(robot, holding) && honors(robot, holding))
+        if(forms_trees(robot, holding) && spans(robot, holding))
             out.push_back(holding);
     }
     return out;
-}
-
-inline bool leads_back(const mechanism &robot, const joint &one)
-{
-    return reached(robot, joint_set(robot.joints.size(), true), one.child, false)[one.parent];
-}
-
-inline bool has_ring(const mechanism &robot)
-{
-    return std::ranges::any_of(robot.joints, [&](const joint &one) { return leads_back(robot, one); });
 }
 
 }

@@ -35,21 +35,8 @@ names closing(const std::string &text, const names &without_effect)
         loops.push_back(one.joint);
     CHECK(std::ranges::count(out.sink.joints, true, &meios::joint<double>::closes_loop) == std::ssize(loops));
     for(const std::string &one : without_effect)
-        CHECK(coded(out, diagnostic_code::extension_ignored, "the mark <must_be_loop_joint> of <joint name='" + one + "'> has no effect: no loop is left that could be cut there") == 1);
+        CHECK(coded(out, diagnostic_code::extension_ignored, "the mark <must_be_loop_joint> of <joint name='" + one + "'> cuts no loop: the joint holds its child link") == 1);
     return loops;
-}
-
-void check_dishonored(const std::string &text, const std::string &joint)
-{
-    CAPTURE(text, joint);
-    const sdf_reading out = read_sdf(text);
-    CHECK(out.sink.calls.empty());
-    REQUIRE(lines_of(out) == mark_lines(text, {joint}));
-    CHECK(out.records.front().code == diagnostic_code::link_on_cycle);
-    CHECK(out.records.front().message ==
-          "<joint name='" + joint +
-                  "'> is marked with <must_be_loop_joint>, but that cut cannot be honored together with the other joints: those judged before it "
-                  "leave its two links in different trees");
 }
 
 std::string valued(const std::string &value, const std::string &type = "fixed")
@@ -86,15 +73,19 @@ TEST_CASE("of two marked joints in one loop the first that finds its links joine
     CHECK(closing(with_marks(joined("ab1 ab2 ab3"), {"ab1", "ab3"}), {}) == names{"ab1", "ab3"});
 }
 
-TEST_CASE("a mark that would leave a link on no joint is refused, and no joint is turned round for it", "[sdf][loop]")
+TEST_CASE("a mark on a joint that its link cannot do without warns, and the loop is cut elsewhere", "[sdf][loop]")
 {
-    check_dishonored(four_bar({"driver_coupler"}), "driver_coupler");
-    check_dishonored(four_bar({"world_driver"}), "world_driver");
+    CHECK(closing(four_bar({"driver_coupler"}), {"driver_coupler"}) == names{"coupler_rocker"});
+    CHECK(closing(four_bar({"world_driver"}), {"world_driver"}) == names{"coupler_rocker"});
+    CHECK(closing(with_marks(joined("cd1 cd2 ac1 ac2 ad"), {"ac1", "ac2"}), {"ac1"}) == names{"cd1", "cd2", "ac2"});
 }
 
-TEST_CASE("a mark is refused for the joints beside it, though another marked joint could hold the link", "[sdf][loop]")
+TEST_CASE("a mark that can be honored is, beside one that cannot and in a ring that is entered late", "[sdf][loop]")
 {
-    check_dishonored(with_marks(joined("cd1 cd2 ac1 ac2 ad"), {"ac1", "ac2"}), "ac1");
+    CHECK(closing(with_marks(joined("ab ac bc cd bd"), {"ab", "bc"}), {"ab"}) == names{"bc", "bd"});
+    CHECK(closing(with_marks(joined("ab bc ca xb"), {"ab"}), {}) == names{"ab"});
+    CHECK(closing(with_marks(joined("ab bc ca xb"), {"xb"}), {"xb"}) == names{"ab"});
+    CHECK(closing(with_marks(joined("pq qp px rx rq"), {"rx", "rq"}), {"rq"}) == names{"pq", "rx"});
 }
 
 TEST_CASE("a refused document has no word on a mark without effect", "[sdf][loop]")
@@ -133,28 +124,6 @@ TEST_CASE("a mark that is neither true nor false refuses in a joint of every typ
     CHECK(coded(read_sdf(valued(twice)), diagnostic_code::unsupported_construct, "is written twice") == 1);
 }
 
-TEST_CASE("a ring that is entered late is cut by a mark on the joint that the error names", "[sdf][loop]")
-{
-    const std::string late   = joined("ab bc ca xb");
-    const std::string ring   = "; to cut the ring of joints through <link name='b'> at <joint name='ab'> instead, ";
-    const sdf_reading silent = read_sdf(late);
-    REQUIRE(silent.records.size() == 1);
-    CHECK(silent.records.front().message.ends_with(ring + "write <joint name='xb'> before <joint name='ab'>, or mark <joint name='ab'> with <must_be_loop_joint>"));
-    CHECK(closing(with_marks(late, {"ab"}), {}) == names{"ab"});
-    const sdf_reading other = read_sdf(with_marks(late, {"xb"}));
-    REQUIRE((other.records.size() == 1 && other.sink.calls.empty()));
-    CHECK(other.records.front().code == diagnostic_code::multiple_parents);
-    CHECK(other.records.front().message.ends_with(ring + "mark <joint name='ab'> with <must_be_loop_joint>, and not <joint name='xb'>"));
-}
-
-TEST_CASE("a joint that enters a ring late is reported beside the mark that joins its links", "[sdf][loop]")
-{
-    const std::string text = with_marks(joined("ab bc ca xb xa"), {"xa"});
-    const sdf_reading out  = read_sdf(text);
-    CHECK(lines_of(out) == std::vector<std::int32_t>{5, 6});
-    CHECK((coded(out, diagnostic_code::multiple_parents, "to cut the ring") == 1 && coded(out, diagnostic_code::link_on_cycle, "<joint name='xa'>") == 1));
-}
-
 TEST_CASE("what else stands in the physics of a joint is carried by itself", "[sdf][loop]")
 {
     const std::string mark = "<simbody sim:b=\"1\"><must_be_loop_joint sim:c=\"1\">false</must_be_loop_joint></simbody>";
@@ -166,7 +135,7 @@ TEST_CASE("what else stands in the physics of a joint is carried by itself", "[s
     CHECK(read_sdf(with_marks(joined("ab ab2"), {"ab"})).sink.extensions.empty());
 }
 
-TEST_CASE("each of many marks that cannot be honored is refused at its line", "[sdf][loop]")
+TEST_CASE("each of many marks that cannot be honored warns at its line", "[sdf][loop]")
 {
     std::string joints = on_one_line("last", "hub", "z");
     for(std::size_t at = 0; at < many; ++at)
@@ -175,8 +144,9 @@ TEST_CASE("each of many marks that cannot be honored is refused at its line", "[
         joints += on_one_line("from_" + held, held, "z") + '\n' + on_one_line("to_" + held, "hub", held, "fixed", loop_mark);
     }
     const sdf_reading out = read_sdf(in_model(link_text("hub") + link_text("z") + numbered("x", many) + joints));
-    CHECK(out.sink.calls.empty());
-    CHECK(coded(out, diagnostic_code::link_on_cycle, "cannot be honored together") == many);
+    CHECK(out.claims == meios::all_claims);
+    CHECK(coded(out, diagnostic_code::extension_ignored, "cuts no loop") == many);
+    CHECK(out.sink.loops.size() == many);
     std::vector<std::int32_t> expected(many);
     std::ranges::generate(expected, [line = 2]() mutable { return line++; });
     CHECK(lines_of(out) == expected);

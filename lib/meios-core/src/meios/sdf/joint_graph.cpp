@@ -1,5 +1,6 @@
 #include "loop_mark.h"
 #include "joint_graph.h"
+#include "joint_recut.h"
 
 #include "meios/records/frame.h"
 
@@ -7,41 +8,11 @@
 
 #include <vector>
 #include <cstddef>
-#include <numeric>
 #include <optional>
+#include <algorithm>
 
 namespace meios::detail
 {
-
-sdf_link_sets::sdf_link_sets(std::size_t count)
-        : m_next(count)
-{
-    std::iota(m_next.begin(), m_next.end(), std::size_t{0});
-}
-
-bool sdf_link_sets::joined(std::size_t one, std::size_t other)
-{
-    return last_of(one) == last_of(other);
-}
-
-bool sdf_link_sets::join(std::size_t above, std::size_t below)
-{
-    const std::size_t to   = last_of(above);
-    const std::size_t from = last_of(below);
-    m_next[from]           = to;
-    return from != to;
-}
-
-// Halves the path as it goes, so that a chain of any length stays cheap to follow.
-std::size_t sdf_link_sets::last_of(std::size_t link)
-{
-    while(m_next[link] != link)
-    {
-        m_next[link] = m_next[m_next[link]];
-        link         = m_next[link];
-    }
-    return link;
-}
 
 sdf_joint_graph::sdf_joint_graph(const sdf_frame_graph &frames)
         : m_held(frames.world() + 1)
@@ -61,6 +32,8 @@ bool sdf_joint_graph::resolve(const sdf_input &in)
             (sdf_closes_first(element(one.joint)) ? marked : unmarked).push_back(one);
     judge(unmarked);
     judge(marked);
+    if(std::ranges::any_of(joints, [this](const sdf_joint_ends &one) { return left_over(one); }))
+        recut(unmarked, marked);
     return check(joints, in);
 }
 
@@ -113,6 +86,24 @@ bool sdf_joint_graph::hold(const sdf_joint_ends &one)
 bool sdf_joint_graph::left_over(const sdf_joint_ends &one) const
 {
     return one.parent != one.child && !m_closing[one.joint] && m_parent[one.child] != one.joint;
+}
+
+// Changes nothing in a set of links that has no joint left over, so that a fault elsewhere in the document moves no cut.
+void sdf_joint_graph::recut(const std::vector<sdf_joint_ends> &unmarked, const std::vector<sdf_joint_ends> &marked)
+{
+    sdf_joint_recut fresh(m_parent.size(), unmarked, marked);
+    std::vector<bool> amiss(m_parent.size(), false);
+    for(const std::vector<sdf_joint_ends> *part : {&unmarked, &marked})
+        for(const sdf_joint_ends &one : *part)
+            if(left_over(one))
+                amiss[fresh.set_of(one.child)] = fresh.possible(one.child);
+    for(std::size_t link = 0; link < m_parent.size(); ++link)
+        if(amiss[fresh.set_of(link)])
+            m_parent[link] = fresh.holder(link);
+    for(const std::vector<sdf_joint_ends> *part : {&unmarked, &marked})
+        for(const sdf_joint_ends &one : *part)
+            if(amiss[fresh.set_of(one.child)])
+                m_closing[one.joint] = m_parent[one.child] != one.joint;
 }
 
 pugi::xml_node sdf_joint_graph::element(std::size_t at) const

@@ -61,26 +61,29 @@ bool keeps_ends(const sdf_recorder &sink)
             std::ranges::all_of(sink.joints, [](const meios::joint<double> &one) { return bar_ends.at(one.name) == std::pair(one.parent, one.child); });
 }
 
-// Without a mark that decides it, the later one of the two joints to the rocker closes the loop.
+// The joints that no loop could do without. If one is marked, the coupler is reached last.
+const names needed = {"world_driver", "driver_coupler"};
+
+std::string closed_by(const names &order, const std::string &marked)
+{
+    if(marked == "world_rocker" || marked == "coupler_rocker")
+        return marked;
+    if(std::ranges::find(needed, marked) != needed.end())
+        return "coupler_rocker";
+    const auto to_rocker = [](const std::string &one) { return one == "world_rocker" || one == "coupler_rocker"; };
+    return *std::find_if(order.rbegin(), order.rend(), to_rocker);
+}
+
 void check_bar(const std::string &text, const names &order, const std::string &marked)
 {
     CAPTURE(order, marked);
-    const sdf_reading out = read_sdf(text);
-    if(marked == "world_driver" || marked == "driver_coupler")
-    {
-        CHECK(out.sink.calls.empty());
-        CHECK((lines_of(out) == mark_lines(text, {marked}) && coded(out, meios::diagnostic_code::link_on_cycle) == 1));
-        return;
-    }
-    const bool decides       = marked == "world_rocker" || marked == "coupler_rocker";
-    const auto later         = std::find_first_of(order.rbegin(), order.rend(), bar_joints.begin() + 2, bar_joints.end(),
-                                                  [](const std::string &one, const std::string &other) { return one == other && one != "driver_coupler"; });
-    const std::string closed = decides ? marked : *later;
+    const sdf_reading out    = read_sdf(text);
+    const std::string closed = closed_by(order, marked);
     CHECK((out.sink.loops.size() == 1 && out.sink.loops.front().joint == closed && out.sink.joints.back().name == closed));
     CHECK(std::ranges::count(out.sink.joints, true, &meios::joint<double>::closes_loop) == 1);
     CHECK(keeps_ends(out.sink));
-    CHECK(out.records.size() == (marked == "world_ground_weld" ? 1U : 0U));
-    CHECK(coded(out, meios::diagnostic_code::extension_ignored, "world_ground_weld") == out.records.size());
+    CHECK(lines_of(out) == mark_lines(text, marked.empty() || marked == closed ? names{} : names{marked}));
+    CHECK(coded(out, meios::diagnostic_code::extension_ignored, marked) == out.records.size());
 }
 
 }

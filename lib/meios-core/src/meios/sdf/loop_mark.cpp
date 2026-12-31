@@ -41,20 +41,10 @@ bool check_sdf_loop_mark(pugi::xml_node joint, const sdf_input &in)
     return ok;
 }
 
-void refuse_sdf_loop_mark(pugi::xml_node joint, const sdf_input &in)
-{
-    bool unused = true;
-    report_structural(in.ctx, in.at(mark_of(joint)), diagnostic_code::link_on_cycle,
-                      sdf_named(joint) +
-                              " is marked with <must_be_loop_joint>, but that cut cannot be honored together with the other joints: those judged before it leave its two "
-                              "links in different trees",
-                      unused);
-}
-
 void warn_sdf_loop_mark(pugi::xml_node joint, const sdf_input &in)
 {
     in.ctx.log.log(level::warn, diagnostic_code::extension_ignored, in.at(mark_of(joint)),
-                   "the mark <must_be_loop_joint> of " + sdf_named(joint) + " has no effect: no loop is left that could be cut there");
+                   "the mark <must_be_loop_joint> of " + sdf_named(joint) + " cuts no loop: the joint holds its child link");
 }
 
 }

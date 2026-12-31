@@ -14,9 +14,7 @@ bool sdf_closes_first(pugi::xml_node joint);
 // False after a refusal of a mark that is neither true nor false.
 bool check_sdf_loop_mark(pugi::xml_node joint, const sdf_input &in);
 
-// These two report at the mark, which has to be there.
-void refuse_sdf_loop_mark(pugi::xml_node joint, const sdf_input &in);
-
+// Reports at the mark, which has to be there.
 void warn_sdf_loop_mark(pugi::xml_node joint, const sdf_input &in);
 
 }

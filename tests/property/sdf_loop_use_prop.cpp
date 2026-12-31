@@ -20,40 +20,6 @@ std::size_t joint_named(const mechanism &robot, const std::string &name)
     return static_cast<std::size_t>(found - robot.joints.begin());
 }
 
-// The first joint that the message names from there on.
-std::size_t place_of(const mechanism &robot, const std::string &message, std::size_t from)
-{
-    const std::string opening = "<joint name='";
-    const std::size_t begin   = message.find(opening, from) + opening.size();
-    return joint_named(robot, message.substr(begin, message.find('\'', begin) - begin));
-}
-
-// Does what the message says to cut the ring, either way.
-mechanism followed(mechanism robot, const std::string &message, bool by_mark)
-{
-    const std::size_t late   = place_of(robot, message, 0);
-    const std::size_t holder = place_of(robot, message, message.find(ring_text));
-    if(by_mark)
-    {
-        robot.joints[holder].marked = true;
-        robot.joints[late].marked   = false;
-        return robot;
-    }
-    RC_ASSERT(holder < late);
-    const auto begin = robot.joints.begin();
-    std::rotate(begin + static_cast<std::ptrdiff_t>(holder), begin + static_cast<std::ptrdiff_t>(late), begin + static_cast<std::ptrdiff_t>(late) + 1);
-    return robot;
-}
-
-// Tries each way that an error names, not the first alone: one may take back what another one did.
-bool loads_within(std::size_t steps, const mechanism &robot, bool by_mark)
-{
-    const sdf_reading out = read_mechanism(robot);
-    const auto leads_on   = [&](const meios::captured_diagnostic &one)
-    { return one.message.find(ring_text) != std::string::npos && loads_within(steps - 1, followed(robot, one.message, by_mark), by_mark); };
-    return out.errors == 0 || (steps > 0 && std::ranges::any_of(out.records, leads_on));
-}
-
 placement in_world(const sdf_recorder &sink, const std::string &link)
 {
     if(link == "world")
@@ -74,31 +40,6 @@ void check_place(const placement &found, const placement &truth)
     RC_ASSERT(angle_between(found.turn, truth.turn) < tolerance);
 }
 
-// Counts the refused graphs that have a cut.
-std::size_t ways_followed(bool by_mark)
-{
-    std::size_t met  = 0;
-    const auto check = [&](const mechanism &robot)
-    {
-        if(read_mechanism(robot).errors == 0 || loop_reference::valid_cuts(robot).empty())
-            return;
-        RC_ASSERT(loads_within(robot.joints.size(), robot, by_mark));
-        ++met;
-    };
-    REQUIRE(rc::check("after no more steps than the model has joints", [&] { for_each_graph(0, check); }));
-    return met;
-}
-
-}
-
-TEST_CASE("a refused model that has a cut loads once its joints stand in an order that the errors lead to", "[sdf][property]")
-{
-    CHECK(ways_followed(false) > 0);
-}
-
-TEST_CASE("a refused model that has a cut loads once joints are marked that the errors name", "[sdf][property]")
-{
-    CHECK(ways_followed(true) > 0);
 }
 
 TEST_CASE("both offsets of each loop lead to where the document has the joint that closes it", "[sdf][property]")

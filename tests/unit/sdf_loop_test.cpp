@@ -21,24 +21,14 @@ constexpr double quarter = std::numbers::pi / 2.0;
 
 const std::string cut_there = "closes no loop that could be cut there";
 
-// The lines of the second parents, each of which has to have the way out for its place in the list, or none if it is empty.
-std::vector<std::int32_t> refused(const std::string &words, const names &ways_out)
+// The lines of the second parents.
+std::vector<std::int32_t> refused(const std::string &words)
 {
     CAPTURE(words);
     const sdf_reading out = read_sdf(joined(words));
     CHECK(out.sink.calls.empty());
-    REQUIRE(out.records.size() == ways_out.size());
-    CHECK(coded(out, diagnostic_code::multiple_parents) == ways_out.size());
-    for(std::size_t at = 0; at < ways_out.size(); ++at)
-        CHECK(out.records[at].message.ends_with(cut_there + ways_out[at]));
+    CHECK(coded(out, diagnostic_code::multiple_parents, cut_there) == out.records.size());
     return lines_of(out);
-}
-
-std::string way_out(const std::string &link, const std::string &holder, const std::string &late)
-{
-    const auto joint = [](const std::string &name) { return "<joint name='" + name + "'>"; };
-    return "; to cut the ring of joints through <link name='" + link + "'> at " + joint(holder) + " instead, write " + joint(late) + " before " + joint(holder) + ", or mark " +
-            joint(holder) + " with <must_be_loop_joint>";
 }
 
 }
@@ -109,18 +99,26 @@ TEST_CASE("loops that share a joint, or lie in each other, are each closed by a 
     CHECK(cut_of("ab bc cd ac ad") == cut{{"ac", "ad"}, {"a"}});
 }
 
-TEST_CASE("a second parent whose two links nothing else joins is refused, and is told of no ring where there is none", "[sdf][loop]")
+TEST_CASE("a second parent is refused where no link leads to all others", "[sdf][loop]")
 {
-    CHECK(refused("ab cb", {""}) == std::vector<std::int32_t>{3});
-    CHECK(refused("ab cb cd ad", {"", ""}) == std::vector<std::int32_t>{3, 5});
+    CHECK(refused("ab cb") == std::vector<std::int32_t>{3});
+    CHECK(refused("ab cb cd ad") == std::vector<std::int32_t>{3, 5});
+    CHECK(refused("ab bc ca xb yc") == std::vector<std::int32_t>{5, 6});
+    CHECK(refused("ab bc ca xb pq rq") == std::vector<std::int32_t>{7});
 }
 
-TEST_CASE("a joint that enters a ring late is refused with the way to cut the ring where it enters", "[sdf][loop]")
+TEST_CASE("a ring is cut where the only joint from outside enters it, wherever that joint stands", "[sdf][loop]")
 {
-    CHECK(refused("ab bc ca xb", {way_out("b", "ab", "xb")}) == std::vector<std::int32_t>{5});
+    CHECK(cut_of("ab bc ca xb") == cut{{"ab"}, {"x"}});
     CHECK(cut_of("xb ab bc ca") == cut{{"ab"}, {"x"}});
-    CHECK(cut_of("ab bc ca xa") == cut{{"ca"}, {"x"}});
-    CHECK(refused("ab bc ca xb yc", {way_out("b", "ab", "xb"), way_out("c", "bc", "yc")}) == std::vector<std::int32_t>{5, 6});
+    CHECK(cut_of("ab bc ca wb") == cut{{"ab"}, {}});
+    CHECK(cut_of("ab bc ca xb xc") == cut{{"ab", "xc"}, {"x"}});
+    CHECK(cut_of("ab ba cd dc bc xd xb") == cut{{"ab", "cd", "bc"}, {"x"}});
+}
+
+TEST_CASE("a part of the robot that needs another cut moves none in the parts beside it", "[sdf][loop]")
+{
+    CHECK(cut_of("pq rq pr ab bc ca xb") == cut{{"rq", "ab"}, {"p", "x"}});
 }
 
 TEST_CASE("a joint with both ends on one link is refused beside a loop, which is not", "[sdf][loop]")
@@ -156,7 +154,7 @@ TEST_CASE("a long chain that is written twice from its end is closed by each joi
     CHECK((found.closing.front() == "second99999" && found.closing.back() == "second1"));
 }
 
-TEST_CASE("each of many joints that enter a long ring late is told how to cut it", "[sdf][loop]")
+TEST_CASE("a long ring that many joints enter late is cut anew", "[sdf][loop]")
 {
     std::string ring;
     std::string late;
@@ -166,9 +164,8 @@ TEST_CASE("each of many joints that enter a long ring late is told how to cut it
         ring += on_one_line("to_" + held, "x" + std::to_string(at), held);
         late += held == "x0" ? "" : on_one_line("late_" + held, "late", held);
     }
-    const sdf_reading out = read_sdf(in_model(numbered("x", many) + link_text("late") + ring + late));
-    CHECK(out.sink.calls.empty());
-    CHECK(coded(out, diagnostic_code::multiple_parents, cut_there + "; to cut the ring of joints through <link name='x") == many - 1);
-    REQUIRE(out.records.size() == many - 1);
-    CHECK(out.records.back().message.ends_with(way_out("x99999", "to_x99999", "late_x99999")));
+    const cut found = cut_of(read_sdf(in_model(numbered("x", many) + link_text("late") + ring + late)));
+    CHECK(found.floating == names{"late"});
+    REQUIRE(found.closing.size() == many - 1);
+    CHECK((found.closing.front() == "to_x1" && found.closing.back() == "late_x99999"));
 }

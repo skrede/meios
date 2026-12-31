@@ -201,16 +201,18 @@ changes onwards to a stable `v1.0.0` release.
     document puts it. A link that no joint holds moves freely, and arrives at `on_floating_root` with its place in the
     world. A model may have several.
   - The joints may form loops, as in a four-bar linkage. A joint whose two links the joints before it join already closes a
-    loop, and so does a second joint to a link if the others join its ends. No joint takes a link from an earlier one, and
-    none is turned round. The joint that closes a loop arrives at `on_joint` after all joints of the tree, with `closes_loop`
-    set, and at `on_loop` as a `loop_constraint` with its place as seen from both links. A joint of every type that is read
-    may close a loop: the constraint is a `hinge` for `revolute` and `continuous`, a `slider` for `prismatic`, and `fixed` or
-    `ball` for those. `load_sdf` keeps the constraints in `loops` and sets `kind` to `structure::closed_chain`. The tree
-    alone leaves the mechanism open, so a program that moves it needs the constraints as well.
-  - `<must_be_loop_joint>` in the `<physics><simbody>` of a joint decides where a loop is cut: a joint with it closes its loop
-    before any other does. In no loop, or in one that another marked joint has cut, it has no effect and warns with
-    `extension_ignored`. A cut that cannot be honored together with the other joints refuses with `link_on_cycle` at the
-    mark, and a value that is neither true nor false with `unsupported_construct`.
+    loop, and so does a second joint to a link if the others join its ends. Where that order leaves a joint over, as in a
+    ring that a later joint enters, the links joined to it are cut anew from the link that leads to all others. No joint
+    is turned round, and every model with a cut that needs none turned round loads. The joint that closes a loop arrives
+    at `on_joint` after all joints of the tree, with `closes_loop` set, and at `on_loop` as a `loop_constraint` with its
+    place as seen from both links. A joint of every type that is read may close a loop: the constraint is a `hinge` for
+    `revolute` and `continuous`, a `slider` for `prismatic`, and `fixed` or `ball` for those. `load_sdf` keeps the
+    constraints in `loops` and sets `kind` to `structure::closed_chain`. The tree alone leaves the mechanism open, so a
+    program that moves it needs the constraints as well.
+  - `<must_be_loop_joint>` in the `<physics><simbody>` of a joint decides where a loop is cut: a joint with it closes its
+    loop before any other does. In no loop, in one that another marked joint has cut, or on a joint that its link cannot
+    do without, it cuts no loop and warns with `extension_ignored`. A value that is neither true nor false refuses with
+    `unsupported_construct`.
   - What else stands in the `<physics>` of a joint arrives in pieces: `<provide_feedback>` and `<ode>` are each an extension
     of their own, with the path `physics`, and there is none for `<physics>` as a whole.
   - Sensors of every type, of a link or a joint, foreign content, and valid SDF that meios does not model arrive at
@@ -257,9 +259,8 @@ changes onwards to a stable `v1.0.0` release.
     them in an array `loops`, each with `joint`, `kind`, `parent` and `child`. The array is there for every SDF file, also when it
     is empty, and never for URDF. `total_dof` and `independent_dof` leave out the joints that close a loop, so they are the
     coordinates of the tree and not the mobility of the mechanism; `joints` and the counts by kind have every joint.
-  - `meios validate` exits with 0 for a sound model, 2 for a joint that gives a link a second parent and closes no loop or for
-    a `<must_be_loop_joint>` that cannot be honored, and 1 for every other error, or if there are both. Loops and several
-    roots are no fault in SDF.
+  - `meios validate` exits with 0 for a sound model, 2 for a joint that gives a link a second parent and closes no loop, and
+    1 for every other error, or if there are both. Loops and several roots are no fault in SDF.
   - `meios deps` lists the meshes and what they need. A file that names its own package needs `--package-path` with the
     directory above it. `name:=value`, `--eval` and `--eval-policy` have no effect on SDF, and each gives a warning.
   - `meios flatten` and `meios bundle` refuse an SDF file with `unsupported_construct` before they load or write anything:

@@ -9,7 +9,6 @@ tests/fixtures/sdf/profile/joint_axis_without_xyz.sdf	verdict missing_axis	An ax
 tests/fixtures/sdf/profile/joint_fixed_axis.sdf	joint shoulder unused axis	An axis is for revolute and prismatic joints, so that of a fixed joint is delivered as an extension.	SDF 1.12, joint.sdf, <axis>: "the axis of rotation for revolute joints, the axis of translation for prismatic joints"
 tests/fixtures/sdf/profile/joint_gearbox.sdf	verdict unsupported_construct	No record holds this type of joint, and none is passed on as a similar one.	docs/sdf-profile.md, Joints
 tests/fixtures/sdf/profile/joint_limit_not_a_number.sdf	verdict invalid_number	A bound that is not a number bounds nothing.	docs/sdf-profile.md, Limits
-tests/fixtures/sdf/profile/joint_loop_mark_alone.sdf	verdict link_on_cycle	A mark that cannot be honored together with the other joints is refused, since a cut there would leave a link that no joint holds.	docs/sdf-profile.md, The author decides where a loop is cut
 tests/fixtures/sdf/profile/joint_revolute2.sdf	verdict unsupported_construct	No record holds this type of joint, and none is passed on as a similar one.	docs/sdf-profile.md, Joints
 tests/fixtures/sdf/profile/joint_screw.sdf	verdict unsupported_construct	No record holds this type of joint, and none is passed on as a similar one.	docs/sdf-profile.md, Joints
 tests/fixtures/sdf/profile/joint_second_axis.sdf	joint shoulder second axis	A second axis is for joints with two, so that of a revolute joint is delivered as an extension.	SDF 1.12, joint.sdf, <axis2>: "for revolute2 joints and universal joints"

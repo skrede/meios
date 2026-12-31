@@ -20,8 +20,6 @@ namespace
 
 using loop_reference::mechanism;
 
-const std::string ring_text = "; to cut the ring of joints through ";
-
 inline std::string name_of(std::size_t link)
 {
     return link == 0 ? "world" : "x" + std::to_string(link);

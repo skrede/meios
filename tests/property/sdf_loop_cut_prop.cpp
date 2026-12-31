@@ -18,13 +18,18 @@ struct tally
 {
     std::size_t refused;
     std::size_t accepted;
-    std::size_t several_loops;
+    std::size_t dishonored;
+    std::size_t out_of_order;
 };
 
-void check_accepted(const sdf_reading &out, const mechanism &robot, const std::vector<joint_set> &valid)
+// The best cut that there is: one that honors the marks if any does, and else one that is valid without them.
+void check_accepted(const sdf_reading &out, const mechanism &robot, const std::vector<joint_set> &cuts, tally &seen)
 {
     const joint_set holding = cut_found(out.sink, robot);
-    RC_ASSERT(std::ranges::find(valid, holding) != valid.end());
+    const auto honoring     = [&robot](const joint_set &one) { return loop_reference::honors(robot, one); };
+    RC_ASSERT(std::ranges::find(cuts, holding) != cuts.end());
+    RC_ASSERT((honoring(holding) || std::ranges::none_of(cuts, honoring)));
+    seen.dishonored += static_cast<std::size_t>(!honoring(holding));
     std::vector<std::int32_t> without_effect;
     for(std::size_t at = 0; at < holding.size(); ++at)
         if(holding[at] && robot.joints[at].marked)
@@ -33,50 +38,24 @@ void check_accepted(const sdf_reading &out, const mechanism &robot, const std::v
     RC_ASSERT(coded(out, meios::diagnostic_code::extension_ignored) == without_effect.size());
 }
 
-void check_refused(const sdf_reading &out, const mechanism &robot, const std::vector<joint_set> &valid)
-{
-    RC_ASSERT(coded(out, meios::diagnostic_code::multiple_parents) + coded(out, meios::diagnostic_code::link_on_cycle) == out.records.size());
-    if(valid.empty())
-        return;
-    RC_ASSERT(loop_reference::has_ring(robot));
-    RC_ASSERT(coded(out, meios::diagnostic_code::multiple_parents, ring_text) > 0);
 }
 
-// Holds a joint that is the first to lead to its link to what the joints before it had joined.
-void check_first_joints(const mechanism &robot, const joint_set &holding)
-{
-    joint_set before(holding.size(), false);
-    std::vector<bool> met(robot.links + 1, false);
-    for(std::size_t at = 0; at < holding.size(); ++at)
-    {
-        const loop_reference::joint &one = robot.joints[at];
-        if(!met[one.child])
-            RC_ASSERT(holding[at] != loop_reference::joined(robot, before, one));
-        met[one.child] = true;
-        before[at]     = holding[at];
-    }
-}
-
-}
-
-TEST_CASE("every cut is a valid one, and every refusal has a reason", "[sdf][property]")
+TEST_CASE("a model loads if it has a cut that turns no joint round, and is refused if it has none", "[sdf][property]")
 {
     tally seen{};
-    REQUIRE(rc::check("as a search through all cuts has it",
-                      [&seen]
-                      {
-                          for_each_graph(drawn_count(0, 5),
-                                         [&seen](const mechanism &robot)
-                                         {
-                                             const sdf_reading out              = read_mechanism(robot);
-                                             const std::vector<joint_set> valid = loop_reference::valid_cuts(robot);
-                                             const bool accepted                = out.errors == 0;
-                                             accepted ? check_accepted(out, robot, valid) : check_refused(out, robot, valid);
-                                             ++(accepted ? seen.accepted : seen.refused);
-                                             seen.several_loops += static_cast<std::size_t>(out.sink.loops.size() > 1);
-                                         });
-                      }));
-    CHECK((seen.accepted > 0 && seen.refused > 0 && seen.several_loops > 0));
+    const auto judged = [&seen](const mechanism &robot)
+    {
+        const sdf_reading out             = read_mechanism(robot);
+        const std::vector<joint_set> cuts = loop_reference::all_cuts(robot);
+        RC_ASSERT((out.errors > 0) == cuts.empty());
+        ++(cuts.empty() ? seen.refused : seen.accepted);
+        if(cuts.empty())
+            RC_ASSERT(coded(out, meios::diagnostic_code::multiple_parents) == out.records.size());
+        else
+            check_accepted(out, robot, cuts, seen);
+    };
+    REQUIRE(rc::check("as a search through all cuts has it", [&judged] { for_each_graph(drawn_count(0, 5), judged); }));
+    CHECK((seen.refused > 0 && seen.accepted > 0 && seen.dishonored > 0));
 }
 
 TEST_CASE("every valid cut can be had by marks", "[sdf][property]")
@@ -85,7 +64,7 @@ TEST_CASE("every valid cut can be had by marks", "[sdf][property]")
                       []
                       {
                           mechanism robot = drawn_mechanism(0);
-                          for(const joint_set &wanted : loop_reference::valid_cuts(robot))
+                          for(const joint_set &wanted : loop_reference::all_cuts(robot))
                           {
                               for(std::size_t at = 0; at < wanted.size(); ++at)
                                   robot.joints[at].marked = !wanted[at];
@@ -96,17 +75,19 @@ TEST_CASE("every valid cut can be had by marks", "[sdf][property]")
                       }));
 }
 
-TEST_CASE("without marks the first joint that leads to a link holds it", "[sdf][property]")
+TEST_CASE("without marks the first joint that leads to a link holds it where there is such a cut", "[sdf][property]")
 {
-    REQUIRE(rc::check("unless the joints before it had joined its two links",
-                      []
-                      {
-                          for_each_graph(0,
-                                         [](const mechanism &robot)
-                                         {
-                                             const sdf_reading out = read_mechanism(robot);
-                                             if(out.errors == 0)
-                                                 check_first_joints(robot, cut_found(out.sink, robot));
-                                         });
-                      }));
+    tally seen{};
+    const auto ordered = [&seen](const mechanism &robot)
+    {
+        const sdf_reading out = read_mechanism(robot);
+        if(out.errors > 0)
+            return;
+        const auto in_order = [&robot](const joint_set &one) { return loop_reference::keeps_order(robot, one); };
+        const bool found    = in_order(cut_found(out.sink, robot));
+        RC_ASSERT((found || std::ranges::none_of(loop_reference::all_cuts(robot), in_order)));
+        seen.out_of_order += static_cast<std::size_t>(!found);
+    };
+    REQUIRE(rc::check("unless the joints before it had joined its two links", [&ordered] { for_each_graph(0, ordered); }));
+    CHECK(seen.out_of_order > 0);
 }

@@ -163,9 +163,9 @@ TEST_CASE("cli_sdf_loop: info says nothing of loops for a URDF robot, and has an
         CHECK(ran_info(fixture("branched_all_joints.urdf"), format).out.find("loop") == std::string::npos);
 }
 
-TEST_CASE("cli_sdf_loop: validate finds a mark without effect sound, and one that cannot be honored a fault of connectivity")
+TEST_CASE("cli_sdf_loop: validate finds a mark that cuts no loop sound, and a second parent without a loop a fault of connectivity")
 {
-    for(const std::string &sound : {four_bar, sdf_fixture("profile/joint_loop_mark_without_loop.sdf")})
+    for(const std::string &sound : {four_bar, sdf_fixture("profile/joint_loop_mark_without_loop.sdf"), sdf_fixture("profile/joint_loop_mark_alone.sdf")})
     {
         CAPTURE(sound);
         const verb_run text = ran_verb("validate", {sound});
@@ -173,10 +173,10 @@ TEST_CASE("cli_sdf_loop: validate finds a mark without effect sound, and one tha
         CHECK(text.out == "validation: OK (exit 0)\n");
         CHECK(ran_verb("validate", {sound}, "json").out == "{\"status\":\"ok\",\"exit_code\":0,\"classes\":[]}\n");
     }
-    const verb_run refused = ran_verb("validate", {sdf_fixture("profile/joint_loop_mark_alone.sdf")});
+    const verb_run refused = ran_verb("validate", {sdf_fixture("profile/joint_second_parent.sdf")});
     CHECK(refused.code == 2);
     CHECK(refused.out.starts_with("validation: FAIL (exit 2)\n[2] connectivity:\n  - "));
-    CHECK(occurrences(refused.out, "cannot be honored together with the other joints") == 1);
+    CHECK(occurrences(refused.out, "closes no loop that could be cut there") == 1);
 }
 
 TEST_CASE("cli_sdf_loop: the other verbs answer for a model with loops as for any SDF document")

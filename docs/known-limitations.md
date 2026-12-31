@@ -556,10 +556,8 @@ package. A bundle that needs such a file has to have it added by hand, and its r
 **The SDF reader refuses second parents that close no loop, and joints with two axes or a screw.** A joint
 that holds a link another joint holds already, and closes no [loop](sdf-profile.md#loops), and the types
 `universal`, `revolute2`, `gearbox` and `screw` refuse the whole document at the joint. So a robot with a gear
-between two joints does not load at all. Neither does one whose joints form a ring if the only joint from
-outside leads to a link that an earlier joint of the ring holds, though the ring could be cut there: the
-message says which joint to write first, or which one to mark. Otherwise take the joint out of the document to
-read the rest. The [SDF profile](sdf-profile.md#joints) lists what is read.
+between two joints does not load at all. Take the joint out of the document to read the rest. The [SDF
+profile](sdf-profile.md#joints) lists what is read.
 
 **Joints that follow each other in a ring arrive as written.** A `<mimic>` may name a joint that itself
 follows another, and nothing looks for a ring among them, in SDF as in URDF. Each joint names its own leader

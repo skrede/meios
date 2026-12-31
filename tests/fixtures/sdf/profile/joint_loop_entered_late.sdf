@@ -1,0 +1,19 @@
+<sdf version="1.12">
+  <model name="joint_loop_entered_late">
+    <link name="arm"/>
+    <link name="hand"/>
+    <link name="base"/>
+    <joint name="wrist" type="fixed">
+      <parent>arm</parent>
+      <child>hand</child>
+    </joint>
+    <joint name="back" type="fixed">
+      <parent>hand</parent>
+      <child>arm</child>
+    </joint>
+    <joint name="shoulder" type="fixed">
+      <parent>base</parent>
+      <child>hand</child>
+    </joint>
+  </model>
+</sdf>
