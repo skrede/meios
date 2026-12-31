@@ -98,8 +98,11 @@ TEST_CASE("cli_output: validate refuses a format it does not know")
 
 TEST_CASE("cli_output: validate gives a xacro document its class in every encoding")
 {
-    const std::u32string text = U"<robot name=\"r\" xmlns:xacro=\"http://www.ros.org/wiki/xacro\">\n<link name=\"${absent}\"/></robot>";
-    const scratch_file narrow("meios_cli_output_narrow.xacro", std::string(text.begin(), text.end()));
+    const std::string document = "<robot name=\"r\" xmlns:xacro=\"http://www.ros.org/wiki/xacro\">\n<link name=\"${absent}\"/></robot>";
+    const scratch_file narrow("meios_cli_output_narrow.xacro", document);
+    std::u32string text;
+    for(const char one : document)
+        text += static_cast<char32_t>(one);
     CHECK(ran_validate(narrow.path(), "").code == 4);
     for(const wide_text::encoding &as : {wide_text::utf16le, wide_text::utf32be})
     {
