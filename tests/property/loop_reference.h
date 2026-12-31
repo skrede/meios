@@ -5,6 +5,7 @@
 #include <vector>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <algorithm>
 
 // Says what a valid cut of the loops of a mechanism is, and finds every one by trying all sets of its joints.
@@ -80,20 +81,65 @@ inline bool honors(const mechanism &robot, const joint_set &holding)
     return std::ranges::all_of(robot.joints, [&](const joint &one) { return one.marked || joined(robot, unmarked, one); });
 }
 
-// Without marks, a joint that is the first to lead to its link holds it, unless the joints before it had joined its two links.
-inline bool keeps_order(const mechanism &robot, const joint_set &holding)
+// The cut by the order of the document, and the joints that this order leaves over.
+struct ordered_cut
 {
-    joint_set before(holding.size(), false);
-    std::vector<bool> met(robot.links + 1, false);
-    for(std::size_t at = 0; at < holding.size(); ++at)
+    joint_set holding;
+    std::vector<std::size_t> left_over;
+};
+
+inline ordered_cut cut_in_order(const mechanism &robot)
+{
+    ordered_cut out{joint_set(robot.joints.size(), false), {}};
+    std::vector<bool> held(robot.links + 1, false);
+    for(std::size_t at = 0; at < robot.joints.size(); ++at)
     {
         const joint &one = robot.joints[at];
-        if(!met[one.child] && holding[at] == joined(robot, before, one))
-            return false;
-        met[one.child] = true;
-        before[at]     = holding[at];
+        if(joined(robot, out.holding, one))
+            continue;
+        if(held[one.child])
+            out.left_over.push_back(at);
+        else
+            out.holding[at] = held[one.child] = true;
     }
-    return true;
+    std::erase_if(out.left_over, [&](std::size_t at) { return joined(robot, out.holding, robot.joints[at]); });
+    return out;
+}
+
+// Again and again, the first joint that leads from a link reached so far to one that is not holds the latter.
+inline joint_set grown_from(const mechanism &robot, std::size_t start)
+{
+    joint_set out(robot.joints.size(), false);
+    std::vector<bool> met(robot.links + 1, false);
+    met[start]       = true;
+    const auto leads = [&met](const joint &one) { return met[one.parent] && !met[one.child]; };
+    for(auto next = std::ranges::find_if(robot.joints, leads); next != robot.joints.end(); next = std::ranges::find_if(robot.joints, leads))
+    {
+        out[static_cast<std::size_t>(next - robot.joints.begin())] = true;
+        met[next->child]                                           = true;
+    }
+    return out;
+}
+
+// The one cut that docs/sdf-profile.md describes for joints without marks, or nothing where it has the document refused.
+inline std::optional<joint_set> documented_cut(const mechanism &robot)
+{
+    ordered_cut out = cut_in_order(robot);
+    const joint_set all(robot.joints.size(), true);
+    for(const std::size_t over : out.left_over)
+    {
+        const std::vector<bool> group = reached(robot, all, robot.joints[over].parent, true);
+        std::size_t start             = 0;
+        while(start <= robot.links && !(group[start] && reached(robot, all, start, false) == group))
+            ++start;
+        if(start > robot.links)
+            return std::nullopt;
+        const joint_set tree = grown_from(robot, start);
+        for(std::size_t at = 0; at < tree.size(); ++at)
+            if(group[robot.joints[at].child])
+                out.holding[at] = tree[at];
+    }
+    return out.holding;
 }
 
 // The marks are not looked at.

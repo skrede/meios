@@ -7,6 +7,7 @@
 #include <vector>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <algorithm>
 
 using loop_reference::joint_set;
@@ -19,7 +20,6 @@ struct tally
     std::size_t refused;
     std::size_t accepted;
     std::size_t dishonored;
-    std::size_t out_of_order;
 };
 
 // The best cut that there is: one that honors the marks if any does, and else one that is valid without them.
@@ -75,19 +75,21 @@ TEST_CASE("every valid cut can be had by marks", "[sdf][property]")
                       }));
 }
 
-TEST_CASE("without marks the first joint that leads to a link holds it where there is such a cut", "[sdf][property]")
+TEST_CASE("without marks the cut is the one that the page on SDF describes", "[sdf][property]")
 {
-    tally seen{};
-    const auto ordered = [&seen](const mechanism &robot)
+    std::size_t cut_anew = 0;
+    std::size_t refused  = 0;
+    const auto described = [&cut_anew, &refused](const mechanism &robot)
     {
-        const sdf_reading out = read_mechanism(robot);
-        if(out.errors > 0)
-            return;
-        const auto in_order = [&robot](const joint_set &one) { return loop_reference::keeps_order(robot, one); };
-        const bool found    = in_order(cut_found(out.sink, robot));
-        RC_ASSERT((found || std::ranges::none_of(loop_reference::all_cuts(robot), in_order)));
-        seen.out_of_order += static_cast<std::size_t>(!found);
+        const sdf_reading out                   = read_mechanism(robot);
+        const std::optional<joint_set> expected = loop_reference::documented_cut(robot);
+        RC_ASSERT((out.errors > 0) == !expected.has_value());
+        if(expected)
+            RC_ASSERT(cut_found(out.sink, robot) == *expected);
+        else
+            ++refused;
+        cut_anew += static_cast<std::size_t>(expected && !loop_reference::cut_in_order(robot).left_over.empty());
     };
-    REQUIRE(rc::check("unless the joints before it had joined its two links", [&ordered] { for_each_graph(0, ordered); }));
-    CHECK(seen.out_of_order > 0);
+    REQUIRE(rc::check("in the order of the document, and anew where that order leaves a joint over", [&described] { for_each_graph(0, described); }));
+    CHECK((cut_anew > 0 && refused > 0));
 }
