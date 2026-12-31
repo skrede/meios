@@ -493,11 +493,13 @@ at each closing joint, and write nothing. The verbs of the command line refuse [
   open there without cutting the robot in two. Exchange the `<parent>` and the `<child>` of one of them, which also turns its
   motion round, or take it out.
 - **A ring that is entered late.** Joints lead round from `a` to `b` to `c` and back to `a`, and a joint further down in the
-  document leads from outside to `b`. The joint from `a` keeps `b`, so the ring is not cut there, though it could be. The message
-  says so and names both joints: write the one from outside before the one in the ring, or mark the one in the ring with
-  `<must_be_loop_joint>`. If the joint from outside is marked itself, it is judged late for that reason, and the message says to mark
-  the one in the ring and not that one. It says how to cut the ring at that link, and not that the rest of the document is free
-  of faults. Where several errors name a way, one may take back what another one did: follow the other one then.
+  document leads from outside to `b`. Nothing else joins the ring to the link that this joint comes from. The joint from `a`
+  keeps `b`, so the ring is not cut there, though it could be. The message says so and names both joints: write the one from
+  outside before the one in the ring, or mark the one in the ring with `<must_be_loop_joint>`. If the joint from outside is
+  marked itself, it is judged late for that reason, and the message says to mark the one in the ring and not that one. It says
+  how to cut the ring at that link, and not that the rest of the document is free of faults. Where several errors name a way,
+  one may take back what another one did: follow the other one then. `meios validate` prints every error, while the other
+  commands print the first one alone.
 
 #### The axis
 
@@ -1042,8 +1044,9 @@ with the default settings. It writes its warnings to the console and does not re
 
 A CI job also compares what the two make of the joints, frames, poses, loops and floating roots of hand-written, generated and
 public models. libsdformat does not say where a loop is cut, so the job takes the closing joints from meios. It checks by the
-joints of libsdformat that the others form trees and that each closing joint lies within one, and compares its place as seen from
-both links. A difference it finds is judged by the specification, and meios is not changed merely to agree.
+joints of libsdformat that the others form trees and that each closing joint lies within one, and compares its place as seen
+from both links. Only hand-written models among them have loops. A difference it finds is judged by the specification, and meios
+is not changed merely to agree.
 
 | Subject | libsdformat | meios |
 |---|---|---|
