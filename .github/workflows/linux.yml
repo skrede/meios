@@ -725,6 +725,7 @@ jobs:
       # extra install step is needed. ros depends only on the already-installed pugixml.
       # Building examples/ also fetches the pinned upstream description the
       # manifest-resolution example resolves against, so this cell needs the network.
+      # The command line is built too: its tests of what a mesh names in turn need a scanner in it.
       - name: Configure
         env:
           CC: gcc-14
@@ -742,6 +743,7 @@ jobs:
             -DMEIOS_ARCHIVE_ZIP_SUPPORT=ON \
             -DMEIOS_SOURCE_ZIP_SUPPORT=ON \
             -DMEIOS_BUILD_EXAMPLES=ON \
+            -DMEIOS_BUILD_TOOLS=ON \
             -DMEIOS_ROS_PACKAGE_SUPPORT=ON
 
       - name: Build
