@@ -1,6 +1,7 @@
 #include "meios/xacro/arg_scan.h"
 #include "meios/xacro/budget.h"
 
+#include "meios/detail/document_text.h"
 #include "meios/detail/text_location.h"
 #include "meios/detail/forbidden_reference.h"
 
@@ -134,13 +135,16 @@ std::vector<arg_declaration> scan_args_impl(std::string_view source,
                                             const std::filesystem::path &path, log_sink &log)
 {
     std::vector<arg_declaration> out;
+    const std::optional<std::string> converted = detail::converted_document(source);
+    if(converted)
+        source = *converted;
     pugi::xml_document doc;
     pugi::xml_parse_result parsed = doc.load_buffer(source.data(), source.size());
     if(!parsed)
     {
         log.log(level::error, diagnostic_code::xacro_parse_error,
                 detail::offset_location(source, parsed.offset, path),
-                "arg scan: document did not parse");
+                "arg scan: " + detail::parse_failure(source, "document did not parse"));
         return out;
     }
     if(!references_allowed(source, path, log))

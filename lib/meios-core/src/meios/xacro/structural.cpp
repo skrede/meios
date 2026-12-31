@@ -14,6 +14,7 @@
 
 #include "meios/detail/writing_file.h"
 #include "meios/detail/asset_origins.h"
+#include "meios/detail/document_text.h"
 #include "meios/detail/text_location.h"
 #include "meios/detail/document_index.h"
 #include "meios/detail/forbidden_reference.h"
@@ -129,6 +130,9 @@ expected<detail::document_expansion, expansion_error> detail::expand_document(st
                                                                               const expansion_limits &limits, eval_policy policy, const std::shared_ptr<evaluator_handle> &backend, log_sink &log,
                                                                               const include_options &includes, const std::vector<std::filesystem::path> &package_roots)
 {
+    const std::optional<std::string> converted = converted_document(source);
+    if(converted)
+        source = *converted;
     expand_ctx ctx(scope, sources, limits, includes, package_roots, policy, backend, log);
     const resolver_guard resolver(ctx);
     pugi::xml_document &doc = ctx.park();

@@ -27,6 +27,7 @@
 
 #include "meios/detail/writing_file.h"
 #include "meios/detail/asset_origins.h"
+#include "meios/detail/document_text.h"
 
 #include "meios/diagnostic/log_sink.h"
 #include "meios/diagnostic/expansion_error.h"
@@ -89,6 +90,9 @@ expected<load_result, load_error> drive_text(std::string_view text, const writin
                                              log_sink &log, load_stage_probe &probe)
 {
     const std::filesystem::path &path = document.named;
+    const std::optional<std::string> converted = converted_document(text);
+    if(converted)
+        text = *converted;
     probe.entered(load_stage_point::sniff);
     const sniff_result sniff = sniff_robot(text, path);
     if(sniff.error)

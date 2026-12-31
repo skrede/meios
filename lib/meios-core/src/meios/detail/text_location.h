@@ -14,8 +14,7 @@
 namespace meios::detail
 {
 
-// Locates offsets exactly as offset_location does, by binary search over the line starts recorded once. The text is
-// borrowed.
+// Locates offsets by binary search over the line starts recorded once. A byte-order mark takes no column. The text is borrowed.
 class line_index
 {
 public:
@@ -29,8 +28,6 @@ private:
     std::string_view m_text;
     std::vector<std::size_t> m_breaks;
 };
-
-std::int32_t offset_to_line(std::string_view text, std::ptrdiff_t offset);
 
 source_location offset_location(std::string_view text, std::ptrdiff_t offset, const std::filesystem::path &file);
 

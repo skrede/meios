@@ -12,6 +12,7 @@
 #include "meios/sink/detail/undelivered.h"
 
 #include "meios/detail/asset_origins.h"
+#include "meios/detail/document_text.h"
 #include "meios/detail/text_location.h"
 #include "meios/detail/forbidden_reference.h"
 
@@ -66,7 +67,7 @@ bool refuse_document(const detail::sdf_input &in, std::ptrdiff_t offset, const s
 bool document_admitted(const pugi::xml_parse_result &parsed, const detail::sdf_input &in)
 {
     if(!parsed)
-        return refuse_document(in, parsed.offset, parsed.description());
+        return refuse_document(in, parsed.offset, detail::parse_failure(in.text, parsed.description()));
     if(const std::optional<detail::forbidden_reference> hit = detail::find_forbidden_reference(in.text))
         return refuse_document(in, hit->offset, detail::forbidden_reference_message(*hit));
     return true;
@@ -112,6 +113,9 @@ namespace detail
 
 void read_sdf_text(std::string_view source, sdf_context &context, std::optional<std::reference_wrapper<asset_origins>> origins, erased_sink &sink)
 {
+    const std::optional<std::string> converted = converted_document(source);
+    if(converted)
+        source = *converted;
     reading_context reading(context, origins);
     const line_index lines(source);
     const sdf_input in{source, lines, reading.context(), context.plugins};

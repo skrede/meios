@@ -470,6 +470,11 @@ changes onwards to a stable `v1.0.0` release.
 
 ### Fixed
 
+- The lines and columns told of a URDF, xacro or SDF document in UTF-16, UTF-32 or declared Latin-1 are those of its text,
+  where they were counted in the bytes of the file and named a wrong place. This holds for diagnostics, for the location of an
+  extension, and for an included file. A column counts the bytes of the text in UTF-8. A byte-order mark no longer moves the
+  columns of the first line by three. An unpaired surrogate in UTF-16 is read as U+FFFD, where it was dropped.
+- A zip archive given in place of a document is refused with a message that says it is one.
 - On Windows, a mesh or a texture in a directory whose name the active code page cannot spell no longer ends `load_urdf`
   with a `std::system_error` where the reference is a relative path, an absolute path or a URI. It is reported under
   `unresolved_asset`, as the missing-asset policy grades it, with a message that names the path. `$(find)`, `$(dirname)`

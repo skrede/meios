@@ -1,4 +1,5 @@
 #include "text_location.h"
+#include "document_text.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -26,27 +27,14 @@ source_location line_index::locate(std::ptrdiff_t offset, const std::filesystem:
     const std::size_t stop   = offset < 0 ? 0 : std::min(static_cast<std::size_t>(offset), m_text.size());
     const auto after         = std::ranges::lower_bound(m_breaks, stop);
     const std::size_t before = static_cast<std::size_t>(after - m_breaks.begin());
-    const std::size_t column = before == 0 ? stop + 1 : stop - m_breaks[before - 1];
+    const std::size_t begin  = before == 0 ? (m_text.starts_with(utf8_mark) ? utf8_mark.size() : 0) : m_breaks[before - 1] + 1;
+    const std::size_t column = std::max(stop, begin) - begin + 1;
     return source_location{file, static_cast<std::int32_t>(before + 1), static_cast<std::int32_t>(column)};
-}
-
-std::int32_t offset_to_line(std::string_view text, std::ptrdiff_t offset)
-{
-    const std::ptrdiff_t stop = std::min<std::ptrdiff_t>(offset, static_cast<std::ptrdiff_t>(text.size()));
-    std::int32_t line         = 1;
-    for(std::ptrdiff_t i = 0; i < stop; ++i)
-        if(text[static_cast<std::size_t>(i)] == '\n')
-            ++line;
-    return line;
 }
 
 source_location offset_location(std::string_view text, std::ptrdiff_t offset, const std::filesystem::path &file)
 {
-    const std::ptrdiff_t stop = std::min<std::ptrdiff_t>(offset, static_cast<std::ptrdiff_t>(text.size()));
-    std::int32_t column       = 1;
-    for(std::ptrdiff_t i = 0; i < stop; ++i)
-        column = text[static_cast<std::size_t>(i)] == '\n' ? 1 : column + 1;
-    return source_location{file, offset_to_line(text, offset), column};
+    return line_index(text).locate(offset, file);
 }
 
 source_location node_location(pugi::xml_node node, const line_index &lines, const std::filesystem::path &file)

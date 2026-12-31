@@ -13,6 +13,7 @@
 #include "meios/io/unpacked_display.h"
 
 #include "meios/detail/asset_origins.h"
+#include "meios/detail/document_text.h"
 #include "meios/detail/text_location.h"
 #include "meios/detail/forbidden_reference.h"
 
@@ -128,7 +129,7 @@ bool refuse_document(parse_context &context, const source_location &at, const st
 bool document_admitted(std::string_view source, const pugi::xml_parse_result &parsed, parse_context &context)
 {
     if(!parsed)
-        return refuse_document(context, detail::offset_location(source, parsed.offset, context.document), parsed.description());
+        return refuse_document(context, detail::offset_location(source, parsed.offset, context.document), detail::parse_failure(source, parsed.description()));
     const std::optional<detail::forbidden_reference> hit = detail::find_forbidden_reference(source);
     if(hit)
         return refuse_document(context, detail::offset_location(source, hit->offset, context.document), detail::forbidden_reference_message(*hit));
@@ -146,6 +147,9 @@ bool origins_aligned(const pugi::xml_document &doc, const detail::line_index &li
 
 void read_document(std::string_view source, parse_context &context, erased_sink &sink)
 {
+    const std::optional<std::string> converted = detail::converted_document(source);
+    if(converted)
+        source = *converted;
     pugi::xml_document doc;
     const unsigned flags = pugi::parse_default | pugi::parse_comments | pugi::parse_ws_pcdata;
     const pugi::xml_parse_result parsed = doc.load_buffer(source.data(), source.size(), flags);

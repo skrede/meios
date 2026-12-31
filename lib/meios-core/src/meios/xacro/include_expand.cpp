@@ -11,6 +11,7 @@
 
 #include "meios/detail/read_located.h"
 #include "meios/detail/writing_file.h"
+#include "meios/detail/document_text.h"
 #include "meios/detail/text_location.h"
 #include "meios/detail/document_index.h"
 
@@ -78,6 +79,8 @@ bool splice(expand_ctx &ctx, pugi::xml_node in, located_include &found, const st
     text_read_result text = read_located(found.asset);
     if(!text)
         return refuse_include(ctx, in, key, text.error());
+    if(std::optional<std::string> converted = converted_document(*text))
+        *text = std::move(*converted);
     // Macro bodies defined in this include keep string_views onto the source text, so it is parked to outlive this call.
     ctx.owned_text.push_back(std::make_unique<std::string>(std::move(*text)));
     const std::string &parked = *ctx.owned_text.back();
