@@ -10,7 +10,8 @@
 namespace meios::detail
 {
 
-// The joints that hold the links of a set, if a tree is grown through all of them from the first link that leads to the others.
+// The joints that hold the links of a set, if a tree is grown through all of them from the first link that leads to the others,
+// where one is preferred to whose ring no unmarked joint leads from outside.
 // It always takes the first joint that leads from a link of the tree to one outside: a marked joint only where no unmarked one
 // does, and among those one to links that no unmarked joint leads to before any other. If there is a cut in which no unmarked
 // joint closes a loop that a marked one could close, the cut is such a one.

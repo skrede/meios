@@ -113,6 +113,7 @@ TEST_CASE("a ring is cut where the only joint from outside enters it, wherever t
     CHECK(cut_of("xb ab bc ca") == cut{{"ab"}, {"x"}});
     CHECK(cut_of("ab bc ca wb") == cut{{"ab"}, {}});
     CHECK(cut_of("ab bc ca xb xc") == cut{{"ab", "xc"}, {"x"}});
+    CHECK(cut_of("ab ba cd de ec bd") == cut{{"ba", "cd"}, {"a"}});
     CHECK(cut_of("ab ba cd dc bc xd xb") == cut{{"ab", "cd", "bc"}, {"x"}});
 }
 

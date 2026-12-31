@@ -118,6 +118,22 @@ TEST_CASE("cli_validate: a description that loads an auxiliary document validate
 }
 #endif
 
+TEST_CASE("cli_validate: a report does not repeat a long name in full")
+{
+    const std::string name(50000, 'a');
+    std::string text = "<robot name=\"r\"><link name=\"b\"/><link name=\"" + name + "\"/>";
+    for(std::size_t at = 0; at < 20; ++at)
+        text += "<joint name=\"j" + std::to_string(at) + "\" type=\"fixed\"><parent link=\"b\"/><child link=\"" + name + "\"/></joint>";
+    const std::filesystem::path path = std::filesystem::temp_directory_path() / "meios_cli_validate_long_name.urdf";
+    std::ofstream(path, std::ios::binary) << text << "</robot>";
+    std::string printed;
+    const int code = run_validate_on(path.string(), "", printed);
+    std::filesystem::remove(path);
+    CHECK(code == 2);
+    CHECK(count_of(printed, "bytes left out ...]") >= 19);
+    CHECK(printed.size() < 20000);
+}
+
 // The class rule is a property of the report, not of a document: no document produces two classes.
 TEST_CASE("cli_validate: the most-severe class wins and the report lists the rest")
 {

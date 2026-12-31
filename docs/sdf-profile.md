@@ -473,8 +473,9 @@ leave its two links apart, and every valid cut can be had: mark the joints that 
 In the last case the robot would come apart if the loop were cut there all the same, or a joint would have to be turned round.
 The links are then [cut anew](#where-the-order-leaves-a-joint-over), where a marked joint holds a link only if no joint
 without a mark leads on, and among the marked ones those come first whose link no joint without a mark leads to from outside
-its ring. A mark is only passed over if no cut honors all of them, where a cut honors them if no joint without a mark closes a
-loop that a marked one could close. The robot is the same wherever it is cut. To choose the place, mark a joint of the loop
+its ring. The tree starts from the first link that leads to all others and to whose ring no joint without a mark leads from
+outside, if there is one, even where another link comes before it. A mark is only passed over if no cut honors all of them,
+where a cut honors them if no joint without a mark closes a loop that a marked one could close. The robot is the same wherever it is cut. To choose the place, mark a joint of the loop
 whose child link another joint leads to as well. Where the reader refuses a document, it says nothing of marks that cut no
 loop.
 

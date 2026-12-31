@@ -27,6 +27,15 @@ std::vector<bool> entered_from_outside(const std::vector<std::size_t> &rings, co
     return out;
 }
 
+// The places of the joints that lead from each link.
+std::vector<std::vector<std::size_t>> leaving_each(std::size_t count, const std::vector<sdf_joint_ends> &joints)
+{
+    std::vector<std::vector<std::size_t>> out(count);
+    for(std::size_t at = 0; at < joints.size(); ++at)
+        out[joints[at].parent].push_back(at);
+    return out;
+}
+
 }
 
 sdf_joint_recut::sdf_joint_recut(std::size_t count, const std::vector<sdf_joint_ends> &unmarked, const std::vector<sdf_joint_ends> &marked)
@@ -85,10 +94,7 @@ void sdf_joint_recut::start_where(const std::vector<sdf_joint_ends> &joints, con
 
 void sdf_joint_recut::grow(const std::vector<sdf_joint_ends> &joints)
 {
-    std::vector<std::vector<std::size_t>> leaving(m_holder.size());
-    for(std::size_t at = 0; at < joints.size(); ++at)
-        leaving[joints[at].parent].push_back(at);
-
+    const std::vector<std::vector<std::size_t>> leaving = leaving_each(m_holder.size(), joints);
     std::vector<bool> reached(m_holder.size(), false);
     std::priority_queue<std::size_t, std::vector<std::size_t>, std::greater<>> next;
     const auto reach = [&](std::size_t link)

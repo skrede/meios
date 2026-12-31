@@ -101,6 +101,9 @@ archive](zip-source.md#what-is-refused).
   program as a path, and what your program later opens there is outside the check.
 - **Links swapped during a load.** A link that changes between two reads of the same load can make
   the two reads disagree.
+- **Memory that grows with long names.** A record repeats the name of the link, frame or joint it belongs
+  to, so a document with one very long name and many items that refer to it takes far more memory than its
+  size. An SDF file of 392 KB took 905 MB. Error messages are shortened and do not grow that way.
 - **Hostile or racing filesystems.** A filesystem that answers differently from one question to the
   next, or another process rewriting the tree while it is read, is outside the model.
 - **A description written to escape on purpose.** A description built to probe for a way past the

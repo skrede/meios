@@ -39,6 +39,17 @@ TEST_CASE("a long message keeps its words, and both ends of each long name", "[m
     CHECK(shortened(naming(name)) == naming(kept));
 }
 
+TEST_CASE("a shortened message is not shortened again, so that its counts stay true", "[model][diagnostic]")
+{
+    std::string many;
+    for(std::size_t at = 0; at < 6; ++at)
+        many += naming(std::string(5000, 'a')) + " and ";
+    CHECK(many.size() > 60000);
+    CHECK(shortened(many).size() > 1000);
+    CHECK(shortened(shortened(many)) == shortened(many));
+    CHECK(shortened("'" + std::string(228, 'a') + "'" + std::string(1000, 'b')) == "'" + std::string(228, 'a') + "'" + std::string(1000, 'b'));
+}
+
 TEST_CASE("no message is longer than its limit, however its quotation marks stand", "[model][diagnostic]")
 {
     std::string marks;
@@ -47,7 +58,8 @@ TEST_CASE("no message is longer than its limit, however its quotation marks stan
     for(const std::string &text : {marks, "'" + marks, std::string(100000, '\''), std::string(100000, 'a'), "it's " + std::string(100000, 'a')})
     {
         const std::string found = shortened(text);
-        CHECK(found.size() < 8100);
+        CHECK(found.size() <= 8000);
+        CHECK(shortened(found) == found);
         CHECK(found.find(" bytes left out ...]") != std::string::npos);
     }
 }

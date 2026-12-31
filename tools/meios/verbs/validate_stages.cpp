@@ -87,12 +87,13 @@ bool xacro_expands(std::string_view bytes, const std::filesystem::path &path,
                    const std::vector<std::filesystem::path> &roots, recording_sink &sink)
 {
     const include_options includes;
-    source_stack sources = build_sources(roots, sink);
+    capturing_log_sink capture(sink);
+    source_stack sources = build_sources(roots, capture);
     eval_scope scope;
-    scope.install_text_loader(detail::make_yaml_text_loader(sources, roots, sink, evaluator_limits{}.bytes, includes, path));
+    scope.install_text_loader(detail::make_yaml_text_loader(sources, roots, capture, evaluator_limits{}.bytes, includes, path));
     scope.install_yaml_parser(probe_options(roots).yaml);
     const expected<expansion, expansion_error> expanded =
-        expand(bytes, scope, sources, path, expansion_limits{}, eval_policy::fail, {}, sink, includes, roots);
+        expand(bytes, scope, sources, path, expansion_limits{}, eval_policy::fail, {}, capture, includes, roots);
     return expanded.has_value();
 }
 
@@ -158,8 +159,9 @@ validation_report classify(const std::filesystem::path &path,
     const model<double> robot = probe_load(path, roots, well_formed);
     const bool xacro = declares_xacro(*bytes);
     const bool expand_ok = xacro ? xacro_expands(*bytes, path, roots, expansion) : true;
+    capturing_log_sink capture(topology);
     const topology_result topo =
-        reconstruct_topology(robot.links, robot.joints, topology, topology_policy::fail);
+        reconstruct_topology(robot.links, robot.joints, capture, topology_policy::fail);
 
     return assemble_report(xacro, expand_ok, topo, well_formed, expansion, topology);
 }

@@ -538,7 +538,8 @@ changes onwards to a stable `v1.0.0` release.
 - A lookup in a YAML mapping or another dictionary searches the sorted keys and no longer compares them one by one. With 45,000
   keys, 8,000 lookups took 29 s in a debug build and take less than 4 s with the loading of the file.
 - `meios::capturing_log_sink`, and so every load, shortens a message of more than 1,000 bytes: of each text between single
-  quotes it keeps the first 120 and the last 60 bytes and says how many it left out, and of the whole message 8,000 bytes.
+  quotes that is longer than 228 bytes it keeps the first 120 and the last 60 and says how many it left out, and of the whole
+  message 8,000 bytes. `meios validate` shortens what it reports of a URDF or xacro document in the same way.
   Before, each message repeated a name in full, so an SDF file of 200 KB with one name of 100,000 characters gave 400 MB of
   messages.
 - A YAML mapping of many keys loads without comparing each key with all keys before it. One of 12,000 keys took 22 s in a debug
