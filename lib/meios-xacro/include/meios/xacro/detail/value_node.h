@@ -5,6 +5,7 @@
 
 #include <vector>
 #include <cstddef>
+#include <optional>
 #include <string_view>
 
 namespace meios
@@ -62,6 +63,12 @@ private:
     std::vector<scalar_key> m_keys;
     std::vector<value> m_items;
     std::size_t m_depth;
+    // The places of the keys, sorted by the identity of the key at each. Ordered and not hashed: a document could choose keys
+    // that collide.
+    std::vector<std::size_t> m_sorted;
+
+    // The place of the first key that is not below this one.
+    std::optional<std::size_t> place_of(const scalar_key::identity &key) const;
 };
 
 }

@@ -3,7 +3,7 @@ foreach(stem IN ITEMS load_error silent_default overload_resolution load_failure
         load_linked_install load_package_link load_layer_package load_linked_mesh load_linked_root load_beside_root load_package_anchor
         load_find_spelling load_served_layer load_package_name load_relative_root_reads load_trailing_spelling load_containment
         load_model_uri load_passed_over load_asset_origin load_asset_origin_constructs load_asset_places
-        load_asset_served load_served_document load_refused_layer load_scale)
+        load_asset_served load_served_document load_refused_layer load_scale load_message_size)
     set(load_test_src ${CMAKE_CURRENT_SOURCE_DIR}/unit/${stem}_test.cpp)
     if(EXISTS ${load_test_src})
         add_executable(${stem}_test ${load_test_src})

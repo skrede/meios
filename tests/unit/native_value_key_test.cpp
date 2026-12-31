@@ -61,6 +61,7 @@ TEST_CASE("two keys are one key of a mapping exactly when they are equal, and ev
 
             REQUIRE(table.size() == (both_nan || first == second ? 2u : 3u));
             CHECK(table.key_at(0)->kind() == first.kind());
+            CHECK(table.at(second) == (second == second ? std::optional<meios::value>(string_value("c")) : std::nullopt));
             CHECK(table.at(std::size_t{0}) == std::optional<meios::value>(string_value(table.size() == 2 ? "c" : "a")));
             CHECK(table.key_at(1) == std::optional<key>(key{"between"}));
         }

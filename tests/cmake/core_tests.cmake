@@ -10,7 +10,8 @@ foreach(stem IN ITEMS math diag records types sink escape replay loops)
     endif()
 endforeach()
 if(TARGET model_diag_test)
-    target_sources(model_diag_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/model_diag_claims_test.cpp)
+    target_sources(model_diag_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/model_diag_claims_test.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/unit/model_diag_long_test.cpp)
 endif()
 if(TARGET model_sink_test)
     target_sources(model_sink_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/model_sink_capability_test.cpp

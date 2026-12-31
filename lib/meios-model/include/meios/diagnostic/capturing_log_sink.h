@@ -7,10 +7,11 @@
 #include "meios/diagnostic/source_location.h"
 #include "meios/diagnostic/captured_diagnostic.h"
 
+#include "meios/detail/shortened.h"
+
 #include <string>
 #include <vector>
 #include <cstddef>
-#include <utility>
 #include <optional>
 #include <algorithm>
 
@@ -19,7 +20,7 @@ namespace meios
 
 // A query answers only for records after its mark, so one sink can serve several loads, in sequence: appends are
 // unsynchronized. Sources a caller builds must report through the same sink handed to the load, the only channel by which a
-// source's failure refuses the load.
+// source's failure refuses the load. A long message is kept and passed on without the middle of what it quotes.
 class capturing_log_sink final : public log_sink
 {
 public:
@@ -32,26 +33,22 @@ public:
 
     void log(level lvl, const std::string &message) override
     {
-        capture(lvl, {diagnostic_code::unspecified, source_location{}, message, std::nullopt});
-        m_inner.log(lvl, message);
+        m_inner.log(lvl, capture(lvl, {diagnostic_code::unspecified, source_location{}, detail::shortened(message), std::nullopt}).message);
     }
 
     void log(level lvl, const source_location &location, const std::string &message) override
     {
-        capture(lvl, {diagnostic_code::unspecified, location, message, std::nullopt});
-        m_inner.log(lvl, location, message);
+        m_inner.log(lvl, location, capture(lvl, {diagnostic_code::unspecified, location, detail::shortened(message), std::nullopt}).message);
     }
 
     void log(level lvl, diagnostic_code code, const source_location &location, const std::string &message) override
     {
-        capture(lvl, {code, location, message, std::nullopt});
-        m_inner.log(lvl, code, location, message);
+        m_inner.log(lvl, code, location, capture(lvl, {code, location, detail::shortened(message), std::nullopt}).message);
     }
 
     void log(level lvl, diagnostic_code code, const source_location &location, const operation_failure &cause, const std::string &message) override
     {
-        capture(lvl, {code, location, message, cause});
-        m_inner.log(lvl, code, location, cause, message);
+        m_inner.log(lvl, code, location, cause, capture(lvl, {code, location, detail::shortened(message), cause}).message);
     }
 
     std::size_t size() const
@@ -91,11 +88,12 @@ private:
     std::vector<std::size_t> m_errors;
     std::vector<captured_diagnostic> m_records;
 
-    void capture(level lvl, captured_diagnostic record)
+    captured_diagnostic capture(level lvl, captured_diagnostic record)
     {
-        m_records.push_back(std::move(record));
+        m_records.push_back(record);
         if(lvl == level::error)
             m_errors.push_back(m_records.size() - 1);
+        return record;
     }
 };
 

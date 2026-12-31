@@ -179,6 +179,21 @@ TEST_CASE("an expression in a tag of many attributes costs no more than beside t
     CHECK(pace_test::keeps_pace([&] { expanded_places(inside); }, [&] { expanded_places(beside); }));
 }
 
+TEST_CASE("a lookup in a long mapping costs little more than one in a short mapping", "[load][scale]")
+{
+    const auto look_up = [](std::size_t keys)
+    {
+        std::vector<meios::value::entry> entries;
+        for(std::size_t at = 0; at < keys; ++at)
+            entries.emplace_back(meios::detail::scalar_key("joint_" + std::to_string(at)), meios::value(true));
+        const meios::value table = meios::value::make_mapping(std::move(entries));
+        const std::string last  = "joint_" + std::to_string(keys - 1);
+        for(std::size_t at = 0; at < 50000; ++at)
+            REQUIRE((table.at(last).has_value() && table.at(meios::detail::scalar_key(last)).has_value()));
+    };
+    CHECK(pace_test::keeps_pace([&] { look_up(table_keys); }, [&] { look_up(16); }));
+}
+
 TEST_CASE("a key of a long mapping costs no more than one of a short mapping", "[load][scale]")
 {
     CHECK(pace_test::keeps_pace([] { build_tables(table_keys); }, [] { build_tables(16); }));
