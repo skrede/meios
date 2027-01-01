@@ -243,8 +243,8 @@ changes onwards to a stable `v1.0.0` release.
 - `meios::common_load_options` in `meios/load/common_load_options.h`, with `on_missing`, `strict` and `package_roots`, the
   base of `urdf_load_options` and `sdf_load_options`. A function of yours that sets only these can take a reference to it
   and serve both formats. The two derived types do not convert to each other.
-- The command line takes SDF, which it tells by the root element, without a flag. What it prints for URDF changes only
-  for the control characters and the very deep trees named below.
+- The command line takes SDF, which it tells by the root element, without a flag. Two of the changes below concern URDF
+  too: the control characters and the very deep trees.
   - `meios tree` marks a floating root, as `base (floating)`, in `--dot` in the label of the node.
   - A control character beyond ASCII (U+0080 to U+009F, U+2028, U+2029) in a name no longer reaches the terminal from `tree`
     and completion, in URDF either: it is `?`, and left out in `--dot`, as the ones of ASCII are.
@@ -411,9 +411,9 @@ changes onwards to a stable `v1.0.0` release.
   sink cannot take nowhere. Pass a log as the third argument to be told.
 - `${[0 for for d in [1]]}` refuses as an error under `skip` and `warn` too, where the span used to be kept as
   unsupported. A comprehension whose loop binds no name is malformed, not a form only Python reads.
-- `meios::value_kind` gains `timestamp` as its last enumerator, the kind of a date or a datetime read from an auxiliary
-  document, so a consumer's exhaustive `switch` over the enumeration needs an arm for it. Under `meios::eval-python` a
-  date bound into the scope refuses at the expression that reads it.
+- **Breaking.** `meios::value_kind` gains `timestamp` as its last enumerator, the kind of a date or a datetime read from
+  an auxiliary document, so a consumer's exhaustive `switch` over the enumeration needs an arm for it. Under
+  `meios::eval-python` a date bound into the scope refuses at the expression that reads it.
 - A date or a datetime used as a key of an auxiliary document's mapping refuses as unsupported, where it used to be read
   as text.
 - A module the installed export cannot carry stops a configure that installs, naming the module and the reason, where it
@@ -545,6 +545,9 @@ changes onwards to a stable `v1.0.0` release.
   `./meshes/a.stl` and `meshes/b.stl`, no longer refuse the bundle.
 - `bundle` refuses a description in which two files would be copied to one place, or in which one reference text stands
   for two files, with an error naming both. One of the files was silently used for both.
+- `bundle` and `deps` no longer take a file from a package that happens to have the bundle's name for one that a mesh names by
+  a relative path, where the description names the mesh by a relative path, an absolute path or a `file://` URI. Such a file is
+  used only if it is the one beside the mesh; any other is left out with an `unresolved_asset` warning.
 - `bundle` no longer refuses with "claimed by two distinct source roots" where one relative path leads through a linked
   directory and another does not. Files under the second root are copied below `<bundle>-<hash>/`.
 - The time to load a URDF or a xacro document now grows with its length, where twice the length used to take four times as
@@ -556,8 +559,7 @@ changes onwards to a stable `v1.0.0` release.
 - `meios::capturing_log_sink`, and so every load, shortens a message of more than 1,000 bytes: of each text between single
   quotes that is longer than 228 bytes it keeps the first 120 and the last 60 and says how many it left out, and of the whole
   message 8,000 bytes. `meios validate` shortens what it reports of a URDF or xacro document in the same way.
-  Before, each message repeated a name in full, so an SDF file of 200 KB with one name of 100,000 characters gave 400 MB of
-  messages.
+  Each message used to repeat a name in full, however long.
 - A YAML mapping of many keys loads without comparing each key with all keys before it. One of 12,000 keys took 22 s in a debug
   build, and takes under 1 s. The mapping it gives is unchanged. The same holds for a mapping built with `value::make_mapping`.
 
