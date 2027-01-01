@@ -15,7 +15,7 @@ namespace
 {
 
 constexpr std::string_view stamps = "d: 2020-01-02\ne: 2020-01-02\nf: 2020-01-03\nn: 2020-01-02 00:00:00\nm: 2020-01-02 02:00:00\n"
-                                    "a: 2020-01-02 03:00:00+01:00\nb: 2020-01-02 02:00:00Z\nl: [2020-01-02]\n";
+                                    "a: 2020-01-02 03:00:00+01:00\nb: 2020-01-02 02:00:00Z\nl: [2020-01-02]\nk: {'2020-01-02': 1}\n";
 
 constexpr meios::eval_policy policies[] = {meios::eval_policy::fail, meios::eval_policy::warn, meios::eval_policy::skip};
 
@@ -85,6 +85,13 @@ TEST_CASE("dates order among dates, naive datetimes among naive ones and aware d
 TEST_CASE("a timestamp ordered against another kind refuses as an error under every policy", "[native][yaml][timestamp]")
 {
     require_errors({"c['d'] < c['n']", "c['a'] < c['n']", "c['n'] > c['a']", "c['d'] < '3'", "c['d'] < 1", "1 < c['d']", "c['d'] < None", "max(c['d'], c['n'])", "max(1, c['d'])"});
+}
+
+TEST_CASE("a date or a datetime is in no mapping, and in none whose text key spells it", "[native][yaml][timestamp]")
+{
+    require_renders({"c['d'] in c['k']", "c['n'] in c['k']", "c['a'] in c['k']", "'2020-01-02' not in c['k']"}, "False");
+    require_renders({"c['d'] not in c['k']", "c['n'] not in c['k']", "c['a'] not in c['k']", "'2020-01-02' in c['k']"}, "True");
+    require_errors({"1 in c['k']", "True in c['k']", "None in c['k']", "c['l'] in c['k']", "c['k'] in c['k']", "c['k'].keys() in c['k']"});
 }
 
 TEST_CASE("a timestamp writes its str form wherever text is asked for", "[native][yaml][timestamp]")

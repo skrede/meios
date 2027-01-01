@@ -92,6 +92,9 @@ value contained_in(parser &p, const value &needle, const value &haystack)
         return refuse_timestamp_misuse(p, "membership in");
     if(haystack.kind() != value_kind::mapping)
         return p.fail_unsupported("membership against " + with_article(kind_name(haystack.kind())) + " — use eval-python");
+    // No mapping can hold a date: scalar_key has no kind for one, and a document that writes one as a key is refused.
+    if(needle.kind() == value_kind::timestamp)
+        return value{ false };
     const std::optional<std::string> name = needle.text();
     if(!name)
         return p.fail(named_kind(needle) + " is not a key here");

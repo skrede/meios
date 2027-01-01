@@ -512,10 +512,11 @@ changes onwards to a stable `v1.0.0` release.
 - An auxiliary document's unquoted date or datetime, `2020-01-02` or `2020-01-02T03:04:05Z`, reads as one at the top
   level and inside lists and mappings alike, as under xacro. It is written in Python's form, `2020-01-02 03:04:05+00:00`
   alone and `[datetime.date(2020, 1, 2)]` in a list, it compares and orders as Python compares it, and it equals no
-  text: `${c['d'] == '2020-01-02'}` used to render `True`. A member, a method or the difference of two dates refuses as
-  left to `meios::eval-python`, and a use Python refuses, such as `len` or arithmetic with a number, refuses as an
-  error under every policy. A date or a time that does not exist, `2020-02-30`, refuses the load instead of reading as
-  text, and a `!!str`-tagged scalar reads as text instead of refusing as an unsupported tag.
+  text: `${c['d'] == '2020-01-02'}` used to render `True`. Tested for membership in a mapping it answers `False`. A
+  member, a method or the difference of two dates refuses as left to `meios::eval-python`, and a use Python refuses,
+  such as `len` or arithmetic with a number, refuses as an error under every policy. A date or a time that does not
+  exist, `2020-02-30`, refuses the load instead of reading as text, and a `!!str`-tagged scalar reads as text instead of
+  refusing as an unsupported tag.
 - `load_urdf_into` now hands a sink the version the `<robot>` element declares, and `flatten` and `bundle` of a loaded
   model write it back on the `<robot>` element. The staged model used to drop it, so a sink driven through
   `load_urdf_into` received a `robot_info` with no version whatever the document declared, and a flattened copy lost the

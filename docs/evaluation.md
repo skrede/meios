@@ -577,7 +577,8 @@ named as the index it was rather than folded to an end. What refuses on a subscr
 kind the container cannot take: text into a sequence, and anything but text into a mapping — including
 a mapping key an auxiliary document wrote as a number or a boolean, which loads but which no subscript
 spelling reaches. A wrong-kind subscript key is an `error`, terminal under every policy. Membership in
-a mapping takes text alone: `${1 in dict(a=1)}` refuses under `expression_error`, where xacro answers
+a mapping takes text, and answers `False` for a date or a datetime, since no mapping here holds a date
+key. Any other kind refuses: `${1 in dict(a=1)}` refuses under `expression_error`, where xacro answers
 `False`, while the same test against `keys()` answers. A membership test in a list written inside a
 chain of comparisons, `${2 == 2 in [2]}`, is `unsupported`, so a lenient policy may leave the span
 verbatim.
