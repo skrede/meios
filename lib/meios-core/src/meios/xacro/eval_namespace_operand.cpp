@@ -49,7 +49,7 @@ comparand read_comparand(parser &p, token_kind before)
 {
     const std::optional<std::size_t> table = before == token_kind::kw_is ? std::nullopt : comparand_table(p, p.pos);
     if(!table)
-        return comparand{ parse_add(p), std::nullopt };
+        return comparand{ parse_binary(p), std::nullopt };
     p.pos = run_end(p, p.pos);
     return comparand{ value{}, table };
 }

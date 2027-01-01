@@ -161,3 +161,14 @@ TEST_CASE("the evaluation command refuses a literal the built-in evaluator does 
         CHECK(refused.message.find("use eval-python") != std::string::npos);
     }
 }
+
+TEST_CASE("the evaluation command checks the names beside an operator in an arm not taken", "[xacro][eval_command]")
+{
+    for(const std::string_view tail : {"1 | math.pi", "1 + math.pi", "~math.pi", "-math.pi", "1 | xacro.x", "1 ^ python.x", "1 | arg", "1 + arg"})
+    {
+        INFO("tail: " << tail);
+        CHECK(refusal(document_of("<link name=\"$(eval 2 if True else " + std::string(tail) + ")\"/>")).code
+              == meios::diagnostic_code::expression_error);
+    }
+    CHECK(flattened(document_of("<link name=\"$(eval 2 if True else 1 | undefined_x)\"/>")) == single_link("2"));
+}

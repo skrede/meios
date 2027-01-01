@@ -98,10 +98,15 @@ TEST_CASE("an order or a difference refuses as Python does, and by name where Py
 {
     check_errors({{"kit.keys() < 1", "no order between the result of keys() and an integer"},
                   {"['a'] < kit.keys()", "no order between a sequence and the result of keys()"},
-                  {"kit.keys() >= None", "no order between the result of keys() and a null"}});
+                  {"kit.keys() >= None", "no order between the result of keys() and a null"},
+                  {"kit.keys() & 1", "'&' takes the result of keys() beside a collection, not beside an integer"},
+                  {"None | kit.keys()", "'|' takes the result of keys() beside a collection, not beside a null"}});
     check_unsupported({{"kit.keys() < kit.keys()", "the order of two results of keys()"},
                        {"kit.keys() - ['a']", "makes a set"},
                        {"'a' - kit.keys()", "makes a set"},
+                       {"kit.keys() & ['b']", "'&' beside the result of keys() makes a set"},
+                       {"'a' | kit.keys()", "'|' beside the result of keys() makes a set"},
+                       {"kit.keys() ^ kit.keys()", "'^' beside the result of keys() makes a set"},
                        {"kit.keys().isdisjoint([1])", "'isdisjoint'"},
                        {"kit.keys().mapping", "'mapping'"}});
 }

@@ -23,7 +23,8 @@ bool one_of(token_kind kind, std::initializer_list<token_kind> set)
 bool follows_operand(token_kind kind)
 {
     return one_of(kind, { token_kind::star, token_kind::slash, token_kind::slash_slash,
-                          token_kind::percent, token_kind::star_star, token_kind::less,
+                          token_kind::percent, token_kind::star_star, token_kind::shift_left,
+                          token_kind::shift_right, token_kind::ampersand, token_kind::pipe, token_kind::caret, token_kind::less,
                           token_kind::less_equal, token_kind::greater, token_kind::greater_equal,
                           token_kind::equal_equal, token_kind::not_equal, token_kind::kw_and,
                           token_kind::kw_or, token_kind::kw_in, token_kind::kw_is, token_kind::kw_if,
@@ -66,7 +67,7 @@ bool malformed_at(const std::vector<token> &tokens, std::size_t i, bool operand_
     if(kind == token_kind::colon)
         return !open.admits_colon(operand_expected, before);
     if(!operand_expected)
-        return starts_value(kind);
+        return starts_value(kind) || kind == token_kind::tilde;
     if(closes_group(kind))
         return !admits_close(tokens, i);
     return follows_operand(kind) && !(kind == token_kind::comma && before == token_kind::colon);
@@ -81,6 +82,8 @@ bool operator_before_not(const std::vector<token> &tokens, std::size_t i, const 
         return i > 1 && tokens[i - 2].kind == token_kind::kw_is;
     return one_of(before, { token_kind::plus, token_kind::minus, token_kind::star, token_kind::slash,
                             token_kind::slash_slash, token_kind::percent, token_kind::star_star,
+                            token_kind::shift_left, token_kind::shift_right, token_kind::ampersand,
+                            token_kind::pipe, token_kind::caret, token_kind::tilde,
                             token_kind::less, token_kind::less_equal, token_kind::greater,
                             token_kind::greater_equal, token_kind::equal_equal, token_kind::not_equal });
 }

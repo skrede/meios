@@ -16,7 +16,8 @@ are each found on the system or fetched at configure time.
 
 What it evaluates is a fixed, closed grammar rather than a language: arithmetic that is exact over
 integers of any size up to 4300 digits and follows double arithmetic over reals, infinity and
-not-a-number included; the addition, repetition, ordering and `%` formatting of strings; comparison;
+not-a-number included; shifts and the bitwise operators over integers; the addition, repetition,
+ordering and `%` formatting of strings; comparison;
 boolean logic; membership and its negation in a list, in a mapping's keys and in a string's text; an
 identity test against `None`; lists in brackets, their equality, sum, repetition and slices, and a list
 comprehension with one `for`; subscripting into a mapping and into a sequence; a string's split,
@@ -36,8 +37,8 @@ end.
   `2 + 3` is `5`, not `5.0` — while `/` is always true division, so `4 / 2` is `2.0`. Every operation
   computes exactly on integers of any size up to 4300 digits, a result past 64 bits included, so
   `${2 ** 70}` is `1180591620717411303424`. A result with more digits crosses the integer ceiling, a
-  bound of meios's own that halts the load under `expansion_budget_exceeded`, a power before it is
-  computed; xacro computes such an integer, a difference [known
+  bound of meios's own that halts the load under `expansion_budget_exceeded`, a power and a left shift
+  before they are computed; xacro computes such an integer, a difference [known
   limitations](known-limitations.md#expression-evaluation) lists. `/` is true division, rounded once,
   for integers of any size, so `${2 ** 70 / 3}` is `3.935305402391371e+20`. `//` and `%` round toward
   negative infinity, the remainder taking the divisor's sign, so `${-7 // 2}` is `-4` and `${7 % -2}` is
@@ -53,6 +54,15 @@ end.
   writes them. A division by zero, a real power too large for a double (`${10.0 ** 400}`) and a
   mathematics function given an argument outside its domain (`${sqrt(-1)}`, `${sin(inf)}`) refuse under
   `expression_error`, as xacro refuses them.
+- Shifts and bitwise operators: `<<`, `>>`, `&`, `|`, `^` and unary `~`, over integers of any size, a
+  negative one read as two's complement without end, as in Python. They bind as Python binds them:
+  tighter than a comparison, and then, weakest first, `|`, `^`, `&`, the two shifts and the sums, so
+  `${1 | 2 == 3}` is `True` and `${1 << 2 + 1}` is `8`; `~` binds as a sign does. Two booleans under
+  `&`, `|` or `^` give a boolean, and every other use gives an integer, so `${True | False}` is `True`,
+  `${True | 2}` is `3` and `${~True}` is `-2`. A right shift rounds toward negative infinity, so
+  `${-7 >> 1}` is `-4`. A negative shift count refuses under `expression_error`, and so does an operand
+  that is no integer, `1.0` and a text included. The `n108` to `n136` rows of the expression record hold
+  these against xacro, beside the `native_bitwise` cases.
 - Comparison: `<`, `<=`, `>`, `>=`, `==`, `!=`, chained the way Python chains them, so `0 < x < 1`
   reads as both comparisons rather than as a comparison against a boolean. Comparing two numbers is
   exact, so `${9007199254740993 == 9007199254740992}` is `False`, and an integer wider than 64 bits is
@@ -507,7 +517,11 @@ refuses although its tail is never evaluated. Brackets must balance and each mus
 opened it, a conditional needs its `else`, and `not`, `.`, `=` and a comprehension's loop target stand
 only where an expression admits them. Malformed text therefore refuses in an arm nothing takes, behind a
 short circuit nothing reaches and in a loop that never runs, under every policy, as under xacro:
-`${2 if True else (1]}` and `${[1 < not 2 for x in []]}` both refuse. An undefined name there still
+`${2 if True else (1]}` and `${[1 < not 2 for x in []]}` both refuse. A construct only Python reads
+refuses there too, unless a character the evaluator does not read comes before it:
+`${2 if True else a | (lambda: 1)}` and `${2 if True else (x | 1 for x in b)}` refuse, where xacro
+renders `2`. `$(eval)` checks the names it reads there as well, so `$(eval 2 if True else 1 | math.pi)`
+refuses, since the command binds no `math`, where xacro renders `2`. An undefined name there still
 renders, because only evaluating it would fail: `${undefined_x if False else 2}` renders `2`. A
 malformed number refuses wherever it stands, `${2 if True else 07}` included. Past a character the
 built-in evaluator does not read, such as the `@` of `${2 if True else a @ b}`, which renders `2`, the
@@ -600,13 +614,15 @@ Beside the eleven, an integer under the built-in evaluator holds at most 4300
 digits, a fixed bound that cannot be configured and is crossed as the others are: an integer of more
 digits arising anywhere in an expression halts the load under `expansion_budget_exceeded`, and an
 integer raised to a non-negative integer exponent is bounded by it instead of by the magnitude ceiling,
-refused before the work. A list or a mapping nests at most 128 levels deep under the built-in
+refused before the work, as a left shift is. A list or a mapping nests at most 128 levels deep under
+the built-in
 evaluator, whether an expression builds it or an auxiliary document does, a second fixed bound that
 halts the load the same way. A document's own nesting meets its ceiling of 64 first; a chain of
 anchors, each wrapping an alias to the one before, meets this bound, and so does nesting where a caller
-raises that ceiling. A power
-refused that way says it would produce an integer of more than 4300 digits, where a result computed past
-the ceiling says it produced one. Each arithmetic operation that converts an integer wider than 64 bits
+raises that ceiling. A power or a left shift refused that way says it would produce an integer of more
+than 4300 digits, where a result computed past
+the ceiling says it produced one. Each arithmetic, shift or bitwise operation that converts an integer
+wider than 64 bits
 to work on it is charged one evaluation step for every nine of its digits, plus one, so repeated
 arithmetic on long integers spends the evaluation step ceiling; a comparison, `min` and `max`, a truth,
 a unary `+`, `floor` and `ceil` of an integer and a subscript read the digits without converting them
@@ -1464,12 +1480,13 @@ What is compared, exactly:
   string comparison, the membership test, the subscript chain, `pi`, and the four auxiliary-document
   loads. Each is driven through a document seeding exactly the names it reads, so a failing case
   names one form.
-- **Eight hundred and seventy-nine authored expression cases beside them** — most of them spellings no
+- **Nine hundred and eight authored expression cases beside them** — most of them spellings no
   pinned description reaches, named here and driven through the same minimized document: an index into
   a sequence, forwards and backwards and off both ends, a key that spells a mapping operation, the
   keyword-argument mapping constructor and every argument shape it refuses, every string meaning this
   grammar admits or refuses, `%` formatting and the three forms of the split among them, every
-  arithmetic, comparison and logical spelling including the chained comparison and the operand `and`
+  arithmetic, shift, bitwise, comparison and logical spelling including the chained comparison and the
+  operand `and`
   and `or` yield, `None` and the tests of identity and of negated membership, a loaded collection's
   truth in a conditional expression, the list literal with its membership, equality, sums, repetitions,
   slices and text, the comprehension, `len`, `str`, `list`, `lower`, `replace` and `keys()`, the dotted
@@ -1576,12 +1593,12 @@ absent, whoever finds it. The space has four parts, each counted on the tree thi
 - **The pinned corpus documents**: the twenty-one entry points above, each compared whole against its
   record and a fresh xacro render, the `document` rows of
   `tests/golden/oracle/differential_inventory.cases` and the rows of `compatibility_ledger.cases`.
-- **The expression cases**: nine hundred and two, the twenty-three minimized and eight hundred and
-  seventy-nine authored cases above, which are the `expression` rows of the inventory.
-- **The committed probes**: three hundred and seventeen agreement probes, the `agreement` rows of the
+- **The expression cases**: nine hundred and thirty-one, the twenty-three minimized and nine hundred
+  and eight authored cases above, which are the `expression` rows of the inventory.
+- **The committed probes**: three hundred and twenty-four agreement probes, the `agreement` rows of the
   inventory, each held to a fresh xacro render: one hundred and six listed in
   `tests/tools/oracle/differential_probes.py` itself, one hundred and sixty-seven the grammar record's,
-  twenty-five over number literals and nineteen over the expression surface, each group in a file of
+  twenty-five over number literals and twenty-six over the expression surface, each group in a file of
   its own beside it. An expansion-only agreement probe compares a construct the robot model does not
   carry on the whole canonical expansion. Beside them are the probes whose difference the reviewed
   manifest `differential_divergences.cases` records, thirty-four rows of it: six document probes and

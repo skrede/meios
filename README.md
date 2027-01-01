@@ -38,8 +38,8 @@ the work that would close it.
   `load_sdf_into()` do the same for an SDF file.
 - **xacro expanded in process:** properties, arguments, macros, includes, and `xacro:if`/`xacro:unless`
   are resolved by a built-in evaluator that starts no interpreter. Its grammar is range-checked
-  arithmetic, comparison, boolean logic, the conditional expression, lists in brackets with their
-  membership, equality, slices, sums and repetitions, a list comprehension with one `for`, membership
+  arithmetic, shifts and bitwise operators, comparison, boolean logic, the conditional expression,
+  lists in brackets with their membership, equality, slices, sums and repetitions, a list comprehension with one `for`, membership
   in a mapping and in a string, subscripts into a mapping and into a list, string operations
   including `split`, `lower`, `replace` and `%` formatting, `len`, `str` and `list`, a
   keyword-argument mapping constructor and a mapping's `keys()`, a dotted read of a loaded document's

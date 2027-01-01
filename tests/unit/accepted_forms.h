@@ -105,6 +105,8 @@ enum class form : std::uint32_t
     string_replacement,
     keys_view,
     list_comprehension,
+    integer_shift,
+    bitwise_operation,
 };
 
 }

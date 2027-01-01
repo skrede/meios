@@ -106,6 +106,7 @@ TEST_CASE("a use Python refuses with a type error refuses as an error under ever
 {
     require_errors({"len(c['d'])", "list(c['d'])", "c['d'][0]", "[x for x in c['d']]", "max(c['d'])", "min(c['d'])", "-c['d']", "+c['d']", "abs(c['d'])"});
     require_errors({"int(c['d'])", "float(c['d'])", "math.floor(c['d'])", "c['d'] * 2", "2 * c['d']", "c['d'] ** 2", "c['d'] / 2", "c['d'] // 2", "c['d'] % 2"});
+    require_errors({"c['d'] | 1", "1 & c['d']", "c['d'] ^ c['e']", "c['d'] << 1", "1 >> c['n']", "~c['d']"});
     require_errors({"c['d'] + 1", "1 + c['d']", "c['d'] - 1", "c['d'] + c['e']", "c['d'] - c['n']", "c['n'] - c['a']", "1 in c['d']", "c['d'] in c['d']"});
 }
 

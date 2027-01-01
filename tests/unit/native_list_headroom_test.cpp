@@ -110,6 +110,11 @@ TEST_CASE("nested slice bounds keep ninefold headroom at the deepest the ceiling
     check_nested("[1, 1][", "1", ":][0]", 12);
 }
 
+TEST_CASE("parentheses nested as right operands of the weakest operator keep ninefold headroom at the deepest the ceiling admits", "[native][depth][headroom]")
+{
+    check_nested("1 | (", "1", ")", 13);
+}
+
 TEST_CASE("deferred reads inside nested slice bounds keep ninefold headroom at 164 levels", "[native][depth][headroom]")
 {
     check_deferred("[1, 1][", ":][0]", 11);

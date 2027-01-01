@@ -98,7 +98,7 @@ foreach(stem IN ITEMS native_value native_value_key native_value_scope native_re
                       native_list_bounds native_container_equality native_collection_text
                       native_slice native_list_arith native_text_member
                       native_builtin native_keys_view native_comprehension
-                      native_comprehension_refusal)
+                      native_comprehension_refusal native_bitwise)
     meios_add_native_test(${stem} evaluator)
 endforeach()
 
@@ -120,6 +120,10 @@ endif()
 # The text past a character the evaluator does not read is judged with the untaken parts, so its cases join that stem.
 if(TARGET native_syntax_untaken_test)
     target_sources(native_syntax_untaken_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_syntax_unread_test.cpp)
+endif()
+
+if(TARGET native_bitwise_test)
+    target_sources(native_bitwise_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/unit/native_bitwise_wide_test.cpp)
 endif()
 
 if(TARGET native_collection_text_test)

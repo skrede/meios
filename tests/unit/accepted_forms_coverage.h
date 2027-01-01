@@ -163,7 +163,9 @@ inline constexpr coverage form_coverage[] = {
     { form::list_comprehension, "expressions",
       "l324 l325 l326 l327 l328 l329 l330 l331 l332 l333 l334 l335 l336 l337 l338 l339 l340 l341 l342 l343 l344 l345 l346 l347 l348 l349 l350 l351 l352 l353 l354 l355 l356 l357 "
       "l358 l359 l360 l361 l362 l363 l364 l365 l366 l367 l368 l369 l370 l371 l372 l373 l374 l375 l376 l377 l378",
-      "" }
+      "" },
+    { form::integer_shift, "expressions", "n108 n109 n110 n111 n112 n113 n114 n115 n116 n117 n118 n119", "" },
+    { form::bitwise_operation, "expressions", "n120 n121 n122 n123 n124 n125 n126 n127 n128 n129 n130 n131 n132 n133 n134 n135 n136", "" }
 };
 
 inline constexpr std::size_t form_coverage_count = std::size(form_coverage);

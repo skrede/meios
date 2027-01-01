@@ -159,7 +159,8 @@ value parse_comparison(parser &p);
 bool is_comparison(token_kind kind);
 bool compare_link(parser &p, token_kind op, bool negated, const value &left, const value &right);
 bool comparison_holds(token_kind op, std::partial_ordering order);
-value parse_add(parser &p);
+// Reads the operators from `|` to the sums, those binding at the weakest level asked for and tighter.
+value parse_binary(parser &p, std::uint32_t weakest = 1);
 value parse_mul(parser &p);
 value parse_unary(parser &p);
 value parse_power(parser &p);

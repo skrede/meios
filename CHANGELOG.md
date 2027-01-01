@@ -268,6 +268,19 @@ changes onwards to a stable `v1.0.0` release.
   - A `<plugin>` refuses the file in every verb that loads it, and no flag lowers that.
 - `meios::strictness` has a header of its own, `meios/diagnostic/strictness.h`. `meios/urdf/policy.h` includes it, so no
   code that uses it changes.
+- The built-in evaluator evaluates `<<`, `>>`, `&`, `|`, `^` and unary `~` on integers of any size up to 4300 digits,
+  with Python's precedence and results: `${1 << 4}` renders `16`, `${5 & 3 | 8 ^ 1}` renders `9`, `${-7 >> 1}` renders
+  `-4`, `${True | False}` renders `True` and `${~5}` renders `-6`. Each used to refuse. A real, a text or any other
+  operand that is no integer, and a negative shift count, refuse as errors under every policy, the union of two mappings
+  is left to eval-python, and a left shift whose result would pass 4300 digits halts the load before it is computed.
+- The built-in evaluator judges the text beside one of these operators in a part nothing evaluates, as it does beside
+  `+`. A malformed use such as `${2 if True else 1 & & 2}` therefore refuses there, where it rendered. So does a
+  construct only Python reads in the same expression as one of these operators, such as
+  `${2 if True else a | (lambda: 1)}` or `${2 if True else (x | 1 for x in b)}`; both rendered `2`, as under xacro. In
+  `$(eval ...)` the names after one of these operators are checked too: `math`, `xacro`, `python` and a function such as
+  `arg` named without a call refuse, so `$(eval 2 if True else 1 | math.pi)` refuses, where it rendered `2`, as under
+  xacro. An `=` where a value is owed in a call, as in `${2 if True else str(a += 1)}`, refuses in such a part too, as
+  under xacro.
 
 ### Changed
 

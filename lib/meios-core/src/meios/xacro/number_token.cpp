@@ -25,9 +25,6 @@ namespace meios::detail
 namespace
 {
 
-// Past this bit length no integer has wide_digit_ceiling or fewer decimal digits.
-constexpr std::size_t widest_bits = 14285;
-
 std::string without_separators(std::string_view text)
 {
     std::string digits(text);

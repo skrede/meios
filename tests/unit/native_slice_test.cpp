@@ -43,7 +43,7 @@ TEST_CASE("a boolean bounds a slice as a number and None as nothing", "[native][
 TEST_CASE("a slice bound is an expression of its own, ending at the colon", "[native][slice]")
 {
     check_renders({{"xs[(1 if True else 2):]", "[2, 3, 4]"}, {"xs[1 if False else 2:3]", "[3]"}, {"xs[1:3 if False else 2:1]", "[2]"}, {"xs[1 or 2:3]", "[2, 3]"},
-                   {"xs[False and 1:3]", "[1, 2, 3]"}, {"xs[xs[0]:xs[2]]", "[2, 3]"}, {"xs[xs[:2][0]:]", "[2, 3, 4]"}, {"xs[1 == 1 : 2 in [2] : 1]", "[]"}});
+                   {"xs[False and 1:3]", "[1, 2, 3]"}, {"xs[xs[0]:xs[2]]", "[2, 3]"}, {"xs[xs[:2][0]:]", "[2, 3, 4]"}, {"xs[1 == 1 : 2 in [2] : 1]", "[]"}, {"xs[1 & 1:]", "[2, 3, 4]"}, {"xs[:1 & 1]", "[1]"}});
 }
 
 TEST_CASE("a slice is a list to what follows it", "[native][slice]")
@@ -77,8 +77,8 @@ TEST_CASE("a malformed slice refuses", "[native][slice]")
 TEST_CASE("a construct that held a colon keeps its refusal", "[native][slice]")
 {
     check_unsupported({{":", "expression at ':'"}, {"1 +: 2", "expression at ':'"}, {"xs[1 + : 2]", "expression at ':'"}, {"[:]", "expression at ':'"}, {"max(:)", "expression at ':'"},
-                       {"lambda x: x", "a lambda"}, {"xs[lambda: 1]", "a lambda"}, {"{'a': 1}", "expression at '{'"}, {"xs[1 & 1]", "subscript form at '&'"},
-                       {"xs[:1 & 1]", "subscript form at '&'"}});
+                       {"lambda x: x", "a lambda"}, {"xs[lambda: 1]", "a lambda"}, {"{'a': 1}", "expression at '{'"}, {"xs[1 @ 1]", "subscript form at '@'"},
+                       {"xs[:1 @ 1]", "subscript form at '@'"}});
     check_errors({{"max(1:2)", "unexpected ':'"}, {"1: 2", "unexpected ':'"}, {"[1:2]", "unexpected ':'"}, {"[1:", "unexpected ':'"}, {"xs[(1:2)]", "unexpected ':'"}, {": 08", "leading zero"}});
 }
 

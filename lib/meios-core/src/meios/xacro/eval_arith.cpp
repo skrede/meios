@@ -14,6 +14,7 @@
 #include "meios/diagnostic/diagnostic_code.h"
 
 #include <string>
+#include <cstdint>
 
 namespace meios::detail
 {
@@ -76,6 +77,13 @@ value refuse_atom(parser &p, const token &here)
     return p.fail_unsupported(unsupported_message(here.text));
 }
 
+value apply_sign(parser &p, token_kind sign, const value &operand)
+{
+    if(sign == token_kind::minus) return negate(p, operand);
+    if(sign == token_kind::plus)  return unary_pos(p, operand);
+    return complement(p, operand);
+}
+
 value list_or_refusal(parser &p, const token &here)
 {
     if(p.at(token_kind::lbracket))
@@ -114,13 +122,35 @@ value parse_unary(parser &p)
 {
     const level_guard level(p);
     if(!level.admitted()) return value{};
-    if(p.accept(token_kind::minus)) return negate(p, parse_unary(p));
-    if(p.accept(token_kind::plus))  return unary_pos(p, parse_unary(p));
-    return parse_power(p);
+    const token_kind sign = p.peek().kind;
+    if(sign != token_kind::minus && sign != token_kind::plus && sign != token_kind::tilde) return parse_power(p);
+    ++p.pos;
+    return apply_sign(p, sign, parse_unary(p));
 }
 
 namespace
 {
+
+constexpr std::uint32_t sum_level = 5;
+
+// Python's order of these operators, weakest first; any other token binds at no level.
+std::uint32_t level_of(token_kind op)
+{
+    if(op == token_kind::pipe) return 1;
+    if(op == token_kind::caret) return 2;
+    if(op == token_kind::ampersand) return 3;
+    if(op == token_kind::shift_left || op == token_kind::shift_right) return 4;
+    return op == token_kind::plus || op == token_kind::minus ? sum_level : 0;
+}
+
+value apply_binary(parser &p, token_kind op, const value &a, const value &b)
+{
+    if(level_of(op) == sum_level)
+        return add_sub_mul(p, a, b, op);
+    if(op == token_kind::shift_left || op == token_kind::shift_right)
+        return shift(p, a, b, op);
+    return bitwise(p, a, b, op);
+}
 
 value apply_mul(parser &p, value left)
 {
@@ -145,17 +175,17 @@ value parse_mul(parser &p)
     return apply_mul(p, parse_unary(p));
 }
 
-value parse_add(parser &p)
+// Precedence climbing: one function for every level, so a parenthesis costs the nesting ceiling and the stack one level
+// and not five.
+value parse_binary(parser &p, std::uint32_t weakest)
 {
     const level_guard level(p);
     if(!level.admitted()) return value{};
     value left = parse_mul(p);
-    for(;;)
+    for(token_kind op = p.peek().kind; level_of(op) >= weakest; op = p.peek().kind)
     {
-        token_kind op = p.peek().kind;
-        if(op != token_kind::plus && op != token_kind::minus) break;
         ++p.pos;
-        left = add_sub_mul(p, left, parse_mul(p), op);
+        left = apply_binary(p, op, left, level_of(op) == sum_level ? parse_mul(p) : parse_binary(p, level_of(op) + 1));
     }
     return left;
 }

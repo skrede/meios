@@ -13,6 +13,9 @@
 namespace meios::detail
 {
 
+// Past this bit length no integer has wide_digit_ceiling or fewer decimal digits.
+inline constexpr std::size_t widest_bits = 14285;
+
 // A sign and a little-endian magnitude of 32-bit limbs with no high zero limb, so zero has no
 // limbs and is never negative, and two equal integers hold equal members.
 class big_integer
@@ -53,6 +56,11 @@ public:
     friend big_integer pow(const big_integer &base, std::uint64_t exponent);
     friend big_integer operator<<(const big_integer &a, std::size_t bits);
 
+    // As over two's complement of unbounded width, where a negative integer has ones above its highest limb.
+    friend big_integer operator&(const big_integer &a, const big_integer &b);
+    friend big_integer operator|(const big_integer &a, const big_integer &b);
+    friend big_integer operator^(const big_integer &a, const big_integer &b);
+
     // The remainder takes the divisor's sign; the divisor must not be zero.
     friend std::pair<big_integer, big_integer> floor_divmod(const big_integer &dividend, const big_integer &divisor);
 
@@ -63,6 +71,9 @@ private:
     big_integer(std::vector<std::uint32_t> limbs, bool negative);
 
     static big_integer signed_sum(const big_integer &a, const big_integer &b, bool b_negative);
+
+    template <typename Combine>
+    static big_integer combined(const big_integer &a, const big_integer &b, Combine combine);
 
     static std::uint32_t divide_in_place(std::vector<std::uint32_t> &magnitude, std::uint32_t divisor);
 };

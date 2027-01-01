@@ -111,7 +111,7 @@ bool compare_step(parser &p, bool earlier, const value &left, value &right)
     const token_kind op = p.peek().kind;
     ++p.pos;
     const bool negated = op == token_kind::kw_is && p.accept(token_kind::kw_not);
-    right = parse_add(p);
+    right = parse_binary(p);
     return earlier && compare_link(p, op, negated, left, right);
 }
 
@@ -138,7 +138,7 @@ value parse_comparison(parser &p)
         return value{};
     if(namespace_comparand_at(p, p.pos))
         return namespace_comparison(p);
-    value left = parse_add(p);
+    value left = parse_binary(p);
     if(!is_comparison(p.peek().kind))
         return left;
     bool result = true;

@@ -43,31 +43,28 @@ token_kind two_char_kind(std::string_view pair)
     if(pair == ">=") return token_kind::greater_equal;
     if(pair == "==") return token_kind::equal_equal;
     if(pair == "!=") return token_kind::not_equal;
+    if(pair == "<<") return token_kind::shift_left;
+    if(pair == ">>") return token_kind::shift_right;
     return token_kind::error;
 }
 
+struct symbol
+{
+    char text;
+    token_kind kind;
+};
+
+// push_symbol's two-character probe runs before this table, which keeps "==" one token.
+constexpr symbol symbols[] = {{'+', token_kind::plus},     {'-', token_kind::minus},    {'*', token_kind::star},      {'/', token_kind::slash},
+                              {'%', token_kind::percent},  {'(', token_kind::lparen},   {')', token_kind::rparen},    {'[', token_kind::lbracket},
+                              {']', token_kind::rbracket}, {',', token_kind::comma},    {':', token_kind::colon},     {'.', token_kind::dot},
+                              {'<', token_kind::less},     {'>', token_kind::greater},  {'=', token_kind::assign},    {'&', token_kind::ampersand},
+                              {'|', token_kind::pipe},     {'^', token_kind::caret},    {'~', token_kind::tilde}};
+
 token_kind one_char_kind(char c)
 {
-    switch(c)
-    {
-        case '+': return token_kind::plus;
-        case '-': return token_kind::minus;
-        case '*': return token_kind::star;
-        case '/': return token_kind::slash;
-        case '%': return token_kind::percent;
-        case '(': return token_kind::lparen;
-        case ')': return token_kind::rparen;
-        case '[': return token_kind::lbracket;
-        case ']': return token_kind::rbracket;
-        case ',': return token_kind::comma;
-        case ':': return token_kind::colon;
-        case '.': return token_kind::dot;
-        case '<': return token_kind::less;
-        case '>': return token_kind::greater;
-        // push_symbol's two-character probe runs before this table, which keeps "==" one token.
-        case '=': return token_kind::assign;
-    }
-    return token_kind::error;
+    const symbol *found = std::ranges::find(symbols, c, &symbol::text);
+    return found == std::ranges::end(symbols) ? token_kind::error : found->kind;
 }
 
 bool ascii_text(std::string_view text)

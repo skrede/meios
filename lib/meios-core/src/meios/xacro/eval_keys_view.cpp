@@ -78,12 +78,16 @@ value refuse_view_member(parser &p, std::string_view member)
     return p.fail("the result of keys() has no member '" + spelling + "'");
 }
 
-// Python answers a set for a view less anything it can walk, and for anything it can walk less a view.
-value refuse_view_difference(parser &p, const value &a, const value &b)
+// Python answers a set for a view beside anything it can walk, on either side, under '-', '&', '|' and '^'.
+value refuse_view_operator(parser &p, const value &a, const value &b, std::string_view spelling)
 {
+    const std::string quoted = "'" + std::string(spelling) + "'";
     if(walkable(a) && walkable(b))
-        return p.fail_unsupported("'-' beside the result of keys() makes a set, which the built-in evaluator does not read — use eval-python");
-    return p.fail("the result of keys() has no difference from " + named_kind(a.is_keys_view() ? b : a));
+        return p.fail_unsupported(quoted + " beside the result of keys() makes a set, which the built-in evaluator does not read — use eval-python");
+    const std::string other = named_kind(a.is_keys_view() ? b : a);
+    if(spelling == "-")
+        return p.fail("the result of keys() has no difference from " + other);
+    return p.fail(quoted + " takes the result of keys() beside a collection, not beside " + other);
 }
 
 }

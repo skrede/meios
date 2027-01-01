@@ -33,14 +33,6 @@ std::optional<std::int64_t> checked(std::int64_t a, std::int64_t b, token_kind o
     return checked_mul(a, b);
 }
 
-value refuse_digits(parser &p, std::string_view operation, std::string_view verb)
-{
-    report_exhausted(p.session, std::string(operation) + " " + std::string(verb) + " an integer of more than the " + std::to_string(wide_digit_ceiling)
-                     + " digits an integer holds here; this load cannot continue", p.log, p.anchor);
-    p.refuse_exhausted();
-    return value{};
-}
-
 // The leading fifteen digits carry the logarithm to the precision a double holds; the rest only
 // shift it by their count.
 double log10_magnitude(const value &v)
@@ -72,6 +64,14 @@ value closed_power(const big_integer &base, const wide_integer &exponent)
     return value{ std::int64_t{ base.bit_length() == 0 ? 0 : 1 } };
 }
 
+}
+
+value refuse_digits(parser &p, std::string_view operation, std::string_view verb)
+{
+    report_exhausted(p.session, std::string(operation) + " " + std::string(verb) + " an integer of more than the " + std::to_string(wide_digit_ceiling)
+                     + " digits an integer holds here; this load cannot continue", p.log, p.anchor);
+    p.refuse_exhausted();
+    return value{};
 }
 
 big_integer big_integer_of(const value &v)

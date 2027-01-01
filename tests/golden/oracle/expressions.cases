@@ -494,6 +494,35 @@ n104	1 is not None	True
 n105	None is not None	False	
 n106	dotify(dict(a=1)).a	1	
 n107	xacro.dotify(dict(a=dict(b=2))).a.b	2	
+n108	1 << 2	4	
+n109	-7 >> 1	-4	
+n110	1 << 2 + 1	8	
+n111	1 << 2 << 3	32	
+n112	1 << 63	9223372036854775808	
+n113	-1 << 64	-18446744073709551616	
+n114	-(2 ** 70) - 1 >> 70	-2	
+n115	5 >> 10 ** 30	0	
+n116	-5 >> 10 ** 30	-1	
+n117	0 << 10 ** 30	0	
+n118	1 << -1	REFUSED	negative shift count 
+n119	1.0 << 1	REFUSED	unsupported operand type(s) for <<: 'float' and 'int' 
+n120	5 & 3 | 8 ^ 1	9	
+n121	6 & 3 == 2	True	
+n122	True & False	False	
+n123	True | 2	3	
+n124	True ^ True	False	
+n125	-1 & 2 ** 70	1180591620717411303424	
+n126	-(2 ** 70) | 1	-1180591620717411303423	
+n127	-(2 ** 70) ^ 1	-1180591620717411303423	
+n128	~5	-6	
+n129	-~5	6	
+n130	2 ** ~1	0.25	
+n131	~2 ** 70	-1180591620717411303425	
+n132	1 | 2 in [3]	True	
+n133	'a' | 1	REFUSED	unsupported operand type(s) for |: 'str' and 'int' 
+n134	~1.5	REFUSED	bad operand type for unary ~: 'float' 
+n135	1 & & 2	REFUSED	invalid syntax (<expression>, line 1) 
+n136	1 ~ 2	REFUSED	invalid syntax (<expression>, line 1) 
 m01	acos(1)	0.0	
 m02	asin(0)	0.0	
 m03	atan(1)	0.7853981633974483	

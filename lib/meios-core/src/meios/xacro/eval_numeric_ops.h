@@ -78,6 +78,9 @@ big_integer big_integer_of(const value &v);
 // charged its digits as a produced string is charged, and past the digit ceiling a crossed ceiling.
 value integer_result(parser &p, const big_integer &number, std::string_view operation);
 
+// Halts the load over an integer past the digit ceiling; the verb says whether it was made or is only foreseen.
+value refuse_digits(parser &p, std::string_view operation, std::string_view verb);
+
 value integer_arithmetic(parser &p, const value &a, const value &b, token_kind op);
 value integer_negate(parser &p, const value &v);
 value integer_abs(parser &p, const value &v);
@@ -99,6 +102,12 @@ value divide(parser &p, const value &a, const value &b);
 value floor_divide(parser &p, const value &a, const value &b);
 value modulo(parser &p, const value &a, const value &b);
 value power(parser &p, const value &a, const value &b);
+
+// These take integers and booleans alone, a whole real among the kinds refused. A left shift is refused as a power is,
+// before its work.
+value shift(parser &p, const value &a, const value &b, token_kind op);
+value bitwise(parser &p, const value &a, const value &b, token_kind op);
+value complement(parser &p, const value &v);
 
 }
 

@@ -133,7 +133,7 @@ value add_sub_mul(parser &p, const value &a, const value &b, token_kind op)
     if(op == token_kind::plus && (a.kind() == value_kind::sequence || b.kind() == value_kind::sequence))
         return join_lists(p, a, b);
     if(op == token_kind::minus && (a.is_keys_view() || b.is_keys_view()))
-        return refuse_view_difference(p, a, b);
+        return refuse_view_operator(p, a, b, "-");
     if(is_integral(a) && is_integral(b))
         return integer_arithmetic(p, a, b, op);
     double x = need_double(p, a), y = need_double(p, b);

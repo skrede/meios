@@ -51,8 +51,8 @@ std::string long_tail(std::size_t terms)
 
 TEST_CASE("malformed text past a character the evaluator does not read refuses at its line under every policy", "[native][syntax]")
 {
-    for(std::string_view expression : { "2 if True else (a @ b", "2 if True else a | (b", "2 if True else $",
-                                        "2 if True else ?", "2 if True else `", "2 if True else ~(1",
+    for(std::string_view expression : { "2 if True else (a @ b", "2 if True else a @ (b @ c", "2 if True else $",
+                                        "2 if True else ?", "2 if True else `", "2 if True else a @ ~(1",
                                         "2 if True else {1: (2}", "2 if True else a @ b;", "2 if True else a @ !b",
                                         "2 if True else a @ b if c", "2 if True else a @ b else c",
                                         "2 if True else {a @ b if c: d}" })

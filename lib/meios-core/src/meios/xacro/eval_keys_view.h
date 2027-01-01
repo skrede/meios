@@ -24,7 +24,7 @@ value parse_keys(parser &p, const value &mapping);
 std::optional<std::vector<value>> keys_of(parser &p, const value &mapping);
 
 value refuse_view_member(parser &p, std::string_view member);
-value refuse_view_difference(parser &p, const value &a, const value &b);
+value refuse_view_operator(parser &p, const value &a, const value &b, std::string_view spelling);
 
 }
 

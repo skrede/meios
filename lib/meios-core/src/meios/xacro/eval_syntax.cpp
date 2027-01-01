@@ -56,7 +56,7 @@ std::optional<std::string> misplaced_clause(const std::vector<token> &tokens, st
 std::optional<std::string> misplaced(const std::vector<token> &tokens, std::size_t i, bool operand_expected, const open_groups &open)
 {
     const token_kind kind = tokens[i].kind;
-    const bool owed_word  = operand_expected && (kind == token_kind::dot || misplaced_assign(kind, open));
+    const bool owed_word  = operand_expected && (kind == token_kind::dot || kind == token_kind::assign);
     const bool owed_not   = kind == token_kind::kw_not && operand_expected && i > 0 && operator_before_not(tokens, i, open);
     if(kind == token_kind::dot && operand_expected && i > 0 && tokens[i - 1].kind == token_kind::dot)
         return std::string("dotted access in an expression — use eval-python");
